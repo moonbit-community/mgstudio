@@ -97,7 +97,6 @@ pub fn host_gpu_release_surface(surface : HostGpuSurface) -> Unit {
 
 ///|
 pub fn host_gpu_configure_surface(
-  device~ : HostGpuDevice,
   surface~ : HostGpuSurface,
   width~ : Int,
   height~ : Int,
@@ -106,7 +105,6 @@ pub fn host_gpu_configure_surface(
   desired_maximum_frame_latency? : Int = HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
 ) -> Unit {
   @renderer.configure_surface(
-    device~,
     surface~,
     width~,
     height~,

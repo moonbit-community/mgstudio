@@ -20,10 +20,11 @@ exact current baseline:
 | Legacy surface | Baseline |
 | --- | ---: |
 | `GpuBackend` fields | 523 |
-| renderer `ensure_backend()` calls | 189 |
-| public render `host_gpu_*` functions | 156 |
+| renderer `ensure_backend()` calls | 187 |
+| public render `host_gpu_*` functions | 152 |
 | `render_context_runtime_state` references | 8 |
 | global render-resource accessor calls | 0 |
+| synthetic GPU device/queue aliases | 0 |
 
 ## Source-owner inventory
 

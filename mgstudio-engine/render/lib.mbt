@@ -13,12 +13,6 @@
 // limitations under the License.
 
 ///|
-pub type HostGpuDevice = Int
-
-///|
-pub type HostGpuQueue = Int
-
-///|
 pub type RenderDevice = @renderer.RenderDevice
 
 ///|
@@ -808,16 +802,6 @@ pub const MESH3D_BUILD_INDIRECT_PHASE_LATE : Int = @renderer.MESH3D_BUILD_INDIRE
 
 ///|
 pub const MESH3D_BUILD_INDIRECT_PHASE_OCCLUSION_MAIN : Int = @renderer.MESH3D_BUILD_INDIRECT_PHASE_OCCLUSION_MAIN
-
-///|
-pub fn host_gpu_request_device() -> HostGpuDevice {
-  @renderer.host_gpu_request_device()
-}
-
-///|
-pub fn host_gpu_get_queue(device : HostGpuDevice) -> HostGpuQueue {
-  @renderer.host_gpu_get_queue(device)
-}
 
 ///|
 pub fn register_wgsl_source(rel_path : String, source : String) -> Unit {

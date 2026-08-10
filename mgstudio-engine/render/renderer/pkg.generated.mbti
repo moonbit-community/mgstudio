@@ -108,7 +108,7 @@ pub fn clear_scissor() -> Unit
 
 pub fn clear_stale_meshlet_view_visibility_buffers(Array[UInt64]) -> Unit
 
-pub fn configure_surface(device~ : Int, surface~ : Int, width~ : Int, height~ : Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
+pub fn configure_surface(surface~ : Int, width~ : Int, height~ : Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
 
 pub fn create_deferred_lighting_pass_id_target_r8uint(width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
@@ -266,8 +266,6 @@ pub fn frame_copy_texture_to_texture(dst_texture_id~ : Int, dst_x~ : Int, dst_y~
 
 pub fn frame_count() -> UInt
 
-pub fn get_queue(Int) -> Int
-
 pub fn gpu_clip_matrix(Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> GpuClipMatrix
 
 pub fn host_debug_string(value~ : String) -> Unit
@@ -286,15 +284,11 @@ pub fn host_gpu_downsample_mesh3d_depth_pyramid(camera_key_hi~ : Int, camera_key
 
 pub fn host_gpu_generate_environment_map_light(source_texture_id~ : Int, diffuse_texture_id~ : Int, specular_texture_id~ : Int, blue_noise_texture_id~ : Int) -> Unit
 
-pub fn host_gpu_get_queue(Int) -> Int
-
 pub fn host_gpu_preprocess_mesh3d(camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
 
 pub fn host_gpu_prewarm_mesh3d_pipeline_variants(mesh_topology_kind~ : Int, cull_mode~ : Int, vertex_shader_path~ : String?, fragment_shader_path~ : String?) -> Unit
 
 pub fn host_gpu_register_wgsl_source(String, String) -> Unit
-
-pub fn host_gpu_request_device() -> Int
 
 pub fn host_gpu_upload_mesh3d_preprocess_camera_payload(camera_key_hi~ : Int, camera_key_lo~ : Int, payload~ : HostMesh3dPreprocessCameraPayload, phase_id? : String) -> Unit
 
@@ -495,8 +489,6 @@ pub fn render_diagnostics_snapshot() -> RenderDiagnosticsSnapshot
 pub fn renderer_mesh3d_draw_storage_stride_bytes() -> UInt64
 
 pub fn renderer_mesh3d_vertex_stride_bytes() -> UInt64
-
-pub fn request_device() -> Int
 
 pub fn reserve_mesh3d_draw_storage(count~ : Int) -> Int
 
@@ -2118,10 +2110,6 @@ pub(all) struct Wireframe3dWidePreparedBindGroup {
 }
 
 // Type aliases
-pub type NativeGpuDevice = Int
-
-pub type NativeGpuQueue = Int
-
 pub type NativeGpuSurface = Int
 
 pub type PendingMapReadCallback = (UInt, Bytes, @wgpu_mbt.Buffer) -> Unit

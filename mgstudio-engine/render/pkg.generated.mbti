@@ -193,7 +193,7 @@ pub fn host_gpu_clear_scissor() -> Unit
 
 pub fn host_gpu_clip_matrix(Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> @renderer.GpuClipMatrix
 
-pub fn host_gpu_configure_surface(device~ : Int, surface~ : Int, width~ : Int, height~ : Int, present_mode? : HostGpuPresentMode, composite_alpha_mode? : HostGpuCompositeAlphaMode, desired_maximum_frame_latency? : Int) -> Unit
+pub fn host_gpu_configure_surface(surface~ : Int, width~ : Int, height~ : Int, present_mode? : HostGpuPresentMode, composite_alpha_mode? : HostGpuCompositeAlphaMode, desired_maximum_frame_latency? : Int) -> Unit
 
 pub fn host_gpu_copy_texture_to_texture(dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
 
@@ -323,8 +323,6 @@ pub fn host_gpu_frame_count() -> UInt
 
 pub fn host_gpu_generate_environment_map_light(source_texture_id~ : Int, diffuse_texture_id~ : Int, specular_texture_id~ : Int, blue_noise_texture_id~ : Int) -> Unit
 
-pub fn host_gpu_get_queue(Int) -> Int
-
 pub fn host_gpu_mesh2d_vertex_layout(mesh_id~ : Int) -> @Milky2018/mgstudio/mesh.MeshVertexBufferLayout?
 
 pub fn host_gpu_mesh3d_binding_arrays_are_usable(required_storage_textures_per_shader_stage~ : UInt, required_binding_array_sampler_elements_per_shader_stage? : UInt) -> Bool
@@ -396,8 +394,6 @@ pub fn host_gpu_register_mesh3d_material_pipeline_descriptor(material_pipeline_i
 pub fn host_gpu_release_skybox_bind_group(bind_group_id~ : Int) -> Bool
 
 pub fn host_gpu_release_surface(Int) -> Unit
-
-pub fn host_gpu_request_device() -> Int
 
 pub fn host_gpu_reserve_mesh3d_draw_storage(count~ : Int) -> Int
 
@@ -1323,11 +1319,7 @@ pub using @render_resource {type FragmentState}
 
 pub using @renderer {type GpuClipMatrix as HostGpuClipMatrix}
 
-pub type HostGpuDevice = Int
-
 pub using @renderer {type HostGpuMeshInfo}
-
-pub type HostGpuQueue = Int
 
 pub type HostGpuSurface = Int
 

@@ -13,16 +13,6 @@
 // limitations under the License.
 
 ///|
-pub fn host_gpu_request_device() -> Int {
-  request_device()
-}
-
-///|
-pub fn host_gpu_get_queue(device : Int) -> Int {
-  get_queue(device)
-}
-
-///|
 pub fn host_gpu_register_wgsl_source(
   rel_path : String,
   source : String,

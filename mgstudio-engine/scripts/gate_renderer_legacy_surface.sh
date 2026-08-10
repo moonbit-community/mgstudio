@@ -24,10 +24,11 @@ BACKEND_STATE="$RENDERER_DIR/backend_state.mbt"
 # cutover must lower the matching value in the same change that deletes the old
 # fields or entry points. Never raise one to make this gate pass.
 EXPECTED_GPU_BACKEND_FIELDS=523
-EXPECTED_ENSURE_BACKEND_CALLS=189
-EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=156
+EXPECTED_ENSURE_BACKEND_CALLS=187
+EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=152
 EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES=8
 EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS=0
+EXPECTED_SYNTHETIC_GPU_HANDLE_ALIASES=0
 
 gpu_backend_fields="$({
   awk '
@@ -56,6 +57,11 @@ global_render_resource_access_calls="$({
     "$RENDER_DIR" --glob '*.mbt' || true
 } | wc -l | tr -d ' ')"
 
+synthetic_gpu_handle_aliases="$({
+  rg -n '^pub type (Host|Native)Gpu(Device|Queue) = Int$' \
+    "$RENDER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
 status=0
 
 check_exact() {
@@ -77,6 +83,7 @@ check_exact "ensure_backend() calls" "$ensure_backend_calls" "$EXPECTED_ENSURE_B
 check_exact "public host_gpu_* functions" "$host_gpu_public_functions" "$EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS"
 check_exact "global runtime-state references" "$global_runtime_state_references" "$EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES"
 check_exact "global render-resource accessor calls" "$global_render_resource_access_calls" "$EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS"
+check_exact "synthetic GPU handle aliases" "$synthetic_gpu_handle_aliases" "$EXPECTED_SYNTHETIC_GPU_HANDLE_ALIASES"
 
 if [[ $status -ne 0 ]]; then
   echo "renderer legacy surface gate failed" >&2

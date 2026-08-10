@@ -18,12 +18,6 @@
 /// This file is split from gpu.mbt to keep module boundaries closer to Bevy:
 /// the backend implementation lives on `GpuBackend`, while runtime-facing entry points
 /// (surface/frame binding + shared preprocess payload types) live here.
-pub type NativeGpuDevice = Int
-
-///|
-pub type NativeGpuQueue = Int
-
-///|
 pub type NativeGpuSurface = Int
 
 ///|

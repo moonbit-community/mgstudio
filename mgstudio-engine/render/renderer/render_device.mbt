@@ -437,27 +437,3 @@ fn render_adapter_info_adreno_model_from_name(name : String) -> Int? {
     None
   }
 }
-
-///|
-const PRIMARY_DEVICE_ID : NativeGpuDevice = 1
-
-///|
-const PRIMARY_QUEUE_ID : NativeGpuQueue = 2
-
-///|
-pub fn request_device() -> NativeGpuDevice {
-  if ensure_backend() is Some(_) {
-    PRIMARY_DEVICE_ID
-  } else {
-    0
-  }
-}
-
-///|
-pub fn get_queue(device : NativeGpuDevice) -> NativeGpuQueue {
-  if device == PRIMARY_DEVICE_ID && ensure_backend() is Some(_) {
-    PRIMARY_QUEUE_ID
-  } else {
-    0
-  }
-}

@@ -326,7 +326,6 @@ fn screenshot_try_non_black_texture_capture(
 
 ///|
 priv struct WinitAppRunnerState {
-  device : @render.HostGpuDevice
   mut primary_window : @window.HostWindow
   app_ref : Ref[@app.App[@ecs.World]]
   mut runner_surfaces : Array[RunnerSurfaceBinding]
@@ -498,7 +497,6 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
           previous.desired_maximum_frame_latency
         ) {
         @render.host_gpu_configure_surface(
-          device=self.device,
           surface=previous.surface,
           width~,
           height~,
@@ -529,7 +527,6 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
     let target_id = @render.host_gpu_surface_target_id(surface)
     if width > 0 && height > 0 {
       @render.host_gpu_configure_surface(
-        device=self.device,
         surface~,
         width~,
         height~,
@@ -883,7 +880,6 @@ fn screenshot_capture_with_texture_fallback(
 ///|
 pub fn winit_runner(app : @app.App[@ecs.World]) -> @app.RunnerFn {
   fn() {
-    let device = @render.host_gpu_request_device()
     let app_ref : Ref[@app.App[@ecs.World]] = Ref(app.run_startup())
     let debug_screenshot_path = match
       @env.get_env_var("MGSTUDIO_SCREENSHOT_PATH") {
@@ -920,7 +916,6 @@ pub fn winit_runner(app : @app.App[@ecs.World]) -> @app.RunnerFn {
       }
     }
     let runner_state = WinitAppRunnerState::{
-      device,
       primary_window: 0,
       app_ref,
       runner_surfaces: [],

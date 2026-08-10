@@ -1129,7 +1129,6 @@ pub fn set_active_surface_target(target_id : Int) -> Unit {
 
 ///|
 pub fn configure_surface(
-  device~ : NativeGpuDevice,
   surface~ : NativeGpuSurface,
   width~ : Int,
   height~ : Int,
@@ -1137,7 +1136,6 @@ pub fn configure_surface(
   composite_alpha_mode_kind? : Int = SURFACE_COMPOSITE_ALPHA_MODE_AUTO,
   desired_maximum_frame_latency? : Int = SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
 ) -> Unit {
-  device |> ignore
   if surface <= 0 {
     return
   }

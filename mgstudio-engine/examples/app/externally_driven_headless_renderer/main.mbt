@@ -113,7 +113,6 @@ fn externally_driven_runner_builder(
     guard @window.window_ensure_primary_host(app.world()) is Some(window) else {
       return
     }
-    let device = @render.host_gpu_request_device()
     let raw_handle = match raw_handle_for_host(app.world(), window) {
       Some(handle) => handle
       None => return
@@ -121,7 +120,7 @@ fn externally_driven_runner_builder(
     let surface = @render.host_gpu_create_surface(raw_handle)
     let width = @window.host_window_get_width(window)
     let height = @window.host_window_get_height(window)
-    @render.host_gpu_configure_surface(device~, surface~, width~, height~)
+    @render.host_gpu_configure_surface(surface~, width~, height~)
 
     let mut runtime_app = app.run_startup()
     for _ in 0..<120 {
