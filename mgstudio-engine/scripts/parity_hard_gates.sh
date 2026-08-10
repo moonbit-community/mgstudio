@@ -20,6 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 "${SCRIPT_DIR}/gate_no_mgstudio_shader.sh"
 "${SCRIPT_DIR}/gate_bevy_asset_mirror.sh"
 "${SCRIPT_DIR}/gate_asset_provenance.sh"
+"${SCRIPT_DIR}/gate_renderer_legacy_surface.sh"
 "${SCRIPT_DIR}/gate_visual_runtime.sh"
 if [[ "${MGSTUDIO_PARITY_INCLUDE_STRESS:-0}" == "1" ]]; then
   "${SCRIPT_DIR}/gate_stress_performance.sh"

@@ -72,8 +72,15 @@ the parity gate set:
 1. `gate_no_mgstudio_shader.sh`
 2. `gate_bevy_asset_mirror.sh`
 3. `gate_asset_provenance.sh`
-4. `gate_visual_runtime.sh`
-5. `gate_stress_performance.sh` (optional; enabled by env flag)
+4. `gate_renderer_legacy_surface.sh`
+5. `gate_visual_runtime.sh`
+6. `gate_stress_performance.sh` (optional; enabled by env flag)
+
+`gate_renderer_legacy_surface.sh` freezes the current process-global renderer
+surface as an exact migration baseline. Each Bevy source-owner cutover must
+delete its old `GpuBackend` fields or global entry points and lower the matching
+baseline in the same change. The baseline must never be raised to admit new
+legacy state.
 
 For environments that should only run the static subset, set:
 

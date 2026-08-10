@@ -322,17 +322,6 @@ pub let current_view_resource_key : @ecs.ResourceKey[CurrentView] = @ecs.registe
 )
 
 ///|
-fn[T] render_world_resource_present(
-  world : @ecs.World,
-  key : @ecs.ResourceKey[T],
-) -> Bool {
-  match world.get_resource(key) {
-    Some(_) => true
-    None => false
-  }
-}
-
-///|
 pub fn init_pending_command_buffers_resource(world : @ecs.World) -> Unit {
   world.insert_resource(
     pending_command_buffers_resource_key,
@@ -502,72 +491,6 @@ pub fn RenderResources::unpack_into(
     render_adapter_info_resource_key,
     self.adapter_info,
   )
-}
-
-///|
-pub fn ensure_primary_render_resources(
-  main_world : @ecs.World,
-  render_world : @ecs.World,
-) -> Unit {
-  let device = match @renderer.primary_render_device() {
-    Some(value) => value
-    None => return
-  }
-  let queue = match @renderer.primary_render_queue() {
-    Some(value) => value
-    None => return
-  }
-  let adapter_info = match @renderer.primary_render_adapter_info() {
-    Some(value) => value
-    None => return
-  }
-  let render_adapter = match @renderer.primary_render_adapter() {
-    Some(value) => value
-    None => return
-  }
-  let instance = match @renderer.primary_render_instance() {
-    Some(value) => value
-    None => return
-  }
-
-  if !render_world_resource_present(main_world, render_device_resource_key) {
-    main_world.insert_resource(render_device_resource_key, device)
-  }
-  if !render_world_resource_present(main_world, render_queue_resource_key) {
-    main_world.insert_resource(render_queue_resource_key, queue)
-  }
-  if !render_world_resource_present(
-      main_world, render_adapter_info_resource_key,
-    ) {
-    main_world.insert_resource(render_adapter_info_resource_key, adapter_info)
-  }
-  if !render_world_resource_present(main_world, render_adapter_resource_key) {
-    main_world.insert_resource(render_adapter_resource_key, render_adapter)
-  }
-
-  if !render_world_resource_present(render_world, render_instance_resource_key) {
-    render_world.insert_resource(render_instance_resource_key, instance)
-  }
-  if !render_world_resource_present(render_world, pipeline_cache_resource_key) {
-    render_world.insert_resource(
-      pipeline_cache_resource_key,
-      @render_resource.PipelineCache::new(),
-    )
-  }
-  if !render_world_resource_present(render_world, render_device_resource_key) {
-    render_world.insert_resource(render_device_resource_key, device)
-  }
-  if !render_world_resource_present(render_world, render_queue_resource_key) {
-    render_world.insert_resource(render_queue_resource_key, queue)
-  }
-  if !render_world_resource_present(render_world, render_adapter_resource_key) {
-    render_world.insert_resource(render_adapter_resource_key, render_adapter)
-  }
-  if !render_world_resource_present(
-      render_world, render_adapter_info_resource_key,
-    ) {
-    render_world.insert_resource(render_adapter_info_resource_key, adapter_info)
-  }
 }
 
 ///|

@@ -125,8 +125,6 @@ pub fn ensure_camera_sync_to_render_world(@ecs.World) -> Unit
 
 pub fn ensure_gpu_image_render_assets_resource(@ecs.World) -> Unit
 
-pub fn ensure_primary_render_resources(@ecs.World, @ecs.World) -> Unit
-
 pub fn ensure_sorted_cameras_resource(@ecs.World) -> Unit
 
 pub fn[EI] extract_all(Array[EI]) -> ExtractedInstances[EI]

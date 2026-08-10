@@ -593,6 +593,14 @@ test "render asset byte budget: extract updates limiter and cleanup resets write
   )
   let synced = render_sub_app_extract(main_world, render_world)
   let render_world = synced.1
+  debug_inspect(
+    render_world.resource(render_device_resource_key).is_present(),
+    content="false",
+  )
+  debug_inspect(
+    @renderer.render_context_backend_for_test() is None,
+    content="true",
+  )
   extract_render_asset_bytes_per_frame(render_world)
   let limiter = render_world
     .get_resource(render_asset_bytes_per_frame_limiter_resource_key)

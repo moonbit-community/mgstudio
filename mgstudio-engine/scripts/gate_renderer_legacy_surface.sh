@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Copyright 2026 International Digital Economy Academy
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+RENDER_DIR="$ROOT_DIR/mgstudio-engine/render"
+RENDERER_DIR="$RENDER_DIR/renderer"
+BACKEND_STATE="$RENDERER_DIR/backend_state.mbt"
+
+# These are exact migration baselines, not permanent allowances. A source-owner
+# cutover must lower the matching value in the same change that deletes the old
+# fields or entry points. Never raise one to make this gate pass.
+EXPECTED_GPU_BACKEND_FIELDS=523
+EXPECTED_ENSURE_BACKEND_CALLS=193
+EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=156
+EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES=8
+EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS=5
+
+gpu_backend_fields="$({
+  awk '
+    BEGIN { inside = 0; count = 0; printed = 0 }
+    /^pub struct GpuBackend \{/ { inside = 1; next }
+    inside && /^}/ { print count; printed = 1; exit }
+    inside && /^[[:space:]]+(mut )?[A-Za-z0-9_]+[[:space:]]*:/ { count++ }
+    END { if (!printed) print count }
+  ' "$BACKEND_STATE"
+})"
+
+ensure_backend_calls="$({
+  rg -n 'ensure_backend\(\)' "$RENDERER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+host_gpu_public_functions="$({
+  rg -n '^pub fn host_gpu_' "$RENDER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+global_runtime_state_references="$({
+  rg -n 'render_context_runtime_state' "$RENDERER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+global_render_resource_access_calls="$({
+  rg -n '@renderer\.primary_render_(device|queue|adapter_info|adapter|instance)\(\)' \
+    "$RENDER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+status=0
+
+check_exact() {
+  local name="$1"
+  local actual="$2"
+  local expected="$3"
+
+  if [[ "$actual" != "$expected" ]]; then
+    echo "[renderer-legacy-surface] $name: expected $expected, found $actual" >&2
+    echo "[renderer-legacy-surface] source-owner cutovers must delete the old path and lower this baseline in the same change" >&2
+    status=1
+  else
+    echo "[renderer-legacy-surface] $name=$actual"
+  fi
+}
+
+check_exact "GpuBackend fields" "$gpu_backend_fields" "$EXPECTED_GPU_BACKEND_FIELDS"
+check_exact "ensure_backend() calls" "$ensure_backend_calls" "$EXPECTED_ENSURE_BACKEND_CALLS"
+check_exact "public host_gpu_* functions" "$host_gpu_public_functions" "$EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS"
+check_exact "global runtime-state references" "$global_runtime_state_references" "$EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES"
+check_exact "global render-resource accessor calls" "$global_render_resource_access_calls" "$EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS"
+
+if [[ $status -ne 0 ]]; then
+  echo "renderer legacy surface gate failed" >&2
+  exit $status
+fi
+
+echo "renderer legacy surface matches the tracked migration baseline"
