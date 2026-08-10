@@ -122,12 +122,20 @@ pub fn RenderResources::from_backend(
   backend : @renderer.GpuBackend,
 ) -> RenderResources {
   RenderResources::new(
-    @renderer.RenderDevice::from_backend(backend),
-    @renderer.RenderQueue::from_backend(backend),
+    @renderer.RenderDevice::from_backend(backend).clone_ref(),
+    @renderer.RenderQueue::from_backend(backend).clone_ref(),
     @renderer.RenderAdapterInfo::from_backend(backend),
-    @renderer.RenderAdapter::from_backend(backend),
-    @renderer.RenderInstance::from_backend(backend),
+    @renderer.RenderAdapter::from_backend(backend).clone_ref(),
+    @renderer.RenderInstance::from_backend(backend).clone_ref(),
   )
+}
+
+///|
+fn RenderResources::release(self : RenderResources) -> Unit {
+  self.queue.wgpu_queue().release()
+  self.device.wgpu_device().release()
+  self.render_adapter.wgpu_adapter().release()
+  self.instance.wgpu_instance().release()
 }
 
 ///|
@@ -184,33 +192,39 @@ fn FutureRenderResources::is_some(self : FutureRenderResources) -> Bool {
 }
 
 ///|
+fn FutureRenderResources::release(self : FutureRenderResources) -> Unit {
+  if self.resources is Some(resources) {
+    resources.release()
+    self.resources = None
+  }
+}
+
+///|
 let future_render_resources_resource_key : @ecs.ResourceKey[
   FutureRenderResources,
-] = @ecs.register_resource(debug_name="mgstudio_render::FutureRenderResources")
+] = @ecs.register_resource(
+  debug_name="mgstudio_render::FutureRenderResources",
+  finalizer=fn(resources : FutureRenderResources) { resources.release() },
+)
 
 ///|
 fn insert_future_render_resources(
   render_creation : RenderCreation,
   main_world : @ecs.World,
 ) -> Bool {
-  fn insert_resources(resources : RenderResources) -> Unit {
-    main_world.insert_resource(future_render_resources_resource_key, {
-      resources: Some(resources),
-    })
+  let future_resources : FutureRenderResources = { resources: None }
+  let asset_server = main_world.get_resource(@asset.AssetServer::resource())
+  let assets_base = match asset_server {
+    Some(asset_server) => asset_server.asset_root_path()
+    None => @asset.file_asset_root_path("assets")
   }
-  match render_creation {
-    Manual(resources) => {
-      insert_resources(resources)
-      true
-    }
-    Automatic(_) =>
-      match primary_render_resources() {
-        Some(resources) => {
-          insert_resources(resources)
-          true
-        }
-        None => false
-      }
+  if render_creation.create_render(future_resources, assets_base) {
+    main_world.insert_resource(
+      future_render_resources_resource_key, future_resources,
+    )
+    true
+  } else {
+    false
   }
 }
 
@@ -220,33 +234,6 @@ fn future_render_resources_ready(main_world : @ecs.World) -> Bool {
     Some(resources) => resources.is_some()
     None => true
   }
-}
-
-///|
-fn primary_render_resources() -> RenderResources? {
-  let device = match @renderer.primary_render_device() {
-    Some(value) => value
-    None => return None
-  }
-  let queue = match @renderer.primary_render_queue() {
-    Some(value) => value
-    None => return None
-  }
-  let adapter_info = match @renderer.primary_render_adapter_info() {
-    Some(value) => value
-    None => return None
-  }
-  let render_adapter = match @renderer.primary_render_adapter() {
-    Some(value) => value
-    None => return None
-  }
-  let instance = match @renderer.primary_render_instance() {
-    Some(value) => value
-    None => return None
-  }
-  Some(
-    RenderResources::new(device, queue, adapter_info, render_adapter, instance),
-  )
 }
 
 ///|
@@ -287,6 +274,51 @@ pub let render_adapter_resource_key : @ecs.ResourceKey[@renderer.RenderAdapter] 
 pub let render_instance_resource_key : @ecs.ResourceKey[
   @renderer.RenderInstance,
 ] = @ecs.register_resource(debug_name="mgstudio_render::RenderInstance")
+
+///|
+// MoonBit has no Rust-style `Arc`/`Drop`. This private resource owns the native
+// references exposed through the public Bevy-shaped render resources in one
+// World. It is inserted before those resources so LIFO World cleanup releases
+// feature resources first and the core handles last.
+priv struct RenderResourceOwnership {
+  device : @renderer.RenderDevice
+  queue : @renderer.RenderQueue
+  render_adapter : @renderer.RenderAdapter
+  instance : @renderer.RenderInstance?
+  mut released : Bool
+}
+
+///|
+fn RenderResourceOwnership::new(
+  device : @renderer.RenderDevice,
+  queue : @renderer.RenderQueue,
+  render_adapter : @renderer.RenderAdapter,
+  instance : @renderer.RenderInstance?,
+) -> RenderResourceOwnership {
+  { device, queue, render_adapter, instance, released: false }
+}
+
+///|
+fn RenderResourceOwnership::release(self : RenderResourceOwnership) -> Unit {
+  if self.released {
+    return
+  }
+  self.released = true
+  self.queue.wgpu_queue().release()
+  self.device.wgpu_device().release()
+  self.render_adapter.wgpu_adapter().release()
+  if self.instance is Some(instance) {
+    instance.wgpu_instance().release()
+  }
+}
+
+///|
+let render_resource_ownership_resource_key : @ecs.ResourceKey[
+  RenderResourceOwnership,
+] = @ecs.register_resource(
+  debug_name="mgstudio_render::RenderResourceOwnership",
+  finalizer=fn(ownership : RenderResourceOwnership) { ownership.release() },
+)
 
 ///|
 pub let pipeline_cache_resource_key : @ecs.ResourceKey[
@@ -471,14 +503,35 @@ pub fn RenderResources::unpack_into(
   main_world : @ecs.World,
   render_world : @ecs.World,
 ) -> Unit {
-  main_world.insert_resource(render_device_resource_key, self.device)
-  main_world.insert_resource(render_queue_resource_key, self.queue)
+  let main_device = self.device.clone_ref()
+  let main_queue = self.queue.clone_ref()
+  let main_render_adapter = self.render_adapter.clone_ref()
+  main_world.insert_resource(
+    render_resource_ownership_resource_key,
+    RenderResourceOwnership::new(
+      main_device,
+      main_queue,
+      main_render_adapter,
+      None,
+    ),
+  )
+  main_world.insert_resource(render_device_resource_key, main_device)
+  main_world.insert_resource(render_queue_resource_key, main_queue)
   main_world.insert_resource(
     render_adapter_info_resource_key,
     self.adapter_info,
   )
-  main_world.insert_resource(render_adapter_resource_key, self.render_adapter)
+  main_world.insert_resource(render_adapter_resource_key, main_render_adapter)
 
+  render_world.insert_resource(
+    render_resource_ownership_resource_key,
+    RenderResourceOwnership::new(
+      self.device,
+      self.queue,
+      self.render_adapter,
+      Some(self.instance),
+    ),
+  )
   render_world.insert_resource(render_instance_resource_key, self.instance)
   render_world.insert_resource(
     pipeline_cache_resource_key,
@@ -522,6 +575,34 @@ pub fn RenderCreation::manual_resources(
 ///|
 pub fn RenderCreation::automatic(settings : WgpuSettings) -> RenderCreation {
   Automatic(settings)
+}
+
+///|
+// Bevy source: `bevy/crates/bevy_render/src/settings.rs`
+// (`RenderCreation::create_render`). Native renderer creation is synchronous,
+// but resources still pass through FutureRenderResources so plugin startup and
+// recovery use the same lifecycle boundary.
+fn RenderCreation::create_render(
+  self : RenderCreation,
+  future_resources : FutureRenderResources,
+  assets_base : String,
+) -> Bool {
+  match self {
+    Manual(resources) => future_resources.resources = Some(resources)
+    Automatic(settings) => {
+      guard settings.backends is Some(_) else { return false }
+      guard @renderer.initialize_renderer(assets_base) is Some(resources) else {
+        return false
+      }
+      let (device, queue, adapter_info, render_adapter, instance) = resources
+      future_resources.resources = Some(
+        RenderResources::new(
+          device, queue, adapter_info, render_adapter, instance,
+        ),
+      )
+    }
+  }
+  true
 }
 
 ///|

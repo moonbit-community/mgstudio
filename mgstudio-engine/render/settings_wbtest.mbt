@@ -704,6 +704,205 @@ test "render plugin: future resources unpack during plugin finish" {
 }
 
 ///|
+test "render creation: automatic without backends does not initialize renderer" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
+  let world = @ecs.World::new()
+  defer world.close()
+  let created = insert_future_render_resources(
+    RenderCreation::automatic(WgpuSettings::WgpuSettings().with_backends(None)),
+    world,
+  )
+  debug_inspect(created, content="false")
+  debug_inspect(
+    world.resource(future_render_resources_resource_key).is_present(),
+    content="false",
+  )
+  debug_inspect(
+    @renderer.render_context_backend_for_test() is None,
+    content="true",
+  )
+}
+
+///|
+test "render plugin: repeated app lifecycles recreate renderer resources" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
+  let first_world = @ecs.World::new()
+  let first_app = @app.App::new(first_world)
+    .add_plugins(RenderPlugin::RenderPlugin())
+    .finish()
+  let first_render_world = first_app.get_sub_app(RenderApp).unwrap().world()
+  debug_inspect(
+    first_render_world.resource(render_device_resource_key).is_present(),
+    content="true",
+  )
+  ignore(first_app.shutdown())
+  debug_inspect(
+    @renderer.render_context_backend_for_test() is None,
+    content="true",
+  )
+
+  let second_world = @ecs.World::new()
+  let second_app = @app.App::new(second_world)
+    .add_plugins(RenderPlugin::RenderPlugin())
+    .finish()
+  let second_render_world = second_app.get_sub_app(RenderApp).unwrap().world()
+  debug_inspect(
+    second_render_world.resource(render_device_resource_key).is_present(),
+    content="true",
+  )
+  ignore(second_app.shutdown())
+  debug_inspect(
+    @renderer.render_context_backend_for_test() is None,
+    content="true",
+  )
+}
+
+///|
+test "render resources: main world owner outlives render world" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
+  let backend = @renderer.GpuBackend::new()
+  @renderer.render_context_set_backend_for_test(Some(backend))
+  let resources = RenderResources::from_backend(backend)
+  let observer = resources.instance().wgpu_instance().add_ref()
+  defer observer.release()
+  let main_world = @ecs.World::new()
+  defer main_world.close()
+  let render_world = @ecs.World::new()
+  defer render_world.close()
+
+  resources.unpack_into(main_world, render_world)
+  @renderer.shutdown_render_context()
+  observer.process_events()
+  let with_both_worlds = observer.generate_report()
+  let devices_with_both = with_both_worlds.hub_devices_num_kept_from_user()
+  let queues_with_both = with_both_worlds.hub_queues_num_kept_from_user()
+  with_both_worlds.release()
+
+  render_world.close()
+  ignore(
+    main_world.get_resource(render_device_resource_key).unwrap().poll(wait=true),
+  )
+  observer.process_events()
+  let with_main_world = observer.generate_report()
+  let devices_with_main = with_main_world.hub_devices_num_kept_from_user()
+  let queues_with_main = with_main_world.hub_queues_num_kept_from_user()
+  with_main_world.release()
+
+  main_world.close()
+  observer.process_events()
+  let after_worlds = observer.generate_report()
+  let devices_after = after_worlds.hub_devices_num_kept_from_user()
+  let queues_after = after_worlds.hub_queues_num_kept_from_user()
+  after_worlds.release()
+
+  debug_inspect(
+    (
+      devices_with_both == devices_with_main,
+      queues_with_both == queues_with_main,
+      devices_with_main == devices_after + 1UL,
+      queues_with_main == queues_after + 1UL,
+    ),
+    content="(true, true, true, true)",
+  )
+}
+
+///|
+test "render resources: render world owner outlives main world" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
+  let backend = @renderer.GpuBackend::new()
+  @renderer.render_context_set_backend_for_test(Some(backend))
+  let resources = RenderResources::from_backend(backend)
+  let observer = resources.instance().wgpu_instance().add_ref()
+  defer observer.release()
+  let main_world = @ecs.World::new()
+  defer main_world.close()
+  let render_world = @ecs.World::new()
+  defer render_world.close()
+
+  resources.unpack_into(main_world, render_world)
+  @renderer.shutdown_render_context()
+  observer.process_events()
+  let with_both_worlds = observer.generate_report()
+  let devices_with_both = with_both_worlds.hub_devices_num_kept_from_user()
+  let queues_with_both = with_both_worlds.hub_queues_num_kept_from_user()
+  with_both_worlds.release()
+
+  main_world.close()
+  ignore(
+    render_world
+    .get_resource(render_device_resource_key)
+    .unwrap()
+    .poll(wait=true),
+  )
+  observer.process_events()
+  let with_render_world = observer.generate_report()
+  let devices_with_render = with_render_world.hub_devices_num_kept_from_user()
+  let queues_with_render = with_render_world.hub_queues_num_kept_from_user()
+  with_render_world.release()
+
+  render_world.close()
+  observer.process_events()
+  let after_worlds = observer.generate_report()
+  let devices_after = after_worlds.hub_devices_num_kept_from_user()
+  let queues_after = after_worlds.hub_queues_num_kept_from_user()
+  after_worlds.release()
+
+  debug_inspect(
+    (
+      devices_with_both == devices_with_render,
+      queues_with_both == queues_with_render,
+      devices_with_render == devices_after + 1UL,
+      queues_with_render == queues_after + 1UL,
+    ),
+    content="(true, true, true, true)",
+  )
+}
+
+///|
+test "render resources: unfinished future releases native core handles" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
+  let backend = @renderer.GpuBackend::new()
+  @renderer.render_context_set_backend_for_test(Some(backend))
+  let resources = RenderResources::from_backend(backend)
+  let observer = resources.instance().wgpu_instance().add_ref()
+  defer observer.release()
+  let world = @ecs.World::new()
+  defer world.close()
+  ignore(
+    insert_future_render_resources(
+      RenderCreation::manual_resources(resources),
+      world,
+    ),
+  )
+  @renderer.shutdown_render_context()
+  observer.process_events()
+  let with_future = observer.generate_report()
+  let devices_with_future = with_future.hub_devices_num_kept_from_user()
+  let queues_with_future = with_future.hub_queues_num_kept_from_user()
+  with_future.release()
+
+  world.close()
+  observer.process_events()
+  let after_world = observer.generate_report()
+  let devices_after = after_world.hub_devices_num_kept_from_user()
+  let queues_after = after_world.hub_queues_num_kept_from_user()
+  after_world.release()
+
+  debug_inspect(
+    (
+      devices_with_future == devices_after + 1UL,
+      queues_with_future == queues_after + 1UL,
+    ),
+    content="(true, true)",
+  )
+}
+
+///|
 test "render plugin: initializes manual texture views in main and render worlds" {
   let lifecycle_world_677_0 = @ecs.World::new()
   let app = @app.App::new(lifecycle_world_677_0).add_plugins(

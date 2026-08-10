@@ -477,12 +477,44 @@ fn ensure_backend() -> GpuBackend? {
 
 ///|
 /// Sets the resolved asset directory before the renderer backend is created.
-pub fn render_context_set_assets_base(assets_base : String) -> Unit {
+fn render_context_set_assets_base(assets_base : String) -> Unit {
   let state = render_context_runtime_state
   if state.backend is Some(_) && state.assets_base != assets_base {
     abort("Cannot change the renderer asset root after backend initialization")
   }
   state.assets_base = assets_base
+}
+
+///|
+/// Initializes the renderer and returns one coherent set of core GPU resources.
+///
+/// Bevy source: `bevy/crates/bevy_render/src/renderer/mod.rs`
+/// (`initialize_renderer`). The returned wrappers own native references; the
+/// legacy backend keeps its references until the remaining feature owners move
+/// into RenderWorld resources.
+pub fn initialize_renderer(
+  assets_base : String,
+) -> (
+  RenderDevice,
+  RenderQueue,
+  RenderAdapterInfo,
+  RenderAdapter,
+  RenderInstance,
+)? {
+  render_context_set_assets_base(assets_base)
+  match ensure_backend() {
+    Some(backend) =>
+      Some(
+        (
+          RenderDevice::from_backend(backend).clone_ref(),
+          RenderQueue::from_backend(backend).clone_ref(),
+          RenderAdapterInfo::from_backend(backend),
+          RenderAdapter::from_backend(backend).clone_ref(),
+          RenderInstance::from_backend(backend).clone_ref(),
+        ),
+      )
+    None => None
+  }
 }
 
 ///|

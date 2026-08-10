@@ -37,16 +37,13 @@ pub fn RenderDevice::from_wgpu(device : @wgpu.Device) -> RenderDevice {
 }
 
 ///|
-pub fn RenderDevice::from_backend(backend : GpuBackend) -> RenderDevice {
-  RenderDevice::from_wgpu(backend.device)
+pub fn RenderDevice::clone_ref(self : RenderDevice) -> RenderDevice {
+  RenderDevice::from_wgpu(self.wgpu_device().add_ref())
 }
 
 ///|
-pub fn primary_render_device() -> RenderDevice? {
-  match ensure_backend() {
-    Some(backend) => Some(RenderDevice::from_backend(backend))
-    None => None
-  }
+pub fn RenderDevice::from_backend(backend : GpuBackend) -> RenderDevice {
+  RenderDevice::from_wgpu(backend.device)
 }
 
 ///|
@@ -229,16 +226,13 @@ pub fn RenderQueue::from_wgpu(queue : @wgpu.Queue) -> RenderQueue {
 }
 
 ///|
-pub fn RenderQueue::from_backend(backend : GpuBackend) -> RenderQueue {
-  RenderQueue::from_wgpu(backend.queue)
+pub fn RenderQueue::clone_ref(self : RenderQueue) -> RenderQueue {
+  RenderQueue::from_wgpu(self.wgpu_queue().add_ref())
 }
 
 ///|
-pub fn primary_render_queue() -> RenderQueue? {
-  match ensure_backend() {
-    Some(backend) => Some(RenderQueue::from_backend(backend))
-    None => None
-  }
+pub fn RenderQueue::from_backend(backend : GpuBackend) -> RenderQueue {
+  RenderQueue::from_wgpu(backend.queue)
 }
 
 ///|
@@ -286,16 +280,13 @@ pub fn RenderAdapter::from_wgpu(adapter : @wgpu.Adapter) -> RenderAdapter {
 }
 
 ///|
-pub fn RenderAdapter::from_backend(backend : GpuBackend) -> RenderAdapter {
-  RenderAdapter::from_wgpu(backend.adapter)
+pub fn RenderAdapter::clone_ref(self : RenderAdapter) -> RenderAdapter {
+  RenderAdapter::from_wgpu(self.wgpu_adapter().add_ref())
 }
 
 ///|
-pub fn primary_render_adapter() -> RenderAdapter? {
-  match ensure_backend() {
-    Some(backend) => Some(RenderAdapter::from_backend(backend))
-    None => None
-  }
+pub fn RenderAdapter::from_backend(backend : GpuBackend) -> RenderAdapter {
+  RenderAdapter::from_wgpu(backend.adapter)
 }
 
 ///|
@@ -337,16 +328,13 @@ pub fn RenderInstance::from_wgpu(instance : @wgpu.Instance) -> RenderInstance {
 }
 
 ///|
-pub fn RenderInstance::from_backend(backend : GpuBackend) -> RenderInstance {
-  RenderInstance::from_wgpu(backend.instance)
+pub fn RenderInstance::clone_ref(self : RenderInstance) -> RenderInstance {
+  RenderInstance::from_wgpu(self.wgpu_instance().add_ref())
 }
 
 ///|
-pub fn primary_render_instance() -> RenderInstance? {
-  match ensure_backend() {
-    Some(backend) => Some(RenderInstance::from_backend(backend))
-    None => None
-  }
+pub fn RenderInstance::from_backend(backend : GpuBackend) -> RenderInstance {
+  RenderInstance::from_wgpu(backend.instance)
 }
 
 ///|
@@ -386,14 +374,6 @@ pub fn RenderAdapterInfo::from_backend(
   backend : GpuBackend,
 ) -> RenderAdapterInfo {
   RenderAdapterInfo::from_adapter(RenderAdapter::from_backend(backend))
-}
-
-///|
-pub fn primary_render_adapter_info() -> RenderAdapterInfo? {
-  match ensure_backend() {
-    Some(backend) => Some(RenderAdapterInfo::from_backend(backend))
-    None => None
-  }
 }
 
 ///|

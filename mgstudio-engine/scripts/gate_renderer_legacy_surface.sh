@@ -24,10 +24,10 @@ BACKEND_STATE="$RENDERER_DIR/backend_state.mbt"
 # cutover must lower the matching value in the same change that deletes the old
 # fields or entry points. Never raise one to make this gate pass.
 EXPECTED_GPU_BACKEND_FIELDS=523
-EXPECTED_ENSURE_BACKEND_CALLS=193
+EXPECTED_ENSURE_BACKEND_CALLS=189
 EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=156
 EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES=8
-EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS=5
+EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS=0
 
 gpu_backend_fields="$({
   awk '

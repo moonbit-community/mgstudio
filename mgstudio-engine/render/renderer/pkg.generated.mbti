@@ -302,6 +302,8 @@ pub fn host_mesh3d_main_pass_draw_entry(draw_storage_index~ : Int, world_from_lo
 
 pub fn host_meshlet_material_shade_draw_entry(material_id~ : Int, material_pipeline_id~ : UInt64, draw_entry~ : HostMesh3dMainPassDrawEntry) -> HostMeshletMaterialShadeDrawEntry
 
+pub fn initialize_renderer(String) -> (RenderDevice, RenderQueue, RenderAdapterInfo, RenderAdapter, RenderInstance)?
+
 pub fn materialize_pipeline_cache_compute_pipeline_descriptor(@render_resource.ComputePipelineDescriptor) -> @render_resource.ComputePipeline? raise GpuBackendError
 
 pub fn materialize_pipeline_cache_render_pipeline_descriptor(@render_resource.RenderPipelineDescriptor) -> @render_resource.RenderPipeline? raise GpuBackendError
@@ -432,16 +434,6 @@ pub fn present_active_frames() -> Unit
 
 pub fn prewarm_mesh3d_pipeline_variants(mesh_topology_kind~ : Int, cull_mode~ : Int, vertex_shader_path~ : String?, fragment_shader_path~ : String?) -> Unit
 
-pub fn primary_render_adapter() -> RenderAdapter?
-
-pub fn primary_render_adapter_info() -> RenderAdapterInfo?
-
-pub fn primary_render_device() -> RenderDevice?
-
-pub fn primary_render_instance() -> RenderInstance?
-
-pub fn primary_render_queue() -> RenderQueue?
-
 pub fn queue_line_gizmo_phase_draw(phase_kind~ : Int, render_layers_mask~ : Int, shader_path~ : String, vertex_entry~ : String, fragment_entry~ : String, shader_defs~ : Array[@render_resource.ShaderDefVal], vertex_buffer_layouts~ : Array[@Milky2018/mgstudio/mesh.VertexBufferLayout], depth_write_enabled~ : Bool, depth_compare~ : UInt, line_uniform_bytes~ : Bytes, list_position_buffer~ : @wgpu_mbt.Buffer, list_color_buffer~ : @wgpu_mbt.Buffer, strip_position_buffer~ : @wgpu_mbt.Buffer, strip_color_buffer~ : @wgpu_mbt.Buffer, binding_buffer_kinds~ : Array[Int], binding_slots~ : Array[UInt], binding_offsets~ : Array[UInt64], binding_sizes~ : Array[UInt64], vertex_count~ : UInt, instance_count~ : UInt) -> Unit
 
 pub fn raw_vulkan_backend_new(assets_base? : String) -> GpuBackend raise GpuBackendError
@@ -465,8 +457,6 @@ pub fn release_skybox_prepared_bind_group(bind_group_id~ : Int) -> Bool
 pub fn release_surface(Int) -> Unit
 
 pub fn render_context_backend_for_test() -> GpuBackend?
-
-pub fn render_context_set_assets_base(String) -> Unit
 
 pub fn render_context_set_backend_for_test(GpuBackend?) -> Unit
 
@@ -1940,6 +1930,7 @@ pub(all) struct PendingMapReadFuture {
 pub struct RenderAdapter {
   adapter : WgpuWrapper[@wgpu_mbt.Adapter]
 }
+pub fn RenderAdapter::clone_ref(Self) -> Self
 pub fn RenderAdapter::from_backend(GpuBackend) -> Self
 pub fn RenderAdapter::from_wgpu(@wgpu_mbt.Adapter) -> Self
 pub fn RenderAdapter::new(WgpuWrapper[@wgpu_mbt.Adapter]) -> Self
@@ -1987,6 +1978,7 @@ pub(all) struct RenderContextStateInner {
 pub struct RenderDevice {
   device : WgpuWrapper[@wgpu_mbt.Device]
 }
+pub fn RenderDevice::clone_ref(Self) -> Self
 pub fn RenderDevice::create_command_encoder(Self) -> @wgpu_mbt.CommandEncoder
 pub fn RenderDevice::create_sampler_linear_clamp(Self) -> @render_resource.Sampler
 pub fn RenderDevice::create_shader_module_wgsl(Self, String) -> @wgpu_mbt.ShaderModule
@@ -2035,6 +2027,7 @@ pub fn RenderDiagnosticsSnapshot::new(Int, Int, Int, Int) -> Self
 pub struct RenderInstance {
   instance : WgpuWrapper[@wgpu_mbt.Instance]
 }
+pub fn RenderInstance::clone_ref(Self) -> Self
 pub fn RenderInstance::from_backend(GpuBackend) -> Self
 pub fn RenderInstance::from_wgpu(@wgpu_mbt.Instance) -> Self
 pub fn RenderInstance::new(WgpuWrapper[@wgpu_mbt.Instance]) -> Self
@@ -2048,6 +2041,7 @@ pub(all) enum RenderPipelineCacheState {
 pub struct RenderQueue {
   queue : WgpuWrapper[@wgpu_mbt.Queue]
 }
+pub fn RenderQueue::clone_ref(Self) -> Self
 pub fn RenderQueue::from_backend(GpuBackend) -> Self
 pub fn RenderQueue::from_wgpu(@wgpu_mbt.Queue) -> Self
 pub fn RenderQueue::get_timestamp_period(Self) -> Float
