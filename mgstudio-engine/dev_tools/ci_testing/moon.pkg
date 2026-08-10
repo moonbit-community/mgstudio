@@ -9,8 +9,8 @@ import {
   "Milky2018/mgstudio/time",
   "Milky2018/mgstudio/window",
   "moonbitlang/core/debug",
+  "moonbitlang/core/env",
   "moonbitlang/core/string",
-  "moonbitlang/x/sys",
 }
 
 supported_targets = "native"

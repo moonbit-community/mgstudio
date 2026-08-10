@@ -37,7 +37,7 @@ import {
   "Milky2018/mgstudio/physics3d",
   "Milky2018/mgstudio/window",
   "Milky2018/mgstudio/winit",
-  "moonbitlang/x/sys",
+  "moonbitlang/core/env",
 }
 
 supported_targets = "native"

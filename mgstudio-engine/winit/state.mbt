@@ -257,7 +257,7 @@ fn runner_next_reactive_control_flow(
 
 ///|
 fn env_flag_enabled(key : String) -> Bool {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some("1") => true
     Some("true") => true
     Some("TRUE") => true
@@ -269,7 +269,7 @@ fn env_flag_enabled(key : String) -> Bool {
 
 ///|
 fn env_int_or_default(key : String, default_value : Int) -> Int {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(value) => {
       let token = value.trim().to_owned()
       if token == "" {
@@ -886,7 +886,7 @@ pub fn winit_runner(app : @app.App[@ecs.World]) -> @app.RunnerFn {
     let device = @render.host_gpu_request_device()
     let app_ref : Ref[@app.App[@ecs.World]] = Ref(app.run_startup())
     let debug_screenshot_path = match
-      @sys.get_env_var("MGSTUDIO_SCREENSHOT_PATH") {
+      @env.get_env_var("MGSTUDIO_SCREENSHOT_PATH") {
       Some(path) if path.trim().to_owned() != "" => Some(path.trim().to_owned())
       _ => None
     }

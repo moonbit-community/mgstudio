@@ -287,4 +287,3 @@ pub impl @app.Plugin for TimelineTracePlugin
 // Type aliases
 
 // Traits
-

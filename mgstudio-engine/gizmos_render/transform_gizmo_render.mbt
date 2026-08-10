@@ -314,7 +314,7 @@ pub fn spawn_gizmo_meshes(world : @ecs.World) -> Unit {
   try! world.set_by_key(
     root,
     @gizmos.ecs_key_transform_gizmo_root,
-    @gizmos.TransformGizmoRoot::TransformGizmoRoot(),
+    TransformGizmoRoot(),
   )
   try! world.set_by_key(
     root,
@@ -454,7 +454,7 @@ pub fn spawn_gizmo_meshes(world : @ecs.World) -> Unit {
   try! world.set_by_key(
     overlay,
     ecs_key_gizmo_overlay_camera,
-    GizmoOverlayCamera::GizmoOverlayCamera(),
+    GizmoOverlayCamera(),
   )
   try! world.set_by_key(
     overlay, @camera_render_layers.ecs_key_render_layers, layer,

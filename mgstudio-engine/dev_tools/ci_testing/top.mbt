@@ -49,7 +49,7 @@ let ci_testing_plugin_marker_resource_key : @ecs.ResourceKey[
 
 ///|
 fn ci_testing_env_parse_int(key : String) -> Int? {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(raw) => Some(@string.parse_int(raw[:], base=10)) catch { _ => None }
     None => None
   }

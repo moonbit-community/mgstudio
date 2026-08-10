@@ -77,4 +77,3 @@ pub fn CiTestingSetup::with_fixed_frame_time(Self, @core.Duration) -> Self
 // Type aliases
 
 // Traits
-

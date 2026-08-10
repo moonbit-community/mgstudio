@@ -182,7 +182,7 @@ impl @app.Resource for StressMetricsState with fn resource() {
 
 ///|
 fn stress_diagnostics_use_generic_stack() -> Bool {
-  match @sys.get_env_var(STRESS_DIAGNOSTICS_ENV_GENERIC) {
+  match @env.get_env_var(STRESS_DIAGNOSTICS_ENV_GENERIC) {
     Some(raw) => {
       let token = raw.trim().to_owned()
       token == "1" ||
@@ -261,7 +261,7 @@ let timeline_trace_state_resource_key : @ecs.ResourceKey[TimelineTraceState] = @
 
 ///|
 fn timeline_trace_env_enabled(default_value : Bool) -> Bool {
-  match @sys.get_env_var(TIMELINE_TRACE_ENV_ENABLED) {
+  match @env.get_env_var(TIMELINE_TRACE_ENV_ENABLED) {
     Some(raw) => {
       let token = raw.trim().to_owned()
       token == "1" ||
@@ -278,7 +278,7 @@ fn timeline_trace_env_enabled(default_value : Bool) -> Bool {
 
 ///|
 fn timeline_trace_env_string(default_value : String, key : String) -> String {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(raw) => {
       let token = raw.trim().to_owned()
       if token == "" {
@@ -293,7 +293,7 @@ fn timeline_trace_env_string(default_value : String, key : String) -> String {
 
 ///|
 fn timeline_trace_env_int(default_value : Int, key : String) -> Int {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(raw) => {
       let token = raw.trim().to_owned()
       if token == "" {
@@ -324,7 +324,7 @@ fn timeline_trace_parse_category(token : String) -> @app.TimelineTraceCategory? 
 fn timeline_trace_env_categories(
   default_value : Array[@app.TimelineTraceCategory],
 ) -> Array[@app.TimelineTraceCategory] {
-  match @sys.get_env_var(TIMELINE_TRACE_ENV_CATEGORIES) {
+  match @env.get_env_var(TIMELINE_TRACE_ENV_CATEGORIES) {
     Some(raw) => {
       let categories : Array[@app.TimelineTraceCategory] = []
       for part in raw.split(",") {
@@ -611,7 +611,7 @@ pub fn stress_diagnostics_plugin_with(
       .add_plugins(TimelineTracePlugin::TimelineTracePlugin())
   }
   let include_render_diagnostics = match
-    @sys.get_env_var("MGSTUDIO_STRESS_INCLUDE_RENDER_DIAGNOSTICS") {
+    @env.get_env_var("MGSTUDIO_STRESS_INCLUDE_RENDER_DIAGNOSTICS") {
     Some(value) => value == "1" || value == "true" || value == "TRUE"
     None => false
   }

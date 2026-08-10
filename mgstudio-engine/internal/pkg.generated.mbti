@@ -23,4 +23,3 @@ pub fn MinimalPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
 // Type aliases
 
 // Traits
-

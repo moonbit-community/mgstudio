@@ -16,8 +16,8 @@ import {
   "Milky2018/window/macos" @window_macos,
   "Milky2018/mgstudio/window/windowing_native" @windowing,
   "Milky2018/moon_accesskit",
+  "moonbitlang/core/env",
   "moonbitlang/core/string",
-  "moonbitlang/x/sys",
 }
 
 supported_targets = "native"

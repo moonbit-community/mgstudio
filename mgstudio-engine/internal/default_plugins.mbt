@@ -29,7 +29,7 @@ const MINIMAL_PLUGINS_NAME : String = "MinimalPlugins"
 
 ///|
 fn default_plugins_env_present(key : String) -> Bool {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(value) => value.trim().to_owned() != ""
     None => false
   }
