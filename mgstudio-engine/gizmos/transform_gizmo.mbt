@@ -172,7 +172,7 @@ pub impl @ecs.Component for TransformGizmoFocus with fn component() {
 
 ///|
 pub impl Default for TransformGizmoFocus with fn default() {
-  TransformGizmoFocus::TransformGizmoFocus()
+  TransformGizmoFocus()
 }
 
 ///|
@@ -200,7 +200,7 @@ pub impl @ecs.Component for TransformGizmoCamera with fn component() {
 
 ///|
 pub impl Default for TransformGizmoCamera with fn default() {
-  TransformGizmoCamera::TransformGizmoCamera()
+  TransformGizmoCamera()
 }
 
 ///|
@@ -284,7 +284,7 @@ pub fn TransformGizmoSettings::TransformGizmoSettings() -> TransformGizmoSetting
 
 ///|
 pub impl Default for TransformGizmoSettings with fn default() {
-  TransformGizmoSettings::TransformGizmoSettings()
+  TransformGizmoSettings()
 }
 
 ///|
@@ -325,7 +325,7 @@ pub fn TransformGizmoState::TransformGizmoState() -> TransformGizmoState {
 
 ///|
 pub impl Default for TransformGizmoState with fn default() {
-  TransformGizmoState::TransformGizmoState()
+  TransformGizmoState()
 }
 
 ///|
@@ -744,7 +744,7 @@ fn focused_entity(world : @ecs.World) -> (@core.Entity, @transform.Transform)? {
 fn transform_gizmo_settings_of(world : @ecs.World) -> TransformGizmoSettings {
   match world.get_resource(ecs_res_key_transform_gizmo_settings) {
     Some(value) => value
-    None => TransformGizmoSettings::TransformGizmoSettings()
+    None => TransformGizmoSettings()
   }
 }
 
@@ -752,7 +752,7 @@ fn transform_gizmo_settings_of(world : @ecs.World) -> TransformGizmoSettings {
 fn transform_gizmo_state_of(world : @ecs.World) -> TransformGizmoState {
   match world.get_resource(ecs_res_key_transform_gizmo_state) {
     Some(value) => value
-    None => TransformGizmoState::TransformGizmoState()
+    None => TransformGizmoState()
   }
 }
 

@@ -104,7 +104,8 @@ pub fn[T] TableBatchMutValues::length(self : TableBatchMutValues[T]) -> Int {
 }
 
 ///|
-pub fn[T] TableBatchMutValues::op_get(
+#alias("_[_]")
+pub fn[T] TableBatchMutValues::at(
   self : TableBatchMutValues[T],
   row_index : Int,
 ) -> T {
@@ -113,7 +114,8 @@ pub fn[T] TableBatchMutValues::op_get(
 }
 
 ///|
-pub fn[T] TableBatchMutValues::op_set(
+#alias("_[_]=_")
+pub fn[T] TableBatchMutValues::set(
   self : TableBatchMutValues[T],
   row_index : Int,
   value : T,

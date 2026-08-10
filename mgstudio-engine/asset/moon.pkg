@@ -21,7 +21,7 @@ import {
   "gmlewis/io" @gm_io,
   "moonbitlang/x/fs",
   "moonbitlang/x/path",
-  "moonbitlang/x/sys",
+  "moonbitlang/core/env",
 }
 
 supported_targets = "native"

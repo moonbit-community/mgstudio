@@ -233,7 +233,7 @@ fn clamp_dim(value : Int) -> Int {
 
 ///|
 fn env_or_default(key : String, default_value : String) -> String {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(value) if value.length() > 0 => value
     _ => default_value
   }

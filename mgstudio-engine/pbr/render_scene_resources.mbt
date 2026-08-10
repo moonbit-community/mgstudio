@@ -1143,7 +1143,7 @@ fn render3d_camera_light_probe_state(
   while words.length() < 512 {
     words.push(0U)
   }
-  if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+  if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
     println(
       "[DEBUG-atmosphere-parity] light-probe view_cubemap_index=\{view_cubemap_index} smallest_mip=\{environment_map_state.smallest_specular_mip_level} intensity=\{environment_map_state.intensity} binding_arrays=\{render3d_light_probe_binding_arrays_are_usable()} diffuse_count=\{diffuse_texture_ids.length()} specular_count=\{specular_texture_ids.length()}",
     )

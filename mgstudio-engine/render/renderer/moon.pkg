@@ -22,7 +22,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/x/fs",
   "moonbitlang/x/path",
-  "moonbitlang/x/sys",
+  "moonbitlang/core/env",
 }
 
 supported_targets = "native"

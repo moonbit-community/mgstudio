@@ -15,7 +15,7 @@ import {
   "Milky2018/moon_wesl@0.17.0",
   "Milky2018/moon_wgsl@0.17.0",
   "Milky2018/wgpu_mbt@0.15.0",
-  "moonbitlang/x@0.4.45",
+  "moonbitlang/x@0.4.49",
   "Milky2018/window@0.6.0",
   "gmlewis/image@0.17.9",
   "gmlewis/io@0.23.12",

@@ -264,7 +264,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
   let (needs_textureless, needs_textured) = render3d_volumetric_fog_pipeline_variants(
     prepared,
   )
-  if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+  if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
     println(
       "[DEBUG-atmosphere-parity] fog-prepare lights=\{prepared.light_count} views=\{prepared.view_count} volumes=\{prepared.volume_count} plane=\{prepared.plane_mesh_id} cube=\{prepared.cube_mesh_id} needs_textureless=\{needs_textureless} needs_textured=\{needs_textured}",
     )
@@ -331,7 +331,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
   }
   let pipelines = match (textureless_pipeline_id, textured_pipeline_id) {
     (Some(textureless), Some(textured)) => {
-      if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+      if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
         println(
           "[DEBUG-atmosphere-parity] fog-pipelines textureless=\{textureless} textured=\{textured}",
         )
@@ -342,7 +342,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
       })
     }
     _ => {
-      if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+      if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
         println("[DEBUG-atmosphere-parity] fog-pipelines missing")
       }
       None
@@ -449,7 +449,7 @@ fn render3d_draw_volumetric_fog(
     prepared.volume_count > 0 &&
     prepared.plane_mesh_id >= 0 &&
     prepared.cube_mesh_id >= 0 else {
-    if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+    if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
       println(
         "[DEBUG-atmosphere-parity] fog-draw skip counts lights=\{prepared.light_count} views=\{prepared.view_count} volumes=\{prepared.volume_count} plane=\{prepared.plane_mesh_id} cube=\{prepared.cube_mesh_id}",
       )
@@ -461,7 +461,7 @@ fn render3d_draw_volumetric_fog(
       @pbr_volumetric_fog.ViewVolumetricFog::component(),
     ))
     is Some(view_fog) else {
-    if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+    if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
       println("[DEBUG-atmosphere-parity] fog-draw skip missing view fog")
     }
     return
@@ -471,7 +471,7 @@ fn render3d_draw_volumetric_fog(
       @pbr_volumetric_fog.ViewVolumetricFogPipelines::component(),
     ))
     is Some(pipelines) else {
-    if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
+    if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
       println("[DEBUG-atmosphere-parity] fog-draw skip missing pipelines")
     }
     return

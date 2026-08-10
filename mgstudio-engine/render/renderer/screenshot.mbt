@@ -64,7 +64,7 @@ const PARITY_CAPTURE_DEFAULT_DELAY_FRAMES : Int = 120
 
 ///|
 fn screenshot_debug_enabled() -> Bool {
-  match @sys.get_env_var("MGSTUDIO_SCREENSHOT_DEBUG") {
+  match @env.get_env_var("MGSTUDIO_SCREENSHOT_DEBUG") {
     Some(flag) => flag.trim().to_owned() == "1"
     _ => false
   }
@@ -79,7 +79,7 @@ fn screenshot_debug_log(message : String) -> Unit {
 
 ///|
 fn screenshot_env_trimmed(key : String) -> String? {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(raw) => {
       let trimmed = raw.trim().to_owned()
       if trimmed == "" {
@@ -412,7 +412,7 @@ fn screenshot_half_to_float(bits : UInt) -> Float {
 
 ///|
 fn screenshot_float_to_unorm_byte(value : Float) -> Byte {
-  let mapped = if @sys.get_env_var("MGSTUDIO_DEBUG_SCREENSHOT_HDR_REINHARD")
+  let mapped = if @env.get_env_var("MGSTUDIO_DEBUG_SCREENSHOT_HDR_REINHARD")
     is Some(_) {
     if value <= 0.0F {
       0.0F
@@ -556,7 +556,7 @@ fn screenshot_read_texture_sync(
     return None
   }
   let layer = match
-    @sys.get_env_var("MGSTUDIO_DEBUG_SCREENSHOT_TEXTURE_LAYER") {
+    @env.get_env_var("MGSTUDIO_DEBUG_SCREENSHOT_TEXTURE_LAYER") {
     Some(value) => {
       let parsed = @string.parse_int(value.trim(), base=10) catch { _ => 0 }
       if parsed < 0 {

@@ -255,7 +255,7 @@ fn render3d_execute_collect_cameras(
     )
     let hdr_enabled = (try! source_world.get_by_key(entity, ecs_key_hdr))
       is Some(_)
-    if @sys.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) &&
+    if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) &&
       atmosphere is Some(_) {
       println(
         "[DEBUG-atmosphere-parity] camera hdr=\{hdr_enabled} tonemapping=\{tonemapping is Some(_)} extracted_atmosphere=true ssr=\{screen_space_reflections is Some(_)}",

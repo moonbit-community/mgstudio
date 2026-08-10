@@ -443,13 +443,9 @@ fn pbr_plugin_sync_feature_plugins(
   // (`bevy_pbr/src/decal/forward.rs:43`); the mgstudio package split keeps
   // the generic `MaterialPlugin` in `pbr`, so the registration lives here.
   .add_plugins(
-    (MaterialPlugin::MaterialPlugin() : MaterialPlugin[ForwardDecalMaterial]).with_asset_init(fn() {
-        ExtendedMaterial::new(
-          StandardMaterial(),
-          ForwardDecalMaterialExtension::ForwardDecalMaterialExtension(),
-        )
-      },
-    ),
+    (MaterialPlugin() : MaterialPlugin[ForwardDecalMaterial]).with_asset_init(fn() {
+      ExtendedMaterial::new(StandardMaterial(), ForwardDecalMaterialExtension())
+    }),
   )
   .add_plugins(ScatteringMediumPlugin::ScatteringMediumPlugin())
   .add_plugins(@pbr_atmosphere.AtmospherePlugin::AtmospherePlugin())

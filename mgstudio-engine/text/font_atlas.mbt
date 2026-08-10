@@ -116,7 +116,7 @@ pub fn font_measure_advance(
   let entry = if entry_opt is Some(v) { v } else { return 0.0F }
   let gid = entry.charmap.map(codepoint.reinterpret_as_uint()).to_int()
   let glyph_metrics = entry.font
-    .glyph_metrics([].op_as_view())
+    .glyph_metrics([][:])
     .scale(font_size.to_double())
   Float::from_double(glyph_metrics.advance_width(gid.to_uint16()))
 }

@@ -226,7 +226,7 @@ pub fn camera_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   world.register_required_components_with(
     ecs_key_camera3d,
     @post_process.ecs_key_deband_dither,
-    fn() { @post_process.DebandDither::Enabled },
+    fn() { Enabled },
   ) catch {
     DuplicateRegistration(_, _) => ()
     ArchetypeExists(component_id) =>

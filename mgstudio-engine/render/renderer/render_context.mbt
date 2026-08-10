@@ -450,7 +450,7 @@ let render_context_runtime_state : RenderContextRuntimeState = render_context_ru
 
 ///|
 fn env_or_default(key : String, default_value : String) -> String {
-  match @sys.get_env_var(key) {
+  match @env.get_env_var(key) {
     Some(value) if value != "" => value
     _ => default_value
   }
@@ -458,7 +458,7 @@ fn env_or_default(key : String, default_value : String) -> String {
 
 ///|
 pub fn mesh3d_preprocess_disabled() -> Bool {
-  match @sys.get_env_var("MGSTUDIO_RENDER3D_DISABLE_GPU_PREPROCESS") {
+  match @env.get_env_var("MGSTUDIO_RENDER3D_DISABLE_GPU_PREPROCESS") {
     Some(flag) => flag == "1"
     None => false
   }

@@ -803,9 +803,11 @@ pub fn TableBatchChangeWriter::set_changed(Self, Int) -> Unit
 pub struct TableBatchMutValues[T] {
   // private fields
 }
+#alias("_[_]")
+pub fn[T] TableBatchMutValues::at(Self[T], Int) -> T
 pub fn[T] TableBatchMutValues::length(Self[T]) -> Int
-pub fn[T] TableBatchMutValues::op_get(Self[T], Int) -> T
-pub fn[T] TableBatchMutValues::op_set(Self[T], Int, T) -> Unit
+#alias("_[_]=_")
+pub fn[T] TableBatchMutValues::set(Self[T], Int, T) -> Unit
 
 pub struct TableBatchRead[T] {
   // private fields
@@ -1175,4 +1177,3 @@ pub(open) trait TriggerEvent {
   fn auto_propagate(Self) -> Bool
   fn debug_name() -> String
 }
-

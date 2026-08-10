@@ -363,7 +363,7 @@ fn mesh3d_environment_texture_views(
   texture_ids : Array[Int],
   fallback_environment_texture : GpuTextureInfo,
 ) -> Array[@wgpu.TextureView] raise GpuBackendError {
-  let debug_environment = @sys.get_env_var(
+  let debug_environment = @env.get_env_var(
       "MGSTUDIO_ATMOSPHERE_ENV_BINDING_DEBUG",
     )
     is Some(_)

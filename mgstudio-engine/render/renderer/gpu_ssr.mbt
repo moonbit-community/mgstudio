@@ -409,7 +409,7 @@ pub fn GpuBackend::mesh3d_draw_screen_space_reflections(
   ping_target_id : Int,
   atmosphere : Bool,
 ) -> Unit raise GpuBackendError {
-  let debug_ssr = @sys.get_env_var("MGSTUDIO_ATMOSPHERE_SSR_DEBUG") is Some(_)
+  let debug_ssr = @env.get_env_var("MGSTUDIO_ATMOSPHERE_SSR_DEBUG") is Some(_)
   guard self.frame is Some(frame) else { return }
   guard self.pass_state is Some(pass_state) else { return }
   if debug_ssr {

@@ -130,19 +130,19 @@ pub fn Text2dBundle::new(
   {
     text,
     font,
-    color: @text.TextColor::TextColor(),
+    color: TextColor(),
     background_color: None,
     underline: None,
     underline_color: None,
     strikethrough: None,
     strikethrough_color: None,
-    layout: @text.TextLayout::TextLayout(),
-    bounds: @text.TextBounds::TextBounds(),
+    layout: TextLayout(),
+    bounds: TextBounds(),
     line_height: @text.LineHeight::default(),
     font_hinting: @text.FontHinting::default(),
     shadow: None,
     transform,
-    layers: @camera_render_layers.RenderLayers::RenderLayers(),
+    layers: RenderLayers(),
     no_frustum_culling: false,
     anchor: Anchor(),
     y_axis: TopToBottom,
@@ -415,17 +415,17 @@ fn register_text_required_components(
   world.register_required_components_with(
     ecs_key_text2d,
     @text.ecs_key_text_layout,
-    fn() { @text.TextLayout::TextLayout() },
+    fn() { TextLayout() },
   )
   world.register_required_components_with(
     ecs_key_text2d,
     @text.ecs_key_text_font,
-    fn() { @text.TextFont::TextFont() },
+    fn() { TextFont() },
   )
   world.register_required_components_with(
     ecs_key_text2d,
     @text.ecs_key_text_color,
-    fn() { @text.TextColor::TextColor() },
+    fn() { TextColor() },
   )
   world.register_required_components_with(
     ecs_key_text2d,
@@ -440,7 +440,7 @@ fn register_text_required_components(
   world.register_required_components_with(
     ecs_key_text2d,
     @text.ecs_key_text_bounds,
-    fn() { @text.TextBounds::TextBounds() },
+    fn() { TextBounds() },
   )
   world.register_required_components_with(ecs_key_text2d, ecs_key_anchor, fn() {
     Anchor()
@@ -552,7 +552,7 @@ fn text_ecs_bundle_from_entity(
   let color = match
     (@text.text_ecs_entity_ref_get(entity_ref) : @text.TextColor?) {
     Some(color) => color
-    None => @text.TextColor::TextColor()
+    None => TextColor()
   }
   let background_color : @text.TextBackgroundColor? = @text.text_ecs_entity_ref_get(
     entity_ref,
@@ -570,12 +570,12 @@ fn text_ecs_bundle_from_entity(
   let layout = match
     (@text.text_ecs_entity_ref_get(entity_ref) : @text.TextLayout?) {
     Some(layout) => layout
-    None => @text.TextLayout::TextLayout()
+    None => TextLayout()
   }
   let bounds = match
     (@text.text_ecs_entity_ref_get(entity_ref) : @text.TextBounds?) {
     Some(bounds) => bounds
-    None => @text.TextBounds::TextBounds()
+    None => TextBounds()
   }
   let line_height = match
     (@text.text_ecs_entity_ref_get(entity_ref) : @text.LineHeight?) {
@@ -591,7 +591,7 @@ fn text_ecs_bundle_from_entity(
   let layers : @camera_render_layers.RenderLayers = match
     @text.text_ecs_entity_ref_get(entity_ref) {
     Some(layers) => layers
-    None => @camera_render_layers.RenderLayers::RenderLayers()
+    None => RenderLayers()
   }
   let anchor = match (@text.text_ecs_entity_ref_get(entity_ref) : Anchor?) {
     Some(anchor) => anchor

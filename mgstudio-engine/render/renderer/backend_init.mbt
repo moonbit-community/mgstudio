@@ -139,7 +139,7 @@ fn gpu_backend_new_from_instance(
   if fail_stage == 2 {
     fatal("wgpu: forced backend initialization failure after device")
   }
-  if @sys.get_env_var("MGSTUDIO_WGPU_UNCAPTURED_ERROR_STDERR") is Some(flag) &&
+  if @env.get_env_var("MGSTUDIO_WGPU_UNCAPTURED_ERROR_STDERR") is Some(flag) &&
     flag == "1" {
     @wgpu.set_uncaptured_error_stderr_enabled(true)
   }
