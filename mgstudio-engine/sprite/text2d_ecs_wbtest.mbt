@@ -92,7 +92,7 @@ test "ecs text bridge resolves a world-space bundle from ECS components" {
   let expected = Text2dBundle::{
     text: Text2d::new("Repeat On"),
     font: base_font,
-    color: @text.TextColor::TextColor(),
+    color: TextColor(),
     background_color: None,
     underline: None,
     underline_color: None,
@@ -104,7 +104,7 @@ test "ecs text bridge resolves a world-space bundle from ECS components" {
     font_hinting: @text.FontHinting::default(),
     shadow: None,
     transform: global_transform,
-    layers: @camera_render_layers.RenderLayers::RenderLayers(),
+    layers: RenderLayers(),
     no_frustum_culling: false,
     anchor: Anchor(),
     y_axis: TopToBottom,
@@ -210,7 +210,7 @@ test "ecs text cleanup removes dead entity entries" {
     handle: @text.TextHandle::new(42),
     bundle: Text2dBundle::new(
       Text2d::new("Cleanup"),
-      @text.TextFont::TextFont(),
+      TextFont(),
       @transform.Transform::identity(),
     ),
     view_visible: true,

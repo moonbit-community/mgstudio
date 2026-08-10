@@ -123,10 +123,10 @@ test "render plugin: debug flags configure batching indirect parameter readback 
     true,
   )
   let lifecycle_world_112_0 = @ecs.World::new()
-  defer lifecycle_world_112_0.close()
   let app = @app.App::new(lifecycle_world_112_0).add_plugins(
     RenderPlugin::RenderPlugin().with_debug_flags(debug_flags),
   )
+  defer ignore(app.shutdown())
   let render_world = app.get_sub_app(RenderApp).unwrap().world()
   let settings = render_world
     .get_resource(@batching.IndirectParametersBuffersSettings::resource())
@@ -393,6 +393,8 @@ test "render settings: descriptor registration observes pipeline cache waiting i
 
 ///|
 test "render settings: compute pipeline descriptors are materialized when backend exists" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
   let world = @ecs.World::new()
   defer world.close()
   let cache = @render_resource.PipelineCache::new()
@@ -488,10 +490,10 @@ test "render settings: current view stores the render entity" {
 ///|
 test "render plugin: initializes pending command buffers from render startup" {
   let lifecycle_world_482_0 = @ecs.World::new()
-  defer lifecycle_world_482_0.close()
   let app = @app.App::new(lifecycle_world_482_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let render_sub_app = app
     .get_sub_app(RenderApp)
     .unwrap()
@@ -511,10 +513,10 @@ test "render plugin: initializes pending command buffers from render startup" {
 ///|
 test "render plugin: copies AssetServer resource into RenderApp" {
   let lifecycle_world_503_0 = @ecs.World::new()
-  defer lifecycle_world_503_0.close()
   let app = @app.App::new(lifecycle_world_503_0)
     .add_plugins(@asset.AssetPlugin::AssetPlugin())
     .add_plugins(RenderPlugin::RenderPlugin())
+  defer ignore(app.shutdown())
   let render_server = app
     .get_sub_app(RenderApp)
     .unwrap()
@@ -527,10 +529,10 @@ test "render plugin: copies AssetServer resource into RenderApp" {
 ///|
 test "render startup: gpu resources can be initialized repeatedly" {
   let lifecycle_world_520_0 = @ecs.World::new()
-  defer lifecycle_world_520_0.close()
   let app = @app.App::new(lifecycle_world_520_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let render_sub_app = app
     .get_sub_app(RenderApp)
     .unwrap()
@@ -556,10 +558,10 @@ test "render startup: gpu resources can be initialized repeatedly" {
 ///|
 test "render plugin: installs render asset byte budget resources" {
   let lifecycle_world_547_0 = @ecs.World::new()
-  defer lifecycle_world_547_0.close()
   let app = @app.App::new(lifecycle_world_547_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let main_budget = app
     .world()
     .get_resource(render_asset_bytes_per_frame_resource_key)
@@ -575,6 +577,8 @@ test "render plugin: installs render asset byte budget resources" {
 
 ///|
 test "render asset byte budget: extract updates limiter and cleanup resets writes" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
   let main_world = @ecs.World::new()
   defer main_world.close()
   main_world.insert_resource(
@@ -603,10 +607,10 @@ test "render asset byte budget: extract updates limiter and cleanup resets write
 ///|
 test "render extract schedule: runs before render and defers commands to ExtractCommands" {
   let lifecycle_world_592_0 = @ecs.World::new()
-  defer lifecycle_world_592_0.close()
   let app = @app.App::new(lifecycle_world_592_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   ignore(
     app.modify_sub_app(RenderApp, fn(render_sub_app) {
       render_sub_app
@@ -646,10 +650,10 @@ test "render extract schedule: runs before render and defers commands to Extract
 ///|
 test "render plugin: initializes render state as not ready" {
   let lifecycle_world_633_0 = @ecs.World::new()
-  defer lifecycle_world_633_0.close()
   let app = @app.App::new(lifecycle_world_633_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let render_world = app.get_sub_app(RenderApp).unwrap().world()
   let state = render_world.get_resource(render_state_resource_key).unwrap()
   debug_inspect(state.is_ready(), content="false")
@@ -661,10 +665,10 @@ test "render plugin: initializes render state as not ready" {
 ///|
 test "render plugin: future resources unpack during plugin finish" {
   let lifecycle_world_646_0 = @ecs.World::new()
-  defer lifecycle_world_646_0.close()
   let app = @app.App::new(lifecycle_world_646_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   debug_inspect(
     app.world().resource(future_render_resources_resource_key).is_present(),
     content="true",
@@ -694,10 +698,10 @@ test "render plugin: future resources unpack during plugin finish" {
 ///|
 test "render plugin: initializes manual texture views in main and render worlds" {
   let lifecycle_world_677_0 = @ecs.World::new()
-  defer lifecycle_world_677_0.close()
   let app = @app.App::new(lifecycle_world_677_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   debug_inspect(
     app
     .world()
@@ -866,6 +870,8 @@ test "render error handler: recover policy creates future resources and restarts
 
 ///|
 test "render error handler: recover default creation enters reinitializing" {
+  @renderer.shutdown_render_context()
+  defer @renderer.shutdown_render_context()
   let main_world = @ecs.World::new()
   defer main_world.close()
   let render_world = @ecs.World::new()
@@ -918,10 +924,10 @@ test "render error handler: default handler sends app exit from main world" {
 ///|
 test "render plugin: installs window render resources in render world" {
   let lifecycle_world_905_0 = @ecs.World::new()
-  defer lifecycle_world_905_0.close()
   let app = @app.App::new(lifecycle_world_905_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let render_world = app.get_sub_app(RenderApp).unwrap().world()
   debug_inspect(
     render_world

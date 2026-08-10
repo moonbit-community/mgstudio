@@ -98,7 +98,7 @@ fn setup(world : @ecs.World) -> Unit {
   try! world.set_by_key(
     table,
     @gizmos.ecs_key_transform_gizmo_focus,
-    @gizmos.TransformGizmoFocus::TransformGizmoFocus(),
+    TransformGizmoFocus(),
   )
   let leg_offsets = [(-0.6F, 0.4F), (0.6F, 0.4F), (-0.6F, -0.4F), (0.6F, -0.4F)]
   for offset in leg_offsets {
@@ -145,7 +145,7 @@ fn setup(world : @ecs.World) -> Unit {
 
   // Camera.
   let camera = @pbr.Camera3dBundle::new(
-    @camera_camera.Camera::Camera(),
+    Camera(),
     @transform.Transform::from_xyz(0.0F, 4.0F, 8.0F).looking_at(
       @math.Vec3::zero(),
       @math.Vec3::new(0.0F, 1.0F, 0.0F),
@@ -154,7 +154,7 @@ fn setup(world : @ecs.World) -> Unit {
   try! world.set_by_key(
     camera,
     @gizmos.ecs_key_transform_gizmo_camera,
-    @gizmos.TransformGizmoCamera::TransformGizmoCamera(),
+    TransformGizmoCamera(),
   )
 }
 

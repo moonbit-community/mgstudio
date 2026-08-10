@@ -22,7 +22,7 @@ test "text2d render extraction gates on retained view visibility" {
   let handle = @sprite.text_spawn(
     @sprite.Text2dBundle::new(
       @sprite.Text2d::new("Visibility"),
-      @text.TextFont::TextFont(),
+      TextFont(),
       @transform.Transform::identity(),
     ),
   )

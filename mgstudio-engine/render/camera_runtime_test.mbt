@@ -37,7 +37,7 @@ test "render3d: projection runtime updates changed orthographic projection at st
       orthographic_first_slice_depth: 0.0F,
     }),
     true,
-    @camera_camera.Camera::Camera(),
+    Camera(),
     @math.IVec2::new(800, 400),
     1.0F,
   )
@@ -82,11 +82,7 @@ test "render camera: sync marker is required on Camera by the render side" {
   defer world.close()
   @render.ensure_camera_sync_to_render_world(world)
   let entity = world.spawn()
-  try! world.set_by_key(
-    entity,
-    @camera_camera.ecs_key_camera,
-    @camera_camera.Camera::Camera(),
-  )
+  try! world.set_by_key(entity, @camera_camera.ecs_key_camera, Camera())
   debug_inspect(
     (try! world.get_by_key(entity, @render.ecs_key_sync_to_render_world))
     is Some(_),

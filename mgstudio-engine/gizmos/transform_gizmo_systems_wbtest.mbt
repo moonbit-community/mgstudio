@@ -40,13 +40,9 @@ fn gizmo_systems_test_scene() -> GizmoSystemsTestScene {
   try! world.set_by_key(
     camera,
     @camera_components3d.ecs_key_camera3d,
-    @camera_components3d.Camera3d::Camera3d(),
+    Camera3d(),
   )
-  try! world.set_by_key(
-    camera,
-    @camera_camera.ecs_key_camera,
-    @camera_camera.Camera::Camera(),
-  )
+  try! world.set_by_key(camera, @camera_camera.ecs_key_camera, Camera())
   try! world.set_by_key(
     camera,
     @transform.ecs_key_transform,
@@ -59,7 +55,7 @@ fn gizmo_systems_test_scene() -> GizmoSystemsTestScene {
   try! world.set_by_key(
     focus,
     ecs_key_transform_gizmo_focus,
-    TransformGizmoFocus::TransformGizmoFocus(),
+    TransformGizmoFocus(),
   )
   try! world.set_by_key(
     focus,
@@ -67,14 +63,9 @@ fn gizmo_systems_test_scene() -> GizmoSystemsTestScene {
     @transform.Transform::from_xyz(-2.0F, 1.0F, 0.0F),
   )
   let window = world.spawn_empty()
-  try! world.set_by_key(
-    window,
-    @window.ecs_key_window,
-    @window.Window::Window(),
-  )
-  try! world.set_by_key(window, @window.ecs_key_primary_window, @window.PrimaryWindow::{
-
-  })
+  try! world.set_by_key(window, @window.ecs_key_window, Window())
+  let primary_window = @window.PrimaryWindow::{  }
+  try! world.set_by_key(window, @window.ecs_key_primary_window, primary_window)
   { app, focus, window }
 }
 

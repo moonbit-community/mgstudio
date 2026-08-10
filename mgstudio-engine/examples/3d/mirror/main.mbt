@@ -674,7 +674,7 @@ fn spawn_mirror(
     assets.add(
       @pbr.ExtendedMaterial::new(
         mirror_material_value,
-        ScreenSpaceTextureExtension::ScreenSpaceTextureExtension(),
+        ScreenSpaceTextureExtension(),
       ),
     )
   })
@@ -1176,8 +1176,8 @@ fn main {
   ] = @widgets_lib.widget_click_event_key()
   let mirror_material_plugin : @pbr.MaterialPlugin[ScreenSpaceTextureMaterial] = @pbr.MaterialPlugin::MaterialPlugin().with_asset_init(fn() {
       @pbr.ExtendedMaterial::new(
-        @pbr.StandardMaterial::StandardMaterial(),
-        ScreenSpaceTextureExtension::ScreenSpaceTextureExtension(),
+        StandardMaterial(),
+        ScreenSpaceTextureExtension(),
       )
     },
   )

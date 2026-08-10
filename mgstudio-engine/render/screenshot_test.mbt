@@ -15,10 +15,10 @@
 ///|
 test "screenshot: RenderPlugin owns main-world screenshot systems" {
   let lifecycle_world_15_0 = @ecs.World::new()
-  defer lifecycle_world_15_0.close()
   let app = @app.App::new(lifecycle_world_15_0).add_plugins(
     RenderPlugin::RenderPlugin(),
   )
+  defer ignore(app.shutdown())
   let update_dot = app.schedule_graph_dot(Update)
   debug_inspect(
     update_dot.contains("\"mgstudio_render::extract_screenshots\""),
