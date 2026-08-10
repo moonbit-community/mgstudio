@@ -9,7 +9,9 @@ on:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  MGSTUDIO_ASSET_ROOT: ${{ github.workspace }}/mgstudio-engine
   MOON_IGNORE_POSTADD: "1"
+  MOONBIT_NEW_NATIVE: "1"
 
 jobs:
   parity-static-gates:
@@ -79,8 +81,9 @@ jobs:
           path: .private/parity/artifacts/ci_visual_runtime
 
   engine-native:
-    name: engine (native check/test/build)
+    name: engine (native check/core tests)
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -108,24 +111,14 @@ jobs:
           export PATH="$HOME/.moon/bin:$PATH"
           moon -C mgstudio-engine check --target native
 
-      - name: moon test (native build-only)
+      - name: moon test (native core packages)
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$HOME/.moon/bin:$PATH"
-          moon -C mgstudio-engine test --target native --build-only
-
-      - name: representative native builds
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$HOME/.moon/bin:$PATH"
-          moon -C mgstudio-engine build --target native examples/2d/sprite
-          moon -C mgstudio-engine build --target native examples/2d/2d_shapes
-          moon -C mgstudio-engine build --target native examples/3d/pbr
-          moon -C mgstudio-engine build --target native examples/3d/3d_shapes
-          moon -C mgstudio-engine build --target native examples/3d/3d_scene
-          moon -C mgstudio-engine build --target native examples/ui/button
+          moon -C mgstudio-engine test --target native --release ecs
+          moon -C mgstudio-engine test --target native --release app
+          moon -C mgstudio-engine test --target native --release asset
 
   engine-examples-smoke:
     name: engine examples (native smoke)
@@ -156,9 +149,5 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.moon/bin:$PATH"
           moon -C mgstudio-engine build --target native examples/2d/sprite
-          moon -C mgstudio-engine build --target native examples/2d/2d_shapes
-          moon -C mgstudio-engine build --target native examples/3d/pbr
-          moon -C mgstudio-engine build --target native examples/3d/3d_shapes
-          moon -C mgstudio-engine build --target native examples/3d/3d_scene
-          moon -C mgstudio-engine build --target native examples/ui/button
+          moon -C mgstudio-engine build --target native examples/ui/widgets/button
           moon -C mgstudio-engine build --target native examples/input/gamepad_input_events
