@@ -33,8 +33,8 @@ Statuses describe runtime ownership, not file presence.
 | Stage | Bevy source owner | Current mgstudio fragments | Current status | Execution issue |
 | --- | --- | --- | --- | --- |
 | 0 | migration control surface | `render/renderer/backend_state.mbt`, `render/renderer/render_context.mbt`, render public facades | legacy baseline recorded | ISS-500 |
-| 1 | `bevy_render/src/lib.rs`, `bevy_render/src/renderer/mod.rs` | `render/extract_plugin.mbt`, `render/settings.mbt`, `render/renderer/render_context.mbt` | partial; App/RenderWorld resources coexist with a process-global backend | ISS-501 |
-| 2 | `bevy_render/src/render_asset.rs`, `bevy_render/src/texture/gpu_image.rs`, `bevy_render/src/texture/mod.rs` | `render/render_asset`, `render/texture`, renderer texture registry | partial; `GpuImage` metadata queries can initialize the global backend | ISS-502 |
+| 1 | `bevy_render/src/lib.rs`, `bevy_render/src/renderer/mod.rs` | `render/extract_plugin.mbt`, `render/settings.mbt`, `render/renderer/render_context.mbt` | complete; core resources are World-owned and global primary-resource accessors are deleted; unmigrated feature state remains tracked by ISS-502 through ISS-508 | ISS-501 |
+| 2 | `bevy_render/src/render_asset.rs`, `bevy_render/src/texture/gpu_image.rs`, `bevy_render/src/texture/mod.rs` | `asset/assets.mbt`, `asset/image_assets.mbt`, `asset/texture_backend.mbt`, `render/render_asset.mbt`, `render/gpu_image_render_asset.mbt`, `render/texture/gpu_image.mbt`, renderer texture registry | in progress; main-world image insertion eagerly allocates global-registry textures and couples asset IDs to renderer texture IDs | ISS-502 |
 | 3 | `bevy_render/src/render_resource/pipeline_cache.rs`, shader-cache owners | `render/render_resource/pipeline_cache.mbt`, shader runtime registration, renderer pipeline caches | partial; descriptor ownership is split from GPU materialization | ISS-503 |
 | 4 | `bevy_render/src/renderer/mod.rs`, window/surface owners, render-pass command owners | render graph resources plus renderer frame/pass/surface state | partial; scheduling is Bevy-shaped but native frame/pass state remains global | ISS-504 |
 | 5 | `bevy_mesh`, `bevy_sprite_render`, `bevy_ui_render`, `bevy_gizmos_render` owners | mesh, sprite_render, ui_render, gizmos plus renderer caches | partial; source-shaped front ends still terminate in shared backend fields and host APIs | ISS-505 |
@@ -87,3 +87,8 @@ A slice is complete only when all of the following are true:
 Adding a facade over `GpuBackend`, storing the same native owner in both a
 resource and global state, or retaining a fallback path does not satisfy a
 slice.
+
+Stage 1 closes the core resource ownership boundary; it does not claim that
+unmigrated feature state has disappeared. Requiring the final backend deletion
+before Stages 2 through 7 would create a dependency cycle. ISS-508 owns that
+absence gate after every feature owner has cut over.
