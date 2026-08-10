@@ -75,7 +75,7 @@ test "app: ResMut access does not mark resources changed until mutation" {
   let observed_callers : Array[Bool] = []
   let mutate_set = system_set("app.resource_param_test.mutate")
 
-  let lifecycle_world_63_0 = @ecs.World::new()
+  let lifecycle_world_63_0 = @ecs.World::new(track_change_locations=true)
   defer lifecycle_world_63_0.close()
   let app = App::new(lifecycle_world_63_0)
     .insert_resource(CounterResource::{ value: 1 })

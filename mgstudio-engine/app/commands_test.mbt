@@ -646,7 +646,7 @@ test "app: Commands entity remove and remove_component defer component removal u
 test "app: Commands preserve hook caller provenance across deferred spawn and remove" {
   commands_hook_test_reset()
   let spawned : Ref[@core.Entity?] = Ref(None)
-  let lifecycle_world_628_0 = @ecs.World::new()
+  let lifecycle_world_628_0 = @ecs.World::new(track_change_locations=true)
   defer lifecycle_world_628_0.close()
   let mut app = App::new(lifecycle_world_628_0)
   commands_install_hook_test_hooks(app.world())
