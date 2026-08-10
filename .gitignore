@@ -1,6 +1,7 @@
 /bevy
+/_build/
+/.mooncakes/
 .mgstudio/
 .DS_Store
 __pycache__/
 /.private/
-
