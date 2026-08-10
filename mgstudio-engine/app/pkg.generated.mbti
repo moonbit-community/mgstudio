@@ -1617,4 +1617,3 @@ pub impl[T : @ecs.Component] SystemParam for @ecs.RemovedComponents[T]
 pub(open) trait ValidateParentHasComponentTarget {
   fn validate_parent_has_component_keys() -> ValidateParentHasComponentKeys[Self]
 }
-

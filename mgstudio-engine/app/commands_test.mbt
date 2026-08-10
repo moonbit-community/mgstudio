@@ -272,7 +272,11 @@ test "app: Commands spawn reserves an entity until deferred flush" {
     )
     spawned.val = Some(entity)
     counts.push(entities.count())
-    alive.push((try! entities.get(entity)) is Some(_))
+    let query_visible = try (entities.get(entity) is Some(_)) catch {
+      EntityNotAlive(_) => false
+      _ => abort("expected reserved entity lookup to report EntityNotAlive")
+    }
+    alive.push(query_visible)
   })
 
   app = app.run_once()
@@ -570,21 +574,17 @@ test "app: Commands entity despawn defers entity removal until flush" {
         (CommandsPosition::{ x: 11, y: 12 }, CommandsMarker::{  }),
       )
       spawned.val = Some(entity)
-      alive_counts.push(
-        if (try! entities.get(entity)) is Some(_) {
-          1
-        } else {
-          0
-        },
-      )
+      let visible_before_despawn = try (entities.get(entity) is Some(_)) catch {
+        EntityNotAlive(_) => false
+        _ => abort("expected reserved entity lookup to report EntityNotAlive")
+      }
+      alive_counts.push(if visible_before_despawn { 1 } else { 0 })
       commands.entity(entity).despawn()
-      alive_counts.push(
-        if (try! entities.get(entity)) is Some(_) {
-          1
-        } else {
-          0
-        },
-      )
+      let visible_after_despawn = try (entities.get(entity) is Some(_)) catch {
+        EntityNotAlive(_) => false
+        _ => abort("expected reserved entity lookup to report EntityNotAlive")
+      }
+      alive_counts.push(if visible_after_despawn { 1 } else { 0 })
     })
     .add_system(fn(world : @ecs.World) {
       guard spawned.val is Some(entity) else {
