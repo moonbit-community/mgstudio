@@ -466,6 +466,8 @@ pub fn release_surface(Int) -> Unit
 
 pub fn render_context_backend_for_test() -> GpuBackend?
 
+pub fn render_context_set_assets_base(String) -> Unit
+
 pub fn render_context_set_backend_for_test(GpuBackend?) -> Unit
 
 pub fn render_diagnostics_begin_frame() -> Unit

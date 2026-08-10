@@ -12,11 +12,14 @@ A Bevy-aligned game engine in MoonBit, now running in a native-only architecture
 ### Quick start (native)
 
 1. Install MoonBit and update registry.
-2. Run an example directly:
+2. Run an example from the repository root:
 
 ```bash
-moon -C mgstudio-engine run --target native examples/3d/3d_scene
+./scripts/run_example.sh examples/3d/3d_scene
 ```
+
+The runner uses the root Moon workspace and sets `MGSTUDIO_ASSET_ROOT` to the
+engine module directory. Pass application arguments after `--`.
 
 Representative examples:
 
@@ -29,9 +32,9 @@ Representative examples:
 
 ### Common commands
 
-- `moon -C mgstudio-engine check --target native`
-- `moon -C mgstudio-engine test --target native`
-- `moon -C mgstudio-engine build --target native <package>`
+- `moon check mgstudio-engine/<package> --target native`
+- `MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/<package> --target native --release`
+- `moon build mgstudio-engine/<package> --target native`
 - `./scripts/smoke_bevy_examples.sh`
 - `./mgstudio-engine/scripts/parity_hard_gates.sh`
 
@@ -47,8 +50,12 @@ See [docs/PARITY_GATES.md](docs/PARITY_GATES.md) for the current gate contract.
 
 ### Runtime options
 
-- `MGSTUDIO_ASSETS_DIR` (default: `./assets`)
+- `MGSTUDIO_ASSET_ROOT` (default: native executable directory)
 - `MGSTUDIO_DATA_DIR` (default: `./tmp/data`)
+
+`AssetPlugin.file_path` defaults to `assets` and is resolved relative to
+`MGSTUDIO_ASSET_ROOT`. Packaged applications therefore use an `assets`
+directory beside the native executable unless they set an explicit root.
 
 ### Notes
 

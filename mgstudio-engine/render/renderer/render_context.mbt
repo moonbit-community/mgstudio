@@ -433,28 +433,18 @@ pub const SURFACE_COMPOSITE_ALPHA_MODE_INHERIT : Int = 4
 pub const SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY : Int = 2
 
 ///|
-const DEFAULT_ASSETS_DIR : String = "./assets"
-
-///|
 priv struct RenderContextRuntimeState {
   mut backend : GpuBackend?
+  mut assets_base : String
 }
 
 ///|
 fn render_context_runtime_state_default() -> RenderContextRuntimeState {
-  { backend: None }
+  { backend: None, assets_base: "" }
 }
 
 ///|
 let render_context_runtime_state : RenderContextRuntimeState = render_context_runtime_state_default()
-
-///|
-fn env_or_default(key : String, default_value : String) -> String {
-  match @env.get_env_var(key) {
-    Some(value) if value != "" => value
-    _ => default_value
-  }
-}
 
 ///|
 pub fn mesh3d_preprocess_disabled() -> Bool {
@@ -478,10 +468,21 @@ fn ensure_backend() -> GpuBackend? {
   if state.backend is Some(backend) {
     return Some(backend)
   }
-  let assets_base = env_or_default("MGSTUDIO_ASSETS_DIR", DEFAULT_ASSETS_DIR)
-  let backend = GpuBackend::new(assets_base~) catch { _ => return None }
+  let backend = GpuBackend::new(assets_base=state.assets_base) catch {
+    _ => return None
+  }
   state.backend = Some(backend)
   Some(backend)
+}
+
+///|
+/// Sets the resolved asset directory before the renderer backend is created.
+pub fn render_context_set_assets_base(assets_base : String) -> Unit {
+  let state = render_context_runtime_state
+  if state.backend is Some(_) && state.assets_base != assets_base {
+    abort("Cannot change the renderer asset root after backend initialization")
+  }
+  state.assets_base = assets_base
 }
 
 ///|
@@ -502,6 +503,7 @@ pub fn render_context_set_backend_for_test(backend : GpuBackend?) -> Unit {
 ///|
 pub fn shutdown_render_context() -> Unit {
   render_context_set_backend_for_test(None)
+  render_context_runtime_state.assets_base = ""
 }
 
 ///|

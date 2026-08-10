@@ -181,6 +181,10 @@ pub let blob_asset_resource_keys : AssetResourceKeys[Blob]
 
 pub fn[P : IntoAssetPath] embedded_asset(@app.App[@ecs.World], P, String) -> @app.App[@ecs.World]
 
+pub fn file_asset_base_path() -> String
+
+pub fn file_asset_root_path(String) -> String
+
 pub let font_asset_resource_keys : AssetResourceKeys[Font]
 
 pub fn gzip_decompress(Bytes) -> Bytes?
@@ -364,8 +368,8 @@ pub impl IntoAssetPath for AssetPath
 pub(all) struct AssetPlugin {
   default_sampler_nearest : Bool
   mode : AssetMode
-  file_path : String?
-  processed_file_path : String?
+  file_path : String
+  processed_file_path : String
   unapproved_path_mode : UnapprovedPathMode
 }
 pub fn AssetPlugin::AssetPlugin() -> Self
@@ -423,11 +427,13 @@ pub struct AssetServer {
   mut gltf_loader_settings : Array[(String, ImageLoaderSettings)]
   mut default_sampler_nearest : Bool
   mut mode : AssetMode
+  mut asset_root_path : String
   mut processed_file_path : String?
   mut unapproved_path_mode : UnapprovedPathMode
   mut owner_world : @ecs.World?
 }
 pub fn[T : Asset] AssetServer::add(Self, T) -> Handle[T]
+pub fn AssetServer::asset_root_path(Self) -> String
 pub fn[T : Asset] AssetServer::dependency_load_state(Self, Handle[T]) -> DependencyLoadState
 pub fn[P : IntoAssetPath] AssetServer::get_handle(Self, P) -> Handle[@image.Image]?
 pub fn[T : Asset] AssetServer::get_path(Self, Handle[T]) -> String?
@@ -781,4 +787,3 @@ pub(open) trait IntoAssetPath {
   fn into_asset_path(Self) -> AssetPath
 }
 pub impl IntoAssetPath for String
-

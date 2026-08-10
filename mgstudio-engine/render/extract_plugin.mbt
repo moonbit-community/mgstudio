@@ -116,9 +116,14 @@ fn render_plugin_install_with(
       render_sub_app
     }),
   )
+  let asset_server = next.world().get_resource(@asset.AssetServer::resource())
+  let assets_base = match asset_server {
+    Some(asset_server) => asset_server.asset_root_path()
+    None => @asset.file_asset_root_path("assets")
+  }
+  @renderer.render_context_set_assets_base(assets_base)
   @render_texture.register_asset_texture_backend()
   ignore(insert_future_render_resources(plugin.render_creation(), next.world()))
-  let asset_server = next.world().get_resource(@asset.AssetServer::resource())
   ignore(
     next.modify_sub_app(RenderApp, fn(render_sub_app) {
       init_render_state(render_sub_app.world())

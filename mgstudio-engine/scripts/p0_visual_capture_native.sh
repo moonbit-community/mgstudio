@@ -38,7 +38,7 @@ FORCE_KILL_AFTER_GRACE="${MGSTUDIO_PARITY_FORCE_KILL_AFTER_GRACE:-1}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ENGINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_DIR="$(cd "${ENGINE_DIR}/.." && pwd)"
-APP_EXE="${ENGINE_DIR}/_build/native/release/build/${PACKAGE}/${PACKAGE_BASENAME}.exe"
+APP_EXE="${REPO_DIR}/_build/native/release/build/${PACKAGE}/${PACKAGE_BASENAME}.exe"
 
 case "${FINAL_OUTPUT_PNG}" in
   /*) ;;
@@ -51,8 +51,9 @@ RUN_LOG="${FINAL_OUTPUT_PNG%.png}.run.log"
 META_JSON="${FINAL_OUTPUT_PNG%.png}.meta.json"
 RGBA8_BLOB="${FINAL_OUTPUT_PNG%.png}.rgba8.blob"
 
-echo "[capture] moon run --build-only --target native --release ${PACKAGE}"
-moon -C "${ENGINE_DIR}" run --build-only --target native --release "${PACKAGE}"
+echo "[capture] moon run --build-only --target native --release mgstudio-engine/${PACKAGE}"
+MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+  moon -C "${REPO_DIR}" run --build-only --target native --release "mgstudio-engine/${PACKAGE}"
 if [[ ! -x "${APP_EXE}" ]]; then
   echo "[capture] built executable missing: ${APP_EXE}" >&2
   exit 6
@@ -73,7 +74,8 @@ start_app() {
   : >"${RUN_LOG}"
   echo "[capture] native exe ${PACKAGE} (delay_frames=${delay_frames})"
   (
-    cd "${ENGINE_DIR}"
+    cd "${REPO_DIR}"
+    export MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}"
     export MGSTUDIO_PARITY_CAPTURE_RGBA8_BLOB="${RGBA8_BLOB}"
     export MGSTUDIO_PARITY_CAPTURE_DELAY_FRAMES="${delay_frames}"
     export MGSTUDIO_SCREENSHOT_PATH="${OUTPUT_PNG}"

@@ -25,6 +25,16 @@ pub type FileAssetReader = @asset.AssetReader
 pub type FileAssetSourceId = @asset.AssetSourceId
 
 ///|
+pub fn file_asset_get_base_path() -> String {
+  @asset.file_asset_base_path()
+}
+
+///|
+pub fn file_asset_get_root_path(file_path : String) -> String {
+  @asset.file_asset_root_path(file_path)
+}
+
+///|
 pub fn asset_file_format_path(path : FileAssetPath) -> String {
   @asset.asset_format_path(path)
 }

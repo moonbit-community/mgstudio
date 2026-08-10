@@ -17,6 +17,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ENGINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_DIR="$(cd "${ENGINE_DIR}/.." && pwd)"
 
 OUT_DIR_DEFAULT="/tmp/mgstudio_many_foxes_profile_$(date +%Y%m%d_%H%M%S)"
 OUT_DIR="${1:-${MGSTUDIO_MANY_FOXES_PROFILE_OUT_DIR:-${OUT_DIR_DEFAULT}}}"
@@ -38,13 +39,14 @@ CSV="${OUT_DIR}/frametime_breakdown.csv"
 
 echo "[many-foxes-profile] out_dir: ${OUT_DIR}"
 echo "[many-foxes-profile] build examples/stress_tests/many_foxes"
-moon -C "${ENGINE_DIR}" build --target native --release examples/stress_tests/many_foxes
+MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+  moon -C "${REPO_DIR}" build --target native --release mgstudio-engine/examples/stress_tests/many_foxes
 
 rm -f "${TRACE}" "${LOG}"
 preexisting_pids="$(pgrep -x many_foxes.exe || true)"
-echo "[many-foxes-profile] run moon run examples/stress_tests/many_foxes --release"
+echo "[many-foxes-profile] run moon run --release mgstudio-engine/examples/stress_tests/many_foxes"
 (
-  cd "${ENGINE_DIR}"
+  cd "${REPO_DIR}"
   # Use moon run, not the built binary, so the command path matches normal example
   # execution and cannot accidentally profile a stale executable.
   env \
@@ -52,7 +54,8 @@ echo "[many-foxes-profile] run moon run examples/stress_tests/many_foxes --relea
     MGSTUDIO_TIMELINE_TRACE_OUTPUT="${TRACE}" \
     MGSTUDIO_TIMELINE_TRACE_FLUSH_FRAMES="${TRACE_FLUSH_FRAMES}" \
     MGSTUDIO_TIMELINE_TRACE_CATEGORIES="${TRACE_CATEGORIES}" \
-    moon run examples/stress_tests/many_foxes --release ${EXTRA_ARGS}
+    MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+    moon run --release mgstudio-engine/examples/stress_tests/many_foxes ${EXTRA_ARGS}
 ) >"${LOG}" 2>&1 &
 runner_pid="$!"
 

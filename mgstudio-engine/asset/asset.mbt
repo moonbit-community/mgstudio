@@ -148,6 +148,7 @@ pub struct AssetServer {
   mut gltf_loader_settings : Array[(String, ImageLoaderSettings)]
   mut default_sampler_nearest : Bool
   mut mode : AssetMode
+  mut asset_root_path : String
   mut processed_file_path : String?
   mut unapproved_path_mode : UnapprovedPathMode
   mut owner_world : @ecs.World?
@@ -203,6 +204,7 @@ fn asset_server_standalone() -> AssetServer {
     gltf_loader_settings: [],
     default_sampler_nearest: false,
     mode: Unprocessed,
+    asset_root_path: "",
     processed_file_path: None,
     unapproved_path_mode: Forbid,
     owner_world: None,
@@ -290,6 +292,12 @@ pub let asset_server_resource_key : @ecs.ResourceKey[AssetServer] = @ecs.registe
 ///|
 pub impl @app.Resource for AssetServer with fn resource() {
   asset_server_resource_key
+}
+
+///|
+/// Returns the resolved root directory used by the default file asset source.
+pub fn AssetServer::asset_root_path(self : AssetServer) -> String {
+  self.asset_root_path
 }
 
 ///|

@@ -22,6 +22,10 @@ pub fn asset_file_register_source(@app.App[@ecs.World], @asset.AssetSourceId, @a
 
 pub fn asset_file_try_parse_path(String) -> @asset.AssetPath raise @asset.ParseAssetPathError
 
+pub fn file_asset_get_base_path() -> String
+
+pub fn file_asset_get_root_path(String) -> String
+
 pub fn sync_file_asset_bytes(String, Bytes) -> Unit
 
 pub fn sync_file_asset_texture_png(String, Bytes) -> Unit
@@ -56,4 +60,3 @@ pub using @asset {type AssetReader as FileAssetReader}
 pub using @asset {type AssetSourceId as FileAssetSourceId}
 
 // Traits
-

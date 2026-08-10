@@ -28,5 +28,5 @@ supported_targets = "native"
 
 options(
   link: { "native": { "stub-cc-flags": "-DMGSTUDIO_ENABLE_LIBCURL" } },
-  "native-stub": [ "web_asset_stub.c" ],
+  "native-stub": [ "file_asset_stub.c", "web_asset_stub.c" ],
 )

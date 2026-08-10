@@ -17,6 +17,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ENGINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_DIR="$(cd "${ENGINE_DIR}/.." && pwd)"
 
 DEFAULT_CASES=(
   "bevymark"
@@ -68,7 +69,8 @@ SUMMARY_MD="${OUT_DIR}/summary.md"
 if [[ "${BUILD_RELEASE}" == "1" ]]; then
   for case_name in "${CASES[@]}"; do
     echo "[stress-collect] build examples/stress_tests/${case_name}"
-    moon -C "${ENGINE_DIR}" build --target native --release "examples/stress_tests/${case_name}"
+    MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+      moon -C "${REPO_DIR}" build --target native --release "mgstudio-engine/examples/stress_tests/${case_name}"
   done
 fi
 
@@ -79,7 +81,7 @@ fi
 missing_count=0
 for case_name in "${CASES[@]}"; do
   pkg="examples/stress_tests/${case_name}"
-  exe="${ENGINE_DIR}/_build/native/release/build/examples/stress_tests/${case_name}/${case_name}.exe"
+  exe="${REPO_DIR}/_build/native/release/build/examples/stress_tests/${case_name}/${case_name}.exe"
   log="${OUT_DIR}/logs/${case_name}.log"
   trace=""
   if [[ "${ENABLE_TRACE}" == "1" ]]; then
@@ -96,7 +98,8 @@ for case_name in "${CASES[@]}"; do
   echo "[stress-collect] run ${pkg}"
   if [[ "${ENABLE_TRACE}" == "1" ]]; then
     (
-      cd "${ENGINE_DIR}" &&
+      cd "${REPO_DIR}" &&
+        MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
         MGSTUDIO_TIMELINE_TRACE=1 \
         MGSTUDIO_TIMELINE_TRACE_OUTPUT="${trace}" \
         MGSTUDIO_TIMELINE_TRACE_FLUSH_FRAMES="${TRACE_FLUSH_FRAMES}" \
@@ -105,7 +108,8 @@ for case_name in "${CASES[@]}"; do
     ) >"${log}" 2>&1 || true
   else
     (
-      cd "${ENGINE_DIR}" &&
+      cd "${REPO_DIR}" &&
+        MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
         timeout "${TIMEOUT_SECONDS}" stdbuf -oL -eL "${exe}"
     ) >"${log}" 2>&1 || true
   fi

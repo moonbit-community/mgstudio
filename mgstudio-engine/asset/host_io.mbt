@@ -36,9 +36,6 @@ let texture_pixel_records : Array[BlobRecord] = []
 let fonts : Array[BlobRecord] = []
 
 ///|
-const DEFAULT_ASSETS_DIR : String = "./assets"
-
-///|
 priv struct AssetIoRuntimeState {
   mut assets_dir_override : String?
   mut source_dir_overrides : @hashmap.HashMap[String, String]
@@ -241,7 +238,7 @@ fn env_or_default(key : String, default_value : String) -> String {
 
 ///|
 fn default_runtime_assets_dir() -> String {
-  env_or_default("MGSTUDIO_ASSETS_DIR", DEFAULT_ASSETS_DIR)
+  file_asset_root_path(DEFAULT_ASSET_FILE_PATH)
 }
 
 ///|
@@ -373,7 +370,7 @@ fn resolve_assets_dir_override(path : String?) -> String? {
   match path {
     Some(value) if value.trim().to_owned() != "" => {
       let trimmed = value.trim().to_owned()
-      Some(@path.Path::normalize(trimmed).to_string())
+      Some(file_asset_root_path(trimmed))
     }
     _ => None
   }
@@ -478,7 +475,11 @@ fn source_root_dir(source_name : String?) -> String {
       }
       let env_key = "MGSTUDIO_ASSET_SOURCE_\{source_env_suffix(name)}_DIR"
       let default_root = path_join(runtime_assets_dir(), name)
-      env_or_default(env_key, default_root)
+      match @env.get_env_var(env_key) {
+        Some(value) if value.trim().to_owned() != "" =>
+          normalized_absolute_path(value.trim().to_owned())
+        _ => default_root
+      }
     }
     _ => runtime_assets_dir()
   }
@@ -504,33 +505,10 @@ fn resolve_output_path(path : String) -> String {
 }
 
 ///|
-fn resolve_asset_fallback_path(path : String) -> String? {
-  let parsed = parse_virtual_asset_path(path)
-  if parsed.source_name is Some(_) ||
-    @path.Path::is_absolute(parsed.relative_path) {
-    return None
-  }
-  let default_root = default_runtime_assets_dir()
-  let current_root = runtime_assets_dir()
-  if default_root == current_root {
-    return None
-  }
-  let fallback = path_join(default_root, parsed.relative_path)
-  if path_is_file(fallback) {
-    Some(fallback)
-  } else {
-    None
-  }
-}
-
-///|
 fn resolve_asset_input_path(path : String) -> String? {
   let resolved = resolve_asset_path(path)
   if path_is_file(resolved) {
     return Some(resolved)
-  }
-  if resolve_asset_fallback_path(path) is Some(fallback) {
-    return Some(fallback)
   }
   None
 }

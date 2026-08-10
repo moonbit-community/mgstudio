@@ -28,7 +28,7 @@ mgstudio-engine/scripts/profile_many_foxes_breakdown.sh \
 
 Notes:
 
-- The script builds and then runs `moon run examples/stress_tests/many_foxes --release`.
+- The script builds and then runs `moon run mgstudio-engine/examples/stress_tests/many_foxes --release` from the root workspace.
 - If `MGSTUDIO_MANY_FOXES_TRACE_CATEGORIES` is omitted, the script now uses
   `stage,system,render_queue,render_pass,counter` by default.
 - The first build in this pass was slow because native release linking rebuilt the
@@ -70,7 +70,7 @@ Result:
 Command shape:
 
 ```sh
-cd mgstudio-engine
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" \
 ./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe
 sample <pid> 8 -file /tmp/many_foxes_current_20260602.sample.txt
 ```
@@ -92,11 +92,9 @@ Result at sampling time:
 
 ### Current count scaling
 
-These runs used the same release executable from the `mgstudio-engine`
-directory, so asset-relative paths resolve the same way as normal example
-execution. Runs from the repository root are invalid for this measurement
-because the relative `models/animated/Fox.glb` path can fail and produce a
-lightweight or empty scene.
+These runs used the same release executable from the repository root with
+`MGSTUDIO_ASSET_ROOT` set to the absolute `mgstudio-engine` directory, matching
+normal example-runner asset resolution.
 
 | Count | FPS | Frame time |
 | ---: | ---: | ---: |
@@ -423,26 +421,26 @@ mgstudio-engine/scripts/profile_many_foxes_breakdown.sh \
 ```
 
 ```sh
-cd mgstudio-engine
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" \
 ./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe
 sample <pid> 8 -file /tmp/many_foxes_after.sample.txt
 ```
 
-Also record count scaling from the `mgstudio-engine` working directory:
+Also record count scaling from the repository root:
 
 ```sh
-./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe --count=250
-./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe --count=500
-./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" ./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe --count=250
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" ./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe --count=500
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" ./_build/native/release/build/examples/stress_tests/many_foxes/many_foxes.exe
 ```
 
 For ECS, transform, animation, mesh, or PBR changes, run the relevant targeted
 package tests with `--release` when native tcc linkage is not sufficient:
 
 ```sh
-moon -C mgstudio-engine check --target native
-moon -C mgstudio-engine test transform --release
-moon -C mgstudio-engine test animation --release
-moon -C mgstudio-engine test mesh --release
-moon -C mgstudio-engine test pbr/render --release
+moon check mgstudio-engine/<package> --target native
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/transform --release
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/animation --release
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/mesh --release
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/pbr/render --release
 ```
