@@ -141,41 +141,59 @@ fn mesh3d_allocator_buffer_index(
 }
 
 ///|
-fn GpuBackend::mesh3d_update_mesh_infos_for_allocator_buffer(
-  self : GpuBackend,
+fn RenderContext::mesh3d_update_mesh_infos_for_allocator_buffer(
+  self : RenderContext,
   slab_id : Int,
   usage_kind : Int,
   buffer : @wgpu.Buffer,
 ) -> Unit {
-  for index in 0..<self.meshes.length() {
-    let mesh = self.meshes[index]
+  for index in 0..<self.mesh_resources.state.val.meshes.length() {
+    let mesh = self.mesh_resources.state.val.meshes[index]
     if usage_kind == 0 && mesh.vertex_slab_id == slab_id {
-      self.meshes[index] = { ..mesh, vertex_buf: buffer }
+      self.mesh_resources.state.val.meshes[index] = {
+        ..mesh,
+        vertex_buf: buffer,
+      }
     } else if usage_kind == 1 && mesh.index_slab_id == slab_id {
-      self.meshes[index] = { ..mesh, index_buf: buffer }
+      self.mesh_resources.state.val.meshes[index] = {
+        ..mesh,
+        index_buf: buffer,
+      }
     }
   }
 }
 
 ///|
-fn GpuBackend::mesh3d_store_allocator_buffer(
-  self : GpuBackend,
+fn RenderContext::mesh3d_store_allocator_buffer(
+  self : RenderContext,
   slab_id : Int,
   usage_kind : Int,
   buffer : @wgpu.Buffer,
 ) -> Unit {
   match
     mesh3d_allocator_buffer_index(
-      self.mesh_allocator_buffers,
+      self.mesh_resources.state.val.mesh_allocator_buffers,
       slab_id,
       usage_kind,
     ) {
     Some(index) => {
-      let old = self.mesh_allocator_buffers[index].buffer
-      self.frame_retired_buffers.push(old)
-      self.mesh_allocator_buffers[index] = { slab_id, usage_kind, buffer }
+      let old = self.mesh_resources.state.val.mesh_allocator_buffers[index].buffer
+      match self.active_frame() {
+        Some(frame) => frame.transient_buffers.push(old)
+        None => old.release()
+      }
+      self.mesh_resources.state.val.mesh_allocator_buffers[index] = {
+        slab_id,
+        usage_kind,
+        buffer,
+      }
     }
-    None => self.mesh_allocator_buffers.push({ slab_id, usage_kind, buffer })
+    None =>
+      self.mesh_resources.state.val.mesh_allocator_buffers.push({
+        slab_id,
+        usage_kind,
+        buffer,
+      })
   }
   self.mesh3d_update_mesh_infos_for_allocator_buffer(
     slab_id, usage_kind, buffer,
@@ -183,25 +201,26 @@ fn GpuBackend::mesh3d_store_allocator_buffer(
 }
 
 ///|
-fn GpuBackend::mesh3d_allocator_buffer(
-  self : GpuBackend,
+fn RenderContext::mesh3d_allocator_buffer(
+  self : RenderContext,
   slab_id : Int,
   usage_kind : Int,
 ) -> @wgpu.Buffer? {
   match
     mesh3d_allocator_buffer_index(
-      self.mesh_allocator_buffers,
+      self.mesh_resources.state.val.mesh_allocator_buffers,
       slab_id,
       usage_kind,
     ) {
-    Some(index) => Some(self.mesh_allocator_buffers[index].buffer)
+    Some(index) =>
+      Some(self.mesh_resources.state.val.mesh_allocator_buffers[index].buffer)
     None => None
   }
 }
 
 ///|
-fn GpuBackend::mesh3d_reallocate_allocator_slab(
-  self : GpuBackend,
+fn RenderContext::mesh3d_reallocate_allocator_slab(
+  self : RenderContext,
   plan : @render_mesh.MeshAllocatorReallocateSlabPlan,
   extra_buffer_usages : UInt64,
 ) -> Unit {
@@ -238,9 +257,9 @@ fn GpuBackend::mesh3d_reallocate_allocator_slab(
 }
 
 ///|
-fn GpuBackend::mesh3d_execute_allocator_upload(
-  self : GpuBackend,
-  mesh_id : Int,
+fn RenderContext::mesh3d_execute_allocator_upload(
+  self : RenderContext,
+  _mesh_id : Int,
   upload : @render_mesh.MeshAllocatorUploadPlan,
   bytes : Bytes,
   extra_buffer_usages : UInt64,
@@ -277,17 +296,12 @@ fn GpuBackend::mesh3d_execute_allocator_upload(
       mesh3d_pad_upload_bytes(bytes, upload.size()),
     )
   }
-  if upload.usage().is_vertex_buffer() {
-    ignore(self.mesh_allocator.mark_vertex_resident(mesh_id))
-  } else {
-    ignore(self.mesh_allocator.mark_index_resident(mesh_id))
-  }
   Some(buffer)
 }
 
 ///|
-pub fn GpuBackend::prepare_mesh3d_allocator_asset(
-  self : GpuBackend,
+pub fn RenderContext::prepare_mesh3d_allocator_asset(
+  self : RenderContext,
   mesh_id : Int,
   plan : @render_mesh.MeshAllocatorRenderMeshPlan,
   vertex_bytes : Bytes,
@@ -339,14 +353,14 @@ pub fn GpuBackend::prepare_mesh3d_allocator_asset(
   } else {
     (self.create_mesh3d_empty_index_buffer(), -1)
   }
-  let old_mesh = self.meshes[mesh_index]
+  let old_mesh = self.mesh_resources.state.val.meshes[mesh_index]
   if old_mesh.vertex_slab_id < 0 {
     mesh3d_retire_or_release_buffer(self, old_mesh.vertex_buf)
   }
   if old_mesh.index_slab_id < 0 {
     mesh3d_retire_or_release_buffer(self, old_mesh.index_buf)
   }
-  self.meshes[mesh_index] = {
+  self.mesh_resources.state.val.meshes[mesh_index] = {
     id: mesh_id,
     index_count: indices.length().reinterpret_as_uint(),
     vertex_count: vertex_count.reinterpret_as_uint(),
@@ -439,8 +453,8 @@ fn mesh3d_index_bytes(indices : Array[Int], uses_u32_indices : Bool) -> Bytes {
 }
 
 ///|
-fn GpuBackend::create_mesh3d_empty_index_buffer(
-  self : GpuBackend,
+fn RenderContext::create_mesh3d_empty_index_buffer(
+  self : RenderContext,
 ) -> @wgpu.Buffer {
   self.device.create_buffer_init(
     usage=bu(@wgpu.BUFFER_USAGE_INDEX),
@@ -449,8 +463,9 @@ fn GpuBackend::create_mesh3d_empty_index_buffer(
 }
 
 ///|
-pub fn GpuBackend::create_mesh3d_xyznuvrgba(
-  self : GpuBackend,
+pub fn RenderContext::create_mesh3d_xyznuvrgba(
+  self : RenderContext,
+  allocator : @render_mesh.MeshAllocator,
   vertices : Array[Float],
   primitive_topology_kind : Int,
 ) -> Int {
@@ -485,7 +500,7 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba(
     vertex_count=usable_vcount,
     indexed=false,
   )
-  let plan = self.mesh_allocator.allocate_render_mesh(
+  let plan = allocator.allocate_render_mesh(
     id,
     render_mesh,
     MESH3D_VERTEX_STRIDE_BYTES.to_int(),
@@ -500,9 +515,7 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba(
     is Some(vb) else {
     return 0
   }
-  guard self.mesh_allocator.mesh_vertex_slice(id) is Some(vertex_slice) else {
-    return 0
-  }
+  guard allocator.mesh_vertex_slice(id) is Some(vertex_slice) else { return 0 }
   let info = GpuMeshInfo::{
     id,
     index_count: 0U,
@@ -520,13 +533,15 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba(
     vertex_buf: vb,
     index_buf: self.create_mesh3d_empty_index_buffer(),
   }
-  self.meshes.push(info)
+  self.mesh_resources.state.val.meshes.push(info)
+  ignore(allocator.mark_vertex_resident(id))
   id
 }
 
 ///|
-pub fn GpuBackend::create_mesh3d_xyznuvrgba_indexed(
-  self : GpuBackend,
+pub fn RenderContext::create_mesh3d_xyznuvrgba_indexed(
+  self : RenderContext,
+  allocator : @render_mesh.MeshAllocator,
   vertices : Array[Float],
   indices : Array[Int],
   primitive_topology_kind : Int,
@@ -555,7 +570,7 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba_indexed(
     indexed=true,
     index_count=indices.length(),
   )
-  let plan = self.mesh_allocator.allocate_render_mesh(
+  let plan = allocator.allocate_render_mesh(
     id,
     render_mesh,
     MESH3D_VERTEX_STRIDE_BYTES.to_int(),
@@ -579,12 +594,8 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba_indexed(
     is Some(ib) else {
     return 0
   }
-  guard self.mesh_allocator.mesh_vertex_slice(id) is Some(vertex_slice) else {
-    return 0
-  }
-  guard self.mesh_allocator.mesh_index_slice(id) is Some(index_slice) else {
-    return 0
-  }
+  guard allocator.mesh_vertex_slice(id) is Some(vertex_slice) else { return 0 }
+  guard allocator.mesh_index_slice(id) is Some(index_slice) else { return 0 }
   let info = GpuMeshInfo::{
     id,
     index_count: indices.length().reinterpret_as_uint(),
@@ -606,21 +617,24 @@ pub fn GpuBackend::create_mesh3d_xyznuvrgba_indexed(
     vertex_buf: vb,
     index_buf: ib,
   }
-  self.meshes.push(info)
+  self.mesh_resources.state.val.meshes.push(info)
+  ignore(allocator.mark_vertex_resident(id))
+  ignore(allocator.mark_index_resident(id))
   id
 }
 
 ///|
-pub fn GpuBackend::create_mesh_triangles_xyznuvrgba(
-  self : GpuBackend,
+pub fn RenderContext::create_mesh_triangles_xyznuvrgba(
+  self : RenderContext,
+  allocator : @render_mesh.MeshAllocator,
   vertices : Array[Float],
 ) -> Int {
-  self.create_mesh3d_xyznuvrgba(vertices, 0)
+  self.create_mesh3d_xyznuvrgba(allocator, vertices, 0)
 }
 
 ///|
-pub fn GpuBackend::update_mesh3d_xyznuvrgba(
-  self : GpuBackend,
+pub fn RenderContext::update_mesh3d_xyznuvrgba(
+  self : RenderContext,
   mesh_id : Int,
   vertices : Array[Float],
   primitive_topology_kind : Int,
@@ -641,7 +655,7 @@ pub fn GpuBackend::update_mesh3d_xyznuvrgba(
     return false
   }
   guard find_mesh_index(self, mesh_id) is Some(mesh_index) else { return false }
-  let mesh = self.meshes[mesh_index]
+  let mesh = self.mesh_resources.state.val.meshes[mesh_index]
   if mesh.vertex_stride_bytes != MESH3D_VERTEX_STRIDE_BYTES ||
     mesh.primitive_topology != primitive_topology ||
     mesh.vertex_count.reinterpret_as_int() != usable_vcount ||
@@ -668,8 +682,8 @@ pub fn GpuBackend::update_mesh3d_xyznuvrgba(
 }
 
 ///|
-pub fn GpuBackend::update_mesh3d_xyznuvrgba_indexed(
-  self : GpuBackend,
+pub fn RenderContext::update_mesh3d_xyznuvrgba_indexed(
+  self : RenderContext,
   mesh_id : Int,
   vertices : Array[Float],
   indices : Array[Int],
@@ -687,7 +701,7 @@ pub fn GpuBackend::update_mesh3d_xyznuvrgba_indexed(
   }
   let uses_u32_indices = mesh3d_indices_use_u32(indices)
   guard find_mesh_index(self, mesh_id) is Some(mesh_index) else { return false }
-  let mesh = self.meshes[mesh_index]
+  let mesh = self.mesh_resources.state.val.meshes[mesh_index]
   if mesh.vertex_stride_bytes != MESH3D_VERTEX_STRIDE_BYTES ||
     mesh.primitive_topology != primitive_topology ||
     mesh.vertex_count.reinterpret_as_int() != vertex_count ||

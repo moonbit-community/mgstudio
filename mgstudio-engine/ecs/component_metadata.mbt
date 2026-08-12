@@ -320,6 +320,26 @@ pub fn[T, R] ComponentMetadataBuilder::require_with(
 }
 
 ///|
+pub fn[T, R] ComponentMetadataBuilder::require_with_if_missing(
+  self : ComponentMetadataBuilder[T],
+  required_key : ComponentKey[R],
+  init : () -> R,
+) -> ComponentMetadataBuilder[T] {
+  let metadata = component_metadata_ensure(
+    self.key.id(),
+    debug_name=self.key.debug_name(),
+  )
+  if component_metadata_require_index(
+      metadata.required_components,
+      required_key.id(),
+    )
+    is Some(_) {
+    return self
+  }
+  self.require_with(required_key, init)
+}
+
+///|
 pub fn[T] ComponentMetadataBuilder::relationship_source(
   self : ComponentMetadataBuilder[T],
   target_entity : (World, @core.Entity) -> @core.Entity?,

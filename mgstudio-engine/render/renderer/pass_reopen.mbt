@@ -14,9 +14,9 @@
 
 ///|
 fn reopen_saved_pass(
-  backend : GpuBackend,
+  backend : RenderContext,
   pass_state : GpuPassState,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let width_logical = pass_state.width_logical.to_double().to_int()
   let height_logical = pass_state.height_logical.to_double().to_int()
   let viewport_x = pass_state.viewport_x.reinterpret_as_int()
@@ -25,6 +25,7 @@ fn reopen_saved_pass(
   let viewport_h = pass_state.viewport_h.reinterpret_as_int()
   if pass_state.is_3d {
     backend.begin_pass_3d(
+      None,
       pass_state.target_id,
       pass_state.target_layer,
       pass_state.secondary_target_id,
@@ -163,13 +164,27 @@ fn reopen_saved_pass(
       pass_state.prepass_motion_vector_texture_id,
       pass_state.prepass_deferred_texture_id,
       pass_state.prepass_deferred_lighting_pass_id_texture_id,
+      pass_state.globals_buffer,
+      pass_state.ssao_gpu_resources,
+      pass_state.atmosphere_resources,
+      pass_state.clustered_decals_binding,
+      pass_state.clustered_lights_binding,
+      pass_state.contact_shadows_binding,
+      pass_state.fog_binding,
+      pass_state.visibility_ranges_binding,
+      pass_state.shadow_samplers_binding,
+      pass_state.skin_binding,
+      pass_state.morph_binding,
+      pass_state.light_probes_binding,
+      pass_state.ssr_gpu_resources,
       pass_state.screen_space_reflections,
       pass_state.msaa_sample_count,
       pass_state.pass_kind,
       0,
     )
   } else {
-    backend.begin_pass(
+    backend.begin_pass_with_runtime_state(
+      None,
       pass_state.target_id,
       width_logical,
       height_logical,

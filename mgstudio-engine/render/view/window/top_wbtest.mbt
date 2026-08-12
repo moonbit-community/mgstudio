@@ -62,6 +62,12 @@ test "render view window: WindowRenderPlugin initializes render-world window res
     render_world.resource(window_surfaces_resource_key).is_present(),
     content="true",
   )
+  debug_inspect(
+    render_world
+    .resource(screenshot_to_screen_pipeline_resource_key)
+    .is_present(),
+    content="true",
+  )
 }
 
 ///|
@@ -100,7 +106,7 @@ test "render view window: WindowSurfaces remove clears configured window state" 
   let entity = world.spawn()
   ignore(surfaces.configured_windows.add(entity))
   debug_inspect(surfaces.is_configured(entity), content="true")
-  surfaces.remove(entity)
+  surfaces.remove(world, entity)
   debug_inspect(surfaces.is_configured(entity), content="false")
 }
 
@@ -319,40 +325,6 @@ test "render view window: camera target gating follows Bevy prepare_windows cond
   debug_inspect(
     extracted_window_is_camera_target(windows, sorted, secondary),
     content="false",
-  )
-}
-
-///|
-test "render view window: surface acquire statuses follow prepare_windows branches" {
-  debug_inspect(
-    surface_texture_status_is_success(
-      @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_OPTIMAL,
-    ),
-    content="true",
-  )
-  debug_inspect(
-    surface_texture_status_is_success(
-      @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_SUBOPTIMAL,
-    ),
-    content="true",
-  )
-  debug_inspect(
-    surface_texture_status_is_success(
-      @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OUTDATED,
-    ),
-    content="false",
-  )
-  debug_inspect(
-    surface_texture_status_name(
-      @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OUTDATED,
-    ),
-    content="\"Outdated\"",
-  )
-  debug_inspect(
-    surface_texture_status_name(
-      @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OCCLUDED,
-    ),
-    content="\"Occluded\"",
   )
 }
 

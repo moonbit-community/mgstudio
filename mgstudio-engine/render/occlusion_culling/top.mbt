@@ -133,25 +133,3 @@ pub fn OcclusionCullingSubviewEntities::is_empty(
 ) -> Bool {
   self.entity_ids.is_empty()
 }
-
-///|
-pub fn occlusion_culling_set_mesh3d_gpu_instance_builder_enabled(
-  enabled : Bool,
-) -> Unit {
-  @renderer.set_mesh3d_gpu_instance_builder_enabled(enabled)
-}
-
-///|
-pub fn occlusion_culling_mesh3d_gpu_culling_supported() -> Bool {
-  @renderer.mesh3d_gpu_culling_supported()
-}
-
-///|
-pub fn occlusion_culling_mesh3d_preprocess_disabled() -> Bool {
-  @renderer.mesh3d_preprocess_disabled()
-}
-
-///|
-pub fn occlusion_culling_mesh3d_indirect_first_instance_supported() -> Bool {
-  @renderer.mesh3d_indirect_first_instance_supported()
-}

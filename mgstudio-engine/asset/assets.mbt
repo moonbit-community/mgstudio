@@ -15,6 +15,7 @@
 ///|
 pub struct Assets[T] {
   items : Array[T?]
+  revisions : Array[Int]
   mut alive : Int
   events : Array[AssetEvent[T]]
   dirty : Array[Int]
@@ -132,7 +133,7 @@ pub impl[T : Asset] @ecs.Message for AssetEvent[T] with fn message() {
 
 ///|
 pub fn[T] Assets::new() -> Assets[T] {
-  { items: [], alive: 0, events: [], dirty: [], marker: None }
+  { items: [], revisions: [], alive: 0, events: [], dirty: [], marker: None }
 }
 
 ///|
@@ -142,14 +143,13 @@ pub fn[T] Assets::len(self : Assets[T]) -> Int {
 
 ///|
 pub fn[T : Asset] Assets::add(self : Assets[T], value : T) -> Handle[T] {
-  let handle = match image_asset_try_cast(value) {
+  let handle = Handle::new(self.items.length())
+  match image_asset_try_cast(value) {
     Some(image) => {
-      let handle = image_asset_allocate_handle(self, image)
       let image_handle : Handle[Image] = Handle::new(handle.id())
       image_asset_sync_metadata(image_handle, image)
-      handle
     }
-    None => Handle::new(self.items.length())
+    None => ()
   }
   ignore(assets_store_insert(self, handle, value, false))
   handle
@@ -159,6 +159,7 @@ pub fn[T : Asset] Assets::add(self : Assets[T], value : T) -> Handle[T] {
 pub fn[T] Assets::reserve_handle(self : Assets[T]) -> Handle[T] {
   let handle = Handle::new(self.items.length())
   self.items.push(None)
+  self.revisions.push(0)
   handle
 }
 
@@ -173,6 +174,16 @@ fn[T] Assets::get_by_id(self : Assets[T], id : Int) -> T? {
     None
   } else {
     self.items[id]
+  }
+}
+
+///|
+pub fn[T] Assets::revision(self : Assets[T], handle : Handle[T]) -> Int {
+  let id = handle.id()
+  if id < 0 || id >= self.revisions.length() {
+    -1
+  } else {
+    self.revisions[id]
   }
 }
 
@@ -220,6 +231,7 @@ fn[T] assets_drain_dirty(assets : Assets[T]) -> Array[Handle[T]] {
 pub fn[T] Assets::get_mut(self : Assets[T], handle : Handle[T]) -> T? {
   guard self.get(handle) is Some(value) else { return None }
   assets_mark_dirty(self, handle)
+  self.revisions[handle.id()] = self.revisions[handle.id()] + 1
   Some(value)
 }
 
@@ -256,11 +268,7 @@ pub fn[T : Asset] Assets::set(
     false
   } else {
     match self.items[id] {
-      Some(previous) =>
-        match image_asset_sync_on_set(handle, previous, value) {
-          Some(ok) => if !ok { return false }
-          None => ()
-        }
+      Some(previous) => ignore(image_asset_sync_on_set(handle, previous, value))
       None =>
         if image_asset_try_cast(value) is Some(image) {
           let image_handle : Handle[Image] = Handle::new(handle.id())
@@ -288,9 +296,11 @@ pub fn[T] Assets::insert(
   }
   while self.items.length() <= id {
     self.items.push(None)
+    self.revisions.push(0)
   }
   let existed = self.items[id] is Some(_)
   self.items[id] = Some(value)
+  self.revisions[id] = self.revisions[id] + 1
   assets_remove_dirty_handle(self, handle)
   if existed {
     self.events.push(Modified(handle))

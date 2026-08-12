@@ -70,11 +70,28 @@ pub fn ensure_post_process_required_components(world : @ecs.World) -> Unit {
 ///|
 pub fn post_process_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   register_embedded_wgsl_sources()
-  @post_process_effect_stack.register_embedded_wgsl_sources()
   ensure_post_process_required_components(app.world())
-  app
-  .add_plugins(@post_process_motion_blur.MotionBlurPlugin::MotionBlurPlugin())
-  .add_plugins(@post_process_bloom.BloomPlugin::BloomPlugin())
+  let next = app
+    .add_plugins(
+      @post_process_effect_stack.EffectStackPlugin::EffectStackPlugin(),
+    )
+    .add_plugins(@post_process_motion_blur.MotionBlurPlugin::MotionBlurPlugin())
+    .add_plugins(@post_process_bloom.BloomPlugin::BloomPlugin())
+    .add_plugins(
+      @post_process_auto_exposure.AutoExposurePlugin::AutoExposurePlugin(),
+    )
+  @render.try_with_render_app(next, fn(sub_app) {
+    if sub_app.world().get_resource(ecs_key_custom_post_process3d_pipeline)
+      is None {
+      sub_app
+      .world()
+      .insert_resource(
+        ecs_key_custom_post_process3d_pipeline,
+        CustomPostProcess3dPipeline(),
+      )
+    }
+    sub_app
+  })
 }
 
 ///|

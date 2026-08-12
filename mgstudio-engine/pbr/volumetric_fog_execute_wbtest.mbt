@@ -209,7 +209,6 @@ test "pbr volumetric fog execute: pre-main prepare state consumes prepared rende
       affects_lightmapped_mesh_diffuse: false,
     },
     {
-      uniform_bytes: Bytes::from_array([]),
       uniform_offset: 0U,
       diffuse_texture_ids: [],
       specular_texture_ids: [],

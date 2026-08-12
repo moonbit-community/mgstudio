@@ -16,22 +16,15 @@
 const IMAGE_USAGE_DEFAULT_SAMPLED_BITS : Int = 7
 
 ///|
-pub fn host_gpu_create_render_target(
-  width~ : Int,
-  height~ : Int,
-  nearest~ : Bool,
-) -> Int {
-  @renderer.create_render_target(width~, height~, nearest~)
-}
-
-///|
-pub fn host_gpu_create_render_target_rgba16f(
+pub fn create_render_target_rgba16f_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
   sample_count? : Int = 1,
 ) -> Int {
-  @renderer.create_render_target_rgba16f(
+  @renderer.create_render_target_rgba16f_for_world(
+    world,
     width~,
     height~,
     nearest~,
@@ -40,31 +33,28 @@ pub fn host_gpu_create_render_target_rgba16f(
 }
 
 ///|
-pub fn host_gpu_create_render_target_rg16f(
+pub fn create_transmission_source_texture_rgba16f_for_world(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+) -> Int {
+  @renderer.create_transmission_source_texture_rgba16f_for_world(
+    world,
+    width~,
+    height~,
+  )
+}
+
+///|
+pub fn create_motion_vector_prepass_target_rg16f_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
   sample_count? : Int = 1,
 ) -> Int {
-  @renderer.create_render_target_rg16f(width~, height~, nearest~, sample_count~)
-}
-
-///|
-pub fn host_gpu_create_transmission_source_texture_rgba16f(
-  width~ : Int,
-  height~ : Int,
-) -> Int {
-  @renderer.create_transmission_source_texture_rgba16f(width~, height~)
-}
-
-///|
-pub fn host_gpu_create_motion_vector_prepass_target_rg16f(
-  width~ : Int,
-  height~ : Int,
-  nearest~ : Bool,
-  sample_count? : Int = 1,
-) -> Int {
-  @renderer.create_motion_vector_prepass_target_rg16f(
+  @renderer.create_motion_vector_prepass_target_rg16f_for_world(
+    world,
     width~,
     height~,
     nearest~,
@@ -73,12 +63,14 @@ pub fn host_gpu_create_motion_vector_prepass_target_rg16f(
 }
 
 ///|
-pub fn host_gpu_create_normal_prepass_target_rgb10a2unorm(
+pub fn create_normal_prepass_target_rgb10a2unorm_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  @renderer.create_normal_prepass_target_rgb10a2unorm(
+  @renderer.create_normal_prepass_target_rgb10a2unorm_for_world(
+    world,
     width~,
     height~,
     sample_count~,
@@ -86,12 +78,14 @@ pub fn host_gpu_create_normal_prepass_target_rgb10a2unorm(
 }
 
 ///|
-pub fn host_gpu_create_deferred_prepass_target_rgba32uint(
+pub fn create_deferred_prepass_target_rgba32uint_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  @renderer.create_deferred_prepass_target_rgba32uint(
+  @renderer.create_deferred_prepass_target_rgba32uint_for_world(
+    world,
     width~,
     height~,
     sample_count~,
@@ -99,12 +93,14 @@ pub fn host_gpu_create_deferred_prepass_target_rgba32uint(
 }
 
 ///|
-pub fn host_gpu_create_deferred_lighting_pass_id_target_r8uint(
+pub fn create_deferred_lighting_pass_id_target_r8uint_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  @renderer.create_deferred_lighting_pass_id_target_r8uint(
+  @renderer.create_deferred_lighting_pass_id_target_r8uint_for_world(
+    world,
     width~,
     height~,
     sample_count~,
@@ -112,13 +108,15 @@ pub fn host_gpu_create_deferred_lighting_pass_id_target_r8uint(
 }
 
 ///|
-pub fn host_gpu_create_depth_prepass_target(
+pub fn create_depth_prepass_target_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
   usage_bits~ : Int,
 ) -> Int {
-  @renderer.create_depth_prepass_target(
+  @renderer.create_depth_prepass_target_for_world(
+    world,
     width~,
     height~,
     sample_count~,
@@ -127,22 +125,8 @@ pub fn host_gpu_create_depth_prepass_target(
 }
 
 ///|
-pub fn host_gpu_copy_texture_to_texture(
-  dst_texture_id~ : Int,
-  dst_x~ : Int,
-  dst_y~ : Int,
-  src_texture_id~ : Int,
-) -> Unit {
-  @renderer.frame_copy_texture_to_texture(
-    dst_texture_id~,
-    dst_x~,
-    dst_y~,
-    src_texture_id~,
-  )
-}
-
-///|
 pub fn asset_create_render_target_with_formats(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
@@ -151,6 +135,7 @@ pub fn asset_create_render_target_with_formats(
   sample_count? : Int = 1,
 ) -> Int {
   @renderer.create_render_target_with_formats(
+    world,
     width~,
     height~,
     nearest~,
@@ -161,23 +146,8 @@ pub fn asset_create_render_target_with_formats(
 }
 
 ///|
-pub fn host_gpu_create_point_light_shadow_target(
-  size~ : Int,
-  cubes? : Int = 1,
-) -> Int {
-  @renderer.create_point_light_shadow_target(size~, cubes~)
-}
-
-///|
-pub fn host_gpu_create_directional_light_shadow_target(
-  size~ : Int,
-  layers~ : Int,
-) -> Int {
-  @renderer.create_directional_light_shadow_target(size~, layers~)
-}
-
-///|
 pub fn asset_create_texture_empty(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   mip_level_count~ : Int,
@@ -185,6 +155,7 @@ pub fn asset_create_texture_empty(
   usage_bits? : Int = IMAGE_USAGE_DEFAULT_SAMPLED_BITS,
 ) -> Int {
   @renderer.asset_create_texture_empty(
+    world,
     width~,
     height~,
     mip_level_count~,
@@ -195,6 +166,7 @@ pub fn asset_create_texture_empty(
 
 ///|
 pub fn asset_create_texture_3d_with_format(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   depth~ : Int,
@@ -203,6 +175,7 @@ pub fn asset_create_texture_3d_with_format(
   label? : String? = None,
 ) -> Int {
   @renderer.asset_create_texture_3d_with_format(
+    world,
     width~,
     height~,
     depth~,
@@ -214,6 +187,7 @@ pub fn asset_create_texture_3d_with_format(
 
 ///|
 pub fn asset_create_texture_stacked_2d_with_format(
+  world : @ecs.World,
   width~ : Int,
   height_per_slice~ : Int,
   slice_count~ : Int,
@@ -224,6 +198,7 @@ pub fn asset_create_texture_stacked_2d_with_format(
   label? : String? = None,
 ) -> Int {
   @renderer.asset_create_texture_stacked_2d_with_format(
+    world,
     width~,
     height_per_slice~,
     slice_count~,
@@ -237,6 +212,7 @@ pub fn asset_create_texture_stacked_2d_with_format(
 
 ///|
 pub fn asset_create_texture_cube_with_format(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   format~ : @wgpu.TextureFormat,
@@ -246,6 +222,7 @@ pub fn asset_create_texture_cube_with_format(
   label? : String? = None,
 ) -> Int {
   @renderer.asset_create_texture_cube_with_format(
+    world,
     width~,
     height~,
     format~,
@@ -258,6 +235,7 @@ pub fn asset_create_texture_cube_with_format(
 
 ///|
 pub fn asset_replace_texture_cube_with_format(
+  world : @ecs.World,
   texture_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -267,6 +245,7 @@ pub fn asset_replace_texture_cube_with_format(
   usage_bits? : Int = IMAGE_USAGE_DEFAULT_SAMPLED_BITS,
 ) -> Bool {
   @renderer.asset_replace_texture_cube_with_format(
+    world,
     texture_id~,
     width~,
     height~,
@@ -279,6 +258,7 @@ pub fn asset_replace_texture_cube_with_format(
 
 ///|
 pub fn asset_write_texture_region_rgba8(
+  world : @ecs.World,
   texture_id~ : Int,
   x~ : Int,
   y~ : Int,
@@ -287,6 +267,7 @@ pub fn asset_write_texture_region_rgba8(
   pixels_rgba8~ : Bytes,
 ) -> Unit {
   @renderer.asset_write_texture_region_rgba8(
+    world,
     texture_id~,
     x~,
     y~,
@@ -298,6 +279,7 @@ pub fn asset_write_texture_region_rgba8(
 
 ///|
 pub fn asset_write_texture_region_rgba8_mip(
+  world : @ecs.World,
   texture_id~ : Int,
   x~ : Int,
   y~ : Int,
@@ -307,6 +289,7 @@ pub fn asset_write_texture_region_rgba8_mip(
   pixels_rgba8~ : Bytes,
 ) -> Unit {
   @renderer.asset_write_texture_region_rgba8_mip(
+    world,
     texture_id~,
     x~,
     y~,
@@ -318,83 +301,46 @@ pub fn asset_write_texture_region_rgba8_mip(
 }
 
 ///|
-pub fn asset_create_texture_mip_view(
-  texture_id~ : Int,
-  mip_level~ : Int,
-) -> Int {
-  @renderer.asset_create_texture_mip_view(texture_id~, mip_level~)
+pub fn asset_texture_width(world : @ecs.World, texture_id~ : Int) -> Int {
+  @renderer.asset_texture_width(world, texture_id~)
 }
 
 ///|
-pub fn asset_texture_width(texture_id~ : Int) -> Int {
-  @renderer.asset_texture_width(texture_id~)
+pub fn asset_texture_height(world : @ecs.World, texture_id~ : Int) -> Int {
+  @renderer.asset_texture_height(world, texture_id~)
 }
 
 ///|
-pub fn asset_texture_height(texture_id~ : Int) -> Int {
-  @renderer.asset_texture_height(texture_id~)
-}
-
-///|
-pub fn asset_texture_format_raw(texture_id~ : Int) -> UInt {
-  match @renderer.asset_texture_info(texture_id~) {
+pub fn asset_texture_format_raw(world : @ecs.World, texture_id~ : Int) -> UInt {
+  match @renderer.asset_texture_info(world, texture_id~) {
     Some(info) => info.format.to_u32()
     None => 0U
   }
 }
 
 ///|
-pub fn asset_is_texture_loaded(texture_id~ : Int) -> Bool {
-  @renderer.asset_is_texture_loaded(texture_id~)
+pub fn asset_is_texture_loaded(world : @ecs.World, texture_id~ : Int) -> Bool {
+  @renderer.asset_is_texture_loaded(world, texture_id~)
 }
 
 ///|
-pub fn asset_supported_compressed_image_formats() -> Int {
-  @renderer.asset_supported_compressed_image_formats()
+pub fn asset_supported_compressed_image_formats(world : @ecs.World) -> Int {
+  @renderer.asset_supported_compressed_image_formats(world)
 }
 
 ///|
 pub fn asset_copy_texture_to_texture(
+  world : @ecs.World,
   dst_texture_id~ : Int,
   dst_x~ : Int,
   dst_y~ : Int,
   src_texture_id~ : Int,
 ) -> Unit {
   @renderer.asset_copy_texture_to_texture(
+    world,
     dst_texture_id~,
     dst_x~,
     dst_y~,
     src_texture_id~,
-  )
-}
-
-///|
-pub fn asset_set_texture_sampler(
-  texture_id~ : Int,
-  address_mode_u~ : Int,
-  address_mode_v~ : Int,
-  address_mode_w~ : Int,
-  mag_filter~ : Int,
-  min_filter~ : Int,
-  mipmap_filter~ : Int,
-  lod_min_clamp~ : Float,
-  lod_max_clamp~ : Float,
-  compare~ : Int,
-  anisotropy_clamp~ : Int,
-  border_color~ : Int,
-) -> Unit {
-  @renderer.asset_set_texture_sampler(
-    texture_id~,
-    address_mode_u~,
-    address_mode_v~,
-    address_mode_w~,
-    mag_filter~,
-    min_filter~,
-    mipmap_filter~,
-    lod_min_clamp~,
-    lod_max_clamp~,
-    compare~,
-    anisotropy_clamp~,
-    border_color~,
   )
 }

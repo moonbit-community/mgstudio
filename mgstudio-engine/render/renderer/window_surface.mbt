@@ -37,20 +37,74 @@ priv struct FrameBinding {
 priv struct WindowSurfaceRuntimeState {
   surfaces : Array[SurfaceBinding]
   mut next_surface_id : Int
+  mut frame_count : UInt
   mut frames : Array[FrameBinding]
+  screenshot : ScreenshotRuntimeState
 }
 
 ///|
 fn window_surface_runtime_state_default() -> WindowSurfaceRuntimeState {
-  { surfaces: [], next_surface_id: 1, frames: [] }
+  {
+    surfaces: [],
+    next_surface_id: 1,
+    frame_count: 0U,
+    frames: [],
+    screenshot: screenshot_runtime_state_default(),
+  }
 }
 
 ///|
-let window_surface_runtime_state : WindowSurfaceRuntimeState = window_surface_runtime_state_default()
+priv struct WindowSurfaceRuntimeOwner {
+  state : WindowSurfaceRuntimeState
+}
 
 ///|
-fn next_surface_id() -> NativeGpuSurface {
-  let state = window_surface_runtime_state
+priv struct WindowSurfaceRuntimeRef {
+  state : WindowSurfaceRuntimeState
+}
+
+///|
+let window_surface_runtime_owner_resource_key : @ecs.ResourceKey[
+  WindowSurfaceRuntimeOwner,
+] = @ecs.register_resource(
+  debug_name="mgstudio_render::renderer::WindowSurfaceRuntimeOwner",
+)
+
+///|
+let window_surface_runtime_ref_resource_key : @ecs.ResourceKey[
+  WindowSurfaceRuntimeRef,
+] = @ecs.register_resource(
+  debug_name="mgstudio_render::renderer::WindowSurfaceRuntimeRef",
+)
+
+///|
+fn install_window_surface_runtime_resources(
+  main_world : @ecs.World,
+  render_world : @ecs.World,
+) -> Unit {
+  let state = window_surface_runtime_state_default()
+  main_world.insert_resource(window_surface_runtime_ref_resource_key, { state, })
+  render_world.insert_resource(window_surface_runtime_owner_resource_key, {
+    state,
+  })
+}
+
+///|
+fn window_surface_runtime_state_for_world(
+  world : @ecs.World,
+) -> WindowSurfaceRuntimeState? {
+  match world.get_resource(window_surface_runtime_owner_resource_key) {
+    Some(owner) => Some(owner.state)
+    None =>
+      match world.get_resource(window_surface_runtime_ref_resource_key) {
+        Some(reference) => Some(reference.state)
+        None => None
+      }
+  }
+}
+
+///|
+fn next_surface_id(state : WindowSurfaceRuntimeState) -> NativeGpuSurface {
   let id = state.next_surface_id
   state.next_surface_id = state.next_surface_id + 1
   id
@@ -62,8 +116,10 @@ fn surface_target_id_from_surface_id(surface_id : NativeGpuSurface) -> Int {
 }
 
 ///|
-fn find_surface_binding(surface_id : NativeGpuSurface) -> SurfaceBinding? {
-  let state = window_surface_runtime_state
+fn find_surface_binding(
+  state : WindowSurfaceRuntimeState,
+  surface_id : NativeGpuSurface,
+) -> SurfaceBinding? {
   for binding in state.surfaces {
     if binding.surface_id == surface_id {
       return Some(binding)
@@ -73,8 +129,10 @@ fn find_surface_binding(surface_id : NativeGpuSurface) -> SurfaceBinding? {
 }
 
 ///|
-fn remove_surface_runtime_bindings(surface_id : NativeGpuSurface) -> Unit {
-  let state = window_surface_runtime_state
+fn remove_surface_runtime_bindings(
+  state : WindowSurfaceRuntimeState,
+  surface_id : NativeGpuSurface,
+) -> Unit {
   let next_surfaces : Array[SurfaceBinding] = []
   for binding in state.surfaces {
     if binding.surface_id != surface_id {
@@ -98,8 +156,10 @@ fn remove_surface_runtime_bindings(surface_id : NativeGpuSurface) -> Unit {
 }
 
 ///|
-fn find_surface_binding_by_window(window : Int) -> SurfaceBinding? {
-  let state = window_surface_runtime_state
+fn find_surface_binding_by_window(
+  state : WindowSurfaceRuntimeState,
+  window : Int,
+) -> SurfaceBinding? {
   for binding in state.surfaces {
     if binding.window == window {
       return Some(binding)
@@ -109,8 +169,10 @@ fn find_surface_binding_by_window(window : Int) -> SurfaceBinding? {
 }
 
 ///|
-fn find_surface_binding_by_target_id(target_id : Int) -> SurfaceBinding? {
-  let state = window_surface_runtime_state
+fn find_surface_binding_by_target_id(
+  state : WindowSurfaceRuntimeState,
+  target_id : Int,
+) -> SurfaceBinding? {
   for binding in state.surfaces {
     if binding.target_id == target_id {
       return Some(binding)
@@ -120,8 +182,11 @@ fn find_surface_binding_by_target_id(target_id : Int) -> SurfaceBinding? {
 }
 
 ///|
-fn record_active_frame(surface_id : NativeGpuSurface, target_id : Int) -> Unit {
-  let state = window_surface_runtime_state
+fn record_active_frame(
+  state : WindowSurfaceRuntimeState,
+  surface_id : NativeGpuSurface,
+  target_id : Int,
+) -> Unit {
   for binding in state.frames {
     if binding.surface_id == surface_id {
       return
@@ -131,8 +196,10 @@ fn record_active_frame(surface_id : NativeGpuSurface, target_id : Int) -> Unit {
 }
 
 ///|
-fn mark_frame_needs_present_for_target(target_id : Int) -> Unit {
-  let state = window_surface_runtime_state
+fn mark_frame_needs_present_for_target(
+  state : WindowSurfaceRuntimeState,
+  target_id : Int,
+) -> Unit {
   for binding in state.frames {
     if binding.target_id == target_id {
       binding.needs_present = true
@@ -141,9 +208,12 @@ fn mark_frame_needs_present_for_target(target_id : Int) -> Unit {
 }
 
 ///|
-fn frame_binding_should_present(binding : FrameBinding) -> Bool {
+fn frame_binding_should_present(
+  state : WindowSurfaceRuntimeState,
+  binding : FrameBinding,
+) -> Bool {
   let needs_initial_present = match
-    find_surface_binding_by_target_id(binding.target_id) {
+    find_surface_binding_by_target_id(state, binding.target_id) {
     Some(surface) => surface.needs_initial_present
     None => false
   }
@@ -165,8 +235,11 @@ fn frame_binding_should_present_state(
 }
 
 ///|
-fn mark_surface_initial_present_done(target_id : Int) -> Unit {
-  match find_surface_binding_by_target_id(target_id) {
+fn mark_surface_initial_present_done(
+  state : WindowSurfaceRuntimeState,
+  target_id : Int,
+) -> Unit {
+  match find_surface_binding_by_target_id(state, target_id) {
     Some(surface) => surface.needs_initial_present = false
     None => ()
   }
@@ -174,11 +247,11 @@ fn mark_surface_initial_present_done(target_id : Int) -> Unit {
 
 ///|
 fn surface_state_index_by_surface_id(
-  backend : GpuBackend,
+  backend : RenderContext,
   surface_id : Int,
 ) -> Int? {
-  for i in 0..<backend.surfaces.length() {
-    if backend.surfaces[i].surface_id == surface_id {
+  for i in 0..<backend.surface_resources.state.val.surfaces.length() {
+    if backend.surface_resources.state.val.surfaces[i].surface_id == surface_id {
       return Some(i)
     }
   }
@@ -187,11 +260,11 @@ fn surface_state_index_by_surface_id(
 
 ///|
 fn surface_state_index_by_target_id(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
 ) -> Int? {
-  for i in 0..<backend.surfaces.length() {
-    if backend.surfaces[i].target_id == target_id {
+  for i in 0..<backend.surface_resources.state.val.surfaces.length() {
+    if backend.surface_resources.state.val.surfaces[i].target_id == target_id {
       return Some(i)
     }
   }
@@ -199,11 +272,37 @@ fn surface_state_index_by_target_id(
 }
 
 ///|
-fn default_surface_target_id(backend : GpuBackend) -> Int? {
-  if backend.surfaces.length() == 0 {
+fn default_surface_target_id(backend : RenderContext) -> Int? {
+  if backend.surface_resources.state.val.surfaces.length() == 0 {
     None
   } else {
-    Some(backend.surfaces[0].target_id)
+    Some(backend.surface_resources.state.val.surfaces[0].target_id)
+  }
+}
+
+///|
+fn active_surface_state_index(backend : RenderContext) -> Int? {
+  for i in 0..<backend.surface_resources.state.val.surfaces.length() {
+    if backend.surface_resources.state.val.surfaces[i].active {
+      return Some(i)
+    }
+  }
+  None
+}
+
+///|
+fn RenderContext::active_surface_target_id(self : RenderContext) -> Int? {
+  guard active_surface_state_index(self) is Some(index) else { return None }
+  Some(self.surface_resources.state.val.surfaces[index].target_id)
+}
+
+///|
+fn set_active_surface_state_index(
+  backend : RenderContext,
+  active_index : Int,
+) -> Unit {
+  for i in 0..<backend.surface_resources.state.val.surfaces.length() {
+    backend.surface_resources.state.val.surfaces[i].active = i == active_index
   }
 }
 
@@ -310,120 +409,171 @@ fn surface_preferred_format(
 }
 
 ///|
-fn sync_active_surface_state(backend : GpuBackend) -> Unit {
-  guard surface_state_index_by_target_id(
-      backend,
-      backend.active_surface_target_id,
-    )
-    is Some(index) else {
-    backend.surface = None
-    backend.surface_format = None
-    backend.configured_width = 0
-    backend.configured_height = 0
-    backend.surface_cleared_this_frame = false
-    return
-  }
-  let state = backend.surfaces[index]
-  backend.surface = Some(state.surface)
-  backend.surface_format = state.surface_format
-  backend.configured_width = state.configured_width
-  backend.configured_height = state.configured_height
-  backend.surface_cleared_this_frame = state.cleared_this_frame
-}
-
-///|
-fn store_active_surface_frame(backend : GpuBackend) -> Unit {
-  guard backend.frame is Some(frame) else { return }
-  guard surface_state_index_by_target_id(
-      backend,
-      backend.active_surface_target_id,
-    )
-    is Some(index) else {
-    backend.frame = None
-    return
-  }
-  backend.surfaces[index].frame = Some(frame)
-  backend.frame = None
-}
-
-///|
-fn activate_surface_frame_for_target(
-  backend : GpuBackend,
+fn activate_surface_frame_for_target_with_state(
+  backend : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
   target_id : Int,
 ) -> Bool {
   let desired_target_id = if target_id < 0 {
     target_id
-  } else if backend.active_surface_target_id < 0 {
-    match default_surface_target_id(backend) {
-      Some(value) => value
-      None => return false
-    }
   } else {
-    backend.active_surface_target_id
+    match backend.active_surface_target_id() {
+      Some(value) => value
+      None =>
+        match default_surface_target_id(backend) {
+          Some(value) => value
+          None => return false
+        }
+    }
   }
   guard desired_target_id < 0 else { return false }
 
-  if backend.active_surface_target_id != desired_target_id {
-    store_active_surface_frame(backend)
-    backend.active_surface_target_id = desired_target_id
+  guard surface_state_index_by_target_id(backend, desired_target_id)
+    is Some(index) else {
+    return false
   }
-  if backend.frame is None {
-    guard surface_state_index_by_target_id(backend, desired_target_id)
-      is Some(index) else {
-      return false
+  set_active_surface_state_index(backend, index)
+  if backend.surface_resources.state.val.surfaces[index].frame is None {
+    let surface_id = backend.surface_resources.state.val.surfaces[index].surface_id
+    if backend.begin_frame_binding(
+        surface_id,
+        runtime_state.frame_count,
+        runtime_state.screenshot,
+      ) {
+      record_active_frame(runtime_state, surface_id, desired_target_id)
     }
-    if backend.surfaces[index].frame is None {
-      let surface_id = backend.surfaces[index].surface_id
-      if backend.begin_frame_binding(surface_id) {
-        record_active_frame(surface_id, desired_target_id)
-      }
-    }
-    guard backend.surfaces[index].frame is Some(frame) else { return false }
-    backend.surfaces[index].frame = None
-    backend.frame = Some(frame)
   }
-  sync_active_surface_state(backend)
+  guard backend.surface_resources.state.val.surfaces[index].frame is Some(_) else {
+    return false
+  }
   true
 }
 
 ///|
-fn set_active_surface_cleared_state(
-  backend : GpuBackend,
-  cleared : Bool,
-) -> Unit {
-  backend.surface_cleared_this_frame = cleared
-  guard surface_state_index_by_target_id(
-      backend,
-      backend.active_surface_target_id,
-    )
-    is Some(index) else {
-    return
+fn activate_existing_surface_frame_for_target(
+  backend : RenderContext,
+  target_id : Int,
+) -> Bool {
+  let desired_target_id = if target_id < 0 {
+    target_id
+  } else {
+    match backend.active_surface_target_id() {
+      Some(value) => value
+      None => return false
+    }
   }
-  backend.surfaces[index].cleared_this_frame = cleared
+  guard surface_state_index_by_target_id(backend, desired_target_id)
+    is Some(index) else {
+    return false
+  }
+  set_active_surface_state_index(backend, index)
+  backend.surface_resources.state.val.surfaces[index].frame is Some(_)
 }
 
 ///|
-fn surface_target_exists(backend : GpuBackend, target_id : Int) -> Bool {
+fn activate_surface_frame_for_target_in_world(
+  world : @ecs.World,
+  backend : RenderContext,
+  target_id : Int,
+) -> Bool {
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return false
+  }
+  activate_surface_frame_for_target_with_state(
+    backend, runtime_state, target_id,
+  )
+}
+
+///|
+fn activate_active_surface_frame_for_world(
+  world : @ecs.World,
+  backend : RenderContext,
+) -> Bool {
+  guard backend.active_surface_target_id() is Some(target_id) else {
+    return false
+  }
+  activate_surface_frame_for_target_in_world(world, backend, target_id)
+}
+
+///|
+fn render_context_for_active_frame_in_world(
+  world : @ecs.World,
+) -> RenderContext? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  activate_active_surface_frame_for_world(world, backend) |> ignore
+  Some(backend)
+}
+
+///|
+fn set_active_surface_cleared_state(
+  backend : RenderContext,
+  cleared : Bool,
+) -> Unit {
+  guard active_surface_state_index(backend) is Some(index) else { return }
+  backend.surface_resources.state.val.surfaces[index].cleared_this_frame = cleared
+}
+
+///|
+fn surface_target_exists(backend : RenderContext, target_id : Int) -> Bool {
   surface_state_index_by_target_id(backend, target_id) is Some(_)
 }
 
 ///|
 fn surface_target_format(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
 ) -> @wgpu.TextureFormat? {
   guard surface_state_index_by_target_id(backend, target_id) is Some(index) else {
     return None
   }
-  backend.surfaces[index].surface_format
+  backend.surface_resources.state.val.surfaces[index].surface_format
 }
 
 ///|
-fn surface_target_size(backend : GpuBackend, target_id : Int) -> (Int, Int)? {
+fn RenderContext::active_frame(self : RenderContext) -> GpuFrameState? {
+  guard active_surface_state_index(self) is Some(index) else { return None }
+  self.surface_resources.state.val.surfaces[index].frame
+}
+
+///|
+fn RenderContext::active_surface_state(
+  self : RenderContext,
+) -> GpuSurfaceState? {
+  guard active_surface_state_index(self) is Some(index) else { return None }
+  Some(self.surface_resources.state.val.surfaces[index])
+}
+
+///|
+fn RenderContext::active_surface_is_cleared(self : RenderContext) -> Bool {
+  match self.active_surface_state() {
+    Some(surface) => surface.cleared_this_frame
+    None => false
+  }
+}
+
+///|
+fn RenderContext::active_pass_state(self : RenderContext) -> GpuPassState? {
+  match self.active_frame() {
+    Some(frame) => frame.pass_state
+    None => None
+  }
+}
+
+///|
+fn RenderContext::set_active_pass_state(
+  self : RenderContext,
+  pass_state : GpuPassState?,
+) -> Unit {
+  guard self.active_frame() is Some(frame) else { return }
+  frame.pass_state = pass_state
+}
+
+///|
+fn surface_target_size(backend : RenderContext, target_id : Int) -> (Int, Int)? {
   guard surface_state_index_by_target_id(backend, target_id) is Some(index) else {
     return None
   }
-  let state = backend.surfaces[index]
+  let state = backend.surface_resources.state.val.surfaces[index]
   Some((state.configured_width, state.configured_height))
 }
 
@@ -466,8 +616,8 @@ fn surface_texture_status_name(status : UInt) -> String {
 }
 
 ///|
-fn GpuBackend::configure_surface_state_resolved(
-  self : GpuBackend,
+fn RenderContext::configure_surface_state_resolved(
+  self : RenderContext,
   index : Int,
   width : Int,
   height : Int,
@@ -475,7 +625,7 @@ fn GpuBackend::configure_surface_state_resolved(
   alpha_mode_u32 : UInt,
   desired_maximum_frame_latency_u32 : UInt,
 ) -> Unit {
-  let state = self.surfaces[index]
+  let state = self.surface_resources.state.val.surfaces[index]
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
   // Surface textures cannot be used as sampled textures (`texture_binding`).
@@ -510,24 +660,26 @@ fn GpuBackend::configure_surface_state_resolved(
       desired_maximum_frame_latency=desired_maximum_frame_latency_u32,
     )
   }
-  self.surfaces[index].configured_width = width
-  self.surfaces[index].configured_height = height
-  self.surfaces[index].configured_present_mode = present_mode_u32
-  self.surfaces[index].configured_alpha_mode = alpha_mode_u32
-  self.surfaces[index].configured_desired_maximum_frame_latency = desired_maximum_frame_latency_u32
-  self.surfaces[index].surface_format = Some(configured_format)
-  if self.active_surface_target_id >= 0 {
-    self.active_surface_target_id = state.target_id
+  self.surface_resources.state.val.surfaces[index].configured_width = width
+  self.surface_resources.state.val.surfaces[index].configured_height = height
+  self.surface_resources.state.val.surfaces[index].configured_present_mode = present_mode_u32
+  self.surface_resources.state.val.surfaces[index].configured_alpha_mode = alpha_mode_u32
+  self.surface_resources.state.val.surfaces[index].configured_desired_maximum_frame_latency
+  = desired_maximum_frame_latency_u32
+  self.surface_resources.state.val.surfaces[index].surface_format = Some(
+    configured_format,
+  )
+  if active_surface_state_index(self) is None {
+    set_active_surface_state_index(self, index)
   }
-  sync_active_surface_state(self)
 }
 
 ///|
-fn GpuBackend::reconfigure_surface_state_with_existing_config(
-  self : GpuBackend,
+fn RenderContext::reconfigure_surface_state_with_existing_config(
+  self : RenderContext,
   index : Int,
 ) -> Unit {
-  let state = self.surfaces[index]
+  let state = self.surface_resources.state.val.surfaces[index]
   if state.configured_width <= 0 || state.configured_height <= 0 {
     return
   }
@@ -542,11 +694,11 @@ fn GpuBackend::reconfigure_surface_state_with_existing_config(
 }
 
 ///|
-fn GpuBackend::acquire_surface_texture_once(
-  self : GpuBackend,
+fn RenderContext::acquire_surface_texture_once(
+  self : RenderContext,
   index : Int,
 ) -> SurfaceAcquireResult {
-  let st = self.surfaces[index].surface.get_current_texture()
+  let st = self.surface_resources.state.val.surfaces[index].surface.get_current_texture()
   let status = st.status()
   if surface_texture_status_is_success(status) {
     let tex = st.take_texture_or_raise() catch {
@@ -572,8 +724,8 @@ fn GpuBackend::acquire_surface_texture_once(
 }
 
 ///|
-pub fn GpuBackend::set_active_surface_target(
-  self : GpuBackend,
+pub fn RenderContext::set_active_surface_target(
+  self : RenderContext,
   target_id : Int,
 ) -> Unit {
   if target_id >= 0 {
@@ -582,17 +734,15 @@ pub fn GpuBackend::set_active_surface_target(
   if !surface_target_exists(self, target_id) {
     return
   }
-  if self.active_surface_target_id == target_id {
+  guard surface_state_index_by_target_id(self, target_id) is Some(index) else {
     return
   }
-  store_active_surface_frame(self)
-  self.active_surface_target_id = target_id
-  sync_active_surface_state(self)
+  set_active_surface_state_index(self, index)
 }
 
 ///|
-pub fn GpuBackend::create_surface_binding(
-  self : GpuBackend,
+pub fn RenderContext::create_surface_binding(
+  self : RenderContext,
   surface_id : Int,
   target_id : Int,
   handle : @window_pkg.RawHandleWrapper,
@@ -603,9 +753,10 @@ pub fn GpuBackend::create_surface_binding(
   let surface = self.instance.create_surface_from_window(handle) catch {
     err => abort("wgpu: failed to create window surface: \{err.message()}")
   }
-  self.surfaces.push({
+  self.surface_resources.state.val.surfaces.push({
     surface_id,
     target_id,
+    active: false,
     surface,
     surface_format: None,
     configured_width: 0,
@@ -613,49 +764,53 @@ pub fn GpuBackend::create_surface_binding(
     configured_present_mode: @wgpu.PRESENT_MODE_UNDEFINED,
     configured_alpha_mode: @wgpu.COMPOSITE_ALPHA_MODE_AUTO,
     configured_desired_maximum_frame_latency: @wgpu.SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
+    msaa_texture: None,
+    msaa_view: None,
+    msaa_width: 0,
+    msaa_height: 0,
+    msaa_sample_count: 1,
+    msaa_format: None,
+    depth_attachments: Map([]),
     frame: None,
     cleared_this_frame: false,
   })
-  if self.active_surface_target_id >= 0 {
-    self.active_surface_target_id = target_id
+  if active_surface_state_index(self) is None {
+    set_active_surface_state_index(
+      self,
+      self.surface_resources.state.val.surfaces.length() - 1,
+    )
   }
-  sync_active_surface_state(self)
 }
 
 ///|
-pub fn GpuBackend::create_surface(
-  self : GpuBackend,
+pub fn RenderContext::create_surface(
+  self : RenderContext,
   handle : @window_pkg.RawHandleWrapper,
 ) -> Unit {
   self.create_surface_binding(1, -1, handle)
 }
 
 ///|
-fn GpuBackend::release_surface_binding(
-  self : GpuBackend,
+fn RenderContext::release_surface_binding(
+  self : RenderContext,
   surface_id : Int,
 ) -> Unit {
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return
   }
-  let target_id = self.surfaces[index].target_id
+  let was_active = self.surface_resources.state.val.surfaces[index].active
   self.release_frame_binding(surface_id)
-  let removed = self.surfaces.remove(index)
+  let removed = self.surface_resources.state.val.surfaces.remove(index)
   removed.release()
-  if self.active_surface_target_id == target_id {
-    self.active_surface_target_id = match default_surface_target_id(self) {
-      Some(next_target_id) => next_target_id
-      None => -1
-    }
-    self.frame = None
-    self.pass_state = None
+  if was_active && self.surface_resources.state.val.surfaces.length() > 0 {
+    set_active_surface_state_index(self, 0)
   }
-  sync_active_surface_state(self)
 }
 
 ///|
-pub fn GpuBackend::configure_surface_binding(
-  self : GpuBackend,
+fn RenderContext::configure_surface_binding(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
   surface_id : Int,
   width : Int,
   height : Int,
@@ -666,8 +821,8 @@ pub fn GpuBackend::configure_surface_binding(
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return
   }
-  let state = self.surfaces[index]
-  let window_handle = match find_surface_binding(surface_id) {
+  let state = self.surface_resources.state.val.surfaces[index]
+  let window_handle = match find_surface_binding(runtime_state, surface_id) {
     Some(binding) => binding.handle.window_handle()
     None => abort("wgpu: missing window handle for surface \{surface_id}")
   }
@@ -700,111 +855,18 @@ pub fn GpuBackend::configure_surface_binding(
 }
 
 ///|
-pub fn GpuBackend::configure_surface(
-  self : GpuBackend,
-  width : Int,
-  height : Int,
-  present_mode_kind? : Int = SURFACE_PRESENT_MODE_AUTO_VSYNC,
-  composite_alpha_mode_kind? : Int = SURFACE_COMPOSITE_ALPHA_MODE_AUTO,
-  desired_maximum_frame_latency? : Int = SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
-) -> Unit {
-  let target_id = match default_surface_target_id(self) {
-    Some(v) => v
-    None => return
-  }
-  guard surface_state_index_by_target_id(self, target_id) is Some(index) else {
-    return
-  }
-  self.configure_surface_binding(
-    self.surfaces[index].surface_id,
-    width,
-    height,
-    present_mode_kind,
-    composite_alpha_mode_kind,
-    desired_maximum_frame_latency,
-  )
-}
-
-///|
-pub fn GpuBackend::ensure_surface_configured(
-  self : GpuBackend,
-  width : Int,
-  height : Int,
-  present_mode_kind? : Int = SURFACE_PRESENT_MODE_AUTO_VSYNC,
-  composite_alpha_mode_kind? : Int = SURFACE_COMPOSITE_ALPHA_MODE_AUTO,
-  desired_maximum_frame_latency? : Int = SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
-) -> Unit {
-  let target_id = match default_surface_target_id(self) {
-    Some(v) => v
-    None => return
-  }
-  guard surface_state_index_by_target_id(self, target_id) is Some(index) else {
-    return
-  }
-  let state = self.surfaces[index]
-  let present_mode_u32 = surface_present_mode_resolve(
-    state.surface,
-    self.adapter,
-    present_mode_kind,
-  )
-  let alpha_mode_u32 = surface_alpha_mode_resolve(composite_alpha_mode_kind)
-  let desired_maximum_frame_latency_u32 = surface_desired_maximum_frame_latency_resolve(
-    desired_maximum_frame_latency,
-  )
-  if width == state.configured_width && height == state.configured_height {
-    if present_mode_u32 == state.configured_present_mode &&
-      alpha_mode_u32 == state.configured_alpha_mode &&
-      desired_maximum_frame_latency_u32 ==
-      state.configured_desired_maximum_frame_latency {
-      return
-    }
-  }
-  self.configure_surface_binding(
-    state.surface_id,
-    width,
-    height,
-    present_mode_kind,
-    composite_alpha_mode_kind,
-    desired_maximum_frame_latency,
-  )
-}
-
-///|
-fn GpuBackend::prepare_render_frame(self : GpuBackend) -> Unit {
-  mesh3d_pass_uniform_states_clear(self)
-  mesh3d_frame_view_bind_group_cache_clear(self)
-  self.mesh3d_motion_vector_view_bg_cache.clear()
-  self.mesh3d_prepass_attachments_used.clear()
-  if self.frame_count == 4294967295U {
-    self.frame_count = 0U
-  } else {
-    self.frame_count = self.frame_count + 1U
-  }
-  self.mesh2d_instance_used = 0
-  self.sprite_flush_count_this_frame = 0
-  mesh2d_reset_pending_batch(self)
-  self.mesh3d_draw_slot_used = 0
-  self.mesh3d_instance_draw_used = 0
-  self.mesh3d_prepared_draw_camera_key_hi = -1
-  self.mesh3d_prepared_draw_camera_key_lo = -1
-  self.mesh3d_prepared_draw_pass_kind = -1
-  self.mesh3d_prepared_draw_count = 0
-  self.mesh3d_motion_vector_mesh_slot_used = 0
-  self.mesh3d_motion_vector_instance_mesh_used = 0
-}
-
-///|
-pub fn GpuBackend::begin_frame_binding(
-  self : GpuBackend,
+fn RenderContext::begin_frame_binding(
+  self : RenderContext,
   surface_id : Int,
+  frame_count : UInt,
+  screenshot_state : ScreenshotRuntimeState,
 ) -> Bool {
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return false
   }
-  let target_id = self.surfaces[index].target_id
+  let target_id = self.surface_resources.state.val.surfaces[index].target_id
   self.set_active_surface_target(target_id)
-  self.surfaces[index].cleared_this_frame = false
-  sync_active_surface_state(self)
+  self.surface_resources.state.val.surfaces[index].cleared_this_frame = false
 
   let acquired = match self.acquire_surface_texture_once(index) {
     SurfaceAcquired(st, tex) => Some((st, tex))
@@ -834,7 +896,7 @@ pub fn GpuBackend::begin_frame_binding(
   let view = tex.create_view()
   view.set_label("mgstudio_surface_view")
   let encoder = self.device.create_command_encoder()
-  self.surfaces[index].frame = Some({
+  self.surface_resources.state.val.surfaces[index].frame = Some({
     surface_tex: st,
     surface_texture: tex,
     surface_view: view,
@@ -843,27 +905,30 @@ pub fn GpuBackend::begin_frame_binding(
     screenshot_capture_format_raw: 0U,
     encoder,
     pass: None,
+    pass_state: None,
+    frame_count,
+    prepass_attachments_used: Map([]),
+    mesh3d: gpu_frame_mesh3d_state_default(),
+    sprite_resources: None,
+    sprite_flush_count: 0,
+    ui_resources: None,
+    mesh2d_resources: None,
+    mesh3d_resources: None,
+    motion_vector_resources: None,
     transient_buffers: [],
     transient_bind_groups: [],
     transient_texture_views: [],
   })
-  prepare_surface_capture_frame(self)
+  prepare_surface_capture_frame(screenshot_state, self)
   true
 }
 
 ///|
-pub fn GpuBackend::begin_frame(self : GpuBackend) -> Unit {
-  guard default_surface_target_id(self) is Some(target_id) else { return }
-  guard surface_state_index_by_target_id(self, target_id) is Some(index) else {
-    return
-  }
-  ignore(self.begin_frame_binding(self.surfaces[index].surface_id))
-}
-
-///|
-pub fn GpuBackend::prepare_initial_surface_frames(self : GpuBackend) -> Unit {
-  let state = window_surface_runtime_state
-  for binding in state.surfaces {
+fn RenderContext::prepare_initial_surface_frames(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
+) -> Unit {
+  for binding in runtime_state.surfaces {
     if !binding.needs_initial_present {
       continue
     }
@@ -871,49 +936,68 @@ pub fn GpuBackend::prepare_initial_surface_frames(self : GpuBackend) -> Unit {
       is Some(index) else {
       continue
     }
-    let surface_state = self.surfaces[index]
+    let surface_state = self.surface_resources.state.val.surfaces[index]
     if surface_state.configured_width <= 0 ||
       surface_state.configured_height <= 0 {
       continue
     }
-    if self.begin_frame_binding(binding.surface_id) {
-      record_active_frame(binding.surface_id, binding.target_id)
+    if self.begin_frame_binding(
+        binding.surface_id,
+        runtime_state.frame_count,
+        runtime_state.screenshot,
+      ) {
+      record_active_frame(runtime_state, binding.surface_id, binding.target_id)
     }
   }
 }
 
 ///|
-fn GpuBackend::prepare_frame_submission_binding(
-  self : GpuBackend,
+fn RenderContext::prepare_frame_submission_binding(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
   surface_id : Int,
   pending_command_buffers : PendingCommandBuffers,
-) -> Unit raise GpuBackendError {
+  screenshot_to_screen_pipelines : Array[PreparedScreenshotToScreenPipeline],
+) -> Unit raise RenderContextError {
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return
   }
-  let target_id = self.surfaces[index].target_id
-  if !activate_surface_frame_for_target(self, target_id) {
+  let target_id = self.surface_resources.state.val.surfaces[index].target_id
+  if !activate_surface_frame_for_target_with_state(
+      self, runtime_state, target_id,
+    ) {
     return
   }
-  guard self.frame is Some(frame) else { return }
+  guard self.active_frame() is Some(frame) else { return }
   if frame.pass is Some(pass) {
     flush_mesh2d_batches(self)
     flush_ui_shadow_batches(self)
     flush_ui_slice_batches(self)
     flush_ui_batches(self)
     flush_sprite_batches(self)
-    render_pass_timing_end_active_pass()
+    render_pass_timing_end_active_pass(self)
     pass.end()
     pass.release()
     frame.pass = None
+    frame.pass_state = None
   }
   let command_encoding_trace_start_us = @app.timeline_trace_begin_span(
     RenderQueue,
     "renderer.command_encoding",
   )
-  screenshot_encode_active_surface_captures(self, frame)
-  screenshot_present_surface_capture(self)
-  screenshot_encode_pending_texture_captures(self, frame)
+  screenshot_encode_active_surface_captures(
+    runtime_state.screenshot,
+    self,
+    frame,
+    pending_command_buffers,
+    screenshot_to_screen_pipelines,
+  )
+  screenshot_present_surface_capture(runtime_state.screenshot, self)
+  screenshot_encode_pending_texture_captures(
+    runtime_state.screenshot,
+    self,
+    pending_command_buffers,
+  )
   let cmd = frame.encoder.finish()
   pending_command_buffers.push_one(cmd)
   @app.timeline_trace_end_span(
@@ -924,24 +1008,26 @@ fn GpuBackend::prepare_frame_submission_binding(
 }
 
 ///|
-fn GpuBackend::present_frame_binding(
-  self : GpuBackend,
+fn RenderContext::present_frame_binding(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
   surface_id : Int,
 ) -> Unit {
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return
   }
-  let target_id = self.surfaces[index].target_id
-  if !activate_surface_frame_for_target(self, target_id) {
+  let target_id = self.surface_resources.state.val.surfaces[index].target_id
+  if !activate_surface_frame_for_target_with_state(
+      self, runtime_state, target_id,
+    ) {
     return
   }
-  guard self.frame is Some(frame) else { return }
-  screenshot_collect_completed_captures(self)
+  guard self.active_frame() is Some(frame) else { return }
   let present_wait_trace_start_us = @app.timeline_trace_begin_span(
     RenderQueue,
     "renderer.present_wait",
   )
-  self.surfaces[index].surface.present() |> ignore
+  self.surface_resources.state.val.surfaces[index].surface.present() |> ignore
   self.instance.process_events()
   @app.timeline_trace_end_span(
     RenderQueue,
@@ -949,15 +1035,15 @@ fn GpuBackend::present_frame_binding(
     present_wait_trace_start_us,
   )
   for bind_group in frame.transient_bind_groups {
-    self.frame_retired_bind_groups.push(bind_group)
+    bind_group.release()
   }
   frame.transient_bind_groups.clear()
   for buffer in frame.transient_buffers {
-    self.frame_retired_buffers.push(buffer)
+    buffer.release()
   }
   frame.transient_buffers.clear()
   for view in frame.transient_texture_views {
-    self.frame_retired_texture_views.push(view)
+    view.release()
   }
   frame.transient_texture_views.clear()
   frame.encoder.release()
@@ -970,37 +1056,32 @@ fn GpuBackend::present_frame_binding(
   }
   frame.surface_texture.release()
   frame.surface_tex.release()
-  self.surfaces[index].frame = None
-  self.surfaces[index].cleared_this_frame = false
-  self.frame = None
-  self.pass_state = None
-  sync_active_surface_state(self)
-  render_diagnostics_end_frame()
+  self.surface_resources.state.val.surfaces[index].frame = None
+  self.surface_resources.state.val.surfaces[index].cleared_this_frame = false
+  render_diagnostics_end_frame(self)
 }
 
 ///|
-fn GpuBackend::release_frame_binding(
-  self : GpuBackend,
+fn RenderContext::release_frame_binding(
+  self : RenderContext,
   surface_id : Int,
 ) -> Unit {
   guard surface_state_index_by_surface_id(self, surface_id) is Some(index) else {
     return
   }
-  let target_id = self.surfaces[index].target_id
-  if self.active_surface_target_id == target_id {
-    store_active_surface_frame(self)
+  guard self.surface_resources.state.val.surfaces[index].frame is Some(frame) else {
+    return
   }
-  guard self.surfaces[index].frame is Some(frame) else { return }
   for bind_group in frame.transient_bind_groups {
-    self.frame_retired_bind_groups.push(bind_group)
+    bind_group.release()
   }
   frame.transient_bind_groups.clear()
   for buffer in frame.transient_buffers {
-    self.frame_retired_buffers.push(buffer)
+    buffer.release()
   }
   frame.transient_buffers.clear()
   for view in frame.transient_texture_views {
-    self.frame_retired_texture_views.push(view)
+    view.release()
   }
   frame.transient_texture_views.clear()
   frame.encoder.release()
@@ -1013,38 +1094,60 @@ fn GpuBackend::release_frame_binding(
   }
   frame.surface_texture.release()
   frame.surface_tex.release()
-  self.surfaces[index].frame = None
-  self.surfaces[index].cleared_this_frame = false
-  if self.active_surface_target_id == target_id {
-    self.frame = None
-    self.pass_state = None
-    sync_active_surface_state(self)
-  }
+  self.surface_resources.state.val.surfaces[index].frame = None
+  self.surface_resources.state.val.surfaces[index].cleared_this_frame = false
 }
 
 ///|
-pub fn GpuBackend::prepare_active_frame_submissions(
-  self : GpuBackend,
+fn RenderContext::prepare_active_frame_submissions(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
   pending_command_buffers : PendingCommandBuffers,
-) -> Unit raise GpuBackendError {
-  let state = window_surface_runtime_state
-  for binding in state.frames {
+  screenshot_to_screen_pipelines : Array[PreparedScreenshotToScreenPipeline],
+) -> Unit raise RenderContextError {
+  for binding in runtime_state.frames {
     self.prepare_frame_submission_binding(
+      runtime_state,
       binding.surface_id,
       pending_command_buffers,
+      screenshot_to_screen_pipelines,
     )
   }
 }
 
 ///|
-pub fn GpuBackend::present_active_frames(self : GpuBackend) -> Unit {
-  let state = window_surface_runtime_state
-  let frames = state.frames
-  state.frames = []
+pub fn configured_surface_format_raws_for_world(
+  world : @ecs.World,
+) -> Array[UInt] {
+  let formats : Array[UInt] = []
+  guard render_context_for_world(world) is Some(backend) else { return formats }
+  for surface in backend.surface_resources.state.val.surfaces {
+    guard surface.surface_format is Some(format) else { continue }
+    let mut found = false
+    for existing in formats {
+      if existing == format.raw {
+        found = true
+        break
+      }
+    }
+    if !found {
+      formats.push(format.raw)
+    }
+  }
+  formats
+}
+
+///|
+fn RenderContext::present_active_frames(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState,
+) -> Unit {
+  let frames = runtime_state.frames
+  runtime_state.frames = []
   for binding in frames {
-    if frame_binding_should_present(binding) {
-      self.present_frame_binding(binding.surface_id)
-      mark_surface_initial_present_done(binding.target_id)
+    if frame_binding_should_present(runtime_state, binding) {
+      self.present_frame_binding(runtime_state, binding.surface_id)
+      mark_surface_initial_present_done(runtime_state, binding.target_id)
     } else {
       self.release_frame_binding(binding.surface_id)
     }
@@ -1052,34 +1155,15 @@ pub fn GpuBackend::present_active_frames(self : GpuBackend) -> Unit {
 }
 
 ///|
-pub fn GpuBackend::release_frame_retired_resources(self : GpuBackend) -> Unit {
-  for bind_group in self.frame_retired_bind_groups {
-    bind_group.release()
-  }
-  self.frame_retired_bind_groups.clear()
-  for buffer in self.frame_retired_buffers {
-    buffer.release()
-  }
-  self.frame_retired_buffers.clear()
-  for view in self.frame_retired_texture_views {
-    view.release()
-  }
-  self.frame_retired_texture_views.clear()
-}
-
-///|
-pub fn release_frame_retired_resources() -> Unit {
-  guard ensure_backend() is Some(backend) else { return }
-  backend.release_frame_retired_resources()
-}
-
-///|
-pub fn create_surface(
+pub fn create_surface_for_world(
+  world : @ecs.World,
   handle : @window_pkg.RawHandleWrapper,
 ) -> NativeGpuSurface {
-  let surface_id = next_surface_id()
+  guard window_surface_runtime_state_for_world(world) is Some(state) else {
+    return 0
+  }
+  let surface_id = next_surface_id(state)
   let target_id = surface_target_id_from_surface_id(surface_id)
-  let state = window_surface_runtime_state
   state.surfaces.push({
     surface_id,
     window: handle.window(),
@@ -1087,48 +1171,74 @@ pub fn create_surface(
     target_id,
     needs_initial_present: true,
   })
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.create_surface_binding(surface_id, target_id, handle)
   }
   surface_id
 }
 
 ///|
-pub fn release_surface(surface : NativeGpuSurface) -> Unit {
+pub fn release_surface_for_world(
+  world : @ecs.World,
+  surface : NativeGpuSurface,
+) -> Unit {
   if surface <= 0 {
     return
   }
-  if render_context_runtime_state.backend is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.release_surface_binding(surface)
   }
-  remove_surface_runtime_bindings(surface)
+  if window_surface_runtime_state_for_world(world) is Some(state) {
+    remove_surface_runtime_bindings(state, surface)
+  }
 }
 
 ///|
-pub fn surface_target_id(surface : NativeGpuSurface) -> Int {
-  match find_surface_binding(surface) {
+fn surface_target_id_for_world_state(
+  state : WindowSurfaceRuntimeState,
+  surface : NativeGpuSurface,
+) -> Int {
+  match find_surface_binding(state, surface) {
     Some(binding) => binding.target_id
     None => 0
   }
 }
 
 ///|
-pub fn surface_target_id_for_window(window : Int) -> Int {
-  match find_surface_binding_by_window(window) {
+pub fn surface_target_id_for_world(
+  world : @ecs.World,
+  surface : NativeGpuSurface,
+) -> Int {
+  match window_surface_runtime_state_for_world(world) {
+    Some(state) => surface_target_id_for_world_state(state, surface)
+    None => 0
+  }
+}
+
+///|
+pub fn surface_target_id_for_window(world : @ecs.World, window : Int) -> Int {
+  guard window_surface_runtime_state_for_world(world) is Some(state) else {
+    return 0
+  }
+  match find_surface_binding_by_window(state, window) {
     Some(binding) => binding.target_id
     None => 0
   }
 }
 
 ///|
-pub fn set_active_surface_target(target_id : Int) -> Unit {
-  if ensure_backend() is Some(backend) {
+pub fn set_active_surface_target_for_world(
+  world : @ecs.World,
+  target_id : Int,
+) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
     backend.set_active_surface_target(target_id)
   }
 }
 
 ///|
-pub fn configure_surface(
+pub fn configure_surface_for_world(
+  world : @ecs.World,
   surface~ : NativeGpuSurface,
   width~ : Int,
   height~ : Int,
@@ -1139,60 +1249,100 @@ pub fn configure_surface(
   if surface <= 0 {
     return
   }
-  if ensure_backend() is Some(backend) {
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return
+  }
+  if render_context_for_world(world) is Some(backend) {
     backend.configure_surface_binding(
-      surface, width, height, present_mode_kind, composite_alpha_mode_kind, desired_maximum_frame_latency,
+      runtime_state, surface, width, height, present_mode_kind, composite_alpha_mode_kind,
+      desired_maximum_frame_latency,
     )
   }
 }
 
 ///|
-pub fn begin_frame(surface : NativeGpuSurface) -> Bool {
+pub fn begin_frame_for_world(
+  world : @ecs.World,
+  surface : NativeGpuSurface,
+) -> Bool {
   if surface <= 0 {
     return false
   }
-  prepare_render_frame()
-  if ensure_backend() is Some(backend) {
-    guard backend.begin_frame_binding(surface) else { return false }
-    record_active_frame(surface, surface_target_id_from_surface_id(surface))
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return false
+  }
+  prepare_render_frame_for_world(world)
+  if render_context_for_world(world) is Some(backend) {
+    guard backend.begin_frame_binding(
+      surface,
+      runtime_state.frame_count,
+      runtime_state.screenshot,
+    ) else {
+      return false
+    }
+    record_active_frame(
+      runtime_state,
+      surface,
+      surface_target_id_from_surface_id(surface),
+    )
     return true
   }
   false
 }
 
 ///|
-fn prepare_render_frame() -> Unit {
-  render_diagnostics_begin_frame()
-  if ensure_backend() is Some(backend) {
-    backend.prepare_render_frame()
+fn prepare_render_frame_for_world(world : @ecs.World) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
+    render_diagnostics_begin_frame(backend)
+  }
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return
+  }
+  if runtime_state.frame_count == 4294967295U {
+    runtime_state.frame_count = 0U
+  } else {
+    runtime_state.frame_count = runtime_state.frame_count + 1U
   }
 }
 
 ///|
-pub fn prepare_initial_surface_frames() -> Unit {
+pub fn prepare_initial_surface_frames_for_world(world : @ecs.World) -> Unit {
   // Bevy's `prepare_windows` starts the logical render frame before the render
   // graph runs. Host surface acquisition can remain lazy after the initial
   // present, but frame-local GPU allocators must still reset at this boundary.
-  prepare_render_frame()
-  if ensure_backend() is Some(backend) {
-    backend.prepare_initial_surface_frames()
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return
+  }
+  prepare_render_frame_for_world(world)
+  if render_context_for_world(world) is Some(backend) {
+    backend.prepare_initial_surface_frames(runtime_state)
   }
 }
 
 ///|
-pub fn prepare_active_frame_submissions(
+pub fn prepare_active_frame_submissions_for_world(
+  world : @ecs.World,
   pending_command_buffers : PendingCommandBuffers,
+  screenshot_to_screen_pipelines : Array[PreparedScreenshotToScreenPipeline],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_active_frame_submissions(pending_command_buffers) catch {
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return
+  }
+  if render_context_for_world(world) is Some(backend) {
+    backend.prepare_active_frame_submissions(
+      runtime_state, pending_command_buffers, screenshot_to_screen_pipelines,
+    ) catch {
       err => debug_runtime_error("prepare_active_frame_submissions", err)
     }
   }
 }
 
 ///|
-pub fn present_active_frames() -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.present_active_frames()
+pub fn present_active_frames_for_world(world : @ecs.World) -> Unit {
+  guard window_surface_runtime_state_for_world(world) is Some(runtime_state) else {
+    return
+  }
+  if render_context_for_world(world) is Some(backend) {
+    backend.present_active_frames(runtime_state)
   }
 }

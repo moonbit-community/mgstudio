@@ -78,18 +78,18 @@ fn prepare_clustered_decals(world : @ecs.World) -> Unit {
     None =>
       abort("prepare_clustered_decals: missing GlobalClusterableObjectMeta")
   }
-  meta_ref.modify(fn(global_clusterable_object_meta) {
-    world.for_each_component(@pbr_decal.ecs_key_clustered_decal, fn(
-      entity,
-      _decal,
-    ) {
-      match render_decals.get_decal_index(entity) {
-        Some(index) =>
-          global_clusterable_object_meta.insert_entity_index(entity, index)
-        None => ()
-      }
-    })
+  let global_clusterable_object_meta = meta_ref.peek()
+  world.for_each_component(@pbr_decal.ecs_key_clustered_decal, fn(
+    entity,
+    _decal,
+  ) {
+    match render_decals.get_decal_index(entity) {
+      Some(index) =>
+        global_clusterable_object_meta.insert_entity_index(entity, index)
+      None => ()
+    }
   })
+  meta_ref.set_changed()
 }
 
 ///|
@@ -144,7 +144,8 @@ pub fn configure_pbr_render_startup_systems(
 // texture-binding constants, which is why this system lives in pbr rather
 // than the lightmap package (ISS-488).
 fn init_render_lightmaps(world : @ecs.World) -> Unit {
-  let bindless_supported = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let bindless_supported = @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=(@pbr_light_probe.STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
     @pbr_light_probe.MAX_VIEW_LIGHT_PROBES).reinterpret_as_uint(),
     required_binding_array_sampler_elements_per_shader_stage=@pbr_render.RENDER3D_LIGHTMAPS_PER_SLAB.reinterpret_as_uint(),
@@ -525,6 +526,10 @@ fn configure_pbr_render_extract_systems(
 pub fn configure_pbr_render_app_build_flow(
   sub_app : @app.SubApp[@ecs.World],
 ) -> @app.SubApp[@ecs.World] {
+  @render.init_mesh3d_motion_vector_gpu_resources(sub_app.world())
+  @render.init_mesh3d_preprocess_gpu_resources(sub_app.world())
+  @render.init_mesh3d_gpu_resources(sub_app.world())
+  @render.init_meshlet_gpu_resources(sub_app.world())
   sub_app
   |> configure_pbr_render_startup_systems
   |> configure_pbr_render_world_resources

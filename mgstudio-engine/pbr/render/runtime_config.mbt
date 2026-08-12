@@ -22,7 +22,10 @@ pub fn render3d_default_time_or_default(world : @ecs.World) -> @time.Time[Unit] 
 
 ///|
 pub fn render3d_gpu_preprocess_forced_disabled() -> Bool {
-  @render_gpu.host_gpu_mesh3d_preprocess_disabled()
+  match @env.get_env_var("MGSTUDIO_RENDER3D_DISABLE_GPU_PREPROCESS") {
+    Some(flag) => flag == "1"
+    None => false
+  }
 }
 
 ///|
@@ -33,8 +36,11 @@ pub fn render3d_use_gpu_instance_buffer_builder(
 }
 
 ///|
-pub fn render3d_gpu_culling_supported() -> Bool {
-  @render_gpu.host_gpu_mesh3d_gpu_culling_supported()
+pub fn render3d_gpu_culling_supported(world : @ecs.World) -> Bool {
+  match world.get_resource(@render_gpu.render_device_resource_key) {
+    Some(render_device) => render_device.supports_mesh_gpu_culling()
+    None => false
+  }
 }
 
 ///|

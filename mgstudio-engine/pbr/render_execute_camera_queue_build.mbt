@@ -157,6 +157,7 @@ fn render3d_build_camera_queue_entry(
 
 ///|
 fn render3d_upload_camera_queue_entry(
+  world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
   prepared_queue : Render3dPreparedCameraQueue,
@@ -170,7 +171,17 @@ fn render3d_upload_camera_queue_entry(
     RenderQueue,
     "prepare_3d_camera_queue_upload",
   )
-  @render.host_gpu_upload_mesh3d_preprocess_camera_payload(
+  guard world.get_resource(
+      @render_visibility.RenderVisibilityRanges::resource(),
+    )
+    is Some(visibility_ranges) else {
+    return
+  }
+  guard visibility_ranges.gpu_binding() is Some(visibility_ranges_binding) else {
+    return
+  }
+  @render.upload_mesh3d_preprocess_camera_payload(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     payload=render3d_host_preprocess_camera_payload(
@@ -183,6 +194,7 @@ fn render3d_upload_camera_queue_entry(
       prepared_queue.viewport_state.viewport_height,
       prepared_queue.camera_exposure_value,
     ),
+    visibility_ranges=visibility_ranges_binding,
   )
   @app.timeline_trace_end_span(
     RenderQueue,
@@ -193,6 +205,7 @@ fn render3d_upload_camera_queue_entry(
 
 ///|
 fn render3d_dispatch_camera_preprocess_early(
+  world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
   prepared_queue : Render3dPreparedCameraQueue,
@@ -207,22 +220,26 @@ fn render3d_dispatch_camera_preprocess_early(
     "execute_3d_camera_preprocess_early",
   )
   if camera.gpu_occlusion_culling_enabled {
-    @render.host_gpu_preprocess_mesh3d(
+    @render.preprocess_mesh3d(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
       phase_kind=@render.MESH3D_PREPROCESS_PHASE_EARLY_OCCLUSION,
     )
-    @render.host_gpu_build_mesh3d_indirect_parameters(
+    @render.build_mesh3d_indirect_parameters(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
       phase_kind=@render.MESH3D_BUILD_INDIRECT_PHASE_EARLY,
     )
   } else {
-    @render.host_gpu_preprocess_mesh3d(
+    @render.preprocess_mesh3d(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
     )
-    @render.host_gpu_build_mesh3d_indirect_parameters(
+    @render.build_mesh3d_indirect_parameters(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
     )
@@ -236,6 +253,7 @@ fn render3d_dispatch_camera_preprocess_early(
 
 ///|
 fn render3d_dispatch_camera_preprocess_late(
+  world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
   prepared_queue : Render3dPreparedCameraQueue,
@@ -247,16 +265,19 @@ fn render3d_dispatch_camera_preprocess_late(
     RenderQueue,
     "execute_3d_camera_preprocess_late",
   )
-  @render.host_gpu_downsample_mesh3d_depth_pyramid(
+  @render.downsample_mesh3d_depth_pyramid(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
   )
-  @render.host_gpu_preprocess_mesh3d(
+  @render.preprocess_mesh3d(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     phase_kind=@render.MESH3D_PREPROCESS_PHASE_LATE_OCCLUSION,
   )
-  @render.host_gpu_build_mesh3d_indirect_parameters(
+  @render.build_mesh3d_indirect_parameters(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     phase_kind=@render.MESH3D_BUILD_INDIRECT_PHASE_LATE,
@@ -270,6 +291,7 @@ fn render3d_dispatch_camera_preprocess_late(
 
 ///|
 fn render3d_dispatch_camera_preprocess_main(
+  world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
   prepared_queue : Render3dPreparedCameraQueue,
@@ -284,7 +306,8 @@ fn render3d_dispatch_camera_preprocess_main(
     RenderQueue,
     "execute_3d_camera_preprocess_main",
   )
-  @render.host_gpu_build_mesh3d_indirect_parameters(
+  @render.build_mesh3d_indirect_parameters(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     phase_kind=@render.MESH3D_BUILD_INDIRECT_PHASE_OCCLUSION_MAIN,

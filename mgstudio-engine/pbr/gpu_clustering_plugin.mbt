@@ -3056,8 +3056,8 @@ pub fn prepare_clustering_pipelines(world : @ecs.World) -> Unit {
 
 ///|
 fn gpu_clustering_register_embedded_assets() -> Unit {
-  @shader_source.load_embedded_shader_source(
-    "pbr/cluster/cluster.wgsl", pbr_cluster_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "pbr/cluster/cluster.wgsl", pbr_cluster_wgsl_source, "bevy_pbr::cluster",
   )
   @shader_source.load_embedded_shader_source(
     "pbr/cluster/cluster_allocate.wgsl", pbr_cluster_allocate_wgsl_source,

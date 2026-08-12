@@ -28,6 +28,102 @@ const MIP_SLICES_WIDTH : Float = 0.16666667F
 const FONT_SIZE : Float = 16.0F
 
 ///|
+extend SingleMipLevelMaterial with @asset.Asset::{asset_debug_name}
+
+///|
+struct SingleMipLevelMaterial {
+  mip_level : UInt
+  texture : @asset.Handle[@asset.Image]
+}
+
+///|
+impl @asset.Asset for SingleMipLevelMaterial with fn asset_debug_name() {
+  "examples.2d.dynamic_mip_generation.SingleMipLevelMaterial"
+}
+
+///|
+impl @asset.Asset for SingleMipLevelMaterial with fn asset_as_image(_self) {
+  None
+}
+
+///|
+let single_mip_level_material_asset_keys : @asset.AssetResourceKeys[
+  SingleMipLevelMaterial,
+] = @asset.register_asset_resource_keys(
+  SingleMipLevelMaterial::asset_debug_name(),
+)
+
+///|
+impl @asset.Asset for SingleMipLevelMaterial with fn asset_resource_keys() {
+  single_mip_level_material_asset_keys
+}
+
+///|
+let single_mip_level_material2d_keys : @material2d.Material2dKeys[
+  SingleMipLevelMaterial,
+] = @material2d.register_material2d_keys(
+  SingleMipLevelMaterial::asset_debug_name(),
+)
+
+///|
+impl @material2d.Material2d for SingleMipLevelMaterial with fn alpha_mode(_self) {
+  Blend
+}
+
+///|
+impl @material2d.Material2d for SingleMipLevelMaterial with fn material2d_debug_name() {
+  SingleMipLevelMaterial::asset_debug_name()
+}
+
+///|
+impl @material2d.Material2d for SingleMipLevelMaterial with fn material2d_keys() {
+  single_mip_level_material2d_keys
+}
+
+///|
+impl @material2d.Material2d for SingleMipLevelMaterial with fn bind_group(self) {
+  let words : Array[UInt] = [self.mip_level, 0U, 0U, 0U]
+  let uniform = Bytes::makei(16, i => {
+    let word = words[i / 4]
+    ((word >> (i % 4 * 8)) & 0xFFU).reinterpret_as_int().to_byte()
+  })
+  @material2d.Material2dBindGroup::new([
+    @material2d.Material2dBinding::uniform(0, uniform),
+    @material2d.Material2dBinding::texture(1, Some(self.texture)),
+    @material2d.Material2dBinding::sampler(2, Some(self.texture)),
+  ])
+}
+
+///|
+impl @material2d.Material2d for SingleMipLevelMaterial with fn specialize(
+  descriptor,
+  layout,
+  key,
+) {
+  layout |> ignore
+  key |> ignore
+  descriptor
+}
+
+///|
+fn single_mip_level_material_plugin() -> @material2d.Material2dPlugin[
+  SingleMipLevelMaterial,
+] {
+  let plugin : @material2d.Material2dPlugin[
+    SingleMipLevelMaterial,
+  ] = @material2d.Material2dPlugin::Material2dPlugin()
+    .with_asset_init(fn() {
+      {
+        mip_level: 0U,
+        texture: @asset.Handle::new(0),
+      }
+    })
+    .with_vertex_shader("sprite_render/mesh2d/mesh2d.wgsl")
+    .with_fragment_shader("shaders/single_mip_level.wgsl")
+  @material2d.material2d_plugin(plugin)
+}
+
+///|
 let mip_generation_phase_id : @mip_generation.MipGenerationPhaseId = @mip_generation.MipGenerationPhaseId::new(
   value=0U,
 )
@@ -198,6 +294,7 @@ fn AppStatus::horizontal_mip_slice_origin(
 
 ///|
 priv struct AppAssets {
+  rectangle : @asset.Handle[@mesh.Mesh]
   text_font : @text.TextFont
 }
 
@@ -212,9 +309,16 @@ impl @app.Resource for AppAssets with fn resource() {
 }
 
 ///|
-fn AppAssets::new(asset_server : @asset.AssetServer) -> AppAssets {
+fn AppAssets::new(
+  asset_server : @asset.AssetServer,
+  meshes : @asset.Assets[@mesh.Mesh],
+) -> AppAssets {
   let font = asset_server.load_font("fonts/FiraSans-Bold.ttf")
   {
+    rectangle: @mesh_primitives.add_mesh(
+      meshes,
+      @math.Rectangle::Rectangle(),
+    ),
     text_font: @text.TextFont::TextFont()
     .with_font(font)
     .with_font_size(FONT_SIZE),
@@ -287,7 +391,7 @@ fn main {
   let widget_click_message_key : @ecs.MessageKey[
     @widgets_lib.WidgetClickEvent[AppSetting],
   ] = @widgets_lib.widget_click_event_key()
-  let setup_system : @app.SystemConfig[@ecs.World] = @app.system_config_param3(
+  let setup_system : @app.SystemConfig[@ecs.World] = @app.system_config_param4(
     setup,
   )
   let handle_widget_interactions_system : @app.SystemConfig[@ecs.World] = @app.system_config_param2(
@@ -302,7 +406,7 @@ fn main {
   let handle_resize_system : @app.SystemConfig[@ecs.World] = @app.system_config_param2(
     handle_window_resize_events,
   )
-  let regenerate_system : @app.SystemConfig[@ecs.World] = @app.system_config_param6(
+  let regenerate_system : @app.SystemConfig[@ecs.World] = @app.system_config_param8(
     regenerate_image_when_requested,
   )
   let animate_system : @app.SystemConfig[@ecs.World] = @app.system_config_param4(
@@ -311,6 +415,7 @@ fn main {
 
   let app = @app.App::new(@ecs.World::new())
     .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
+    .add_plugins(single_mip_level_material_plugin())
     .init_resource(fn() { AppStatus::AppStatus() })
     .add_message(regenerate_image_key)
     .add_message(widget_click_message_key)
@@ -350,10 +455,11 @@ fn main {
 fn setup(
   commands : @app.Commands,
   asset_server : @app.Res[@asset.AssetServer],
+  meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
   regenerate_writer : @ecs.MessageWriter[RegenerateImage],
 ) -> Unit {
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
-  commands.insert_resource(AppAssets::new(asset_server.get()))
+  commands.insert_resource(AppAssets::new(asset_server.get(), meshes.peek()))
   spawn_ui(commands)
   ignore(regenerate_writer.write(RegenerateImage::{  }))
 }
@@ -517,6 +623,8 @@ fn regenerate_image_when_requested(
   ],
   app_status : @app.ResMut[AppStatus],
   app_assets : @app.Res[AppAssets],
+  materials : @app.ResMut[@asset.Assets[SingleMipLevelMaterial]],
+  images : @app.ResMut[@asset.Assets[@asset.Image]],
   regenerate_reader : @ecs.MessageReader[RegenerateImage],
 ) -> Unit {
   if regenerate_reader.read().length() == 0 {
@@ -534,7 +642,7 @@ fn regenerate_image_when_requested(
     return
   }
 
-  let (source_texture, mip_views) = regenerate_mipmap_source_image(levels)
+  let source_texture = regenerate_mipmap_source_image(levels, images.peek())
   commands.insert_resource(MipmapSourceImage::new(source_texture))
 
   let window_size = primary_window_size(windows)
@@ -544,7 +652,8 @@ fn regenerate_image_when_requested(
     status,
     app_assets.get(),
     window_size,
-    mip_views,
+    source_texture,
+    materials.peek(),
   )
 }
 
@@ -603,10 +712,11 @@ fn spawn_mip_level_views(
   app_status : AppStatus,
   app_assets : AppAssets,
   window_size : @math.Vec2,
-  textures : Array[@asset.Handle[@asset.Image]],
+  texture : @asset.Handle[@asset.Image],
+  materials : @asset.Assets[SingleMipLevelMaterial],
 ) -> Unit {
   let sizes = app_status.mip_level_sizes()
-  if textures.length() == 0 || sizes.length() == 0 {
+  if sizes.length() == 0 {
     return
   }
 
@@ -616,7 +726,7 @@ fn spawn_mip_level_views(
   let x_origin = app_status.horizontal_mip_slice_origin(window_size)
   let label_x = x_origin - max_slice_size.x * 0.5F - 64.0F
 
-  for i in 0..<min_int(textures.length(), sizes.length()) {
+  for i in 0..<sizes.length() {
     let mip_size = sizes[i]
     let mip_size_f32 = @math.Vec2::new(
       int_to_float(mip_size.x),
@@ -629,9 +739,11 @@ fn spawn_mip_level_views(
 
     let sprite_entity = commands.spawn(
       (
-        @sprite.Sprite::from_image(textures[i]).with_custom_size(
-          Some(@math.Vec2::new(1.0F, 1.0F)),
-        ),
+        @mesh.Mesh2d::new(app_assets.rectangle),
+        @material2d.MeshMaterial2d::new(materials.add({
+          mip_level: i.reinterpret_as_uint(),
+          texture,
+        })),
         @transform.Transform::from_xy_rotation_scale(
           @math.Vec2::new(x_origin, y_center),
           0.0F,
@@ -675,35 +787,34 @@ fn generate_image_levels(app_status : AppStatus) -> Array[(Int, Int, Bytes)] {
 ///|
 fn regenerate_mipmap_source_image(
   levels : Array[(Int, Int, Bytes)],
-) -> (@asset.Handle[@asset.Image], Array[@asset.Handle[@asset.Image]]) {
-  let mip_views : Array[@asset.Handle[@asset.Image]] = []
+  images : @asset.Assets[@asset.Image],
+) -> @asset.Handle[@asset.Image] {
   let base_level = levels[0]
-  let base_size = @math.UVec2::new(base_level.0, base_level.1)
-  let source_texture = @asset.asset_create_dynamic_texture_with_mips(
-    base_size,
-    levels.length(),
-    false,
-    usage_bits=@asset.IMAGE_USAGE_TEXTURE_BINDING |
+  let mip_data : Array[Bytes] = []
+  for i in 0..<levels.length() {
+    let level = levels[i]
+    if i == 0 {
+      mip_data.push(level.2)
+    } else {
+      mip_data.push(Bytes::new(level.0 * level.1 * 4))
+    }
+  }
+  images.add(
+    @asset.Image::new(base_level.0, base_level.1, base_level.2)
+    .with_sampler(@asset.ImageSampler::linear())
+    .with_texture_usage_bits(
+      @asset.IMAGE_USAGE_TEXTURE_BINDING |
       @asset.IMAGE_USAGE_COPY_DST |
       @asset.IMAGE_USAGE_COPY_SRC |
       @asset.IMAGE_USAGE_STORAGE_BINDING,
+    )
+    .with_gpu_texture_data(
+      @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+      @wgpu.TEXTURE_DIMENSION_2D,
+      1,
+      mip_data,
+    ),
   )
-
-  for i in 0..<levels.length() {
-    let level = levels[i]
-    let size = @math.UVec2::new(level.0, level.1)
-    if i == 0 {
-      @asset.asset_update_texture_region_rgba8_mip(
-        source_texture,
-        @math.URect::new(@math.UVec2::zero(), size),
-        i,
-        level.2,
-      )
-    }
-    mip_views.push(@asset.asset_create_texture_mip_view(source_texture, i))
-  }
-
-  (source_texture, mip_views)
 }
 
 ///|
@@ -868,15 +979,6 @@ fn max_float(a : Float, b : Float) -> Float {
 ///|
 fn max_int(a : Int, b : Int) -> Int {
   if a > b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-fn min_int(a : Int, b : Int) -> Int {
-  if a < b {
     a
   } else {
     b

@@ -16,7 +16,7 @@
 /// Global native GPU entry points.
 ///
 /// This file is split from gpu.mbt to keep module boundaries closer to Bevy:
-/// the backend implementation lives on `GpuBackend`, while runtime-facing entry points
+/// the backend implementation lives on `RenderContext`, while runtime-facing entry points
 /// (surface/frame binding + shared preprocess payload types) live here.
 pub type NativeGpuSurface = Int
 
@@ -300,97 +300,6 @@ pub fn PendingCommandBuffers::cancel(self : PendingCommandBuffers) -> Unit {
 }
 
 ///|
-pub(all) struct RenderContextStateInner {
-  mut command_encoder : @wgpu.CommandEncoder?
-  mut command_buffers : Array[@wgpu.CommandBuffer]
-  mut render_device : RenderDevice?
-}
-
-///|
-fn render_context_state_inner_default() -> RenderContextStateInner {
-  { command_encoder: None, command_buffers: [], render_device: None }
-}
-
-///|
-/// Render-context state used to accumulate one system's command encoder and
-/// finished command buffers before they are moved into `PendingCommandBuffers`.
-pub struct RenderContextState {
-  inner : WgpuWrapper[RenderContextStateInner]
-}
-
-///|
-pub fn RenderContextState::RenderContextState() -> RenderContextState {
-  { inner: WgpuWrapper::new(render_context_state_inner_default()) }
-}
-
-///|
-pub fn RenderContextState::new() -> RenderContextState {
-  RenderContextState()
-}
-
-///|
-pub fn RenderContextState::set_render_device(
-  self : RenderContextState,
-  render_device : RenderDevice,
-) -> Unit {
-  self.inner.get().render_device = Some(render_device)
-}
-
-///|
-fn RenderContextState::flush_encoder(self : RenderContextState) -> Unit {
-  let inner = self.inner.get()
-  if inner.command_encoder is Some(encoder) {
-    inner.command_buffers.push(encoder.finish())
-    inner.command_encoder = None
-  }
-}
-
-///|
-pub fn RenderContextState::command_encoder(
-  self : RenderContextState,
-) -> @wgpu.CommandEncoder {
-  let inner = self.inner.get()
-  match inner.command_encoder {
-    Some(encoder) => encoder
-    None => {
-      guard inner.render_device is Some(render_device) else {
-        abort("RenderDevice must be set before accessing command_encoder")
-      }
-      let encoder = render_device.create_command_encoder()
-      inner.command_encoder = Some(encoder)
-      encoder
-    }
-  }
-}
-
-///|
-pub fn RenderContextState::add_command_buffer(
-  self : RenderContextState,
-  command_buffer : @wgpu.CommandBuffer,
-) -> Unit {
-  self.flush_encoder()
-  self.inner.get().command_buffers.push(command_buffer)
-}
-
-///|
-pub fn RenderContextState::finish(
-  self : RenderContextState,
-) -> Array[@wgpu.CommandBuffer] {
-  self.flush_encoder()
-  let inner = self.inner.get()
-  let buffers = inner.command_buffers
-  inner.command_buffers = []
-  inner.render_device = None
-  buffers
-}
-
-///|
-pub fn RenderContextState::is_empty(self : RenderContextState) -> Bool {
-  let inner = self.inner.get()
-  inner.command_encoder is None && inner.command_buffers.length() == 0
-}
-
-///|
 pub const SURFACE_PRESENT_MODE_AUTO_VSYNC : Int = 0
 
 ///|
@@ -427,56 +336,11 @@ pub const SURFACE_COMPOSITE_ALPHA_MODE_INHERIT : Int = 4
 pub const SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY : Int = 2
 
 ///|
-priv struct RenderContextRuntimeState {
-  mut backend : GpuBackend?
-  mut assets_base : String
-}
-
-///|
-fn render_context_runtime_state_default() -> RenderContextRuntimeState {
-  { backend: None, assets_base: "" }
-}
-
-///|
-let render_context_runtime_state : RenderContextRuntimeState = render_context_runtime_state_default()
-
-///|
-pub fn mesh3d_preprocess_disabled() -> Bool {
-  match @env.get_env_var("MGSTUDIO_RENDER3D_DISABLE_GPU_PREPROCESS") {
-    Some(flag) => flag == "1"
-    None => false
-  }
-}
-
-///|
 fn debug_runtime_error(context : String, err : Error) -> Unit {
   match err {
     Fatal(message) => debug("[renderer] \{context}: Fatal(\{message})")
     _ => debug("[renderer] \{context}: \{err.to_string()}")
   }
-}
-
-///|
-fn ensure_backend() -> GpuBackend? {
-  let state = render_context_runtime_state
-  if state.backend is Some(backend) {
-    return Some(backend)
-  }
-  let backend = GpuBackend::new(assets_base=state.assets_base) catch {
-    _ => return None
-  }
-  state.backend = Some(backend)
-  Some(backend)
-}
-
-///|
-/// Sets the resolved asset directory before the renderer backend is created.
-fn render_context_set_assets_base(assets_base : String) -> Unit {
-  let state = render_context_runtime_state
-  if state.backend is Some(_) && state.assets_base != assets_base {
-    abort("Cannot change the renderer asset root after backend initialization")
-  }
-  state.assets_base = assets_base
 }
 
 ///|
@@ -486,50 +350,25 @@ fn render_context_set_assets_base(assets_base : String) -> Unit {
 /// (`initialize_renderer`). The returned wrappers own native references; the
 /// legacy backend keeps its references until the remaining feature owners move
 /// into RenderWorld resources.
-pub fn initialize_renderer(
-  assets_base : String,
-) -> (
+pub fn initialize_renderer() -> (
+  RenderContext,
   RenderDevice,
   RenderQueue,
   RenderAdapterInfo,
   RenderAdapter,
   RenderInstance,
 )? {
-  render_context_set_assets_base(assets_base)
-  match ensure_backend() {
-    Some(backend) =>
-      Some(
-        (
-          RenderDevice::from_backend(backend).clone_ref(),
-          RenderQueue::from_backend(backend).clone_ref(),
-          RenderAdapterInfo::from_backend(backend),
-          RenderAdapter::from_backend(backend).clone_ref(),
-          RenderInstance::from_backend(backend).clone_ref(),
-        ),
-      )
-    None => None
-  }
-}
-
-///|
-pub fn render_context_backend_for_test() -> GpuBackend? {
-  render_context_runtime_state.backend
-}
-
-///|
-pub fn render_context_set_backend_for_test(backend : GpuBackend?) -> Unit {
-  let state = render_context_runtime_state
-  let previous = state.backend
-  state.backend = backend
-  if previous is Some(previous_backend) {
-    previous_backend.shutdown()
-  }
-}
-
-///|
-pub fn shutdown_render_context() -> Unit {
-  render_context_set_backend_for_test(None)
-  render_context_runtime_state.assets_base = ""
+  let backend = RenderContext::new() catch { _ => return None }
+  Some(
+    (
+      backend,
+      RenderDevice::from_backend(backend).clone_ref(),
+      RenderQueue::from_backend(backend).clone_ref(),
+      RenderAdapterInfo::from_backend(backend),
+      RenderAdapter::from_backend(backend).clone_ref(),
+      RenderInstance::from_backend(backend).clone_ref(),
+    ),
+  )
 }
 
 ///|

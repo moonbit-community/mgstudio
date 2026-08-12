@@ -24,7 +24,7 @@ fn meshlet_buffer_size_for_bytes(bytes : Bytes) -> UInt64 {
 
 ///|
 fn meshlet_storage_buffer_update(
-  backend : GpuBackend,
+  backend : RenderContext,
   current_buffer : @wgpu.Buffer?,
   current_capacity : UInt64,
   bytes : Bytes,
@@ -43,7 +43,7 @@ fn meshlet_storage_buffer_update(
       next.set_label(label)
       (next, required_size)
     }
-    None => {
+    _ => {
       let next = backend.device.create_buffer(
         size=required_size,
         usage=bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST),
@@ -71,6 +71,8 @@ fn meshlet_non_zero_u64(value : UInt64) -> UInt64 {
 pub struct HostMeshletMaterialShadeDrawEntry {
   material_id : Int
   material_pipeline_id : UInt64
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor
+  material_render_pipeline : @wgpu.RenderPipeline
   draw_entry : HostMesh3dMainPassDrawEntry
 }
 
@@ -78,14 +80,22 @@ pub struct HostMeshletMaterialShadeDrawEntry {
 pub fn host_meshlet_material_shade_draw_entry(
   material_id~ : Int,
   material_pipeline_id~ : UInt64,
+  material_pipeline_descriptor~ : @render_resource.RenderPipelineDescriptor,
+  material_render_pipeline~ : @wgpu.RenderPipeline,
   draw_entry~ : HostMesh3dMainPassDrawEntry,
 ) -> HostMeshletMaterialShadeDrawEntry {
-  { material_id, material_pipeline_id, draw_entry }
+  {
+    material_id,
+    material_pipeline_id,
+    material_pipeline_descriptor,
+    material_render_pipeline,
+    draw_entry,
+  }
 }
 
 ///|
 fn meshlet_reuse_or_create_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   current_buffer : @wgpu.Buffer?,
   current_capacity : UInt64,
   required_size : UInt64,
@@ -105,7 +115,7 @@ fn meshlet_reuse_or_create_buffer(
       next.set_label(label)
       (next, safe_size)
     }
-    None => {
+    _ => {
       let next = backend.device.create_buffer(
         size=safe_size,
         usage=bu(usage_bits),
@@ -118,7 +128,7 @@ fn meshlet_reuse_or_create_buffer(
 
 ///|
 fn meshlet_fixed_buffer_write(
-  backend : GpuBackend,
+  backend : RenderContext,
   current_buffer : @wgpu.Buffer?,
   required_size : UInt64,
   usage_bits : UInt64,
@@ -127,7 +137,7 @@ fn meshlet_fixed_buffer_write(
 ) -> @wgpu.Buffer {
   let buffer = match current_buffer {
     Some(existing) => existing
-    None => {
+    _ => {
       let next = backend.device.create_buffer(
         size=meshlet_non_zero_u64(required_size),
         usage=bu(usage_bits),
@@ -211,7 +221,7 @@ fn meshlet_visibility_buffer_size(
 
 ///|
 fn meshlet_create_visibility_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   required_size : UInt64,
   label : String,
 ) -> @wgpu.Buffer {
@@ -229,7 +239,7 @@ fn meshlet_create_visibility_buffer(
 
 ///|
 fn meshlet_create_dummy_render_target(
-  backend : GpuBackend,
+  backend : RenderContext,
   view_width : Int,
   view_height : Int,
 ) -> (@wgpu.Texture, @wgpu.TextureView) {
@@ -265,7 +275,7 @@ fn meshlet_create_dummy_render_target(
 
 ///|
 fn meshlet_create_material_depth_target(
-  backend : GpuBackend,
+  backend : RenderContext,
   view_width : Int,
   view_height : Int,
 ) -> (@wgpu.Texture, @wgpu.TextureView) {
@@ -301,7 +311,7 @@ fn meshlet_create_material_depth_target(
 
 ///|
 fn meshlet_create_r32float_depth_pyramid_dummy(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> (@wgpu.Texture, @wgpu.TextureView) {
   let usage = @wgpu.TextureUsage::from_u64(
     @wgpu.TEXTURE_USAGE_TEXTURE_BINDING |
@@ -382,7 +392,7 @@ fn meshlet_depth_pyramid_dispatch_size(size : Int) -> UInt {
 
 ///|
 fn meshlet_create_depth_pyramid(
-  backend : GpuBackend,
+  backend : RenderContext,
   view_width : Int,
   view_height : Int,
 ) -> (@wgpu.Texture, @wgpu.TextureView, Array[@wgpu.TextureView], Int, Int, Int) {
@@ -429,7 +439,7 @@ fn meshlet_create_depth_pyramid(
 
 ///|
 fn meshlet_create_storage_buffer_with_bytes(
-  backend : GpuBackend,
+  backend : RenderContext,
   required_size : UInt64,
   usage_bits : UInt64,
   label : String,
@@ -453,7 +463,7 @@ fn meshlet_dispatch_indirect_initial_bytes() -> Bytes {
 
 ///|
 fn meshlet_create_view_visibility_resources(
-  backend : GpuBackend,
+  backend : RenderContext,
   required_size : UInt64,
   view_width : Int,
   view_height : Int,
@@ -629,11 +639,11 @@ fn meshlet_release_view_visibility_resources(
   resources.dummy_render_target_texture.release()
   match resources.material_depth_view {
     Some(view) => view.release()
-    None => ()
+    _ => ()
   }
   match resources.material_depth_texture {
     Some(texture) => texture.release()
-    None => ()
+    _ => ()
   }
   for view in resources.depth_pyramid_mip_views {
     view.release()
@@ -660,8 +670,9 @@ fn meshlet_release_view_visibility_resources(
 }
 
 ///|
-pub fn GpuBackend::prepare_meshlet_view_visibility_buffer(
-  self : GpuBackend,
+pub fn RenderContext::prepare_meshlet_view_visibility_buffer(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   view_width~ : Int,
   view_height~ : Int,
@@ -673,7 +684,10 @@ pub fn GpuBackend::prepare_meshlet_view_visibility_buffer(
   } else {
     "mgstudio_meshlet_shadow_visibility_buffer"
   }
-  let next = match self.meshlet_view_visibility_buffers.get(view_entity_bits) {
+  let next = match
+    meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    ) {
     Some(existing) if existing.capacity >= required_size &&
       existing.view_width == view_width &&
       existing.view_height == view_height &&
@@ -719,25 +733,30 @@ pub fn GpuBackend::prepare_meshlet_view_visibility_buffer(
         self, required_size, view_width, view_height, not_shadow_view, label,
       )
     }
-    None =>
+    _ =>
       meshlet_create_view_visibility_resources(
         self, required_size, view_width, view_height, not_shadow_view, label,
       )
   }
-  self.meshlet_view_visibility_buffers.set(view_entity_bits, next)
-  self.meshlet_view_visibility_buffer_revision = self.meshlet_view_visibility_buffer_revision +
+  meshlet_resources.state.val.meshlet_view_visibility_buffers.set(
+    view_entity_bits, next,
+  )
+  meshlet_resources.state.val.meshlet_view_visibility_buffer_revision = meshlet_resources.state.val.meshlet_view_visibility_buffer_revision +
     1
 }
 
 ///|
 pub fn prepare_meshlet_view_visibility_buffer(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   view_width~ : Int,
   view_height~ : Int,
   not_shadow_view~ : Bool,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    meshlet_gpu_resources(world) is Some(meshlet_resources) {
     backend.prepare_meshlet_view_visibility_buffer(
+      meshlet_resources,
       view_entity_bits~,
       view_width~,
       view_height~,
@@ -747,8 +766,8 @@ pub fn prepare_meshlet_view_visibility_buffer(
 }
 
 ///|
-pub fn GpuBackend::clear_stale_meshlet_view_visibility_buffers(
-  self : GpuBackend,
+fn clear_stale_meshlet_view_visibility_buffers_owned(
+  meshlet_resources : MeshletGpuResources,
   active_view_bits : Array[UInt64],
 ) -> Unit {
   let active : Map[UInt64, Bool] = Map([])
@@ -756,36 +775,47 @@ pub fn GpuBackend::clear_stale_meshlet_view_visibility_buffers(
     active.set(view_bits, true)
   }
   let stale : Array[UInt64] = []
-  for view_bits in self.meshlet_view_visibility_buffers.keys() {
+  for
+    view_bits in meshlet_resources.state.val.meshlet_view_visibility_buffers.keys() {
     if active.get(view_bits) is None {
       stale.push(view_bits)
     }
   }
   for view_bits in stale {
-    match self.meshlet_view_visibility_buffers.get(view_bits) {
+    match
+      meshlet_resources.state.val.meshlet_view_visibility_buffers.get(view_bits) {
       Some(resources) => meshlet_release_view_visibility_resources(resources)
       None => ()
     }
-    self.meshlet_view_visibility_buffers.remove(view_bits)
+    meshlet_resources.state.val.meshlet_view_visibility_buffers.remove(
+      view_bits,
+    )
   }
 }
 
 ///|
 pub fn clear_stale_meshlet_view_visibility_buffers(
+  world : @ecs.World,
   active_view_bits : Array[UInt64],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.clear_stale_meshlet_view_visibility_buffers(active_view_bits)
+  if meshlet_gpu_resources(world) is Some(meshlet_resources) {
+    clear_stale_meshlet_view_visibility_buffers_owned(
+      meshlet_resources, active_view_bits,
+    )
   }
 }
 
 ///|
-pub fn GpuBackend::prepare_meshlet_view_instance_visibility_buffer(
-  self : GpuBackend,
+pub fn RenderContext::prepare_meshlet_view_instance_visibility_buffer(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   instance_visibility~ : Bytes,
 ) -> Unit {
-  match self.meshlet_view_visibility_buffers.get(view_entity_bits) {
+  match
+    meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    ) {
     Some(resources) => {
       let (buffer, capacity) = meshlet_storage_buffer_update(
         self,
@@ -797,17 +827,20 @@ pub fn GpuBackend::prepare_meshlet_view_instance_visibility_buffer(
       resources.instance_visibility_buf = buffer
       resources.instance_visibility_capacity = capacity
     }
-    None => ()
+    _ => ()
   }
 }
 
 ///|
 pub fn prepare_meshlet_view_instance_visibility_buffer(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   instance_visibility~ : Bytes,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    meshlet_gpu_resources(world) is Some(meshlet_resources) {
     backend.prepare_meshlet_view_instance_visibility_buffer(
+      meshlet_resources,
       view_entity_bits~,
       instance_visibility~,
     )
@@ -815,18 +848,20 @@ pub fn prepare_meshlet_view_instance_visibility_buffer(
 }
 
 ///|
-pub fn meshlet_view_visibility_buffer_revision() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_view_visibility_buffer_revision
-    None => 0
+pub fn meshlet_view_visibility_buffer_revision(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_view_visibility_buffer_revision
+    _ => 0
   }
 }
 
 ///|
-pub fn meshlet_view_visibility_buffer_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_view_visibility_buffers.length()
-    None => 0
+pub fn meshlet_view_visibility_buffer_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_view_visibility_buffers.length()
+    _ => 0
   }
 }
 
@@ -922,8 +957,8 @@ fn meshlet_downsample_depth_defines() -> @hashmap.HashMap[String, Bool] {
 
 ///|
 fn meshlet_create_clear_visibility_buffer_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=2UL)
   let ok = builder.add_buffer(
       0U,
@@ -947,7 +982,7 @@ fn meshlet_create_clear_visibility_buffer_bgl(
 
 ///|
 fn meshlet_create_clear_visibility_buffer_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -959,8 +994,8 @@ fn meshlet_create_clear_visibility_buffer_constants_buf(
 
 ///|
 fn meshlet_create_first_instance_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=14UL)
   let ok = builder.add_texture(
@@ -994,7 +1029,7 @@ fn meshlet_create_first_instance_cull_bgl(
 
 ///|
 fn meshlet_create_first_instance_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1006,8 +1041,8 @@ fn meshlet_create_first_instance_cull_constants_buf(
 
 ///|
 fn meshlet_create_first_bvh_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=18UL)
   let ok = builder.add_texture(
@@ -1045,7 +1080,7 @@ fn meshlet_create_first_bvh_cull_bgl(
 
 ///|
 fn meshlet_create_first_bvh_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1057,8 +1092,8 @@ fn meshlet_create_first_bvh_cull_constants_buf(
 
 ///|
 fn meshlet_create_first_meshlet_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=14UL)
   let ok = builder.add_texture(
@@ -1092,7 +1127,7 @@ fn meshlet_create_first_meshlet_cull_bgl(
 
 ///|
 fn meshlet_create_first_meshlet_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1104,8 +1139,8 @@ fn meshlet_create_first_meshlet_cull_constants_buf(
 
 ///|
 fn meshlet_create_second_instance_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=13UL)
   let ok = builder.add_texture(
@@ -1146,7 +1181,7 @@ fn meshlet_create_second_instance_cull_bgl(
 
 ///|
 fn meshlet_create_second_instance_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1158,8 +1193,8 @@ fn meshlet_create_second_instance_cull_constants_buf(
 
 ///|
 fn meshlet_create_second_bvh_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=15UL)
   let ok = builder.add_texture(
@@ -1194,7 +1229,7 @@ fn meshlet_create_second_bvh_cull_bgl(
 
 ///|
 fn meshlet_create_second_bvh_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1206,8 +1241,8 @@ fn meshlet_create_second_bvh_cull_constants_buf(
 
 ///|
 fn meshlet_create_second_meshlet_cull_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=12UL)
   let ok = builder.add_texture(
@@ -1243,7 +1278,7 @@ fn meshlet_create_second_meshlet_cull_bgl(
 
 ///|
 fn meshlet_create_second_meshlet_cull_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1255,8 +1290,8 @@ fn meshlet_create_second_meshlet_cull_constants_buf(
 
 ///|
 fn meshlet_create_visibility_buffer_raster_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let all_stages = ss(
     @wgpu.SHADER_STAGE_COMPUTE |
     @wgpu.SHADER_STAGE_VERTEX |
@@ -1313,7 +1348,7 @@ fn meshlet_create_visibility_buffer_raster_bgl(
 
 ///|
 fn meshlet_create_visibility_buffer_raster_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1325,8 +1360,8 @@ fn meshlet_create_visibility_buffer_raster_constants_buf(
 
 ///|
 fn meshlet_create_resolve_render_targets_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let fragment = ss(@wgpu.SHADER_STAGE_FRAGMENT)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=4UL)
   let ok = builder.add_buffer(
@@ -1357,7 +1392,7 @@ fn meshlet_create_resolve_render_targets_bgl(
 
 ///|
 fn meshlet_create_resolve_render_targets_constants_buf(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
     size=16UL,
@@ -1369,17 +1404,17 @@ fn meshlet_create_resolve_render_targets_constants_buf(
 
 ///|
 fn meshlet_create_resolve_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipeline_layout : @wgpu.PipelineLayout,
   fragment_entry : String,
   depth_format : UInt,
   label : String,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
+) -> @wgpu.RenderPipeline raise RenderContextError {
   let vertex_wgsl = load_wgsl_from_assets_required(
-    backend, "core_pipeline/fullscreen_vertex_shader/fullscreen.wgsl",
+    "core_pipeline/fullscreen_vertex_shader/fullscreen.wgsl",
   )
   let fragment_wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/resolve_render_targets.wgsl",
     meshlet_clear_visibility_buffer_defines(),
     default_wgsl_value_defines(),
@@ -1416,8 +1451,8 @@ fn meshlet_create_resolve_pipeline(
 
 ///|
 fn meshlet_create_downsample_depth_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=14UL)
   let mut ok = builder.add_buffer(
@@ -1455,8 +1490,8 @@ fn meshlet_create_downsample_depth_bgl(
 
 ///|
 fn meshlet_create_fill_counts_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=3UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_STORAGE) &&
@@ -1474,11 +1509,11 @@ fn meshlet_create_fill_counts_bgl(
 
 ///|
 fn meshlet_create_visibility_buffer_hardware_raster_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipeline_layout : @wgpu.PipelineLayout,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
+) -> @wgpu.RenderPipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/visibility_buffer_hardware_raster.wgsl",
     meshlet_visibility_buffer_raster_defines(),
     default_wgsl_value_defines(),
@@ -1515,18 +1550,22 @@ fn meshlet_create_visibility_buffer_hardware_raster_pipeline(
 
 ///|
 fn ensure_meshlet_clear_visibility_buffer_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_clear_visibility_buffer_bgl is Some(_) &&
-    backend.meshlet_clear_visibility_buffer_pipeline_layout is Some(_) &&
-    backend.meshlet_clear_visibility_buffer_pipeline is Some(_) &&
-    backend.meshlet_clear_visibility_buffer_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_clear_visibility_buffer_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_clear_visibility_buffer_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_clear_visibility_buffer_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/clear_visibility_buffer.wgsl",
     meshlet_clear_visibility_buffer_defines(),
     default_wgsl_value_defines(),
@@ -1544,29 +1583,36 @@ fn ensure_meshlet_clear_visibility_buffer_resources(
   let constants_buf = meshlet_create_clear_visibility_buffer_constants_buf(
     backend,
   )
-  backend.meshlet_clear_visibility_buffer_bgl = Some(bgl)
-  backend.meshlet_clear_visibility_buffer_pipeline_layout = Some(
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline_layout = Some(
     pipeline_layout,
   )
-  backend.meshlet_clear_visibility_buffer_pipeline = Some(pipeline)
-  backend.meshlet_clear_visibility_buffer_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline = Some(
+    pipeline,
+  )
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_first_instance_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_first_instance_cull_bgl is Some(_) &&
-    backend.meshlet_first_instance_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_first_instance_cull_pipeline is Some(_) &&
-    backend.meshlet_first_instance_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_first_instance_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_instance_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_instance_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_instance_cull_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_first_instance_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_instances.wgsl",
     meshlet_first_instance_cull_defines(),
     default_wgsl_value_defines(),
@@ -1582,27 +1628,35 @@ fn ensure_meshlet_first_instance_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_first_instance_cull_constants_buf(backend)
-  backend.meshlet_first_instance_cull_bgl = Some(bgl)
-  backend.meshlet_first_instance_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_first_instance_cull_pipeline = Some(pipeline)
-  backend.meshlet_first_instance_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_first_instance_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_first_instance_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_first_instance_cull_pipeline = Some(
+    pipeline,
+  )
+  meshlet_resources.state.val.meshlet_first_instance_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_first_bvh_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_first_bvh_cull_bgl is Some(_) &&
-    backend.meshlet_first_bvh_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_first_bvh_cull_pipeline is Some(_) &&
-    backend.meshlet_first_bvh_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_first_bvh_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_bvh_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_bvh_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_bvh_cull_constants_buf is Some(_) {
     return true
   }
   let bgl = meshlet_create_first_bvh_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_bvh.wgsl",
     meshlet_first_bvh_cull_defines(),
     default_wgsl_value_defines(),
@@ -1618,27 +1672,34 @@ fn ensure_meshlet_first_bvh_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_first_bvh_cull_constants_buf(backend)
-  backend.meshlet_first_bvh_cull_bgl = Some(bgl)
-  backend.meshlet_first_bvh_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_first_bvh_cull_pipeline = Some(pipeline)
-  backend.meshlet_first_bvh_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_first_bvh_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_first_bvh_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_first_bvh_cull_pipeline = Some(pipeline)
+  meshlet_resources.state.val.meshlet_first_bvh_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_first_meshlet_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_first_meshlet_cull_bgl is Some(_) &&
-    backend.meshlet_first_meshlet_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_first_meshlet_cull_pipeline is Some(_) &&
-    backend.meshlet_first_meshlet_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_first_meshlet_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_meshlet_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_meshlet_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_first_meshlet_cull_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_first_meshlet_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_clusters.wgsl",
     meshlet_first_meshlet_cull_defines(),
     default_wgsl_value_defines(),
@@ -1654,27 +1715,36 @@ fn ensure_meshlet_first_meshlet_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_first_meshlet_cull_constants_buf(backend)
-  backend.meshlet_first_meshlet_cull_bgl = Some(bgl)
-  backend.meshlet_first_meshlet_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_first_meshlet_cull_pipeline = Some(pipeline)
-  backend.meshlet_first_meshlet_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_first_meshlet_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_first_meshlet_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_first_meshlet_cull_pipeline = Some(
+    pipeline,
+  )
+  meshlet_resources.state.val.meshlet_first_meshlet_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_second_instance_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_second_instance_cull_bgl is Some(_) &&
-    backend.meshlet_second_instance_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_second_instance_cull_pipeline is Some(_) &&
-    backend.meshlet_second_instance_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_second_instance_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_instance_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_instance_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_instance_cull_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_second_instance_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_instances.wgsl",
     meshlet_second_instance_cull_defines(),
     default_wgsl_value_defines(),
@@ -1690,27 +1760,35 @@ fn ensure_meshlet_second_instance_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_second_instance_cull_constants_buf(backend)
-  backend.meshlet_second_instance_cull_bgl = Some(bgl)
-  backend.meshlet_second_instance_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_second_instance_cull_pipeline = Some(pipeline)
-  backend.meshlet_second_instance_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_second_instance_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_second_instance_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_second_instance_cull_pipeline = Some(
+    pipeline,
+  )
+  meshlet_resources.state.val.meshlet_second_instance_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_second_bvh_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_second_bvh_cull_bgl is Some(_) &&
-    backend.meshlet_second_bvh_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_second_bvh_cull_pipeline is Some(_) &&
-    backend.meshlet_second_bvh_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_second_bvh_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_bvh_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_bvh_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_bvh_cull_constants_buf is Some(_) {
     return true
   }
   let bgl = meshlet_create_second_bvh_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_bvh.wgsl",
     meshlet_second_bvh_cull_defines(),
     default_wgsl_value_defines(),
@@ -1726,27 +1804,34 @@ fn ensure_meshlet_second_bvh_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_second_bvh_cull_constants_buf(backend)
-  backend.meshlet_second_bvh_cull_bgl = Some(bgl)
-  backend.meshlet_second_bvh_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_second_bvh_cull_pipeline = Some(pipeline)
-  backend.meshlet_second_bvh_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_second_bvh_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_second_bvh_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_second_bvh_cull_pipeline = Some(pipeline)
+  meshlet_resources.state.val.meshlet_second_bvh_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_second_meshlet_cull_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_second_meshlet_cull_bgl is Some(_) &&
-    backend.meshlet_second_meshlet_cull_pipeline_layout is Some(_) &&
-    backend.meshlet_second_meshlet_cull_pipeline is Some(_) &&
-    backend.meshlet_second_meshlet_cull_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_second_meshlet_cull_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_meshlet_cull_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_meshlet_cull_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_second_meshlet_cull_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_second_meshlet_cull_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/cull_clusters.wgsl",
     meshlet_second_meshlet_cull_defines(),
     default_wgsl_value_defines(),
@@ -1762,28 +1847,39 @@ fn ensure_meshlet_second_meshlet_cull_resources(
   }
   shader.release()
   let constants_buf = meshlet_create_second_meshlet_cull_constants_buf(backend)
-  backend.meshlet_second_meshlet_cull_bgl = Some(bgl)
-  backend.meshlet_second_meshlet_cull_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_second_meshlet_cull_pipeline = Some(pipeline)
-  backend.meshlet_second_meshlet_cull_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_second_meshlet_cull_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_second_meshlet_cull_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_second_meshlet_cull_pipeline = Some(
+    pipeline,
+  )
+  meshlet_resources.state.val.meshlet_second_meshlet_cull_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_visibility_buffer_raster_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_visibility_buffer_raster_bgl is Some(_) &&
-    backend.meshlet_visibility_buffer_raster_pipeline_layout is Some(_) &&
-    backend.meshlet_visibility_buffer_software_raster_pipeline is Some(_) &&
-    backend.meshlet_visibility_buffer_hardware_raster_pipeline is Some(_) &&
-    backend.meshlet_visibility_buffer_raster_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_visibility_buffer_raster_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_visibility_buffer_raster_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_visibility_buffer_raster_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_visibility_buffer_raster_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/visibility_buffer_software_raster.wgsl",
     meshlet_visibility_buffer_raster_defines(),
     default_wgsl_value_defines(),
@@ -1804,27 +1900,33 @@ fn ensure_meshlet_visibility_buffer_raster_resources(
   let constants_buf = meshlet_create_visibility_buffer_raster_constants_buf(
     backend,
   )
-  backend.meshlet_visibility_buffer_raster_bgl = Some(bgl)
-  backend.meshlet_visibility_buffer_raster_pipeline_layout = Some(
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_pipeline_layout = Some(
     pipeline_layout,
   )
-  backend.meshlet_visibility_buffer_software_raster_pipeline = Some(pipeline)
-  backend.meshlet_visibility_buffer_hardware_raster_pipeline = Some(
-    hardware_pipeline,
+  meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_pipeline
+  = Some(pipeline)
+  meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_pipeline
+  = Some(hardware_pipeline)
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_constants_buf = Some(
+    constants_buf,
   )
-  backend.meshlet_visibility_buffer_raster_constants_buf = Some(constants_buf)
   true
 }
 
 ///|
 fn ensure_meshlet_resolve_render_targets_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_resolve_render_targets_bgl is Some(_) &&
-    backend.meshlet_resolve_render_targets_pipeline_layout is Some(_) &&
-    backend.meshlet_resolve_depth_pipeline is Some(_) &&
-    backend.meshlet_resolve_material_depth_pipeline is Some(_) &&
-    backend.meshlet_resolve_render_targets_constants_buf is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_resolve_render_targets_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_resolve_render_targets_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_resolve_depth_pipeline is Some(_) &&
+    meshlet_resources.state.val.meshlet_resolve_material_depth_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_resolve_render_targets_constants_buf
+    is Some(_) {
     return true
   }
   let bgl = meshlet_create_resolve_render_targets_bgl(backend)
@@ -1846,26 +1948,36 @@ fn ensure_meshlet_resolve_render_targets_resources(
   let constants_buf = meshlet_create_resolve_render_targets_constants_buf(
     backend,
   )
-  backend.meshlet_resolve_render_targets_bgl = Some(bgl)
-  backend.meshlet_resolve_render_targets_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_resolve_depth_pipeline = Some(resolve_depth_pipeline)
-  backend.meshlet_resolve_material_depth_pipeline = Some(
+  meshlet_resources.state.val.meshlet_resolve_render_targets_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_resolve_render_targets_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_resolve_depth_pipeline = Some(
+    resolve_depth_pipeline,
+  )
+  meshlet_resources.state.val.meshlet_resolve_material_depth_pipeline = Some(
     resolve_material_depth_pipeline,
   )
-  backend.meshlet_resolve_render_targets_constants_buf = Some(constants_buf)
+  meshlet_resources.state.val.meshlet_resolve_render_targets_constants_buf = Some(
+    constants_buf,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_downsample_depth_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_downsample_depth_bgl is Some(_) &&
-    backend.meshlet_downsample_depth_pipeline_layout is Some(_) &&
-    backend.meshlet_downsample_depth_first_pipeline is Some(_) &&
-    backend.meshlet_downsample_depth_second_pipeline is Some(_) &&
-    backend.meshlet_downsample_depth_sampler is Some(_) &&
-    backend.meshlet_downsample_depth_dummy_view is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_downsample_depth_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_downsample_depth_pipeline_layout
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_downsample_depth_first_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_downsample_depth_second_pipeline
+    is Some(_) &&
+    meshlet_resources.state.val.meshlet_downsample_depth_sampler is Some(_) &&
+    meshlet_resources.state.val.meshlet_downsample_depth_dummy_view is Some(_) {
     return true
   }
   let bgl = meshlet_create_downsample_depth_bgl(backend)
@@ -1874,7 +1986,7 @@ fn ensure_meshlet_downsample_depth_resources(
     [(ss(@wgpu.SHADER_STAGE_COMPUTE), 0U, 4U)],
   )
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "core_pipeline/mip_generation/experimental/downsample_depth.wgsl",
     meshlet_downsample_depth_defines(),
     default_wgsl_value_defines(),
@@ -1901,29 +2013,40 @@ fn ensure_meshlet_downsample_depth_resources(
     backend,
   )
   let sampler = backend.device.create_sampler_nearest_clamp()
-  backend.meshlet_downsample_depth_bgl = Some(bgl)
-  backend.meshlet_downsample_depth_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_downsample_depth_first_pipeline = Some(first_pipeline)
-  backend.meshlet_downsample_depth_second_pipeline = Some(second_pipeline)
-  backend.meshlet_downsample_depth_sampler = Some(sampler)
-  backend.meshlet_downsample_depth_dummy_texture = Some(dummy_texture)
-  backend.meshlet_downsample_depth_dummy_view = Some(dummy_view)
+  meshlet_resources.state.val.meshlet_downsample_depth_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_downsample_depth_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_first_pipeline = Some(
+    first_pipeline,
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_second_pipeline = Some(
+    second_pipeline,
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_sampler = Some(sampler)
+  meshlet_resources.state.val.meshlet_downsample_depth_dummy_texture = Some(
+    dummy_texture,
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_dummy_view = Some(
+    dummy_view,
+  )
   true
 }
 
 ///|
 fn ensure_meshlet_fill_counts_resources(
-  backend : GpuBackend,
-) -> Bool raise GpuBackendError {
-  if backend.meshlet_fill_counts_bgl is Some(_) &&
-    backend.meshlet_fill_counts_pipeline_layout is Some(_) &&
-    backend.meshlet_fill_counts_pipeline is Some(_) {
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+) -> Bool raise RenderContextError {
+  if meshlet_resources.state.val.meshlet_fill_counts_bgl is Some(_) &&
+    meshlet_resources.state.val.meshlet_fill_counts_pipeline_layout is Some(_) &&
+    meshlet_resources.state.val.meshlet_fill_counts_pipeline is Some(_) {
     return true
   }
   let bgl = meshlet_create_fill_counts_bgl(backend)
   let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/meshlet/fill_counts.wgsl",
     meshlet_fill_counts_defines(),
     default_wgsl_value_defines(),
@@ -1938,15 +2061,17 @@ fn ensure_meshlet_fill_counts_resources(
       )
   }
   shader.release()
-  backend.meshlet_fill_counts_bgl = Some(bgl)
-  backend.meshlet_fill_counts_pipeline_layout = Some(pipeline_layout)
-  backend.meshlet_fill_counts_pipeline = Some(pipeline)
+  meshlet_resources.state.val.meshlet_fill_counts_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_fill_counts_pipeline_layout = Some(
+    pipeline_layout,
+  )
+  meshlet_resources.state.val.meshlet_fill_counts_pipeline = Some(pipeline)
   true
 }
 
 ///|
 fn meshlet_create_clear_visibility_buffer_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   visibility_buffer : @wgpu.Buffer,
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
@@ -1991,7 +2116,7 @@ fn meshlet_previous_view_uniform_bytes(pass_state : GpuPassState) -> Bytes {
 
 ///|
 fn meshlet_transient_uniform_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   frame : GpuFrameState,
   size : UInt64,
   label : String,
@@ -2009,7 +2134,8 @@ fn meshlet_transient_uniform_buffer(
 
 ///|
 fn meshlet_create_first_instance_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2017,20 +2143,23 @@ fn meshlet_create_first_instance_cull_bind_group(
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
     return None
   }
-  guard backend.meshlet_instance_aabbs_buf is Some(instance_aabbs) else {
+  guard meshlet_resources.state.val.meshlet_instance_aabbs_buf
+    is Some(instance_aabbs) else {
     return None
   }
-  guard backend.meshlet_instance_bvh_root_nodes_buf
+  guard meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_buf
     is Some(instance_bvh_root_nodes) else {
     return None
   }
-  guard backend.meshlet_bvh_traversal_queue_0_buf is Some(first_bvh_queue) else {
+  guard meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_buf
+    is Some(first_bvh_queue) else {
     return None
   }
-  guard backend.meshlet_second_pass_candidates_buf
+  guard meshlet_resources.state.val.meshlet_second_pass_candidates_buf
     is Some(second_pass_candidates) else {
     return None
   }
@@ -2064,7 +2193,8 @@ fn meshlet_create_first_instance_cull_bind_group(
 
 ///|
 fn meshlet_create_first_bvh_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2073,17 +2203,22 @@ fn meshlet_create_first_bvh_cull_bind_group(
   bgl : @wgpu.BindGroupLayout,
   ping : Bool,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_bvh_nodes_buf is Some(bvh_nodes) else { return None }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_bvh_nodes_buf is Some(bvh_nodes) else {
     return None
   }
-  guard backend.meshlet_bvh_traversal_queue_0_buf is Some(first_bvh_queue) else {
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
     return None
   }
-  guard backend.meshlet_bvh_traversal_queue_1_buf is Some(second_bvh_queue) else {
+  guard meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_buf
+    is Some(first_bvh_queue) else {
     return None
   }
-  guard backend.meshlet_cluster_cull_candidate_queue_buf
+  guard meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_buf
+    is Some(second_bvh_queue) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf
     is Some(meshlet_cull_queue) else {
     return None
   }
@@ -2135,7 +2270,8 @@ fn meshlet_create_first_bvh_cull_bind_group(
 
 ///|
 fn meshlet_create_first_meshlet_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2143,19 +2279,22 @@ fn meshlet_create_first_meshlet_cull_bind_group(
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_cull_data_buf is Some(cull_data) else { return None }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_cull_data_buf is Some(cull_data) else {
     return None
   }
-  guard backend.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
     is Some(previous_raster_counts) else {
     return None
   }
-  guard backend.meshlet_visibility_buffer_raster_clusters_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf
     is Some(raster_clusters) else {
     return None
   }
-  guard backend.meshlet_cluster_cull_candidate_queue_buf
+  guard meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf
     is Some(meshlet_cull_queue) else {
     return None
   }
@@ -2195,7 +2334,8 @@ fn meshlet_create_first_meshlet_cull_bind_group(
 
 ///|
 fn meshlet_create_second_instance_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2203,20 +2343,23 @@ fn meshlet_create_second_instance_cull_bind_group(
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
     return None
   }
-  guard backend.meshlet_instance_aabbs_buf is Some(instance_aabbs) else {
+  guard meshlet_resources.state.val.meshlet_instance_aabbs_buf
+    is Some(instance_aabbs) else {
     return None
   }
-  guard backend.meshlet_instance_bvh_root_nodes_buf
+  guard meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_buf
     is Some(instance_bvh_root_nodes) else {
     return None
   }
-  guard backend.meshlet_bvh_traversal_queue_1_buf is Some(second_bvh_queue) else {
+  guard meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_buf
+    is Some(second_bvh_queue) else {
     return None
   }
-  guard backend.meshlet_second_pass_candidates_buf
+  guard meshlet_resources.state.val.meshlet_second_pass_candidates_buf
     is Some(second_pass_candidates) else {
     return None
   }
@@ -2249,7 +2392,8 @@ fn meshlet_create_second_instance_cull_bind_group(
 
 ///|
 fn meshlet_create_second_bvh_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2258,14 +2402,18 @@ fn meshlet_create_second_bvh_cull_bind_group(
   bgl : @wgpu.BindGroupLayout,
   ping : Bool,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_bvh_nodes_buf is Some(bvh_nodes) else { return None }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_bvh_nodes_buf is Some(bvh_nodes) else {
     return None
   }
-  guard backend.meshlet_bvh_traversal_queue_1_buf is Some(second_bvh_queue) else {
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
     return None
   }
-  guard backend.meshlet_cluster_cull_candidate_queue_buf
+  guard meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_buf
+    is Some(second_bvh_queue) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf
     is Some(meshlet_cull_queue) else {
     return None
   }
@@ -2314,7 +2462,8 @@ fn meshlet_create_second_bvh_cull_bind_group(
 
 ///|
 fn meshlet_create_second_meshlet_cull_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
@@ -2322,19 +2471,22 @@ fn meshlet_create_second_meshlet_cull_bind_group(
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_cull_data_buf is Some(cull_data) else { return None }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_cull_data_buf is Some(cull_data) else {
     return None
   }
-  guard backend.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
     is Some(previous_raster_counts) else {
     return None
   }
-  guard backend.meshlet_visibility_buffer_raster_clusters_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf
     is Some(raster_clusters) else {
     return None
   }
-  guard backend.meshlet_cluster_cull_candidate_queue_buf
+  guard meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf
     is Some(meshlet_cull_queue) else {
     return None
   }
@@ -2372,30 +2524,37 @@ fn meshlet_create_second_meshlet_cull_bind_group(
 
 ///|
 fn meshlet_create_visibility_buffer_raster_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   view_buf : @wgpu.Buffer,
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_visibility_buffer_raster_clusters_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf
     is Some(raster_clusters) else {
     return None
   }
-  guard backend.meshlet_meshlets_buf is Some(meshlets) else { return None }
-  guard backend.meshlet_indices_buf is Some(indices) else { return None }
-  guard backend.meshlet_vertex_positions_buf is Some(vertex_positions) else {
+  guard meshlet_resources.state.val.meshlet_meshlets_buf is Some(meshlets) else {
     return None
   }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_indices_buf is Some(indices) else {
     return None
   }
-  guard backend.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
+  guard meshlet_resources.state.val.meshlet_vertex_positions_buf
+    is Some(vertex_positions) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
     is Some(previous_raster_counts) else {
     return None
   }
-  guard backend.meshlet_software_raster_cluster_count_buf
+  guard meshlet_resources.state.val.meshlet_software_raster_cluster_count_buf
     is Some(software_raster_cluster_count) else {
     return None
   }
@@ -2425,17 +2584,19 @@ fn meshlet_create_visibility_buffer_raster_bind_group(
 
 ///|
 fn meshlet_create_resolve_render_targets_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   constants_buf : @wgpu.Buffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_visibility_buffer_raster_clusters_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf
     is Some(raster_clusters) else {
     return None
   }
-  guard backend.meshlet_instance_material_ids_buf is Some(instance_material_ids) else {
+  guard meshlet_resources.state.val.meshlet_instance_material_ids_buf
+    is Some(instance_material_ids) else {
     return None
   }
   let builder = @wgpu.BindGroupBuilder::new(max_entries=4UL)
@@ -2458,7 +2619,7 @@ fn meshlet_create_resolve_render_targets_bind_group(
 
 ///|
 fn meshlet_create_downsample_depth_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   sampler : @wgpu.Sampler,
@@ -2497,12 +2658,13 @@ fn meshlet_create_downsample_depth_bind_group(
 
 ///|
 fn meshlet_create_fill_counts_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
     is Some(previous_raster_counts) else {
     return None
   }
@@ -2531,25 +2693,35 @@ fn meshlet_create_fill_counts_bind_group(
 
 ///|
 fn meshlet_create_material_shade_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   frame : GpuFrameState,
   view_resources : MeshletViewVisibilityBuffer,
   bgl : @wgpu.BindGroupLayout,
 ) -> @wgpu.BindGroup? {
-  guard backend.meshlet_visibility_buffer_raster_clusters_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf
     is Some(raster_clusters) else {
     return None
   }
-  guard backend.meshlet_meshlets_buf is Some(meshlets) else { return None }
-  guard backend.meshlet_indices_buf is Some(indices) else { return None }
-  guard backend.meshlet_vertex_positions_buf is Some(vertex_positions) else {
+  guard meshlet_resources.state.val.meshlet_meshlets_buf is Some(meshlets) else {
     return None
   }
-  guard backend.meshlet_vertex_normals_buf is Some(vertex_normals) else {
+  guard meshlet_resources.state.val.meshlet_indices_buf is Some(indices) else {
     return None
   }
-  guard backend.meshlet_vertex_uvs_buf is Some(vertex_uvs) else { return None }
-  guard backend.meshlet_instance_uniforms_buf is Some(instance_uniforms) else {
+  guard meshlet_resources.state.val.meshlet_vertex_positions_buf
+    is Some(vertex_positions) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_vertex_normals_buf
+    is Some(vertex_normals) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_vertex_uvs_buf is Some(vertex_uvs) else {
+    return None
+  }
+  guard meshlet_resources.state.val.meshlet_instance_uniforms_buf
+    is Some(instance_uniforms) else {
     return None
   }
   let builder = @wgpu.BindGroupBuilder::new(max_entries=8UL)
@@ -2575,174 +2747,16 @@ fn meshlet_create_material_shade_bind_group(
 }
 
 ///|
-fn meshlet_material_shade_pipeline_get_or_create(
-  backend : GpuBackend,
-  material_pipeline_id : UInt64,
-  material_descriptor : @render_resource.RenderPipelineDescriptor?,
-  pass_state : GpuPassState,
-) -> @wgpu.RenderPipeline? raise GpuBackendError {
-  guard material_descriptor is Some(_) else { return None }
-  let color_format = match current_pass_color_format(backend) {
-    Some(format) => format.to_u32()
-    None => tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM).to_u32()
-  }
-  let topology = @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
-  let cull_mode = 0
-  let blend_kind = MESH3D_PIPELINE_BLEND_OPAQUE
-  let skinned = false
-  let forward_decal = false
-  let tonemap_in_shader = pass_state.tonemap_in_shader
-  let tonemapping_mode = pass_state.tonemapping_mode
-  let deband_dither_enabled = pass_state.deband_dither_enabled
-  let msaa_sample_count = pass_state.msaa_sample_count
-  let shadow_filter_method = pass_kind_shadow_filter_method(
-    pass_state.pass_kind,
-  )
-  let distance_fog = pass_kind_fog_enabled(pass_state.pass_kind)
-  let view_layout_key_bits = 0U
-  if mesh3d_pipeline_get(
-      backend, color_format, msaa_sample_count, topology, material_pipeline_id, view_layout_key_bits,
-      cull_mode, blend_kind, skinned, forward_decal, tonemap_in_shader, tonemapping_mode,
-      deband_dither_enabled, distance_fog, shadow_filter_method,
-    )
-    is Some(pipeline) {
-    return Some(pipeline)
-  }
-  if mesh3d_pipeline_failed(
-      backend, color_format, msaa_sample_count, topology, material_pipeline_id, view_layout_key_bits,
-      cull_mode, blend_kind, skinned, forward_decal, tonemap_in_shader, tonemapping_mode,
-      deband_dither_enabled, distance_fog, shadow_filter_method,
-    ) {
-    return None
-  }
-  let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-    backend, material_pipeline_id, material_descriptor,
-  )
-  let vertex_shader_path = mesh3d_vertex_shader_path_or_default(
-    mesh3d_descriptor_vertex_shader_path(material_descriptor),
-  )
-  let fragment_shader_path = mesh3d_fragment_shader_path_or_default(
-    mesh3d_descriptor_fragment_shader_path(material_descriptor),
-  )
-  let vertex_wgsl = load_wgsl_required_mesh3d_forward_pipeline(
-    backend.assets_base,
-    material_descriptor,
-    skinned,
-    tonemap_in_shader,
-    tonemapping_mode,
-    deband_dither_enabled,
-    distance_fog,
-    shadow_filter_method,
-    vertex_shader_path,
-  )
-  let fragment_wgsl = load_wgsl_required_mesh3d_forward_pipeline(
-    backend.assets_base,
-    material_descriptor,
-    skinned,
-    tonemap_in_shader,
-    tonemapping_mode,
-    deband_dither_enabled,
-    distance_fog,
-    shadow_filter_method,
-    fragment_shader_path,
-  )
-  let vertex_sm = mesh3d_create_forward_shader_module(
-    backend, vertex_wgsl, "wgpu: failed to create meshlet material shade vertex shader module",
-  )
-  let fragment_sm = mesh3d_create_forward_shader_module(
-    backend, fragment_wgsl, "wgpu: failed to create meshlet material shade fragment shader module",
-  ) catch {
-    err => {
-      vertex_sm.release()
-      raise err
-    }
-  }
-  let pipeline = try {
-    let builder = @wgpu.RenderPipelineDescBuilder::new(
-      vertex_sm,
-      layout=layout_entry.pipeline_layout,
-    )
-    builder.set_entry_points("vertex", "fragment")
-    builder.set_fragment_module(fragment_sm)
-    builder.set_color_target_format(tf(color_format))
-    builder.disable_blend()
-    builder.set_topology_u32(topology)
-    builder.set_multisample(msaa_sample_count.reinterpret_as_uint())
-    builder.set_depth_stencil(
-      tf(@wgpu.TEXTURE_FORMAT_DEPTH16_UNORM),
-      depth_write_enabled=false,
-      depth_compare_u32=@wgpu.COMPARE_FUNCTION_EQUAL,
-    )
-    builder.set_cull_mode_u32(@wgpu.CULL_MODE_NONE)
-    backend.device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
-    let created = builder.create_pipeline(backend.device)
-    let result = backend.device.pop_error_scope_sync_result(backend.instance)
-    if result.error_type != @wgpu.ERROR_TYPE_NO_ERROR {
-      let message = mesh3d_error_scope_message(
-        result, "wgpu: failed to create meshlet material shade pipeline",
-      )
-      created.release()
-      builder.free()
-      mesh3d_pipeline_set_failed(
-        backend, color_format, msaa_sample_count, topology, material_pipeline_id,
-        view_layout_key_bits, cull_mode, blend_kind, skinned, forward_decal, tonemap_in_shader,
-        tonemapping_mode, deband_dither_enabled, distance_fog, shadow_filter_method,
-        message,
-      )
-      debug("[renderer] meshlet material shade pipeline failed: \{message}")
-      vertex_sm.release()
-      fragment_sm.release()
-      return None
-    }
-    builder.free()
-    created
-  } catch {
-    err => {
-      let message = "wgpu: failed to build meshlet material shade pipeline: \{err.message()}"
-      mesh3d_pipeline_set_failed(
-        backend, color_format, msaa_sample_count, topology, material_pipeline_id,
-        view_layout_key_bits, cull_mode, blend_kind, skinned, forward_decal, tonemap_in_shader,
-        tonemapping_mode, deband_dither_enabled, distance_fog, shadow_filter_method,
-        message,
-      )
-      debug("[renderer] meshlet material shade pipeline failed: \{message}")
-      vertex_sm.release()
-      fragment_sm.release()
-      return None
-    }
-  }
-  pipeline.set_label("mgstudio_meshlet_material_shade_pipeline")
-  mesh3d_pipeline_set(
-    backend, color_format, msaa_sample_count, topology, material_pipeline_id, view_layout_key_bits,
-    cull_mode, blend_kind, skinned, forward_decal, tonemap_in_shader, tonemapping_mode,
-    deband_dither_enabled, distance_fog, shadow_filter_method, pipeline,
-  )
-  vertex_sm.release()
-  fragment_sm.release()
-  Some(pipeline)
-}
-
-///|
 fn meshlet_bind_material_shade_draw(
-  backend : GpuBackend,
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   pass : @wgpu.RenderPass,
   pass_state : GpuPassState,
   material_shade_bind_group : @wgpu.BindGroup,
   entry : HostMeshletMaterialShadeDrawEntry,
-) -> Bool raise GpuBackendError {
-  let material_descriptor = mesh3d_material_pipeline_descriptor_find(
-    backend,
-    entry.material_pipeline_id,
-  )
-  guard meshlet_material_shade_pipeline_get_or_create(
-      backend,
-      entry.material_pipeline_id,
-      material_descriptor,
-      pass_state,
-    )
-    is Some(pipeline) else {
-    return false
-  }
+) -> Bool raise RenderContextError {
+  let material_descriptor = Some(entry.material_pipeline_descriptor)
+  let pipeline = entry.material_render_pipeline
   let draw = entry.draw_entry
   let resolved_base_texture_id = if draw.texture_id < 0 {
     -1
@@ -2902,6 +2916,7 @@ fn meshlet_bind_material_shade_draw(
   }
   let (view_bg, view_offsets, binding_arrays_bg) = mesh3d_frame_view_bg_cache_get_or_create(
     backend,
+    mesh3d_resources,
     entry.material_pipeline_id,
     material_descriptor,
     pass_state.tonemap_in_shader,
@@ -2926,6 +2941,7 @@ fn meshlet_bind_material_shade_draw(
   )
   let material_bg = mesh3d_material_cache_get_or_create(
     backend,
+    mesh3d_resources,
     entry.material_pipeline_id,
     material_descriptor,
     base_texture,
@@ -2993,15 +3009,15 @@ fn meshlet_bind_material_shade_draw(
     (entry.material_id * 3).reinterpret_as_uint()
   }
   pass.draw(3U, 1U, first_vertex, 0U)
-  render_diagnostics_record_mesh3d_executed_draw()
+  render_diagnostics_record_mesh3d_executed_draw(backend)
   true
 }
 
 ///|
-fn meshlet_end_active_render_pass_for_compute(backend : GpuBackend) -> Bool {
-  guard backend.frame is Some(frame) else { return false }
+fn meshlet_end_active_render_pass_for_compute(backend : RenderContext) -> Bool {
+  guard backend.active_frame() is Some(frame) else { return false }
   if frame.pass is Some(pass) {
-    render_pass_timing_end_active_pass()
+    render_pass_timing_end_active_pass(backend)
     pass.end()
     pass.release()
     frame.pass = None
@@ -3010,30 +3026,33 @@ fn meshlet_end_active_render_pass_for_compute(backend : GpuBackend) -> Bool {
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_clear_visibility_buffer(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_clear_visibility_buffer(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_clear_visibility_buffer_resources(self) else {
+  guard ensure_meshlet_clear_visibility_buffer_resources(
+    self, meshlet_resources,
+  ) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.meshlet_clear_visibility_buffer_bgl is Some(bgl) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard meshlet_resources.state.val.meshlet_clear_visibility_buffer_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_clear_visibility_buffer_pipeline is Some(pipeline) else {
+  guard meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline
+    is Some(pipeline) else {
     return false
   }
-  guard self.meshlet_clear_visibility_buffer_constants_buf
+  guard meshlet_resources.state.val.meshlet_clear_visibility_buffer_constants_buf
     is Some(constants_buf) else {
     return false
   }
@@ -3067,7 +3086,7 @@ pub fn GpuBackend::execute_meshlet_clear_visibility_buffer(
   compute_pass.end()
   compute_pass.release()
   bind_group.release()
-  self.meshlet_clear_visibility_buffer_dispatch_count = self.meshlet_clear_visibility_buffer_dispatch_count +
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_dispatch_count = meshlet_resources.state.val.meshlet_clear_visibility_buffer_dispatch_count +
     1
   true
 }
@@ -3141,29 +3160,34 @@ fn meshlet_clear_first_instance_cull_outputs(
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_first_instance_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_first_instance_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   scene_instance_count~ : Int,
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   guard scene_instance_count > 0 else { return false }
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_first_instance_cull_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_first_instance_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_first_instance_cull_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_first_instance_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_first_instance_cull_constants_buf is Some(constants_buf) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_first_instance_cull_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_instance_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_instance_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   self.queue.write_buffer(
@@ -3187,7 +3211,8 @@ pub fn GpuBackend::execute_meshlet_first_instance_cull(
     previous_view_bytes,
   )
   guard meshlet_create_first_instance_cull_bind_group(
-      self, frame, view_resources, view_buf, previous_view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+      constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3203,7 +3228,7 @@ pub fn GpuBackend::execute_meshlet_first_instance_cull(
   )
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_first_instance_cull_dispatch_count = self.meshlet_first_instance_cull_dispatch_count +
+  meshlet_resources.state.val.meshlet_first_instance_cull_dispatch_count = meshlet_resources.state.val.meshlet_first_instance_cull_dispatch_count +
     1
   true
 }
@@ -3227,30 +3252,35 @@ fn meshlet_first_bvh_read_buffers(
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_first_bvh_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_first_bvh_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   max_bvh_depth~ : Int,
   rightmost_slot~ : Int,
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   guard max_bvh_depth > 0 else { return false }
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_first_bvh_cull_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_first_bvh_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_first_bvh_cull_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_first_bvh_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_first_bvh_cull_constants_buf is Some(constants_buf) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_first_bvh_cull_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_bvh_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_bvh_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   let view_buf = meshlet_transient_uniform_buffer(
@@ -3285,8 +3315,8 @@ pub fn GpuBackend::execute_meshlet_first_bvh_cull(
       u32le_pack([if ping { 1U } else { 0U }, safe_rightmost_slot, 0U, 0U]),
     )
     guard meshlet_create_first_bvh_cull_bind_group(
-        self, frame, view_resources, view_buf, previous_view_buf, constants_buf,
-        bgl, ping,
+        self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+        constants_buf, bgl, ping,
       )
       is Some(bind_group) else {
       return dispatched
@@ -3301,7 +3331,7 @@ pub fn GpuBackend::execute_meshlet_first_bvh_cull(
     frame.encoder.clear_buffer(read_dispatch, 0UL, 4UL)
     ping = !ping
     dispatched = true
-    self.meshlet_first_bvh_cull_dispatch_count = self.meshlet_first_bvh_cull_dispatch_count +
+    meshlet_resources.state.val.meshlet_first_bvh_cull_dispatch_count = meshlet_resources.state.val.meshlet_first_bvh_cull_dispatch_count +
       1
   }
   dispatched
@@ -3309,7 +3339,7 @@ pub fn GpuBackend::execute_meshlet_first_bvh_cull(
 
 ///|
 fn meshlet_reset_first_raster_indirect_args(
-  backend : GpuBackend,
+  backend : RenderContext,
   view_resources : MeshletViewVisibilityBuffer,
 ) -> Unit {
   backend.queue.write_buffer(
@@ -3325,28 +3355,33 @@ fn meshlet_reset_first_raster_indirect_args(
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_first_meshlet_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_first_meshlet_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_first_meshlet_cull_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_first_meshlet_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_first_meshlet_cull_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_first_meshlet_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_first_meshlet_cull_constants_buf is Some(constants_buf) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_first_meshlet_cull_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_meshlet_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_first_meshlet_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   let view_buf = meshlet_transient_uniform_buffer(
@@ -3376,7 +3411,8 @@ pub fn GpuBackend::execute_meshlet_first_meshlet_cull(
   )
   meshlet_reset_first_raster_indirect_args(self, view_resources)
   guard meshlet_create_first_meshlet_cull_bind_group(
-      self, frame, view_resources, view_buf, previous_view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+      constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3390,36 +3426,40 @@ pub fn GpuBackend::execute_meshlet_first_meshlet_cull(
   )
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_first_meshlet_cull_dispatch_count = self.meshlet_first_meshlet_cull_dispatch_count +
+  meshlet_resources.state.val.meshlet_first_meshlet_cull_dispatch_count = meshlet_resources.state.val.meshlet_first_meshlet_cull_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_second_instance_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_second_instance_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   scene_instance_count~ : Int,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_second_instance_cull_resources(self) else {
+  guard ensure_meshlet_second_instance_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_second_instance_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_second_instance_cull_pipeline is Some(pipeline) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_second_instance_cull_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_second_instance_cull_constants_buf is Some(constants_buf) else {
+  guard meshlet_resources.state.val.meshlet_second_instance_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_second_instance_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   self.queue.write_buffer(
@@ -3443,7 +3483,8 @@ pub fn GpuBackend::execute_meshlet_second_instance_cull(
     previous_view_bytes,
   )
   guard meshlet_create_second_instance_cull_bind_group(
-      self, frame, view_resources, view_buf, previous_view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+      constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3457,7 +3498,7 @@ pub fn GpuBackend::execute_meshlet_second_instance_cull(
   )
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_second_instance_cull_dispatch_count = self.meshlet_second_instance_cull_dispatch_count +
+  meshlet_resources.state.val.meshlet_second_instance_cull_dispatch_count = meshlet_resources.state.val.meshlet_second_instance_cull_dispatch_count +
     1
   true
 }
@@ -3475,30 +3516,35 @@ fn meshlet_second_bvh_read_dispatch(
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_second_bvh_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_second_bvh_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   max_bvh_depth~ : Int,
   rightmost_slot~ : Int,
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   guard max_bvh_depth > 0 else { return false }
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_second_bvh_cull_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_second_bvh_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_second_bvh_cull_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_second_bvh_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_second_bvh_cull_constants_buf is Some(constants_buf) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_second_bvh_cull_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_second_bvh_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_second_bvh_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   let view_buf = meshlet_transient_uniform_buffer(
@@ -3530,8 +3576,8 @@ pub fn GpuBackend::execute_meshlet_second_bvh_cull(
       u32le_pack([if ping { 1U } else { 0U }, safe_rightmost_slot, 0U, 0U]),
     )
     guard meshlet_create_second_bvh_cull_bind_group(
-        self, frame, view_resources, view_buf, previous_view_buf, constants_buf,
-        bgl, ping,
+        self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+        constants_buf, bgl, ping,
       )
       is Some(bind_group) else {
       return dispatched
@@ -3547,35 +3593,40 @@ pub fn GpuBackend::execute_meshlet_second_bvh_cull(
     compute_pass.release()
     ping = !ping
     dispatched = true
-    self.meshlet_second_bvh_cull_dispatch_count = self.meshlet_second_bvh_cull_dispatch_count +
+    meshlet_resources.state.val.meshlet_second_bvh_cull_dispatch_count = meshlet_resources.state.val.meshlet_second_bvh_cull_dispatch_count +
       1
   }
   dispatched
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_second_meshlet_cull(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_second_meshlet_cull(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_second_meshlet_cull_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_second_meshlet_cull_bgl is Some(bgl) else { return false }
-  guard self.meshlet_second_meshlet_cull_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_second_meshlet_cull_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_second_meshlet_cull_constants_buf is Some(constants_buf) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_second_meshlet_cull_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_second_meshlet_cull_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_second_meshlet_cull_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   let view_buf = meshlet_transient_uniform_buffer(
@@ -3604,7 +3655,8 @@ pub fn GpuBackend::execute_meshlet_second_meshlet_cull(
     u32le_pack([safe_rightmost_slot, 0U, 0U, 0U]),
   )
   guard meshlet_create_second_meshlet_cull_bind_group(
-      self, frame, view_resources, view_buf, previous_view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, previous_view_buf,
+      constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3618,38 +3670,40 @@ pub fn GpuBackend::execute_meshlet_second_meshlet_cull(
   )
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_second_meshlet_cull_dispatch_count = self.meshlet_second_meshlet_cull_dispatch_count +
+  meshlet_resources.state.val.meshlet_second_meshlet_cull_dispatch_count = meshlet_resources.state.val.meshlet_second_meshlet_cull_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_visibility_buffer_software_raster(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_visibility_buffer_software_raster(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_visibility_buffer_raster_resources(self) else {
+  guard ensure_meshlet_visibility_buffer_raster_resources(
+    self, meshlet_resources,
+  ) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_visibility_buffer_raster_bgl is Some(bgl) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_visibility_buffer_software_raster_pipeline
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_pipeline
     is Some(pipeline) else {
     return false
   }
-  guard self.meshlet_visibility_buffer_raster_constants_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_constants_buf
     is Some(constants_buf) else {
     return false
   }
@@ -3662,7 +3716,7 @@ pub fn GpuBackend::execute_meshlet_visibility_buffer_software_raster(
     mesh3d_view_uniform_bytes(pass_state),
   )
   guard meshlet_create_visibility_buffer_raster_bind_group(
-      self, frame, view_resources, view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3676,39 +3730,42 @@ pub fn GpuBackend::execute_meshlet_visibility_buffer_software_raster(
   )
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_visibility_buffer_software_raster_dispatch_count = self.meshlet_visibility_buffer_software_raster_dispatch_count +
+  meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_dispatch_count
+  = meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_visibility_buffer_hardware_raster(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_visibility_buffer_hardware_raster(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_visibility_buffer_raster_resources(self) else {
+  guard ensure_meshlet_visibility_buffer_raster_resources(
+    self, meshlet_resources,
+  ) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_visibility_buffer_raster_bgl is Some(bgl) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_visibility_buffer_hardware_raster_pipeline
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_pipeline
     is Some(pipeline) else {
     return false
   }
-  guard self.meshlet_visibility_buffer_raster_constants_buf
+  guard meshlet_resources.state.val.meshlet_visibility_buffer_raster_constants_buf
     is Some(constants_buf) else {
     return false
   }
@@ -3730,7 +3787,7 @@ pub fn GpuBackend::execute_meshlet_visibility_buffer_hardware_raster(
     mesh3d_view_uniform_bytes(pass_state),
   )
   guard meshlet_create_visibility_buffer_raster_bind_group(
-      self, frame, view_resources, view_buf, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, view_buf, constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3764,32 +3821,39 @@ pub fn GpuBackend::execute_meshlet_visibility_buffer_hardware_raster(
   )
   pass.end()
   pass.release()
-  self.meshlet_visibility_buffer_hardware_raster_dispatch_count = self.meshlet_visibility_buffer_hardware_raster_dispatch_count +
+  meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_dispatch_count
+  = meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_fill_counts(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_fill_counts(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_fill_counts_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.meshlet_fill_counts_bgl is Some(bgl) else { return false }
-  guard self.meshlet_fill_counts_pipeline is Some(pipeline) else {
+  guard ensure_meshlet_fill_counts_resources(self, meshlet_resources) else {
     return false
   }
-  guard meshlet_create_fill_counts_bind_group(self, frame, view_resources, bgl)
+  guard self.active_frame() is Some(frame) else { return false }
+  guard meshlet_resources.state.val.meshlet_fill_counts_bgl is Some(bgl) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_fill_counts_pipeline
+    is Some(pipeline) else {
+    return false
+  }
+  guard meshlet_create_fill_counts_bind_group(
+      self, meshlet_resources, frame, view_resources, bgl,
+    )
     is Some(bind_group) else {
     return false
   }
@@ -3799,39 +3863,46 @@ pub fn GpuBackend::execute_meshlet_fill_counts(
   compute_pass.dispatch_workgroups(1U, 1U, 1U)
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_fill_counts_dispatch_count = self.meshlet_fill_counts_dispatch_count +
+  meshlet_resources.state.val.meshlet_fill_counts_dispatch_count = meshlet_resources.state.val.meshlet_fill_counts_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_downsample_depth(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_downsample_depth(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
   guard view_resources.depth_pyramid_mip_count > 1 else { return false }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_downsample_depth_resources(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.meshlet_downsample_depth_bgl is Some(bgl) else { return false }
-  guard self.meshlet_downsample_depth_first_pipeline is Some(first_pipeline) else {
+  guard ensure_meshlet_downsample_depth_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.meshlet_downsample_depth_second_pipeline is Some(second_pipeline) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard meshlet_resources.state.val.meshlet_downsample_depth_bgl is Some(bgl) else {
     return false
   }
-  guard self.meshlet_downsample_depth_sampler is Some(sampler) else {
+  guard meshlet_resources.state.val.meshlet_downsample_depth_first_pipeline
+    is Some(first_pipeline) else {
     return false
   }
-  guard self.meshlet_downsample_depth_dummy_view is Some(dummy_view) else {
+  guard meshlet_resources.state.val.meshlet_downsample_depth_second_pipeline
+    is Some(second_pipeline) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_downsample_depth_sampler
+    is Some(sampler) else {
+    return false
+  }
+  guard meshlet_resources.state.val.meshlet_downsample_depth_dummy_view
+    is Some(dummy_view) else {
     return false
   }
   guard meshlet_create_downsample_depth_bind_group(
@@ -3862,7 +3933,7 @@ pub fn GpuBackend::execute_meshlet_downsample_depth(
   }
   compute_pass.end()
   compute_pass.release()
-  self.meshlet_downsample_depth_dispatch_count = self.meshlet_downsample_depth_dispatch_count +
+  meshlet_resources.state.val.meshlet_downsample_depth_dispatch_count = meshlet_resources.state.val.meshlet_downsample_depth_dispatch_count +
     1
   true
 }
@@ -3889,24 +3960,23 @@ fn meshlet_set_resolve_render_targets_viewport(
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_resolve_depth(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_resolve_depth(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_resolve_render_targets_resources(self) else {
+  guard ensure_meshlet_resolve_render_targets_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
   guard ensure_depth_view_for_target(
       self,
       pass_state.target_id,
@@ -3915,13 +3985,16 @@ pub fn GpuBackend::execute_meshlet_resolve_depth(
     is Some(depth_view) else {
     return false
   }
-  guard self.meshlet_resolve_render_targets_bgl is Some(bgl) else {
+  guard meshlet_resources.state.val.meshlet_resolve_render_targets_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_resolve_depth_pipeline is Some(pipeline) else {
+  guard meshlet_resources.state.val.meshlet_resolve_depth_pipeline
+    is Some(pipeline) else {
     return false
   }
-  guard self.meshlet_resolve_render_targets_constants_buf is Some(constants_buf) else {
+  guard meshlet_resources.state.val.meshlet_resolve_render_targets_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   self.queue.write_buffer(
@@ -3935,7 +4008,7 @@ pub fn GpuBackend::execute_meshlet_resolve_depth(
     ]),
   )
   guard meshlet_create_resolve_render_targets_bind_group(
-      self, frame, view_resources, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -3958,40 +4031,42 @@ pub fn GpuBackend::execute_meshlet_resolve_depth(
   pass.draw(3U, 1U, 0U, 0U)
   pass.end()
   pass.release()
-  self.meshlet_resolve_depth_dispatch_count = self.meshlet_resolve_depth_dispatch_count +
+  meshlet_resources.state.val.meshlet_resolve_depth_dispatch_count = meshlet_resources.state.val.meshlet_resolve_depth_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_resolve_material_depth(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_resolve_material_depth(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   view_entity_bits~ : UInt64,
-) -> Bool raise GpuBackendError {
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+) -> Bool raise RenderContextError {
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
   guard view_resources.material_depth_view is Some(material_depth_view) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard ensure_meshlet_resolve_render_targets_resources(self) else {
+  guard ensure_meshlet_resolve_render_targets_resources(self, meshlet_resources) else {
     return false
   }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
-  guard self.meshlet_resolve_render_targets_bgl is Some(bgl) else {
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
+  guard meshlet_resources.state.val.meshlet_resolve_render_targets_bgl
+    is Some(bgl) else {
     return false
   }
-  guard self.meshlet_resolve_material_depth_pipeline is Some(pipeline) else {
+  guard meshlet_resources.state.val.meshlet_resolve_material_depth_pipeline
+    is Some(pipeline) else {
     return false
   }
-  guard self.meshlet_resolve_render_targets_constants_buf is Some(constants_buf) else {
+  guard meshlet_resources.state.val.meshlet_resolve_render_targets_constants_buf
+    is Some(constants_buf) else {
     return false
   }
   self.queue.write_buffer(
@@ -4005,7 +4080,7 @@ pub fn GpuBackend::execute_meshlet_resolve_material_depth(
     ]),
   )
   guard meshlet_create_resolve_render_targets_bind_group(
-      self, frame, view_resources, constants_buf, bgl,
+      self, meshlet_resources, frame, view_resources, constants_buf, bgl,
     )
     is Some(bind_group) else {
     return false
@@ -4028,47 +4103,45 @@ pub fn GpuBackend::execute_meshlet_resolve_material_depth(
   pass.draw(3U, 1U, 0U, 0U)
   pass.end()
   pass.release()
-  self.meshlet_resolve_material_depth_dispatch_count = self.meshlet_resolve_material_depth_dispatch_count +
+  meshlet_resources.state.val.meshlet_resolve_material_depth_dispatch_count = meshlet_resources.state.val.meshlet_resolve_material_depth_dispatch_count +
     1
   true
 }
 
 ///|
-pub fn GpuBackend::execute_meshlet_main_opaque_material_shade(
-  self : GpuBackend,
+pub fn RenderContext::execute_meshlet_main_opaque_material_shade(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
+  mesh3d_resources : Mesh3dGpuResources,
   view_entity_bits~ : UInt64,
   draws~ : Array[HostMeshletMaterialShadeDrawEntry],
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   guard draws.length() > 0 else { return false }
-  guard self.meshlet_view_visibility_buffers.get(view_entity_bits)
+  guard meshlet_resources.state.val.meshlet_view_visibility_buffers.get(
+      view_entity_bits,
+    )
     is Some(view_resources) else {
     return false
   }
   guard view_resources.material_depth_view is Some(material_depth_view) else {
     return false
   }
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
   guard meshlet_end_active_render_pass_for_compute(self) else { return false }
-  guard self.frame is Some(frame) else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
+  guard self.active_frame() is Some(frame) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
   guard target_view(self, pass_state.target_id, pass_state.target_layer)
     is Some(color_view) else {
     return false
   }
-  let first_descriptor = mesh3d_material_pipeline_descriptor_find(
-    self,
-    draws[0].material_pipeline_id,
-  )
   let first_layout = mesh3d_material_pipeline_layout_get_or_create(
     self,
+    mesh3d_resources,
     draws[0].material_pipeline_id,
-    first_descriptor,
+    Some(draws[0].material_pipeline_descriptor),
   )
   guard meshlet_create_material_shade_bind_group(
       self,
+      meshlet_resources,
       frame,
       view_resources,
       first_layout.draw_bind_group_layout,
@@ -4098,7 +4171,7 @@ pub fn GpuBackend::execute_meshlet_main_opaque_material_shade(
   let mut executed = false
   for entry in draws {
     if meshlet_bind_material_shade_draw(
-        self, pass, pass_state, material_shade_bind_group, entry,
+        self, mesh3d_resources, pass, pass_state, material_shade_bind_group, entry,
       ) {
       executed = true
     }
@@ -4110,36 +4183,53 @@ pub fn GpuBackend::execute_meshlet_main_opaque_material_shade(
 
 ///|
 pub fn execute_meshlet_clear_visibility_buffer(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.execute_meshlet_clear_visibility_buffer(view_entity_bits~) catch {
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
+      backend.execute_meshlet_clear_visibility_buffer(
+        meshlet_resources,
+        view_entity_bits~,
+      ) catch {
         err => {
           debug_runtime_error("execute_meshlet_clear_visibility_buffer", err)
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_clear_visibility_buffer_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_clear_visibility_buffer_dispatch_count
-    None => 0
+pub fn meshlet_clear_visibility_buffer_dispatch_count(
+  world : @ecs.World,
+) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_clear_visibility_buffer_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_first_instance_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   scene_instance_count~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_first_instance_cull(
+        meshlet_resources,
         view_entity_bits~,
         scene_instance_count~,
       ) catch {
@@ -4148,27 +4238,34 @@ pub fn execute_meshlet_first_instance_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_first_instance_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_first_instance_cull_dispatch_count
-    None => 0
+pub fn meshlet_first_instance_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_first_instance_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_first_bvh_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   max_bvh_depth~ : Int,
   rightmost_slot~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_first_bvh_cull(
+        meshlet_resources,
         view_entity_bits~,
         max_bvh_depth~,
         rightmost_slot~,
@@ -4178,26 +4275,33 @@ pub fn execute_meshlet_first_bvh_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_first_bvh_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_first_bvh_cull_dispatch_count
-    None => 0
+pub fn meshlet_first_bvh_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_first_bvh_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_first_meshlet_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_first_meshlet_cull(
+        meshlet_resources,
         view_entity_bits~,
         rightmost_slot~,
       ) catch {
@@ -4206,26 +4310,33 @@ pub fn execute_meshlet_first_meshlet_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_first_meshlet_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_first_meshlet_cull_dispatch_count
-    None => 0
+pub fn meshlet_first_meshlet_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_first_meshlet_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_second_instance_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   scene_instance_count~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_second_instance_cull(
+        meshlet_resources,
         view_entity_bits~,
         scene_instance_count~,
       ) catch {
@@ -4234,27 +4345,34 @@ pub fn execute_meshlet_second_instance_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_second_instance_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_second_instance_cull_dispatch_count
-    None => 0
+pub fn meshlet_second_instance_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_second_instance_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_second_bvh_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   max_bvh_depth~ : Int,
   rightmost_slot~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_second_bvh_cull(
+        meshlet_resources,
         view_entity_bits~,
         max_bvh_depth~,
         rightmost_slot~,
@@ -4264,26 +4382,33 @@ pub fn execute_meshlet_second_bvh_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_second_bvh_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_second_bvh_cull_dispatch_count
-    None => 0
+pub fn meshlet_second_bvh_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_second_bvh_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_second_meshlet_cull(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_second_meshlet_cull(
+        meshlet_resources,
         view_entity_bits~,
         rightmost_slot~,
       ) catch {
@@ -4292,25 +4417,32 @@ pub fn execute_meshlet_second_meshlet_cull(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_second_meshlet_cull_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_second_meshlet_cull_dispatch_count
-    None => 0
+pub fn meshlet_second_meshlet_cull_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_second_meshlet_cull_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_visibility_buffer_software_raster(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_visibility_buffer_software_raster(
+        meshlet_resources,
         view_entity_bits~,
       ) catch {
         err => {
@@ -4320,27 +4452,35 @@ pub fn execute_meshlet_visibility_buffer_software_raster(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_visibility_buffer_software_raster_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.meshlet_visibility_buffer_software_raster_dispatch_count
-    None => 0
+pub fn meshlet_visibility_buffer_software_raster_dispatch_count(
+  world : @ecs.World,
+) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_visibility_buffer_software_raster_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_visibility_buffer_hardware_raster(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   rightmost_slot~ : Int,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
       backend.execute_meshlet_visibility_buffer_hardware_raster(
+        meshlet_resources,
         view_entity_bits~,
         rightmost_slot~,
       ) catch {
@@ -4351,109 +4491,157 @@ pub fn execute_meshlet_visibility_buffer_hardware_raster(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_visibility_buffer_hardware_raster_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.meshlet_visibility_buffer_hardware_raster_dispatch_count
-    None => 0
+pub fn meshlet_visibility_buffer_hardware_raster_dispatch_count(
+  world : @ecs.World,
+) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_dispatch_count
+    _ => 0
   }
 }
 
 ///|
-pub fn execute_meshlet_fill_counts(view_entity_bits~ : UInt64) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.execute_meshlet_fill_counts(view_entity_bits~) catch {
+pub fn execute_meshlet_fill_counts(
+  world : @ecs.World,
+  view_entity_bits~ : UInt64,
+) -> Bool {
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
+      backend.execute_meshlet_fill_counts(meshlet_resources, view_entity_bits~) catch {
         err => {
           debug_runtime_error("execute_meshlet_fill_counts", err)
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_fill_counts_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_fill_counts_dispatch_count
-    None => 0
+pub fn meshlet_fill_counts_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_fill_counts_dispatch_count
+    _ => 0
   }
 }
 
 ///|
-pub fn execute_meshlet_downsample_depth(view_entity_bits~ : UInt64) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.execute_meshlet_downsample_depth(view_entity_bits~) catch {
+pub fn execute_meshlet_downsample_depth(
+  world : @ecs.World,
+  view_entity_bits~ : UInt64,
+) -> Bool {
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
+      backend.execute_meshlet_downsample_depth(
+        meshlet_resources,
+        view_entity_bits~,
+      ) catch {
         err => {
           debug_runtime_error("execute_meshlet_downsample_depth", err)
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_downsample_depth_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_downsample_depth_dispatch_count
-    None => 0
+pub fn meshlet_downsample_depth_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_downsample_depth_dispatch_count
+    _ => 0
   }
 }
 
 ///|
-pub fn execute_meshlet_resolve_depth(view_entity_bits~ : UInt64) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.execute_meshlet_resolve_depth(view_entity_bits~) catch {
+pub fn execute_meshlet_resolve_depth(
+  world : @ecs.World,
+  view_entity_bits~ : UInt64,
+) -> Bool {
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
+      backend.execute_meshlet_resolve_depth(
+        meshlet_resources,
+        view_entity_bits~,
+      ) catch {
         err => {
           debug_runtime_error("execute_meshlet_resolve_depth", err)
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_resolve_depth_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_resolve_depth_dispatch_count
-    None => 0
+pub fn meshlet_resolve_depth_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_resolve_depth_dispatch_count
+    _ => 0
   }
 }
 
 ///|
 pub fn execute_meshlet_resolve_material_depth(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
-      backend.execute_meshlet_resolve_material_depth(view_entity_bits~) catch {
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources)) =>
+      backend.execute_meshlet_resolve_material_depth(
+        meshlet_resources,
+        view_entity_bits~,
+      ) catch {
         err => {
           debug_runtime_error("execute_meshlet_resolve_material_depth", err)
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
 pub fn execute_meshlet_main_opaque_material_shade(
+  world : @ecs.World,
   view_entity_bits~ : UInt64,
   draws~ : Array[HostMeshletMaterialShadeDrawEntry],
 ) -> Bool {
-  match ensure_backend() {
-    Some(backend) =>
+  match
+    (
+      render_context_for_active_frame_in_world(world),
+      meshlet_gpu_resources(world),
+      mesh3d_gpu_resources(world),
+    ) {
+    (Some(backend), Some(meshlet_resources), Some(mesh3d_resources)) =>
       backend.execute_meshlet_main_opaque_material_shade(
+        meshlet_resources,
+        mesh3d_resources,
         view_entity_bits~,
         draws~,
       ) catch {
@@ -4462,21 +4650,23 @@ pub fn execute_meshlet_main_opaque_material_shade(
           false
         }
       }
-    None => false
+    _ => false
   }
 }
 
 ///|
-pub fn meshlet_resolve_material_depth_dispatch_count() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_resolve_material_depth_dispatch_count
-    None => 0
+pub fn meshlet_resolve_material_depth_dispatch_count(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_resolve_material_depth_dispatch_count
+    _ => 0
   }
 }
 
 ///|
-pub fn GpuBackend::prepare_meshlet_frame_resources(
-  self : GpuBackend,
+pub fn RenderContext::prepare_meshlet_frame_resources(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   cluster_buffer_slots~ : Int,
   scene_instance_count~ : Int,
 ) -> Unit {
@@ -4485,28 +4675,32 @@ pub fn GpuBackend::prepare_meshlet_frame_resources(
   let storage_copy = @wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST
   let (raster_clusters, raster_clusters_capacity) = meshlet_reuse_or_create_buffer(
     self,
-    self.meshlet_visibility_buffer_raster_clusters_buf,
-    self.meshlet_visibility_buffer_raster_clusters_capacity,
+    meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf,
+    meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_capacity,
     cull_queue_size,
     storage,
     "mgstudio_meshlet_visibility_buffer_raster_clusters",
   )
-  self.meshlet_visibility_buffer_raster_clusters_buf = Some(raster_clusters)
-  self.meshlet_visibility_buffer_raster_clusters_capacity = raster_clusters_capacity
-  self.meshlet_visibility_buffer_raster_cluster_prev_counts_buf = Some(
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_buf = Some(
+    raster_clusters,
+  )
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_clusters_capacity
+  = raster_clusters_capacity
+  meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf
+  = Some(
     meshlet_fixed_buffer_write(
       self,
-      self.meshlet_visibility_buffer_raster_cluster_prev_counts_buf,
+      meshlet_resources.state.val.meshlet_visibility_buffer_raster_cluster_prev_counts_buf,
       8UL,
       storage_copy,
       "mgstudio_meshlet_visibility_buffer_raster_cluster_prev_counts",
       u32le_pack([0U, 0U]),
     ),
   )
-  self.meshlet_software_raster_cluster_count_buf = Some(
+  meshlet_resources.state.val.meshlet_software_raster_cluster_count_buf = Some(
     meshlet_fixed_buffer_write(
       self,
-      self.meshlet_software_raster_cluster_count_buf,
+      meshlet_resources.state.val.meshlet_software_raster_cluster_count_buf,
       4UL,
       storage_copy,
       "mgstudio_meshlet_software_raster_cluster_count",
@@ -4515,58 +4709,69 @@ pub fn GpuBackend::prepare_meshlet_frame_resources(
   )
   let (bvh_queue_0, bvh_queue_0_capacity) = meshlet_reuse_or_create_buffer(
     self,
-    self.meshlet_bvh_traversal_queue_0_buf,
-    self.meshlet_bvh_traversal_queue_0_capacity,
+    meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_buf,
+    meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_capacity,
     cull_queue_size,
     storage,
     "mgstudio_meshlet_bvh_traversal_queue_0",
   )
-  self.meshlet_bvh_traversal_queue_0_buf = Some(bvh_queue_0)
-  self.meshlet_bvh_traversal_queue_0_capacity = bvh_queue_0_capacity
+  meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_buf = Some(
+    bvh_queue_0,
+  )
+  meshlet_resources.state.val.meshlet_bvh_traversal_queue_0_capacity = bvh_queue_0_capacity
   let (bvh_queue_1, bvh_queue_1_capacity) = meshlet_reuse_or_create_buffer(
     self,
-    self.meshlet_bvh_traversal_queue_1_buf,
-    self.meshlet_bvh_traversal_queue_1_capacity,
+    meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_buf,
+    meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_capacity,
     cull_queue_size,
     storage,
     "mgstudio_meshlet_bvh_traversal_queue_1",
   )
-  self.meshlet_bvh_traversal_queue_1_buf = Some(bvh_queue_1)
-  self.meshlet_bvh_traversal_queue_1_capacity = bvh_queue_1_capacity
+  meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_buf = Some(
+    bvh_queue_1,
+  )
+  meshlet_resources.state.val.meshlet_bvh_traversal_queue_1_capacity = bvh_queue_1_capacity
   let (cluster_candidates, cluster_candidates_capacity) = meshlet_reuse_or_create_buffer(
     self,
-    self.meshlet_cluster_cull_candidate_queue_buf,
-    self.meshlet_cluster_cull_candidate_queue_capacity,
+    meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf,
+    meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_capacity,
     cull_queue_size,
     storage,
     "mgstudio_meshlet_cluster_cull_candidate_queue",
   )
-  self.meshlet_cluster_cull_candidate_queue_buf = Some(cluster_candidates)
-  self.meshlet_cluster_cull_candidate_queue_capacity = cluster_candidates_capacity
+  meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_buf = Some(
+    cluster_candidates,
+  )
+  meshlet_resources.state.val.meshlet_cluster_cull_candidate_queue_capacity = cluster_candidates_capacity
   let second_pass_size = meshlet_second_pass_candidate_size(
     scene_instance_count,
   )
   let (second_pass_candidates, second_pass_candidates_capacity) = meshlet_reuse_or_create_buffer(
     self,
-    self.meshlet_second_pass_candidates_buf,
-    self.meshlet_second_pass_candidates_capacity,
+    meshlet_resources.state.val.meshlet_second_pass_candidates_buf,
+    meshlet_resources.state.val.meshlet_second_pass_candidates_capacity,
     second_pass_size,
     storage,
     "mgstudio_meshlet_second_pass_candidates",
   )
-  self.meshlet_second_pass_candidates_buf = Some(second_pass_candidates)
-  self.meshlet_second_pass_candidates_capacity = second_pass_candidates_capacity
-  self.meshlet_frame_resource_revision = self.meshlet_frame_resource_revision +
+  meshlet_resources.state.val.meshlet_second_pass_candidates_buf = Some(
+    second_pass_candidates,
+  )
+  meshlet_resources.state.val.meshlet_second_pass_candidates_capacity = second_pass_candidates_capacity
+  meshlet_resources.state.val.meshlet_frame_resource_revision = meshlet_resources.state.val.meshlet_frame_resource_revision +
     1
 }
 
 ///|
 pub fn prepare_meshlet_frame_resources(
+  world : @ecs.World,
   cluster_buffer_slots~ : Int,
   scene_instance_count~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    meshlet_gpu_resources(world) is Some(meshlet_resources) {
     backend.prepare_meshlet_frame_resources(
+      meshlet_resources,
       cluster_buffer_slots~,
       scene_instance_count~,
     )
@@ -4574,16 +4779,18 @@ pub fn prepare_meshlet_frame_resources(
 }
 
 ///|
-pub fn meshlet_frame_resource_revision() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_frame_resource_revision
-    None => 0
+pub fn meshlet_frame_resource_revision(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_frame_resource_revision
+    _ => 0
   }
 }
 
 ///|
-pub fn GpuBackend::prepare_meshlet_storage_buffers(
-  self : GpuBackend,
+pub fn RenderContext::prepare_meshlet_storage_buffers(
+  self : RenderContext,
+  meshlet_resources : MeshletGpuResources,
   vertex_positions~ : Bytes,
   vertex_normals~ : Bytes,
   vertex_uvs~ : Bytes,
@@ -4598,108 +4805,122 @@ pub fn GpuBackend::prepare_meshlet_storage_buffers(
 ) -> Unit {
   let (vertex_positions_buf, vertex_positions_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_vertex_positions_buf,
-    self.meshlet_vertex_positions_capacity,
+    meshlet_resources.state.val.meshlet_vertex_positions_buf,
+    meshlet_resources.state.val.meshlet_vertex_positions_capacity,
     vertex_positions,
     "mgstudio_meshlet_vertex_positions",
   )
-  self.meshlet_vertex_positions_buf = Some(vertex_positions_buf)
-  self.meshlet_vertex_positions_capacity = vertex_positions_capacity
+  meshlet_resources.state.val.meshlet_vertex_positions_buf = Some(
+    vertex_positions_buf,
+  )
+  meshlet_resources.state.val.meshlet_vertex_positions_capacity = vertex_positions_capacity
   let (vertex_normals_buf, vertex_normals_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_vertex_normals_buf,
-    self.meshlet_vertex_normals_capacity,
+    meshlet_resources.state.val.meshlet_vertex_normals_buf,
+    meshlet_resources.state.val.meshlet_vertex_normals_capacity,
     vertex_normals,
     "mgstudio_meshlet_vertex_normals",
   )
-  self.meshlet_vertex_normals_buf = Some(vertex_normals_buf)
-  self.meshlet_vertex_normals_capacity = vertex_normals_capacity
+  meshlet_resources.state.val.meshlet_vertex_normals_buf = Some(
+    vertex_normals_buf,
+  )
+  meshlet_resources.state.val.meshlet_vertex_normals_capacity = vertex_normals_capacity
   let (vertex_uvs_buf, vertex_uvs_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_vertex_uvs_buf,
-    self.meshlet_vertex_uvs_capacity,
+    meshlet_resources.state.val.meshlet_vertex_uvs_buf,
+    meshlet_resources.state.val.meshlet_vertex_uvs_capacity,
     vertex_uvs,
     "mgstudio_meshlet_vertex_uvs",
   )
-  self.meshlet_vertex_uvs_buf = Some(vertex_uvs_buf)
-  self.meshlet_vertex_uvs_capacity = vertex_uvs_capacity
+  meshlet_resources.state.val.meshlet_vertex_uvs_buf = Some(vertex_uvs_buf)
+  meshlet_resources.state.val.meshlet_vertex_uvs_capacity = vertex_uvs_capacity
   let (indices_buf, indices_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_indices_buf,
-    self.meshlet_indices_capacity,
+    meshlet_resources.state.val.meshlet_indices_buf,
+    meshlet_resources.state.val.meshlet_indices_capacity,
     indices,
     "mgstudio_meshlet_indices",
   )
-  self.meshlet_indices_buf = Some(indices_buf)
-  self.meshlet_indices_capacity = indices_capacity
+  meshlet_resources.state.val.meshlet_indices_buf = Some(indices_buf)
+  meshlet_resources.state.val.meshlet_indices_capacity = indices_capacity
   let (bvh_nodes_buf, bvh_nodes_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_bvh_nodes_buf,
-    self.meshlet_bvh_nodes_capacity,
+    meshlet_resources.state.val.meshlet_bvh_nodes_buf,
+    meshlet_resources.state.val.meshlet_bvh_nodes_capacity,
     bvh_nodes,
     "mgstudio_meshlet_bvh_nodes",
   )
-  self.meshlet_bvh_nodes_buf = Some(bvh_nodes_buf)
-  self.meshlet_bvh_nodes_capacity = bvh_nodes_capacity
+  meshlet_resources.state.val.meshlet_bvh_nodes_buf = Some(bvh_nodes_buf)
+  meshlet_resources.state.val.meshlet_bvh_nodes_capacity = bvh_nodes_capacity
   let (meshlets_buf, meshlets_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_meshlets_buf,
-    self.meshlet_meshlets_capacity,
+    meshlet_resources.state.val.meshlet_meshlets_buf,
+    meshlet_resources.state.val.meshlet_meshlets_capacity,
     meshlets,
     "mgstudio_meshlets",
   )
-  self.meshlet_meshlets_buf = Some(meshlets_buf)
-  self.meshlet_meshlets_capacity = meshlets_capacity
+  meshlet_resources.state.val.meshlet_meshlets_buf = Some(meshlets_buf)
+  meshlet_resources.state.val.meshlet_meshlets_capacity = meshlets_capacity
   let (cull_data_buf, cull_data_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_cull_data_buf,
-    self.meshlet_cull_data_capacity,
+    meshlet_resources.state.val.meshlet_cull_data_buf,
+    meshlet_resources.state.val.meshlet_cull_data_capacity,
     cull_data,
     "mgstudio_meshlet_cull_data",
   )
-  self.meshlet_cull_data_buf = Some(cull_data_buf)
-  self.meshlet_cull_data_capacity = cull_data_capacity
+  meshlet_resources.state.val.meshlet_cull_data_buf = Some(cull_data_buf)
+  meshlet_resources.state.val.meshlet_cull_data_capacity = cull_data_capacity
   let (instance_uniforms_buf, instance_uniforms_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_instance_uniforms_buf,
-    self.meshlet_instance_uniforms_capacity,
+    meshlet_resources.state.val.meshlet_instance_uniforms_buf,
+    meshlet_resources.state.val.meshlet_instance_uniforms_capacity,
     instance_uniforms,
     "mgstudio_meshlet_instance_uniforms",
   )
-  self.meshlet_instance_uniforms_buf = Some(instance_uniforms_buf)
-  self.meshlet_instance_uniforms_capacity = instance_uniforms_capacity
+  meshlet_resources.state.val.meshlet_instance_uniforms_buf = Some(
+    instance_uniforms_buf,
+  )
+  meshlet_resources.state.val.meshlet_instance_uniforms_capacity = instance_uniforms_capacity
   let (instance_aabbs_buf, instance_aabbs_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_instance_aabbs_buf,
-    self.meshlet_instance_aabbs_capacity,
+    meshlet_resources.state.val.meshlet_instance_aabbs_buf,
+    meshlet_resources.state.val.meshlet_instance_aabbs_capacity,
     instance_aabbs,
     "mgstudio_meshlet_instance_aabbs",
   )
-  self.meshlet_instance_aabbs_buf = Some(instance_aabbs_buf)
-  self.meshlet_instance_aabbs_capacity = instance_aabbs_capacity
+  meshlet_resources.state.val.meshlet_instance_aabbs_buf = Some(
+    instance_aabbs_buf,
+  )
+  meshlet_resources.state.val.meshlet_instance_aabbs_capacity = instance_aabbs_capacity
   let (instance_material_ids_buf, instance_material_ids_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_instance_material_ids_buf,
-    self.meshlet_instance_material_ids_capacity,
+    meshlet_resources.state.val.meshlet_instance_material_ids_buf,
+    meshlet_resources.state.val.meshlet_instance_material_ids_capacity,
     instance_material_ids,
     "mgstudio_meshlet_instance_material_ids",
   )
-  self.meshlet_instance_material_ids_buf = Some(instance_material_ids_buf)
-  self.meshlet_instance_material_ids_capacity = instance_material_ids_capacity
+  meshlet_resources.state.val.meshlet_instance_material_ids_buf = Some(
+    instance_material_ids_buf,
+  )
+  meshlet_resources.state.val.meshlet_instance_material_ids_capacity = instance_material_ids_capacity
   let (instance_bvh_root_nodes_buf, instance_bvh_root_nodes_capacity) = meshlet_storage_buffer_update(
     self,
-    self.meshlet_instance_bvh_root_nodes_buf,
-    self.meshlet_instance_bvh_root_nodes_capacity,
+    meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_buf,
+    meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_capacity,
     instance_bvh_root_nodes,
     "mgstudio_meshlet_instance_bvh_root_nodes",
   )
-  self.meshlet_instance_bvh_root_nodes_buf = Some(instance_bvh_root_nodes_buf)
-  self.meshlet_instance_bvh_root_nodes_capacity = instance_bvh_root_nodes_capacity
-  self.meshlet_gpu_buffer_revision = self.meshlet_gpu_buffer_revision + 1
+  meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_buf = Some(
+    instance_bvh_root_nodes_buf,
+  )
+  meshlet_resources.state.val.meshlet_instance_bvh_root_nodes_capacity = instance_bvh_root_nodes_capacity
+  meshlet_resources.state.val.meshlet_gpu_buffer_revision = meshlet_resources.state.val.meshlet_gpu_buffer_revision +
+    1
 }
 
 ///|
 pub fn prepare_meshlet_storage_buffers(
+  world : @ecs.World,
   vertex_positions~ : Bytes,
   vertex_normals~ : Bytes,
   vertex_uvs~ : Bytes,
@@ -4712,8 +4933,10 @@ pub fn prepare_meshlet_storage_buffers(
   instance_material_ids~ : Bytes,
   instance_bvh_root_nodes~ : Bytes,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    meshlet_gpu_resources(world) is Some(meshlet_resources) {
     backend.prepare_meshlet_storage_buffers(
+      meshlet_resources,
       vertex_positions~,
       vertex_normals~,
       vertex_uvs~,
@@ -4730,9 +4953,10 @@ pub fn prepare_meshlet_storage_buffers(
 }
 
 ///|
-pub fn meshlet_gpu_buffer_revision() -> Int {
-  match ensure_backend() {
-    Some(backend) => backend.meshlet_gpu_buffer_revision
-    None => 0
+pub fn meshlet_gpu_buffer_revision(world : @ecs.World) -> Int {
+  match meshlet_gpu_resources(world) {
+    Some(meshlet_resources) =>
+      meshlet_resources.state.val.meshlet_gpu_buffer_revision
+    _ => 0
   }
 }

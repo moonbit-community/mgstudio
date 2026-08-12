@@ -23,9 +23,9 @@ fn smaa_test_spawn_camera(world : @ecs.World) -> @core.Entity {
 test "anti_alias/smaa: runtime state counts only camera entities with Smaa" {
   let lifecycle_world_26_0 = @ecs.World::new()
   defer lifecycle_world_26_0.close()
-  let app = @app.App::new(lifecycle_world_26_0).add_plugins(
-    SmaaPlugin::SmaaPlugin(),
-  )
+  let app = @app.App::new(lifecycle_world_26_0)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(SmaaPlugin::SmaaPlugin())
   let camera_entity = smaa_test_spawn_camera(app.world())
   let non_camera_entity = app.world().spawn_empty()
   try! app.world().set_by_key(camera_entity, Smaa::component(), Smaa())
@@ -40,9 +40,9 @@ test "anti_alias/smaa: runtime state counts only camera entities with Smaa" {
 test "anti_alias/smaa: plugin registers embedded wgsl source" {
   let lifecycle_world_43_0 = @ecs.World::new()
   defer lifecycle_world_43_0.close()
-  let _app = @app.App::new(lifecycle_world_43_0).add_plugins(
-    SmaaPlugin::SmaaPlugin(),
-  )
+  let _app = @app.App::new(lifecycle_world_43_0)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(SmaaPlugin::SmaaPlugin())
   let source = match
     @shader_source.embedded_shader_source("anti_alias/smaa/smaa.wgsl") {
     Some(source) => source
@@ -58,9 +58,9 @@ test "anti_alias/smaa: plugin registers embedded wgsl source" {
 test "anti_alias/smaa: plugin registers Bevy lookup table assets" {
   let lifecycle_world_59_0 = @ecs.World::new()
   defer lifecycle_world_59_0.close()
-  let app = @app.App::new(lifecycle_world_59_0).add_plugins(
-    SmaaPlugin::SmaaPlugin(),
-  )
+  let app = @app.App::new(lifecycle_world_59_0)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(SmaaPlugin::SmaaPlugin())
   debug_inspect(
     app.world().get_resource(ecs_key_smaa_luts) is Some(_),
     content="true",

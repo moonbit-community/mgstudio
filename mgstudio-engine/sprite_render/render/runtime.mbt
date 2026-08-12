@@ -222,33 +222,38 @@ fn material2d_resolved_phase_for_draw(
 
 ///|
 fn[M : @sprite_render_mesh2d_material.Material2d] draw_material2d_mesh_item(
+  world : @ecs.World,
   mesh : ExtractedMesh2d,
   prepared_assets : @renderer.RenderAssets[PreparedMaterial2d[M]],
   material_instances : RenderMaterial2dInstances[M],
   pipeline : @sprite_render_mesh2d_material.Material2dPipeline[M],
 ) -> Unit {
   @sprite_render_mesh2d_material.draw_material2d_mesh_item(
-    mesh, prepared_assets, material_instances, pipeline,
+    world, mesh, prepared_assets, material_instances, pipeline,
   )
 }
 
 ///|
 fn[M : @sprite_render_mesh2d_material.Material2d] draw_material2d_mesh_item_with_prepared_material(
+  world : @ecs.World,
   mesh : ExtractedMesh2d,
   material : PreparedMaterial2d[M],
   pipeline : @sprite_render_mesh2d_material.Material2dPipeline[M],
 ) -> Unit {
   @sprite_render_mesh2d_material.draw_material2d_mesh_item_with_prepared_material(
-    mesh, material, pipeline,
+    world, mesh, material, pipeline,
   )
 }
 
 ///|
 fn draw_resolved_material2d_mesh_item(
+  world : @ecs.World,
   slots : RenderMaterial2dResolvedSlots,
   mesh : ExtractedMesh2d,
 ) -> Unit {
-  @sprite_render_mesh2d_material.draw_resolved_material2d_mesh_item(slots, mesh)
+  @sprite_render_mesh2d_material.draw_resolved_material2d_mesh_item(
+    world, slots, mesh,
+  )
 }
 
 ///|
@@ -278,18 +283,44 @@ fn wireframe2d_material_color(
 }
 
 ///|
-pub fn render2d_upload_mesh_handle(mesh : @asset.Handle[@mesh.Mesh]) -> Int {
-  @sprite.render2d_upload_mesh_handle(mesh)
+pub fn render2d_upload_mesh_handle(
+  world : @ecs.World,
+  mesh : @asset.Handle[@mesh.Mesh],
+) -> Int {
+  @sprite.render2d_upload_mesh_handle(world, mesh)
 }
 
 ///|
 pub fn render2d_create_render_target_ecs(
+  world : @ecs.World,
   width : Int,
   height : Int,
   nearest : Bool,
 ) -> @asset.Handle[@asset.Image] {
-  let id = @renderer.host_gpu_create_render_target(width~, height~, nearest~)
-  @asset.Handle::new(id)
+  let images_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  guard world.get_resource_mut(images_key) is Some(images) else {
+    return @asset.Handle::new(0)
+  }
+  @asset.asset_with_world(world, fn() {
+    images.modify(fn(assets) {
+      assets.add(
+        @asset.Image::new_target_texture(
+          width.max(1),
+          height.max(1),
+          Rgba8Unorm,
+          None,
+        )
+        .with_sampler(
+          if nearest {
+            @asset.ImageSampler::nearest()
+          } else {
+            @asset.ImageSampler::linear()
+          },
+        )
+        .with_added_texture_usage(@asset.IMAGE_USAGE_COPY_SRC),
+      )
+    })
+  })
 }
 
 ///|
@@ -321,10 +352,11 @@ fn gizmos_reset() -> Unit {
 }
 
 ///|
-fn gizmos_draw_lines(layers : RenderLayers) -> Unit {
+fn gizmos_draw_lines(world : @ecs.World, layers : RenderLayers) -> Unit {
   ignore(
-    @renderer.host_gpu_execute_queued_line_gizmo_phase_draws(
-      phase_kind=@renderer.HOST_GPU_LINE_GIZMO_PHASE_2D,
+    @renderer.execute_queued_line_gizmo_phase_draws(
+      world,
+      phase_kind=@renderer.LINE_GIZMO_PHASE_2D,
       view_layers_mask=layers.mask(),
     ),
   )
@@ -590,6 +622,35 @@ priv struct Render2dCameraPostprocessPlan {
 }
 
 ///|
+fn render2d_image_texture_id(
+  world : @ecs.World,
+  handle : @asset.Handle[@asset.Image],
+) -> Int {
+  let key : @ecs.ResourceKey[@renderer.RenderAssets[@render_texture.GpuImage]] = @renderer.RenderAssets::resource()
+  match world.get_resource(key) {
+    Some(images) =>
+      images
+      .get(handle.id())
+      .map(fn(image) { image.texture_id() })
+      .unwrap_or(-1)
+    None => -1
+  }
+}
+
+///|
+fn render2d_render_target_texture_id(
+  world : @ecs.World,
+  handle : @asset.Handle[@asset.Image],
+) -> Int {
+  let texture_id = render2d_image_texture_id(world, handle)
+  if texture_id >= 0 {
+    texture_id
+  } else {
+    handle.id()
+  }
+}
+
+///|
 fn render2d_camera_postprocess_plan(
   bloom : @post_process.Bloom?,
   tonemapping_mode : Int,
@@ -615,6 +676,7 @@ fn render2d_camera_postprocess_plan(
 ///|
 fn render2d_draw_camera_tonemapping(
   world : @ecs.World,
+  camera_entity : @core.Entity,
   source : @asset.Handle[@asset.Image],
   tonemapping_mode : Int,
   deband_dither_enabled : Bool,
@@ -625,27 +687,79 @@ fn render2d_draw_camera_tonemapping(
   if view_width_logical <= 0 || view_height_logical <= 0 {
     return
   }
-  let luts = @core_pipeline.tonemapping_luts_from_world_or_init(world)
-  let color_grading_uniform = @renderer.host_color_grading_from_post_process(
-    color_grading,
-  )
-  @renderer.host_gpu_draw_tonemapping2d(
-    scene_texture_id=source.id(),
-    exposure=1.0F,
-    tonemapping_mode~,
-    deband_dither_enabled=if deband_dither_enabled { 1 } else { 0 },
-    view_width=view_width_logical,
-    view_height=view_height_logical,
-    agx_lut_texture_id=luts.agx.id(),
-    tony_lut_texture_id=luts.tony_mc_mapface.id(),
-    blender_lut_texture_id=luts.blender_filmic.id(),
-    color_grading=color_grading_uniform,
+  let tonemapping_method : @post_process.Tonemapping = match tonemapping_mode {
+    1 => Reinhard
+    2 => ReinhardLuminance
+    3 => AcesFitted
+    4 => AgX
+    5 => SomewhatBoringDisplayTransform
+    6 => TonyMcMapface
+    7 => BlenderFilmic
+    8 => PbrNeutral
+    _ => None
+  }
+  deband_dither_enabled |> ignore
+  color_grading |> ignore
+  ignore(
+    @tonemapping.draw_tonemapping(
+      world,
+      camera_entity,
+      render2d_render_target_texture_id(world, source),
+      tonemapping_method,
+    ),
   )
 }
 
 ///|
-fn render2d_draw_camera_blit(source : @asset.Handle[@asset.Image]) -> Unit {
-  @renderer.host_gpu_draw_blit(scene_texture_id=source.id())
+fn render2d_prepare_camera_tonemapping(
+  world : @ecs.World,
+  camera : ExtractedCamera2d,
+) -> Unit {
+  if !render2d_tonemapping_stage_enabled(
+      camera.tonemapping_mode,
+      camera.color_grading,
+    ) {
+    return
+  }
+  let tonemapping_method : @post_process.Tonemapping = match
+    camera.tonemapping_mode {
+    1 => Reinhard
+    2 => ReinhardLuminance
+    3 => AcesFitted
+    4 => AgX
+    5 => SomewhatBoringDisplayTransform
+    6 => TonyMcMapface
+    7 => BlenderFilmic
+    8 => PbrNeutral
+    _ => None
+  }
+  let dither : @post_process.DebandDither = if camera.deband_dither_enabled {
+    Enabled
+  } else {
+    Disabled
+  }
+  @tonemapping.prepare_view_tonemapping_pipeline(
+    world,
+    camera.render_entity,
+    tonemapping_method,
+    dither,
+    camera.color_grading,
+  )
+}
+
+///|
+fn render2d_draw_camera_blit(
+  world : @ecs.World,
+  source : @asset.Handle[@asset.Image],
+  source_space : @camera_compositing_space.CompositingSpace?,
+) -> Unit {
+  ignore(
+    @blit.blit_draw(
+      world,
+      render2d_render_target_texture_id(world, source),
+      source_space~,
+    ),
+  )
 }
 
 ///|
@@ -658,6 +772,7 @@ fn render2d_cas_enabled(cas : @cas.ContrastAdaptiveSharpening?) -> Bool {
 
 ///|
 fn render2d_draw_camera_cas(
+  world : @ecs.World,
   source : @asset.Handle[@asset.Image],
   cas : @cas.ContrastAdaptiveSharpening?,
   view_width_logical : Int,
@@ -668,17 +783,19 @@ fn render2d_draw_camera_cas(
   }
   guard render2d_cas_enabled(cas) else { return }
   guard cas is Some(value) else { return }
-  @renderer.host_gpu_draw_contrast_adaptive_sharpening(
-    scene_texture_id=source.id(),
-    sharpness=value.sharpening_strength,
-    denoise=value.denoise,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  ignore(
+    @cas.draw_contrast_adaptive_sharpening(
+      world,
+      render2d_render_target_texture_id(world, source),
+      value.sharpening_strength,
+      value.denoise,
+    ),
   )
 }
 
 ///|
 fn render2d_apply_camera_bloom_from_source(
+  world : @ecs.World,
   camera : ExtractedCamera2d,
   source : @asset.Handle[@asset.Image],
   view_width_logical : Int,
@@ -689,23 +806,20 @@ fn render2d_apply_camera_bloom_from_source(
     return
   }
   let settings = render2d_sanitize_bloom(bloom)
-  @renderer.host_gpu_apply_bloom(
-    scene_texture_id=source.id(),
-    intensity=settings.intensity,
-    low_frequency_boost=settings.low_frequency_boost,
-    low_frequency_boost_curvature=settings.low_frequency_boost_curvature,
-    high_pass_frequency=settings.high_pass_frequency,
-    threshold=settings.prefilter.threshold,
-    threshold_softness=settings.prefilter.threshold_softness,
-    composite_mode=match settings.composite_mode {
-      EnergyConserving => 0
-      Additive => 1
-    },
-    max_mip_dimension=settings.max_mip_dimension,
-    scale_x=settings.scale.x,
-    scale_y=settings.scale.y,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  @post_process_bloom.prepare_view_bloom(
+    world,
+    camera.render_entity,
+    settings,
+    view_width_logical,
+    view_height_logical,
+  )
+  ignore(
+    @post_process_bloom.draw_bloom(
+      world,
+      camera.render_entity,
+      render2d_render_target_texture_id(world, source),
+      settings,
+    ),
   )
 }
 
@@ -803,6 +917,7 @@ type ExtractedUiTextureSlice = @ui_render_runtime.ExtractedUiTextureSlice
 ///|
 priv struct ExtractedCamera2d {
   entity : @core.Entity
+  render_entity : @core.Entity
   camera : @camera_camera.Camera
   projection : @camera_projection2d.OrthographicProjection
   transform : @transform.Transform
@@ -836,6 +951,120 @@ fn render2d_extracted_camera_target_format_raw(
   camera : ExtractedCamera2d,
 ) -> UInt {
   camera.target_format_raw
+}
+
+///|
+fn render2d_color_grading_uniform(
+  color_grading : @post_process.ColorGrading?,
+) -> @render_view.ColorGradingUniform {
+  let grading = @renderer.host_color_grading_from_post_process(color_grading)
+  @render_view.ColorGradingUniform::new(
+    @render_view.ViewUniformMat3::from_cols(
+      @math.Vec3::new(
+        grading.balance_x_axis_x,
+        grading.balance_x_axis_y,
+        grading.balance_x_axis_z,
+      ),
+      @math.Vec3::new(
+        grading.balance_y_axis_x,
+        grading.balance_y_axis_y,
+        grading.balance_y_axis_z,
+      ),
+      @math.Vec3::new(
+        grading.balance_z_axis_x,
+        grading.balance_z_axis_y,
+        grading.balance_z_axis_z,
+      ),
+    ),
+    @math.Vec3::new(
+      grading.saturation_shadows,
+      grading.saturation_midtones,
+      grading.saturation_highlights,
+    ),
+    @math.Vec3::new(
+      grading.contrast_shadows,
+      grading.contrast_midtones,
+      grading.contrast_highlights,
+    ),
+    @math.Vec3::new(
+      grading.gamma_shadows,
+      grading.gamma_midtones,
+      grading.gamma_highlights,
+    ),
+    @math.Vec3::new(
+      grading.gain_shadows,
+      grading.gain_midtones,
+      grading.gain_highlights,
+    ),
+    @math.Vec3::new(
+      grading.lift_shadows,
+      grading.lift_midtones,
+      grading.lift_highlights,
+    ),
+    @math.Vec2::new(grading.midtones_start, grading.midtones_end),
+    grading.exposure,
+    grading.hue,
+    grading.post_saturation,
+  )
+}
+
+///|
+fn render2d_sync_extracted_view_component(
+  render_world : @ecs.World,
+  source_world : @ecs.World,
+  camera : ExtractedCamera2d,
+) -> Unit {
+  if !render_world.is_alive(camera.render_entity) {
+    return
+  }
+  let target_size = camera.computed.target_size
+  let (viewport_x, viewport_y, viewport_w, viewport_h) = match
+    camera.camera.viewport {
+    Some(viewport) => {
+      let position = viewport.physical_position()
+      let size = viewport.physical_size()
+      (position.x, position.y, size.x, size.y)
+    }
+    None => (0, 0, target_size.x, target_size.y)
+  }
+  let world_from_view = @camera_projection3d.ProjectionMatrix3d::from_mat4(
+    @math.Mat4::from_affine3(
+      @transform.GlobalTransform::from_transform(camera.transform).affine(),
+    ),
+  )
+  let clip_from_view = @camera_projection3d.ProjectionMatrix3d::from_mat4(
+    camera.camera.computed.clip_from_view,
+  )
+  let exposure = match
+    (try! source_world.get_by_key(
+      camera.entity,
+      @camera_camera.ecs_key_exposure,
+    )) {
+    Some(value) => value.exposure()
+    None => @camera_camera.Exposure::Exposure().exposure()
+  }
+  let frame_count = source_world
+    .get_resource(@frame_count.FrameCount::resource())
+    .map(fn(value) { value.value().reinterpret_as_uint() })
+    .unwrap_or(0U)
+  try! render_world.set_by_key(
+    camera.render_entity,
+    @render_view.ExtractedView::component(),
+    @render_view.ExtractedView::new(
+      @render_view.RetainedViewEntity::new(camera.entity),
+      target_format_raw=camera.target_format_raw,
+      viewport_x~,
+      viewport_y~,
+      viewport_z=viewport_w,
+      viewport_w=viewport_h,
+      invert_culling=camera.camera.invert_culling,
+      world_from_view~,
+      clip_from_view~,
+      exposure~,
+      color_grading=render2d_color_grading_uniform(camera.color_grading),
+      frame_count~,
+    ),
+  )
 }
 
 ///|
@@ -893,7 +1122,7 @@ priv struct PostProcessIntermediateTargetInfo {
 }
 
 ///|
-struct RenderState {
+priv struct RenderState {
   mut draw_enabled : Bool
   mut primary_camera : @core.Entity
   sprites : Array[ExtractedSprite]
@@ -912,21 +1141,71 @@ struct RenderState {
 }
 
 ///|
-priv struct Render2dRuntimeState {
+pub struct Render2dDiagnostics {
   mut diagnostic_queued_draw_item_count : Int
   mut diagnostic_prepared_camera_count : Int
   mut diagnostic_queue_cpu_ms : Float
   mut diagnostic_execute_cpu_ms : Float
-  mut render_state_serde_next_id : Int
 }
 
 ///|
-let render2d_runtime_state : Render2dRuntimeState = {
-  diagnostic_queued_draw_item_count: 0,
-  diagnostic_prepared_camera_count: 0,
-  diagnostic_queue_cpu_ms: 0.0F,
-  diagnostic_execute_cpu_ms: 0.0F,
-  render_state_serde_next_id: 1,
+pub fn Render2dDiagnostics::queued_draw_item_count(
+  self : Render2dDiagnostics,
+) -> Int {
+  self.diagnostic_queued_draw_item_count
+}
+
+///|
+pub fn Render2dDiagnostics::prepared_camera_count(
+  self : Render2dDiagnostics,
+) -> Int {
+  self.diagnostic_prepared_camera_count
+}
+
+///|
+pub fn Render2dDiagnostics::queue_cpu_ms(self : Render2dDiagnostics) -> Float {
+  self.diagnostic_queue_cpu_ms
+}
+
+///|
+pub fn Render2dDiagnostics::execute_cpu_ms(self : Render2dDiagnostics) -> Float {
+  self.diagnostic_execute_cpu_ms
+}
+
+///|
+fn render2d_diagnostics_default() -> Render2dDiagnostics {
+  {
+    diagnostic_queued_draw_item_count: 0,
+    diagnostic_prepared_camera_count: 0,
+    diagnostic_queue_cpu_ms: 0.0F,
+    diagnostic_execute_cpu_ms: 0.0F,
+  }
+}
+
+///|
+let render2d_diagnostics_resource_key : @ecs.ResourceKey[Render2dDiagnostics] = @ecs.register_resource(
+  debug_name="mgstudio_sprite_render::Render2dDiagnostics",
+)
+
+///|
+pub fn Render2dDiagnostics::resource() -> @ecs.ResourceKey[Render2dDiagnostics] {
+  render2d_diagnostics_resource_key
+}
+
+///|
+pub impl @app.Resource for Render2dDiagnostics with fn resource() {
+  Render2dDiagnostics::resource()
+}
+
+///|
+fn render2d_diagnostics_for_world(world : @ecs.World) -> Render2dDiagnostics {
+  if world.get_resource(render2d_diagnostics_resource_key) is None {
+    world.insert_resource(
+      render2d_diagnostics_resource_key,
+      render2d_diagnostics_default(),
+    )
+  }
+  world.get_resource(render2d_diagnostics_resource_key).unwrap()
 }
 
 ///|
@@ -957,23 +1236,6 @@ fn get_render_state_resource(
   world : @ecs.World,
 ) -> @ecs.ResourceAccess[RenderState] {
   world.resource(ecs_key_render_state)
-}
-
-///|
-let render_state_serde_values : Map[Int, RenderState] = Map([])
-
-///|
-pub impl ToJson for RenderState with fn to_json(self) {
-  let id = render2d_runtime_state.render_state_serde_next_id
-  render2d_runtime_state.render_state_serde_next_id = id + 1
-  render_state_serde_values.set(id, self)
-  id |> ToJson::to_json
-}
-
-///|
-pub impl @json.FromJson for RenderState with fn from_json(json, path) {
-  let id : Int = @json.from_json(json, path~)
-  render_state_serde_values.get(id).unwrap_or(RenderState::new())
 }
 
 ///|
@@ -1092,11 +1354,15 @@ fn swap_float_pair(a : Float, b : Float) -> (Float, Float) {
 ///|
 fn sprite_uv_from_sprite(
   sprite : Sprite,
+  image_assets : @asset.Assets[@asset.Image]?,
   texture_atlas_layouts : @asset.Assets[@asset.TextureAtlasLayout]?,
 ) -> SpriteUvInfo? {
-  let texture_id = sprite.image.id()
-  let mut image_width = @asset.host_asset_texture_width(texture_id)
-  let mut image_height = @asset.host_asset_texture_height(texture_id)
+  let image = match image_assets {
+    Some(images) => images.get(sprite.image)
+    None => None
+  }
+  let mut image_width = image.map(fn(value) { value.width() }).unwrap_or(0)
+  let mut image_height = image.map(fn(value) { value.height() }).unwrap_or(0)
   if image_width <= 0 || image_height <= 0 {
     // Avoid division by zero for not-yet-loaded textures.
     image_width = 1
@@ -1213,8 +1479,12 @@ pub fn render2d_create_render_target(
   height : Int,
   nearest : Bool,
 ) -> @asset.Handle[@asset.Image] {
-  world |> ignore
-  let id = @renderer.host_gpu_create_render_target(width~, height~, nearest~)
+  let id = @render_texture.create_render_target(
+    world,
+    width~,
+    height~,
+    nearest~,
+  )
   @asset.Handle::new(id)
 }
 
@@ -1473,12 +1743,20 @@ fn render2d_target_info(
           scale_factor: 1.0F,
         })
       } else {
-        let width = @asset.asset_texture_width(handle)
-        let height = @asset.asset_texture_height(handle)
-        if width > 0 && height > 0 {
-          Some({ size: @math.IVec2::new(width, height), scale_factor: 1.0F })
-        } else {
-          None
+        let gpu_images_key : @ecs.ResourceKey[
+          @renderer.RenderAssets[@render_texture.GpuImage],
+        ] = @renderer.RenderAssets::resource()
+        match world.get_resource(gpu_images_key) {
+          Some(images) =>
+            images
+            .get(handle.id())
+            .map(fn(image) {
+              {
+                size: @math.IVec2::new(image.width(), image.height()),
+                scale_factor: 1.0F,
+              }
+            })
+          None => None
         }
       }
     }
@@ -1521,6 +1799,7 @@ fn render2d_prune_postprocess_intermediate_targets(state : RenderState) -> Unit 
 
 ///|
 fn render2d_get_or_create_postprocess_intermediate_target(
+  world : @ecs.World,
   state : RenderState,
   camera : @core.Entity,
   width : Int,
@@ -1537,7 +1816,8 @@ fn render2d_get_or_create_postprocess_intermediate_target(
       return entry.target
     }
   }
-  let id = @renderer.host_gpu_create_render_target_rgba16f(
+  let id = @render_texture.create_render_target_rgba16f(
+    world,
     width=safe_width,
     height=safe_height,
     nearest=false,
@@ -1782,15 +2062,23 @@ fn camera_hdr_enabled(world : @ecs.World, camera : @core.Entity) -> Bool {
 
 ///|
 fn camera_target_format_raw(
-  world : @ecs.World,
+  render_world : @ecs.World,
+  source_world : @ecs.World,
   camera : @core.Entity,
   target : @camera_camera.RenderTarget,
 ) -> UInt {
+  let gpu_images_key : @ecs.ResourceKey[
+    @renderer.RenderAssets[@render_texture.GpuImage],
+  ] = @renderer.RenderAssets::resource()
   let output_texture_format_raw = match target {
     Image(handle) =>
-      match @renderer.asset_texture_format_raw(texture_id=handle.id()) {
-        0U => @wgpu.TEXTURE_FORMAT_RGBA8_UNORM_SRGB
-        format => format
+      match render_world.get_resource(gpu_images_key) {
+        Some(images) =>
+          images
+          .get(handle.id())
+          .map(fn(image) { image.view_format().to_u32() })
+          .unwrap_or(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM_SRGB)
+        None => @wgpu.TEXTURE_FORMAT_RGBA8_UNORM_SRGB
       }
     _ =>
       @render_view.normalize_bgra8_for_render_target(
@@ -1800,8 +2088,8 @@ fn camera_target_format_raw(
   }
   @render_view.extracted_view_target_format_raw(
     output_texture_format_raw~,
-    hdr=camera_hdr_enabled(world, camera),
-    compositing_space=camera_compositing_space(world, camera),
+    hdr=camera_hdr_enabled(source_world, camera),
+    compositing_space=camera_compositing_space(source_world, camera),
   )
 }
 
@@ -2034,31 +2322,39 @@ fn render2d_push_ui_camera_entity(
 
 ///|
 fn render2d_extract_camera_entity_ecs(
-  world : @ecs.World,
+  render_world : @ecs.World,
+  source_world : @ecs.World,
   rs : RenderState,
   entity : @core.Entity,
 ) -> Unit {
-  guard (try! world.get_by_key(entity, @camera_camera.ecs_key_camera))
+  guard (try! source_world.get_by_key(entity, @renderer.ecs_key_render_entity))
+    is Some(render_entity_link) else {
+    return
+  }
+  let render_entity = render_entity_link.id()
+  guard (try! source_world.get_by_key(entity, @camera_camera.ecs_key_camera))
     is Some(camera) else {
     return
   }
-  let target = (try! world.get_by_key(
+  let target = (try! source_world.get_by_key(
     entity, @camera_camera.ecs_key_render_target,
   )).unwrap_or(Screen)
-  let layers = (try! world.get_by_key(entity, ecs_key_render_layers)).unwrap_or(
+  let layers = (try! source_world.get_by_key(entity, ecs_key_render_layers)).unwrap_or(
     RenderLayers(),
   )
-  let bloom = try! world.get_by_key(entity, @post_process.ecs_key_bloom)
-  let contrast_adaptive_sharpening = try! world.get_by_key(
+  let bloom = try! source_world.get_by_key(entity, @post_process.ecs_key_bloom)
+  let contrast_adaptive_sharpening = try! source_world.get_by_key(
     entity,
     @cas.ContrastAdaptiveSharpening::component(),
   )
   let projection = match
-    (try! world.get_by_key(entity, @camera_projection2d.ecs_key_projection)) {
+    (try! source_world.get_by_key(
+      entity, @camera_projection2d.ecs_key_projection,
+    )) {
     Some(Orthographic(p)) => p
     _ => @camera_projection2d.OrthographicProjection::default_2d()
   }
-  let transform = render2d_resolve_transform_ecs(world, entity)
+  let transform = render2d_resolve_transform_ecs(source_world, entity)
   let mut computed = CameraComputed::{
     target_size: @math.IVec2::new(0, 0),
     scale_factor: 1.0F,
@@ -2070,7 +2366,7 @@ fn render2d_extract_camera_entity_ecs(
       target_info.scale_factor
     }
     computed = { target_size: target_info.physical_size, scale_factor }
-  } else if render2d_target_info(world, target) is Some(info) {
+  } else if render2d_target_info(source_world, target) is Some(info) {
     let scale_factor = if info.scale_factor <= 0.0F {
       1.0F
     } else {
@@ -2078,30 +2374,38 @@ fn render2d_extract_camera_entity_ecs(
     }
     computed = { target_size: info.size, scale_factor }
   }
-  rs.cameras.push({
+  let extracted_camera : ExtractedCamera2d = {
     entity,
+    render_entity,
     camera,
     projection,
     transform,
     target,
     layers,
     bloom,
-    compositing_space: camera_compositing_space(world, entity),
-    target_format_raw: camera_target_format_raw(world, entity, target),
-    tonemapping_mode: camera_tonemapping_mode(world, entity),
-    deband_dither_enabled: camera_deband_dither_enabled(world, entity),
-    color_grading: camera_color_grading(world, entity),
+    compositing_space: camera_compositing_space(source_world, entity),
+    target_format_raw: camera_target_format_raw(
+      render_world, source_world, entity, target,
+    ),
+    tonemapping_mode: camera_tonemapping_mode(source_world, entity),
+    deband_dither_enabled: camera_deband_dither_enabled(source_world, entity),
+    color_grading: camera_color_grading(source_world, entity),
     contrast_adaptive_sharpening,
     computed,
-  })
+  }
+  render2d_sync_extracted_view_component(
+    render_world, source_world, extracted_camera,
+  )
+  rs.cameras.push(extracted_camera)
 }
 
 ///|
 fn render2d_extract_ui_only_cameras_ecs(
-  world : @ecs.World,
+  render_world : @ecs.World,
+  source_world : @ecs.World,
   rs : RenderState,
 ) -> Unit {
-  let ui_nodes = @ui_render_runtime.extracted_ui_nodes_or_empty(world)
+  let ui_nodes = @ui_render_runtime.extracted_ui_nodes_or_empty(render_world)
   let ui_cameras : Array[@core.Entity] = []
   for item in ui_nodes.sprites {
     render2d_push_ui_camera_entity(ui_cameras, item.extracted_camera_entity)
@@ -2122,7 +2426,7 @@ fn render2d_extract_ui_only_cameras_ecs(
     if render2d_has_extracted_camera(rs.cameras, entity) {
       continue
     }
-    render2d_extract_camera_entity_ecs(world, rs, entity)
+    render2d_extract_camera_entity_ecs(render_world, source_world, rs, entity)
   }
 }
 
@@ -2183,9 +2487,9 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
       @ecs.All,
     ] = @ecs.query(source_world)
     try! camera2d_query.view(fn(entity, _camera2d) {
-      render2d_extract_camera_entity_ecs(source_world, rs, entity)
+      render2d_extract_camera_entity_ecs(world, source_world, rs, entity)
     })
-    render2d_extract_ui_only_cameras_ecs(source_world, rs)
+    render2d_extract_ui_only_cameras_ecs(world, source_world, rs)
     if rs.cameras.length() > 0 {
       let order = render2d_sorted_camera_indices(rs.cameras)
       if order.length() > 0 {
@@ -2201,6 +2505,8 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
     let texture_atlas_layouts = source_world.get_resource(
       texture_atlas_layouts_key,
     )
+    let image_assets_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+    let image_assets = source_world.get_resource(image_assets_key)
     let sprite_query : @ecs.Query[
       (
         (
@@ -2245,7 +2551,8 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
         let mut uv_max = default_uv_max()
         let mut region_size = @math.Vec2::new(1.0F, 1.0F)
         let mut image_size = @math.Vec2::new(1.0F, 1.0F)
-        if sprite_uv_from_sprite(sprite, texture_atlas_layouts) is Some(info) {
+        if sprite_uv_from_sprite(sprite, image_assets, texture_atlas_layouts)
+          is Some(info) {
           uv_min = info.uv_min
           uv_max = info.uv_max
           image_size = info.image_size
@@ -2269,7 +2576,7 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
           uv_draw_max,
           draw_scale_for_host,
           local_offset,
-          needs_repeat_sampler,
+          _needs_repeat_sampler,
         ) = apply_sprite_image_mode(
           uv_min,
           uv_max,
@@ -2285,14 +2592,6 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
           region_size,
           local_offset,
         )
-        if needs_repeat_sampler {
-          @asset.asset_set_texture_sampler(
-            sprite.image,
-            Descriptor(
-              @asset.ImageSamplerDescriptor::linear().set_address_mode(Repeat),
-            ),
-          )
-        }
         if !append_computed_sprite_slices(
             rs.sprite_slice_batches,
             entity,
@@ -2353,7 +2652,7 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
       rs.meshes.push({
         entity: phase_entity_ref_for_main(entity),
         payload: {
-          mesh_id: render2d_upload_mesh_handle(mesh2d.mesh()),
+          mesh_id: render2d_upload_mesh_handle(world, mesh2d.mesh()),
           transform,
           layers,
           wireframe,
@@ -2367,17 +2666,25 @@ pub fn render_extract_system_ecs(world : @ecs.World) -> Unit {
 
 ///|
 pub fn render_prepare_system(world : @ecs.World) -> Unit {
+  let diagnostics = render2d_diagnostics_for_world(world)
+  match render_state_ref(world) {
+    Some(state) =>
+      for camera in state.cameras {
+        render2d_prepare_camera_tonemapping(world, camera)
+      }
+    None => ()
+  }
   render_state_update(world, fn(rs) {
     if !rs.draw_enabled {
       rs.prepared_camera_indices.clear()
       rs.queued_draw_item_counts.clear()
       rs.queued_camera_draw_items.clear()
-      render2d_runtime_state.diagnostic_prepared_camera_count = 0
-      render2d_runtime_state.diagnostic_queued_draw_item_count = 0
+      diagnostics.diagnostic_prepared_camera_count = 0
+      diagnostics.diagnostic_queued_draw_item_count = 0
       return
     }
     rs.prepared_camera_indices = render2d_sorted_camera_indices(rs.cameras)
-    render2d_runtime_state.diagnostic_prepared_camera_count = rs.prepared_camera_indices.length()
+    diagnostics.diagnostic_prepared_camera_count = rs.prepared_camera_indices.length()
     rs.queued_draw_item_counts.clear()
     rs.queued_camera_draw_items.clear()
   })
@@ -2386,6 +2693,7 @@ pub fn render_prepare_system(world : @ecs.World) -> Unit {
 
 ///|
 pub fn render_queue_system(world : @ecs.World) -> Unit {
+  let diagnostics = render2d_diagnostics_for_world(world)
   let queue_start = @time.host_time_now()
   let queue_trace_start_us = @app.timeline_trace_begin_span(
     RenderQueue,
@@ -2408,7 +2716,7 @@ pub fn render_queue_system(world : @ecs.World) -> Unit {
     if !rs.draw_enabled {
       rs.queued_draw_item_counts.clear()
       rs.queued_camera_draw_items.clear()
-      render2d_runtime_state.diagnostic_queued_draw_item_count = 0
+      diagnostics.diagnostic_queued_draw_item_count = 0
       return
     }
     let cameras = rs.cameras
@@ -2462,34 +2770,32 @@ pub fn render_queue_system(world : @ecs.World) -> Unit {
     for count in counts {
       total = total + count
     }
-    render2d_runtime_state.diagnostic_queued_draw_item_count = total
+    diagnostics.diagnostic_queued_draw_item_count = total
   })
   |> ignore
-  render2d_runtime_state.diagnostic_queue_cpu_ms = (
-      @time.host_time_now() - queue_start
-    ) *
+  diagnostics.diagnostic_queue_cpu_ms = (@time.host_time_now() - queue_start) *
     1000.0F
   @app.timeline_trace_end_span(RenderQueue, "queue_2d", queue_trace_start_us)
 }
 
 ///|
-pub fn render2d_diagnostic_queued_draw_item_count() -> Int {
-  render2d_runtime_state.diagnostic_queued_draw_item_count
+pub fn render2d_diagnostic_queued_draw_item_count(world : @ecs.World) -> Int {
+  render2d_diagnostics_for_world(world).diagnostic_queued_draw_item_count
 }
 
 ///|
-pub fn render2d_diagnostic_prepared_camera_count() -> Int {
-  render2d_runtime_state.diagnostic_prepared_camera_count
+pub fn render2d_diagnostic_prepared_camera_count(world : @ecs.World) -> Int {
+  render2d_diagnostics_for_world(world).diagnostic_prepared_camera_count
 }
 
 ///|
-pub fn render2d_diagnostic_queue_cpu_ms() -> Float {
-  render2d_runtime_state.diagnostic_queue_cpu_ms
+pub fn render2d_diagnostic_queue_cpu_ms(world : @ecs.World) -> Float {
+  render2d_diagnostics_for_world(world).diagnostic_queue_cpu_ms
 }
 
 ///|
-pub fn render2d_diagnostic_execute_cpu_ms() -> Float {
-  render2d_runtime_state.diagnostic_execute_cpu_ms
+pub fn render2d_diagnostic_execute_cpu_ms(world : @ecs.World) -> Float {
+  render2d_diagnostics_for_world(world).diagnostic_execute_cpu_ms
 }
 
 ///|
@@ -3438,6 +3744,7 @@ fn draw_resolved_scene_phase_items_for_layers(
 
 ///|
 fn draw_wireframe_meshes_for_layers(
+  world : @ecs.World,
   meshes : Array[ExtractedMesh2d],
   layers : RenderLayers,
 ) -> Unit {
@@ -3447,7 +3754,12 @@ fn draw_wireframe_meshes_for_layers(
     }
     let transform = mesh.payload.transform
     let color = mesh.payload.wireframe_color
-    @renderer.host_gpu_draw_mesh_wireframe(
+    guard wireframe2d_pipeline_id(world, mesh.payload.mesh_id, color.a < 1.0F)
+      is Some(pipeline_id) else {
+      continue
+    }
+    @renderer.draw_mesh_wireframe(
+      world,
       mesh_id=mesh.payload.mesh_id,
       x=transform.translation.x,
       y=transform.translation.y,
@@ -3458,6 +3770,7 @@ fn draw_wireframe_meshes_for_layers(
       color_g=color.g,
       color_b=color.b,
       color_a=color.a,
+      pipeline_id=pipeline_id.id(),
     )
   }
 }
@@ -4145,6 +4458,7 @@ test "render2d: queue counts keep overlay UI isolated per camera pass" {
     rs.cameras.clear()
     rs.cameras.push({
       entity: camera_a,
+      render_entity: camera_a,
       camera: @camera_camera.Camera::Camera().with_order(0),
       projection: @camera_projection2d.OrthographicProjection::default_2d(),
       transform: @transform.Transform::identity(),
@@ -4161,6 +4475,7 @@ test "render2d: queue counts keep overlay UI isolated per camera pass" {
     })
     rs.cameras.push({
       entity: camera_b,
+      render_entity: camera_b,
       camera: @camera_camera.Camera::Camera().with_order(1),
       projection: @camera_projection2d.OrthographicProjection::default_2d(),
       transform: @transform.Transform::identity(),
@@ -4252,6 +4567,11 @@ test "render2d: ecs extract includes UI-only camera without Camera2d marker" {
   @ui_render_runtime.clear_extracted_ui_nodes(world)
   let layers = RenderLayers::RenderLayers()
   let camera = world.spawn_empty()
+  try! world.set_by_key(
+    camera,
+    @renderer.ecs_key_render_entity,
+    @renderer.RenderEntity::new(camera),
+  )
   try! (world.set_by_key(camera, @camera_camera.ecs_key_camera, Camera())
   |> ignore)
   try! world.set_by_key(camera, @camera_hdr.ecs_key_hdr, Hdr())
@@ -4752,6 +5072,7 @@ test "render2d: logical view extent derives from physical viewport and scale fac
 
 ///|
 pub fn render_execute_system(world : @ecs.World) -> Unit {
+  let diagnostics = render2d_diagnostics_for_world(world)
   let execute_start = @time.host_time_now()
   let execute_trace_start_us = @app.timeline_trace_begin_span(
     RenderQueue,
@@ -4776,8 +5097,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
   let ui_nodes = @ui_render_runtime.extracted_ui_nodes_or_empty(world)
   render_state_update(world, fn(rs) {
     if !rs.draw_enabled {
-      render2d_runtime_state.diagnostic_prepared_camera_count = 0
-      render2d_runtime_state.diagnostic_queued_draw_item_count = 0
+      diagnostics.diagnostic_prepared_camera_count = 0
+      diagnostics.diagnostic_queued_draw_item_count = 0
       return
     }
     rs.draw_enabled = false
@@ -4788,8 +5109,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
       rs.prepared_camera_indices.clear()
       rs.queued_draw_item_counts.clear()
       rs.queued_camera_draw_items.clear()
-      render2d_runtime_state.diagnostic_prepared_camera_count = 0
-      render2d_runtime_state.diagnostic_queued_draw_item_count = 0
+      diagnostics.diagnostic_prepared_camera_count = 0
+      diagnostics.diagnostic_queued_draw_item_count = 0
       rs.extra_sprites.clear()
       rs.extra_sprite_slice_batches.clear()
       @ui_render_runtime.clear_extracted_ui_nodes(world)
@@ -4884,8 +5205,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         Window(window_ref) =>
           if @window.window_host_window_for_ref(world, window_ref)
             is Some(host_window) {
-            let surface_target_id = @renderer.host_gpu_surface_target_id_for_window(
-              host_window,
+            let surface_target_id = @render_view_window.surface_target_id_for_window(
+              world, host_window,
             )
             if surface_target_id < 0 {
               target_id = surface_target_id
@@ -4893,7 +5214,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
           }
         Image(handle) => target_id = handle.id()
       }
-      @renderer.host_gpu_set_active_surface_target(target_id)
+      @render_view_window.set_active_surface_target(world, target_id)
       if target_width <= 0 || target_height <= 0 {
         continue
       }
@@ -5040,7 +5361,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
           match rect_opt {
             None =>
               if scissor_active {
-                @renderer.host_gpu_clear_scissor()
+                @renderer.clear_scissor(world)
                 scissor_active = false
               }
             Some(rect) => {
@@ -5053,7 +5374,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 sy != scissor_y ||
                 sw != scissor_w ||
                 sh != scissor_h {
-                @renderer.host_gpu_set_scissor(x=sx, y=sy, width=sw, height=sh)
+                @renderer.set_scissor(world, x=sx, y=sy, width=sw, height=sh)
                 scissor_active = true
                 scissor_x = sx
                 scissor_y = sy
@@ -5155,8 +5476,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             transform.translation.x + sprite.anchor_offset.x,
             transform.translation.y + sprite.anchor_offset.y,
           )
-          @renderer.host_gpu_draw_sprite_uv(
-            texture_id=sprite.texture.id(),
+          draw_sprite_uv(
+            world,
+            texture_id=render2d_image_texture_id(world, sprite.texture),
             x=pos.x,
             y=pos.y,
             rotation=transform.rotation_z(),
@@ -5194,8 +5516,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + sprite.anchor_offset.x,
                 transform.translation.y + sprite.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_sprite_uv(
-                texture_id=sprite.texture.id(),
+              draw_sprite_uv(
+                world,
+                texture_id=render2d_image_texture_id(world, sprite.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5221,8 +5544,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + sprite.anchor_offset.x,
                 transform.translation.y + sprite.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_sprite_uv(
-                texture_id=sprite.texture.id(),
+              draw_sprite_uv(
+                world,
+                texture_id=render2d_image_texture_id(world, sprite.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5241,8 +5565,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             SpriteSliceBatchExtra(i) => {
               let batch = extra_sprite_slice_batches[i].payload
               apply_scissor(batch.scissor)
-              @renderer.host_gpu_draw_sprite_uv_slices(
-                texture_id=batch.texture.id(),
+              draw_sprite_uv_slices(
+                world,
+                texture_id=render2d_image_texture_id(world, batch.texture),
                 rotation=batch.rotation,
                 scale_x=batch.draw_scale.x,
                 scale_y=batch.draw_scale.y,
@@ -5261,8 +5586,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + sprite.anchor_offset.x,
                 transform.translation.y + sprite.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_sprite_uv(
-                texture_id=sprite.texture.id(),
+              draw_sprite_uv(
+                world,
+                texture_id=render2d_image_texture_id(world, sprite.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5281,8 +5607,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             UiSpriteSliceBatchExtra(i) => {
               let batch = extra_ui_sprite_slice_batches[i].payload
               apply_scissor(batch.scissor)
-              @renderer.host_gpu_draw_ui_rect_uv_slices(
-                texture_id=batch.texture.id(),
+              @ui_render_runtime.draw_ui_rect_uv_slices(
+                world,
+                texture_id=render2d_image_texture_id(world, batch.texture),
                 rotation=batch.rotation,
                 scale_x=batch.draw_scale.x,
                 scale_y=batch.draw_scale.y,
@@ -5299,7 +5626,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
               if use_color_material_fast_path {
                 if item.material_handle_id < 0 {
                   draw_material2d_mesh_item(
-                    mesh, color_prepared_materials, color_material_instances, color_material_pipeline,
+                    world, mesh, color_prepared_materials, color_material_instances,
+                    color_material_pipeline,
                   )
                 } else {
                   if item.material_handle_id != cached_color_material_handle_id {
@@ -5313,16 +5641,20 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                   }
                   guard cached_color_material is Some(material) else { return }
                   draw_material2d_mesh_item_with_prepared_material(
-                    mesh, material, color_material_pipeline,
+                    world, mesh, material, color_material_pipeline,
                   )
                 }
               } else {
-                draw_resolved_material2d_mesh_item(material_slots, mesh)
+                draw_resolved_material2d_mesh_item(world, material_slots, mesh)
               }
             }
             CustomMesh(i) => {
               apply_scissor(None)
-              draw_custom_mesh2d_pipeline_item(custom_mesh2d_slots, meshes[i])
+              draw_custom_mesh2d_pipeline_item(
+                world,
+                custom_mesh2d_slots,
+                meshes[i],
+              )
             }
             UiRectExtra(i) => {
               let rect = extra_ui_rects[i].payload
@@ -5332,8 +5664,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + rect.anchor_offset.x,
                 transform.translation.y + rect.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_ui_rect(
-                texture_id=rect.texture.id(),
+              @ui_render_runtime.draw_ui_rect(
+                world,
+                texture_id=render2d_image_texture_id(world, rect.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5366,8 +5699,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + shadow.anchor_offset.x,
                 transform.translation.y + shadow.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_ui_box_shadow(
-                texture_id=shadow.texture.id(),
+              @ui_render_runtime.draw_ui_box_shadow(
+                world,
+                texture_id=render2d_image_texture_id(world, shadow.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5395,8 +5729,9 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                 transform.translation.x + slice.anchor_offset.x,
                 transform.translation.y + slice.anchor_offset.y,
               )
-              @renderer.host_gpu_draw_ui_texture_slice(
-                texture_id=slice.texture.id(),
+              @ui_render_runtime.draw_ui_texture_slice(
+                world,
+                texture_id=render2d_image_texture_id(world, slice.texture),
                 x=pos.x,
                 y=pos.y,
                 rotation=transform.rotation_z(),
@@ -5475,8 +5810,12 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                     )
                   }
                 }
-                @renderer.host_gpu_draw_sprite_uv_slices(
-                  texture_id=first_sprite.texture.id(),
+                draw_sprite_uv_slices(
+                  world,
+                  texture_id=render2d_image_texture_id(
+                    world,
+                    first_sprite.texture,
+                  ),
                   rotation=first_rotation,
                   scale_x=first_sprite.draw_scale.x,
                   scale_y=first_sprite.draw_scale.y,
@@ -5530,8 +5869,12 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                     )
                   }
                 }
-                @renderer.host_gpu_draw_sprite_uv_slices(
-                  texture_id=first_sprite.texture.id(),
+                draw_sprite_uv_slices(
+                  world,
+                  texture_id=render2d_image_texture_id(
+                    world,
+                    first_sprite.texture,
+                  ),
                   rotation=first_rotation,
                   scale_x=first_sprite.draw_scale.x,
                   scale_y=first_sprite.draw_scale.y,
@@ -5546,8 +5889,12 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
               SpriteSliceBatchExtra(i) => {
                 let first_batch = extra_sprite_slice_batches[i].payload
                 apply_scissor(first_batch.scissor)
-                @renderer.host_gpu_draw_sprite_uv_slices(
-                  texture_id=first_batch.texture.id(),
+                draw_sprite_uv_slices(
+                  world,
+                  texture_id=render2d_image_texture_id(
+                    world,
+                    first_batch.texture,
+                  ),
                   rotation=first_batch.rotation,
                   scale_x=first_batch.draw_scale.x,
                   scale_y=first_batch.draw_scale.y,
@@ -5601,8 +5948,12 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
                     )
                   }
                 }
-                @renderer.host_gpu_draw_sprite_uv_slices(
-                  texture_id=first_sprite.texture.id(),
+                draw_sprite_uv_slices(
+                  world,
+                  texture_id=render2d_image_texture_id(
+                    world,
+                    first_sprite.texture,
+                  ),
                   rotation=first_rotation,
                   scale_x=first_sprite.draw_scale.x,
                   scale_y=first_sprite.draw_scale.y,
@@ -5617,8 +5968,12 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
               UiSpriteSliceBatchExtra(i) => {
                 let first_batch = extra_ui_sprite_slice_batches[i].payload
                 apply_scissor(first_batch.scissor)
-                @renderer.host_gpu_draw_ui_rect_uv_slices(
-                  texture_id=first_batch.texture.id(),
+                @ui_render_runtime.draw_ui_rect_uv_slices(
+                  world,
+                  texture_id=render2d_image_texture_id(
+                    world,
+                    first_batch.texture,
+                  ),
                   rotation=first_batch.rotation,
                   scale_x=first_batch.draw_scale.x,
                   scale_y=first_batch.draw_scale.y,
@@ -5641,7 +5996,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         draw_camera_item_array(items)
         draw_camera_item_array(tail_items)
         if scissor_active {
-          @renderer.host_gpu_clear_scissor()
+          @renderer.clear_scissor(world)
         }
       }
 
@@ -5649,7 +6004,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         if items.length() == 0 {
           return
         }
-        @renderer.host_gpu_begin_pass(
+        @render_phase.begin_pass(
+          world,
           target_id~,
           width=view_width_logical,
           height=view_height_logical,
@@ -5678,7 +6034,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
           scale_factor,
           [],
         )
-        @renderer.host_gpu_end_pass()
+        @render_phase.end_pass(world)
       }
 
       let tonemapping_mode = camera.tonemapping_mode
@@ -5716,7 +6072,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         clear_stage : Bool,
       ) -> Unit {
         if scene_needs_depth {
-          @renderer.host_gpu_begin_pass_with_depth(
+          @render_phase.begin_pass_with_depth(
+            world,
             target_id=scene_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -5737,7 +6094,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             clear_enabled=if clear_stage { 1 } else { 0 },
           )
         } else {
-          @renderer.host_gpu_begin_pass(
+          @render_phase.begin_pass(
+            world,
             target_id=scene_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -5789,7 +6147,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             draw_scale_factor,
             [],
           )
-          @renderer.host_gpu_end_pass()
+          @render_phase.end_pass(world)
           if has_transparent || has_wireframe || draw_gizmos {
             begin_scene_pass(
               scene_target_id, draw_viewport_x, draw_viewport_y, draw_viewport_width,
@@ -5804,11 +6162,11 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
               draw_scale_factor,
               [],
             )
-            draw_wireframe_meshes_for_layers(meshes, camera.layers)
+            draw_wireframe_meshes_for_layers(world, meshes, camera.layers)
             if draw_gizmos {
-              gizmos_draw_lines(camera.layers)
+              gizmos_draw_lines(world, camera.layers)
             }
-            @renderer.host_gpu_end_pass()
+            @render_phase.end_pass(world)
           }
         } else {
           begin_scene_pass(
@@ -5824,17 +6182,18 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
             draw_scale_factor,
             [],
           )
-          draw_wireframe_meshes_for_layers(meshes, camera.layers)
+          draw_wireframe_meshes_for_layers(world, meshes, camera.layers)
           if draw_gizmos {
-            gizmos_draw_lines(camera.layers)
+            gizmos_draw_lines(world, camera.layers)
           }
-          @renderer.host_gpu_end_pass()
+          @render_phase.end_pass(world)
         }
       }
       let mut auto_postprocess_source : @asset.Handle[@asset.Image]? = None
       if camera_postprocess_plan.uses_intermediate_source {
         auto_postprocess_source = Some(
           render2d_get_or_create_postprocess_intermediate_target(
+            world,
             rs,
             camera.entity,
             viewport_width,
@@ -5851,6 +6210,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         let mut next_postprocess_slot = 1
         fn allocate_postprocess_target() -> @asset.Handle[@asset.Image] {
           let target = render2d_get_or_create_postprocess_intermediate_target(
+            world,
             rs,
             camera.entity,
             viewport_width,
@@ -5876,7 +6236,8 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
           } else {
             (viewport_x, viewport_y, viewport_width, viewport_height)
           }
-          @renderer.host_gpu_begin_pass(
+          @render_phase.begin_pass(
+            world,
             target_id=target.id(),
             width=view_width_logical,
             height=view_height_logical,
@@ -5912,56 +6273,68 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
         if camera_postprocess_plan.apply_bloom_before_tonemapping {
           let bloom_target = allocate_postprocess_target()
           begin_postprocess_pass(bloom_target, true, true)
-          render2d_draw_camera_blit(postprocess_source)
-          render2d_apply_camera_bloom_from_source(
-            camera, postprocess_source, viewport_width, viewport_height,
+          render2d_draw_camera_blit(
+            world,
+            postprocess_source,
+            camera.compositing_space,
           )
-          @renderer.host_gpu_end_pass()
+          render2d_apply_camera_bloom_from_source(
+            world, camera, postprocess_source, viewport_width, viewport_height,
+          )
+          @render_phase.end_pass(world)
           postprocess_source = bloom_target
         }
         if camera_postprocess_plan.tonemapping_stage_enabled {
-          let tonemapping_target = if cas_postprocess_enabled {
-            allocate_postprocess_target()
-          } else {
-            final_target
-          }
-          begin_postprocess_pass(
-            tonemapping_target, cas_postprocess_enabled, true,
-          )
+          // Bevy's tonemapping node writes between the two main ViewTarget
+          // textures, whose format is ExtractedView::target_format. The final
+          // output node then copies that result to the surface attachment.
+          let tonemapping_target = allocate_postprocess_target()
+          begin_postprocess_pass(tonemapping_target, true, true)
           render2d_draw_camera_tonemapping(
-            world, postprocess_source, tonemapping_mode, deband_dither_enabled, color_grading,
-            viewport_width, viewport_height,
+            world,
+            camera.render_entity,
+            postprocess_source,
+            tonemapping_mode,
+            deband_dither_enabled,
+            color_grading,
+            viewport_width,
+            viewport_height,
           )
-          if !cas_postprocess_enabled {
-            gizmos_draw_lines(camera.layers)
-            rendered_to_final_target = true
-          }
-          @renderer.host_gpu_end_pass()
+          @render_phase.end_pass(world)
           postprocess_source = tonemapping_target
         } else if !cas_postprocess_enabled {
           begin_postprocess_pass(final_target, false, true)
-          render2d_draw_camera_blit(postprocess_source)
-          gizmos_draw_lines(camera.layers)
-          @renderer.host_gpu_end_pass()
+          render2d_draw_camera_blit(
+            world,
+            postprocess_source,
+            camera.compositing_space,
+          )
+          gizmos_draw_lines(world, camera.layers)
+          @render_phase.end_pass(world)
           rendered_to_final_target = true
         }
         if cas_postprocess_enabled {
           begin_postprocess_pass(final_target, false, true)
           render2d_draw_camera_cas(
+            world,
             postprocess_source,
             camera.contrast_adaptive_sharpening,
             viewport_width,
             viewport_height,
           )
-          gizmos_draw_lines(camera.layers)
-          @renderer.host_gpu_end_pass()
+          gizmos_draw_lines(world, camera.layers)
+          @render_phase.end_pass(world)
           rendered_to_final_target = true
         }
         if !rendered_to_final_target {
           begin_postprocess_pass(final_target, false, true)
-          render2d_draw_camera_blit(postprocess_source)
-          gizmos_draw_lines(camera.layers)
-          @renderer.host_gpu_end_pass()
+          render2d_draw_camera_blit(
+            world,
+            postprocess_source,
+            camera.compositing_space,
+          )
+          gizmos_draw_lines(world, camera.layers)
+          @render_phase.end_pass(world)
         }
         if camera_postprocess_plan.draw_ui_overlay_after_postprocess {
           draw_ui_overlay_passes(ui_overlay_draw_items)
@@ -5993,7 +6366,7 @@ pub fn render_execute_system(world : @ecs.World) -> Unit {
     @ui_render_runtime.clear_extracted_ui_nodes(world)
   })
   |> ignore
-  render2d_runtime_state.diagnostic_execute_cpu_ms = (
+  diagnostics.diagnostic_execute_cpu_ms = (
       @time.host_time_now() - execute_start
     ) *
     1000.0F
@@ -6090,6 +6463,9 @@ fn configure_render2d_render_sub_app(
   sub_app : @app.SubApp[@ecs.World],
 ) -> @app.SubApp[@ecs.World] {
   ensure_render_state_resource(sub_app.world())
+  @renderer.init_sprite_gpu_resources(sub_app.world())
+  @renderer.init_mesh2d_gpu_resources(sub_app.world())
+  init_wireframe2d_pipeline(sub_app.world())
   let stage = @renderer.render_schedule_stage()
   let graph_stage = @renderer.RenderGraph::schedule()
   @renderer.configure_base_render_sets(sub_app)
@@ -6147,6 +6523,9 @@ fn configure_render2d_render_sub_app_ecs(
   sub_app : @app.SubApp[@ecs.World],
 ) -> @app.SubApp[@ecs.World] {
   ensure_render_state_resource(sub_app.world())
+  @renderer.init_sprite_gpu_resources(sub_app.world())
+  @renderer.init_mesh2d_gpu_resources(sub_app.world())
+  init_wireframe2d_pipeline(sub_app.world())
   let stage = @renderer.render_schedule_stage()
   let graph_stage = @renderer.RenderGraph::schedule()
   @renderer.configure_base_render_sets(sub_app)
@@ -6225,7 +6604,10 @@ pub impl @app.Plugin for Render2dPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for Render2dPlugin with fn build(_self, app) {
   register_embedded_wgsl_sources()
-  @cas.cas_register_camera_component_key(@camera_camera.ecs_key_camera)
+  @cas.cas_register_camera_component_key(
+    app.world(),
+    @camera_camera.ecs_key_camera,
+  )
   render2d_plugin_install(app)
 }
 
@@ -6237,7 +6619,10 @@ pub impl @app.Plugin for Render2dEcsPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for Render2dEcsPlugin with fn build(_self, app) {
   register_embedded_wgsl_sources()
-  @cas.cas_register_camera_component_key(@camera_camera.ecs_key_camera)
+  @cas.cas_register_camera_component_key(
+    app.world(),
+    @camera_camera.ecs_key_camera,
+  )
   render2d_plugin_ecs_install(app)
 }
 
@@ -6275,7 +6660,13 @@ fn render2d_plugin_install(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     .add_post_update_system_config(
       @app.system(render2d_camera_system).in_set(camera_update_systems),
     )
-  @renderer.with_render_app(next, configure_render2d_render_sub_app)
+  let diagnostics = render2d_diagnostics_for_world(next.world())
+  @renderer.with_render_app(next, fn(sub_app) {
+    sub_app
+    .world()
+    .insert_resource(render2d_diagnostics_resource_key, diagnostics)
+    configure_render2d_render_sub_app(sub_app)
+  })
 }
 
 ///|
@@ -6314,5 +6705,11 @@ fn render2d_plugin_ecs_install(
     .add_post_update_system_config(
       @app.system(render2d_camera_system_ecs).in_set(camera_update_systems),
     )
-  @renderer.with_render_app(next, configure_render2d_render_sub_app_ecs)
+  let diagnostics = render2d_diagnostics_for_world(next.world())
+  @renderer.with_render_app(next, fn(sub_app) {
+    sub_app
+    .world()
+    .insert_resource(render2d_diagnostics_resource_key, diagnostics)
+    configure_render2d_render_sub_app_ecs(sub_app)
+  })
 }

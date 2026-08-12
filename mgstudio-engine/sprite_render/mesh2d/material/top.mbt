@@ -365,6 +365,12 @@ pub fn[M] Material2dKey::with_mesh_key(
 pub struct Material2dPipeline[_] {
   vertex_shader : String?
   fragment_shader : String?
+  vertex_shader_handle : @asset.Handle[@shader.Shader]?
+  fragment_shader_handle : @asset.Handle[@shader.Shader]?
+  specialized_pipeline_ids : @hashmap.HashMap[
+    String,
+    @render_resource.CachedRenderPipelineId,
+  ]
 }
 
 ///|
@@ -446,7 +452,13 @@ pub(open) trait Material2d {
 
 ///|
 pub fn[M] Material2dPipeline::Material2dPipeline() -> Material2dPipeline[M] {
-  { vertex_shader: None, fragment_shader: None }
+  {
+    vertex_shader: None,
+    fragment_shader: None,
+    vertex_shader_handle: None,
+    fragment_shader_handle: None,
+    specialized_pipeline_ids: HashMap([]),
+  }
 }
 
 ///|
@@ -454,7 +466,43 @@ pub fn[M] Material2dPipeline::new(
   vertex_shader : String?,
   fragment_shader : String?,
 ) -> Material2dPipeline[M] {
-  { vertex_shader, fragment_shader }
+  {
+    vertex_shader,
+    fragment_shader,
+    vertex_shader_handle: None,
+    fragment_shader_handle: None,
+    specialized_pipeline_ids: HashMap([]),
+  }
+}
+
+///|
+fn[M] Material2dPipeline::with_shader_handles(
+  self : Material2dPipeline[M],
+  vertex_shader_handle : @asset.Handle[@shader.Shader]?,
+  fragment_shader_handle : @asset.Handle[@shader.Shader]?,
+) -> Material2dPipeline[M] {
+  { ..self, vertex_shader_handle, fragment_shader_handle }
+}
+
+///|
+pub fn[M] Material2dPipeline::owns_vertex_shader_handle(
+  self : Material2dPipeline[M],
+) -> Bool {
+  self.vertex_shader_handle is Some(_)
+}
+
+///|
+pub fn[M] Material2dPipeline::owns_fragment_shader_handle(
+  self : Material2dPipeline[M],
+) -> Bool {
+  self.fragment_shader_handle is Some(_)
+}
+
+///|
+pub fn[M] Material2dPipeline::fragment_shader_handle(
+  self : Material2dPipeline[M],
+) -> @asset.Handle[@shader.Shader]? {
+  self.fragment_shader_handle
 }
 
 ///|
@@ -495,7 +543,7 @@ pub fn[M : Material2d] Material2dPipeline::specialize(
       vertex.shader_defs,
       vertex.entry_point,
       vertex.buffers,
-    ),
+    ).with_shader_handle(self.vertex_shader_handle),
   )
   let descriptor = match descriptor.fragment {
     Some(fragment) => {
@@ -510,7 +558,7 @@ pub fn[M : Material2d] Material2dPipeline::specialize(
             fragment.shader_defs,
             fragment.entry_point,
             fragment.targets,
-          ),
+          ).with_shader_handle(self.fragment_shader_handle),
         ),
       )
     }
@@ -520,15 +568,363 @@ pub fn[M : Material2d] Material2dPipeline::specialize(
 }
 
 ///|
-fn material2d_base_pipeline_descriptor(
-  primitive_topology : UInt,
-) -> @render.RenderPipelineDescriptor {
-  @render.RenderPipelineDescriptor::RenderPipelineDescriptor()
-  .with_vertex(VertexState())
-  .with_fragment(Some(FragmentState()))
-  .with_primitive(
-    @render.PrimitiveState::PrimitiveState().with_topology(primitive_topology),
+fn material2d_vertex_attribute_descriptor(
+  attribute : @mesh.MeshVertexAttribute,
+  shader_location : Int,
+) -> @mesh.VertexAttributeDescriptor {
+  @mesh.VertexAttributeDescriptor::new(
+    shader_location~,
+    id=attribute.id(),
+    name=attribute.name(),
   )
+}
+
+///|
+fn material2d_vertex_buffer_layout(
+  layout : @mesh.MeshVertexBufferLayout,
+) -> @mesh.VertexBufferLayout? {
+  let attributes : Array[@mesh.VertexAttributeDescriptor] = []
+  if layout.contains(@mesh.MeshVertexAttribute::position().id()) {
+    attributes.push(
+      material2d_vertex_attribute_descriptor(
+        @mesh.MeshVertexAttribute::position(),
+        0,
+      ),
+    )
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::normal().id()) {
+    attributes.push(
+      material2d_vertex_attribute_descriptor(
+        @mesh.MeshVertexAttribute::normal(),
+        1,
+      ),
+    )
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::uv_0().id()) {
+    attributes.push(
+      material2d_vertex_attribute_descriptor(
+        @mesh.MeshVertexAttribute::uv_0(),
+        2,
+      ),
+    )
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::tangent().id()) {
+    attributes.push(
+      material2d_vertex_attribute_descriptor(
+        @mesh.MeshVertexAttribute::tangent(),
+        3,
+      ),
+    )
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::color().id()) {
+    attributes.push(
+      material2d_vertex_attribute_descriptor(
+        @mesh.MeshVertexAttribute::color(),
+        4,
+      ),
+    )
+  }
+  Some(layout.get_layout(attributes)) catch {
+    _ => None
+  }
+}
+
+///|
+fn material2d_shader_defs(
+  layout : @mesh.MeshVertexBufferLayout,
+) -> Array[@render.ShaderDefVal] {
+  let defs : Array[@render.ShaderDefVal] = [
+    UInt("PER_OBJECT_BUFFER_BATCH_SIZE", 128U),
+  ]
+  if layout.contains(@mesh.MeshVertexAttribute::position().id()) {
+    defs.push(Flag("VERTEX_POSITIONS"))
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::normal().id()) {
+    defs.push(Flag("VERTEX_NORMALS"))
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::uv_0().id()) {
+    defs.push(Flag("VERTEX_UVS"))
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::tangent().id()) {
+    defs.push(Flag("VERTEX_TANGENTS"))
+  }
+  if layout.contains(@mesh.MeshVertexAttribute::color().id()) {
+    defs.push(Flag("VERTEX_COLORS"))
+  }
+  defs
+}
+
+///|
+fn material2d_view_layout_descriptor() -> @render_resource.BindGroupLayoutDescriptor {
+  let vertex_fragment = @render_resource.SHADER_STAGE_VERTEX_FRAGMENT
+  let fragment = @render_resource.SHADER_STAGE_FRAGMENT
+  @render_resource.BindGroupLayoutDescriptor::new(
+    "mesh2d_view_bind_group_layout",
+    [
+      @render_resource.BindGroupLayoutEntry::new(
+        0,
+        vertex_fragment,
+        BufferBinding(Uniform, true, 0UL),
+      ),
+      @render_resource.BindGroupLayoutEntry::new(
+        1,
+        vertex_fragment,
+        BufferBinding(Uniform, false, 0UL),
+      ),
+      @render_resource.BindGroupLayoutEntry::new(
+        2,
+        fragment,
+        TextureBinding(Float(true), D3, false),
+      ),
+      @render_resource.BindGroupLayoutEntry::new(
+        3,
+        fragment,
+        SamplerBinding(Filtering),
+      ),
+    ],
+  )
+}
+
+///|
+fn material2d_mesh_layout_descriptor() -> @render_resource.BindGroupLayoutDescriptor {
+  @render_resource.BindGroupLayoutDescriptor::new(
+    "mesh2d_mesh_bind_group_layout",
+    [
+      @render_resource.BindGroupLayoutEntry::new(
+        0,
+        @render_resource.SHADER_STAGE_VERTEX_FRAGMENT,
+        BufferBinding(Uniform, true, 0UL),
+      ),
+    ],
+  )
+}
+
+///|
+fn material2d_material_layout_descriptor(
+  bind_group : Material2dBindGroup,
+) -> @render_resource.BindGroupLayoutDescriptor {
+  let entries : Array[@render_resource.BindGroupLayoutEntry] = []
+  for binding in bind_group.bindings {
+    let kind : @render_resource.BindingType = match binding.value {
+      Uniform(bytes) =>
+        BufferBinding(Uniform, false, bytes.length().to_uint64())
+      Texture(_, sample_type, view_dimension) =>
+        TextureBinding(
+          match sample_type {
+            Float => Float(true)
+            UInt => UInt
+          },
+          match view_dimension {
+            D2 => D2
+            D2Array => D2Array
+          },
+          false,
+        )
+      Sampler(_) => SamplerBinding(Filtering)
+    }
+    entries.push(
+      @render_resource.BindGroupLayoutEntry::new(
+        binding.binding,
+        @render_resource.SHADER_STAGE_FRAGMENT,
+        kind,
+      ),
+    )
+  }
+  @render_resource.BindGroupLayoutDescriptor::new(
+    "material2d_bind_group_layout", entries,
+  )
+}
+
+///|
+fn material2d_strip_index_format(mesh_info : @render.HostGpuMeshInfo) -> UInt? {
+  material2d_strip_index_format_for(
+    mesh_info.primitive_topology(),
+    mesh_info.index_count(),
+    mesh_info.uses_u32_indices(),
+  )
+}
+
+///|
+fn material2d_strip_index_format_for(
+  topology : UInt,
+  index_count : Int,
+  uses_u32_indices : Bool,
+) -> UInt? {
+  if topology != @wgpu.PRIMITIVE_TOPOLOGY_LINE_STRIP &&
+    topology != @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP {
+    return None
+  }
+  if index_count <= 0 {
+    None
+  } else if uses_u32_indices {
+    Some(@wgpu.INDEX_FORMAT_UINT32)
+  } else {
+    Some(@wgpu.INDEX_FORMAT_UINT16)
+  }
+}
+
+///|
+test "material2d strip index format uses wgpu topology values" {
+  debug_inspect(
+    material2d_strip_index_format_for(
+      @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+      6,
+      false,
+    ),
+    content="None",
+  )
+  debug_inspect(
+    material2d_strip_index_format_for(
+      @wgpu.PRIMITIVE_TOPOLOGY_LINE_STRIP,
+      6,
+      false,
+    ),
+    content="Some(1)",
+  )
+  debug_inspect(
+    material2d_strip_index_format_for(
+      @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP,
+      6,
+      true,
+    ),
+    content="Some(2)",
+  )
+}
+
+///|
+fn material2d_base_pipeline_descriptor(
+  mesh_info : @render.HostGpuMeshInfo,
+  mesh_vertex_layout : @mesh.MeshVertexBufferLayout,
+  vertex_buffer_layout : @mesh.VertexBufferLayout,
+  bind_group : Material2dBindGroup,
+  alpha_mode : AlphaMode2d,
+  target_format_raw : UInt,
+  with_depth : Bool,
+) -> @render.RenderPipelineDescriptor {
+  let blend = alpha_mode is Blend
+  let shader_defs = material2d_shader_defs(mesh_vertex_layout)
+  let descriptor = @render.RenderPipelineDescriptor::RenderPipelineDescriptor()
+    .with_label(
+      Some(
+        if blend {
+          "transparent_mesh2d_pipeline"
+        } else {
+          "opaque_mesh2d_pipeline"
+        },
+      ),
+    )
+    .with_layout([
+      material2d_view_layout_descriptor(),
+      material2d_mesh_layout_descriptor(),
+      material2d_material_layout_descriptor(bind_group),
+    ])
+    .with_vertex(
+      @render.VertexState::new(
+        Some("sprite_render/mesh2d/mesh2d.wgsl"),
+        shader_defs.copy(),
+        Some("vertex"),
+        [vertex_buffer_layout],
+      ),
+    )
+    .with_fragment(
+      Some(
+        @render.FragmentState::new(
+          Some("sprite_render/mesh2d/color_material.wgsl"),
+          shader_defs,
+          Some("fragment"),
+          [
+            Some(
+              @render_resource.ColorTargetState::new(
+                target_format_raw,
+                @wgpu.COLOR_WRITE_MASK_ALL,
+                blend=if blend {
+                  Some(@render_resource.BlendState::alpha_blending())
+                } else {
+                  None
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    )
+    .with_primitive(
+      @render.PrimitiveState::PrimitiveState()
+      .with_topology(mesh_info.primitive_topology())
+      .with_strip_index_format(material2d_strip_index_format(mesh_info))
+      .with_cull_mode(Some(@wgpu.CULL_MODE_NONE))
+      .with_polygon_mode(Some(@wgpu.POLYGON_MODE_FILL)),
+    )
+  if with_depth {
+    descriptor.with_depth_stencil(
+      Some(
+        @render_resource.DepthStencilState::new(
+          @wgpu.TEXTURE_FORMAT_DEPTH32_FLOAT,
+          !blend,
+          @wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
+        ),
+      ),
+    )
+  } else {
+    descriptor
+  }
+}
+
+///|
+fn material2d_vertex_layout_cache_key(
+  layout : @mesh.VertexBufferLayout,
+) -> String {
+  let mut key = "\{layout.array_stride.to_string()}:\{Repr(layout.step_mode).to_string()}"
+  for attribute in layout.attributes {
+    key = key +
+      "|\{attribute.offset.to_string()}:\{Repr(attribute.format).to_string()}:\{attribute.shader_location.to_string()}"
+  }
+  key
+}
+
+///|
+fn[M] material2d_specialized_pipeline_cache_key(
+  key : Material2dKey[M],
+  mesh_info : @render.HostGpuMeshInfo,
+  vertex_buffer_layout : @mesh.VertexBufferLayout,
+  target_format_raw : UInt,
+  with_depth : Bool,
+) -> String {
+  "\{target_format_raw.to_string()}:\{with_depth.to_string()}:\{mesh_info.primitive_topology().to_string()}:\{mesh_info.index_count().to_string()}:\{mesh_info.uses_u32_indices().to_string()}:\{key.mesh_key.to_string()}:\{key.bind_group_layout_key}:\{key.bind_group_data}:\{material2d_vertex_layout_cache_key(vertex_buffer_layout)}"
+}
+
+///|
+fn[M] Material2dPipeline::queue_specialized_pipeline(
+  self : Material2dPipeline[M],
+  cache : @render_resource.PipelineCache,
+  cache_key : String,
+  descriptor : @render.RenderPipelineDescriptor,
+) -> @render_resource.CachedRenderPipelineId {
+  match self.specialized_pipeline_ids.get(cache_key) {
+    Some(id) => id
+    None => {
+      let id = cache.queue_render_pipeline(descriptor)
+      self.specialized_pipeline_ids.set(cache_key, id)
+      id
+    }
+  }
+}
+
+///|
+test "material2d pipeline specialization queues once in common PipelineCache" {
+  let pipeline : Material2dPipeline[Int] = Material2dPipeline()
+  let cache = @render_resource.PipelineCache::new()
+  let descriptor = @render.RenderPipelineDescriptor::RenderPipelineDescriptor()
+  let first = pipeline.queue_specialized_pipeline(
+    cache, "material2d-test", descriptor,
+  )
+  let second = pipeline.queue_specialized_pipeline(
+    cache, "material2d-test", descriptor,
+  )
+  debug_inspect(first.id() == second.id(), content="true")
+  debug_inspect(cache.queued_pipeline_count(), content="1")
+  cache.process_queue()
+  debug_inspect(cache.pipeline_count(), content="1")
 }
 
 ///|
@@ -674,7 +1070,7 @@ pub fn[M] prepared_material2d_alpha_phase(
 ///|
 pub(all) struct RenderMaterial2dResolvedMaterial {
   phase : Int
-  draw_mesh_fn : (@sprite_render_mesh2d_runtime.ExtractedMesh2d) -> Unit
+  draw_mesh_fn : (@ecs.World, @sprite_render_mesh2d_runtime.ExtractedMesh2d) -> Unit
 }
 
 ///|
@@ -687,9 +1083,10 @@ pub fn RenderMaterial2dResolvedMaterial::phase(
 ///|
 pub fn RenderMaterial2dResolvedMaterial::draw_mesh(
   self : RenderMaterial2dResolvedMaterial,
+  world : @ecs.World,
   mesh : @sprite_render_mesh2d_runtime.ExtractedMesh2d,
 ) -> Unit {
-  (self.draw_mesh_fn)(mesh)
+  (self.draw_mesh_fn)(world, mesh)
 }
 
 ///|
@@ -702,8 +1099,10 @@ fn[M : Material2d] render_material2d_resolved_material(
   }
   Some({
     phase,
-    draw_mesh_fn: fn(mesh) {
-      draw_material2d_mesh_item_with_prepared_material(mesh, material, pipeline)
+    draw_mesh_fn: fn(world, mesh) {
+      draw_material2d_mesh_item_with_prepared_material(
+        world, mesh, material, pipeline,
+      )
     },
   })
 }
@@ -1056,10 +1455,30 @@ pub impl[M : Material2d + @asset.Asset] @app.Plugin for Material2dPlugin[M] with
 }
 
 ///|
+fn material2d_load_shader_handle(
+  world : @ecs.World,
+  path : String?,
+) -> @asset.Handle[@shader.Shader]? {
+  guard path is Some(shader_path) else { return None }
+  @asset.asset_with_world(world, fn() {
+    guard world.get_resource(@asset.AssetServer::resource())
+      is Some(asset_server) else {
+      return None
+    }
+    let handle : @asset.Handle[@shader.Shader] = asset_server.load(shader_path)
+    Some(handle)
+  })
+}
+
+///|
 fn[M] material2d_pipeline_resource_from_plugin(
+  world : @ecs.World,
   plugin : Material2dPlugin[M],
 ) -> Material2dPipeline[M] {
-  Material2dPipeline::new(plugin.vertex_shader, plugin.fragment_shader)
+  Material2dPipeline::new(plugin.vertex_shader, plugin.fragment_shader).with_shader_handles(
+    material2d_load_shader_handle(world, plugin.vertex_shader),
+    material2d_load_shader_handle(world, plugin.fragment_shader),
+  )
 }
 
 ///|
@@ -1107,7 +1526,7 @@ fn[M : Material2d + @asset.Asset] material2d_plugin_build(
     plugin.vertex_shader,
     plugin.fragment_shader,
   )
-  let pipeline = material2d_pipeline_resource_from_plugin(plugin)
+  let pipeline = material2d_pipeline_resource_from_plugin(app.world(), plugin)
   let configured = match plugin.asset_init {
     Some(init) => @asset.init_asset(app, init)
     None =>
@@ -1145,9 +1564,16 @@ fn[M : Material2d + @asset.Asset] material2d_plugin_build(
   if shader_paths.length() == 0 {
     configured
   } else {
-    configured.add_startup_system(fn(world : @ecs.World) {
+    configured
+    .add_startup_system(fn(world : @ecs.World) {
       register_material2d_shader_sources(world, shader_paths)
     })
+    .add_systems(
+      Update,
+      @app.system(fn(world : @ecs.World) {
+        register_material2d_shader_sources(world, shader_paths)
+      }).named("mgstudio_sprite_render::prepare_material2d_shader_assets"),
+    )
   }
 }
 
@@ -1171,6 +1597,7 @@ pub fn[M] prepared_material2d_handle_for_mesh(
 
 ///|
 pub fn[M : Material2d] draw_material2d_mesh_item(
+  world : @ecs.World,
   mesh : @sprite_render_mesh2d_runtime.ExtractedMesh2d,
   prepared_assets : @render.RenderAssets[PreparedMaterial2d[M]],
   material_instances : RenderMaterial2dInstances[M],
@@ -1184,33 +1611,77 @@ pub fn[M : Material2d] draw_material2d_mesh_item(
     is Some(material) else {
     return
   }
-  draw_material2d_mesh_item_with_prepared_material(mesh, material, pipeline)
+  draw_material2d_mesh_item_with_prepared_material(
+    world, mesh, material, pipeline,
+  )
 }
 
 ///|
 pub fn[M : Material2d] draw_material2d_mesh_item_with_prepared_material(
+  world : @ecs.World,
   mesh : @sprite_render_mesh2d_runtime.ExtractedMesh2d,
   material : PreparedMaterial2d[M],
   pipeline : Material2dPipeline[M],
 ) -> Unit {
   let payload = mesh.payload
-  guard @render.host_gpu_mesh2d_vertex_layout(mesh_id=payload.mesh_id)
+  guard @render.mesh2d_vertex_layout(world, mesh_id=payload.mesh_id)
     is Some(mesh_vertex_layout) else {
     return
   }
-  guard @render.host_gpu_mesh_info(payload.mesh_id) is Some(mesh_info) else {
+  guard @render.mesh_info(world, payload.mesh_id) is Some(mesh_info) else {
     return
   }
-  let pipeline_descriptor = pipeline.specialize(
-    material2d_base_pipeline_descriptor(mesh_info.primitive_topology()),
-    mesh_vertex_layout,
-    material.key.with_mesh_key(
-      material.key.mesh_key |
-      material2d_mesh_pipeline_key_bits_for_host_mesh(mesh_info),
+  guard @render.active_tracked_render_pass(world) is Some(tracked_pass) else {
+    return
+  }
+  guard tracked_pass.color_format_raw() is Some(target_format_raw) else {
+    return
+  }
+  guard world.get_resource(@render.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return
+  }
+  guard material2d_vertex_buffer_layout(mesh_vertex_layout)
+    is Some(vertex_buffer_layout) else {
+    return
+  }
+  guard @render.mesh2d_material_pipeline_bind_group_layouts(
+      world,
+      material.host_bind_group,
+    )
+    is Some(native_layout) else {
+    return
+  }
+  let specialized_key = material.key.with_mesh_key(
+    material.key.mesh_key |
+    material2d_mesh_pipeline_key_bits_for_host_mesh(mesh_info),
+  )
+  let with_depth = tracked_pass.has_depth()
+  let pipeline_descriptor = pipeline
+    .specialize(
+      material2d_base_pipeline_descriptor(
+        mesh_info,
+        mesh_vertex_layout,
+        vertex_buffer_layout,
+        material.bind_group,
+        material.properties.alpha_mode,
+        target_format_raw,
+        with_depth,
+      ),
+      mesh_vertex_layout,
+      specialized_key,
+    )
+    .with_native_layout(native_layout)
+  let pipeline_id = pipeline.queue_specialized_pipeline(
+    pipeline_cache,
+    material2d_specialized_pipeline_cache_key(
+      specialized_key, mesh_info, vertex_buffer_layout, target_format_raw, with_depth,
     ),
+    pipeline_descriptor,
   )
   let transform = payload.transform
-  @render.host_gpu_draw_mesh_material(
+  @render.draw_mesh_material(
+    world,
     mesh_id=payload.mesh_id,
     x=transform.translation.x,
     y=transform.translation.y,
@@ -1221,7 +1692,7 @@ pub fn[M : Material2d] draw_material2d_mesh_item_with_prepared_material(
     material_bind_group=material.host_bind_group,
     vertex_shader_path=pipeline.vertex_shader,
     fragment_shader_path=pipeline.fragment_shader,
-    pipeline_descriptor=Some(pipeline_descriptor),
+    pipeline_id=pipeline_id.id(),
   )
 }
 
@@ -1302,9 +1773,9 @@ fn[M : Material2d + @asset.Asset] prepare_material2d_assets_system(
     prepared_ids.add(material_id)
     guard source_assets.get(material_handle) is Some(material) else { continue }
     let prepared_id = material_handle.id()
-    let prepared_material = PreparedMaterial2d::from_material(
-      material_handle, material, pipeline,
-    )
+    let prepared_material = @asset.asset_with_world(source_world, fn() {
+      PreparedMaterial2d::from_material(material_handle, material, pipeline)
+    })
     prepared_assets.modify(fn(value) {
       value.insert(prepared_id, prepared_material)
     })
@@ -1357,11 +1828,12 @@ pub fn material2d_resolved_phase_for_draw(
 
 ///|
 pub fn draw_resolved_material2d_mesh_item(
+  world : @ecs.World,
   slots : RenderMaterial2dResolvedSlots,
   mesh : @sprite_render_mesh2d_runtime.ExtractedMesh2d,
 ) -> Unit {
   match slots.get(mesh.entity.main_entity) {
-    Some(Resolved(material)) => material.draw_mesh(mesh)
+    Some(Resolved(material)) => material.draw_mesh(world, mesh)
     _ => ()
   }
 }

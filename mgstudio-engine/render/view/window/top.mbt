@@ -21,7 +21,6 @@ pub struct WindowRenderPlugin {}
 ///|
 pub suberror WindowSurfaceCreateError {
   NativeSurfaceCreateFailed(@core.Entity, String)
-  NativeSurfaceConfigureFailed(@core.Entity, String)
 }
 
 ///|
@@ -31,8 +30,6 @@ pub fn WindowSurfaceCreateError::message(
   match self {
     NativeSurfaceCreateFailed(entity, message) =>
       "failed to create surface for window entity \{entity.to_bits()}: \{message}"
-    NativeSurfaceConfigureFailed(entity, message) =>
-      "failed to configure surface for window entity \{entity.to_bits()}: \{message}"
   }
 }
 
@@ -63,10 +60,6 @@ pub struct ExtractedWindow {
   mut physical_height : Int
   mut present_mode : @window_pkg.PresentMode
   desired_maximum_frame_latency : Int?
-  mut swap_chain_texture_view : @render_resource.TextureView?
-  mut swap_chain_texture : @render_resource.SurfaceTexture?
-  mut swap_chain_texture_format : @wgpu.TextureFormat?
-  mut swap_chain_texture_view_format : @wgpu.TextureFormat?
   mut size_changed : Bool
   mut present_mode_changed : Bool
   alpha_mode : @window_pkg.CompositeAlphaMode
@@ -90,51 +83,10 @@ pub fn ExtractedWindow::new(
     physical_height: physical_height.max(1),
     present_mode,
     desired_maximum_frame_latency,
-    swap_chain_texture_view: None,
-    swap_chain_texture: None,
-    swap_chain_texture_format: None,
-    swap_chain_texture_view_format: None,
     size_changed: false,
     present_mode_changed: false,
     alpha_mode,
     needs_initial_present: true,
-  }
-}
-
-///|
-pub fn ExtractedWindow::has_swapchain_texture(self : ExtractedWindow) -> Bool {
-  self.swap_chain_texture_view is Some(_) && self.swap_chain_texture is Some(_)
-}
-
-///|
-pub fn ExtractedWindow::set_swapchain_texture(
-  self : ExtractedWindow,
-  surface : @wgpu.Surface,
-  frame : @wgpu.SurfaceTexture,
-) -> Unit {
-  let surface_texture = @render_resource.SurfaceTexture::from_wgpu(
-    surface, frame,
-  )
-  let texture = surface_texture.take_texture()
-  self.swap_chain_texture_view_format = Some(
-    surface_texture_format_add_srgb_suffix(texture.format()),
-  )
-  self.swap_chain_texture_view = Some(
-    texture.create_view_2d_single_mip_with_format(
-      self.swap_chain_texture_view_format.unwrap(),
-    ),
-  )
-  self.swap_chain_texture = Some(surface_texture)
-}
-
-///|
-pub fn ExtractedWindow::present(self : ExtractedWindow) -> Unit {
-  match self.swap_chain_texture {
-    Some(surface_texture) => {
-      self.swap_chain_texture = None
-      surface_texture.present()
-    }
-    None => ()
   }
 }
 
@@ -205,9 +157,13 @@ pub fn ExtractedWindows::clear(self : ExtractedWindows) -> Unit {
 
 ///|
 pub(all) struct SurfaceData {
-  surface : @wgpu.Surface
-  configuration : @wgpu.SurfaceConfiguration
-  texture_view_format : @wgpu.TextureFormat?
+  surface : @renderer.NativeGpuSurface
+  target_id : Int
+  mut width : Int
+  mut height : Int
+  mut present_mode : @window_pkg.PresentMode
+  mut alpha_mode : @window_pkg.CompositeAlphaMode
+  mut desired_maximum_frame_latency : Int
 }
 
 ///|
@@ -242,10 +198,11 @@ pub fn WindowSurfaces::is_configured(
 ///|
 pub fn WindowSurfaces::remove(
   self : WindowSurfaces,
+  world : @ecs.World,
   entity : @core.Entity,
 ) -> Unit {
   if self.surfaces.get(entity) is Some(data) {
-    data.surface.release()
+    @renderer.release_surface_for_world(world, data.surface)
   }
   self.surfaces.remove(entity)
   self.configured_windows.remove(entity)
@@ -316,59 +273,12 @@ pub fn extracted_window_is_camera_target(
 }
 
 ///|
-fn surface_texture_status_is_success(status : UInt) -> Bool {
-  status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_OPTIMAL ||
-  status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_SUBOPTIMAL
-}
-
-///|
-fn surface_texture_status_name(status : UInt) -> String {
-  if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_OPTIMAL {
-    "SuccessOptimal"
-  } else if status ==
-    @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_SUCCESS_SUBOPTIMAL {
-    "SuccessSuboptimal"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_TIMEOUT {
-    "Timeout"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OUTDATED {
-    "Outdated"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_LOST {
-    "Lost"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OCCLUDED {
-    "Occluded"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_DEVICE_LOST {
-    "DeviceLost"
-  } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_ERROR {
-    "Error"
-  } else {
-    "Unknown"
-  }
-}
-
-///|
-fn set_window_swapchain_texture_if_success(
-  window : ExtractedWindow,
-  frame : @wgpu.SurfaceTexture,
-  surface : @wgpu.Surface,
-) -> Bool {
-  let status = frame.status()
-  if surface_texture_status_is_success(status) {
-    window.set_swapchain_texture(surface, frame)
-    true
-  } else {
-    frame.release()
-    false
-  }
-}
-
-///|
 pub fn prepare_windows(
+  world : @ecs.World,
   windows : ExtractedWindows,
   window_surfaces : WindowSurfaces,
-  render_adapter : @renderer.RenderAdapter,
-  render_device : @renderer.RenderDevice,
   sorted_cameras : @render_camera_sort.SortedCameras,
-) -> Unit raise WindowSurfaceCreateError {
+) -> Unit {
   let entities : Array[@core.Entity] = []
   for entity in windows.windows.keys() {
     entities.push(entity)
@@ -382,46 +292,7 @@ pub fn prepare_windows(
     guard window_surfaces.surface_data(window.entity) is Some(surface_data) else {
       continue
     }
-    if window.has_swapchain_texture() &&
-      !window.size_changed &&
-      !window.present_mode_changed {
-      continue
-    }
-    let frame = surface_data.surface.get_current_texture()
-    let status = frame.status()
-    if surface_texture_status_is_success(status) {
-      window.set_swapchain_texture(surface_data.surface, frame)
-    } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OUTDATED {
-      frame.release()
-      configure_surface_for_window(
-        window,
-        surface_data.surface,
-        surface_data.configuration,
-        render_adapter,
-        render_device,
-      )
-      let retry_frame = surface_data.surface.get_current_texture()
-      let retry_status = retry_frame.status()
-      if !set_window_swapchain_texture_if_success(
-          window,
-          retry_frame,
-          surface_data.surface,
-        ) {
-        @app.log_warn(
-          "Couldn't get swap chain texture after configuring. Cause: '\{surface_texture_status_name(retry_status)}'",
-        )
-        continue
-      }
-    } else if status == @wgpu.SURFACE_GET_CURRENT_TEXTURE_STATUS_OCCLUDED {
-      frame.release()
-    } else {
-      @app.log_error(
-        "Couldn't get swap chain texture: \{surface_texture_status_name(status)}",
-      )
-      frame.release()
-    }
-    window.swap_chain_texture_format = Some(surface_data.configuration.format)
-    windows.insert(entity, window)
+    @renderer.begin_frame_for_world(world, surface_data.surface) |> ignore
   }
 }
 
@@ -651,39 +522,6 @@ pub fn surface_configuration_for_window(
 }
 
 ///|
-fn surface_configuration_from_surface(
-  window : ExtractedWindow,
-  surface : @wgpu.Surface,
-  render_adapter : @renderer.RenderAdapter,
-) -> @wgpu.SurfaceConfiguration {
-  surface_configuration_for_window(
-    window,
-    surface.capabilities_present_modes(render_adapter.wgpu_adapter()),
-    surface.capabilities_formats(render_adapter.wgpu_adapter()),
-  )
-}
-
-///|
-fn configure_surface_for_window(
-  window : ExtractedWindow,
-  surface : @wgpu.Surface,
-  configuration : @wgpu.SurfaceConfiguration,
-  render_adapter : @renderer.RenderAdapter,
-  render_device : @renderer.RenderDevice,
-) -> Unit raise WindowSurfaceCreateError {
-  surface.sync_macos_window_handle(window.handle.window_handle()) catch {
-    err => raise NativeSurfaceConfigureFailed(window.entity, err.message())
-  }
-  surface.configure_with_or_raise(
-    render_adapter.wgpu_adapter(),
-    render_device.wgpu_device(),
-    configuration,
-  ) catch {
-    err => raise NativeSurfaceConfigureFailed(window.entity, err.message())
-  }
-}
-
-///|
 pub fn create_surface_for_window(
   window : ExtractedWindow,
   render_instance : @renderer.RenderInstance,
@@ -694,60 +532,11 @@ pub fn create_surface_for_window(
 }
 
 ///|
-fn surface_data_for_window(
-  window : ExtractedWindow,
-  render_instance : @renderer.RenderInstance,
-  render_adapter : @renderer.RenderAdapter,
-  render_device : @renderer.RenderDevice,
-) -> SurfaceData raise WindowSurfaceCreateError {
-  let surface = create_surface_for_window(window, render_instance)
-  let configuration = surface_configuration_from_surface(
-    window, surface, render_adapter,
-  )
-  configure_surface_for_window(
-    window, surface, configuration, render_adapter, render_device,
-  )
-  {
-    surface,
-    configuration,
-    texture_view_format: surface_texture_view_format(configuration.format),
-  }
-}
-
-///|
-fn reconfigured_surface_data_for_window(
-  window : ExtractedWindow,
-  data : SurfaceData,
-  render_adapter : @renderer.RenderAdapter,
-  render_device : @renderer.RenderDevice,
-) -> SurfaceData raise WindowSurfaceCreateError {
-  let configuration = surface_configuration_from_surface(
-    window,
-    data.surface,
-    render_adapter,
-  )
-  configure_surface_for_window(
-    window,
-    data.surface,
-    configuration,
-    render_adapter,
-    render_device,
-  )
-  {
-    surface: data.surface,
-    configuration,
-    texture_view_format: surface_texture_view_format(configuration.format),
-  }
-}
-
-///|
 pub fn create_surfaces(
+  world : @ecs.World,
   windows : ExtractedWindows,
   window_surfaces : WindowSurfaces,
-  render_instance : @renderer.RenderInstance,
-  render_adapter : @renderer.RenderAdapter,
-  render_device : @renderer.RenderDevice,
-) -> Unit raise WindowSurfaceCreateError {
+) -> Unit {
   let entities : Array[@core.Entity] = []
   for entity in windows.windows.keys() {
     entities.push(entity)
@@ -755,23 +544,51 @@ pub fn create_surfaces(
   for entity in entities {
     guard windows.get(entity) is Some(window) else { continue }
     let data = match window_surfaces.surfaces.get(entity) {
-      Some(existing) =>
-        if window.size_changed || window.present_mode_changed {
-          let next_window = window
-          next_window.swap_chain_texture = None
-          next_window.swap_chain_texture_view = None
-          windows.insert(entity, next_window)
-          reconfigured_surface_data_for_window(
-            next_window, existing, render_adapter, render_device,
-          )
-        } else {
-          existing
+      Some(existing) => existing
+      None => {
+        let surface = @renderer.create_surface_for_world(world, window.handle)
+        {
+          surface,
+          target_id: @renderer.surface_target_id_for_world(world, surface),
+          width: 0,
+          height: 0,
+          present_mode: window.present_mode,
+          alpha_mode: window.alpha_mode,
+          desired_maximum_frame_latency: 0,
         }
-      None =>
-        surface_data_for_window(
-          window, render_instance, render_adapter, render_device,
-        )
+      }
     }
+    let desired_maximum_frame_latency = match
+      window.desired_maximum_frame_latency {
+      Some(value) => value
+      None => DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY.reinterpret_as_int()
+    }
+    if data.width != window.physical_width ||
+      data.height != window.physical_height ||
+      data.present_mode != window.present_mode ||
+      data.alpha_mode != window.alpha_mode ||
+      data.desired_maximum_frame_latency != desired_maximum_frame_latency {
+      @renderer.configure_surface_for_world(
+        world,
+        surface=data.surface,
+        width=window.physical_width,
+        height=window.physical_height,
+        present_mode_kind=legacy_present_mode_kind(window.present_mode),
+        composite_alpha_mode_kind=legacy_composite_alpha_mode_kind(
+          window.alpha_mode,
+        ),
+        desired_maximum_frame_latency~,
+      )
+      data.width = window.physical_width
+      data.height = window.physical_height
+      data.present_mode = window.present_mode
+      data.alpha_mode = window.alpha_mode
+      data.desired_maximum_frame_latency = desired_maximum_frame_latency
+    }
+    let next_window = window
+    next_window.size_changed = false
+    next_window.present_mode_changed = false
+    windows.insert(entity, next_window)
     window_surfaces.surfaces.set(entity, data)
     ignore(window_surfaces.configured_windows.add(entity))
   }
@@ -856,6 +673,99 @@ pub impl @app.Resource for WindowSurfaces with fn resource() {
 }
 
 ///|
+pub type NativeSurface = @renderer.NativeGpuSurface
+
+///|
+fn legacy_present_mode_kind(mode : @window_pkg.PresentMode) -> Int {
+  match mode {
+    AutoVsync => @renderer.SURFACE_PRESENT_MODE_AUTO_VSYNC
+    AutoNoVsync => @renderer.SURFACE_PRESENT_MODE_AUTO_NO_VSYNC
+    Fifo => @renderer.SURFACE_PRESENT_MODE_FIFO
+    FifoRelaxed => @renderer.SURFACE_PRESENT_MODE_FIFO_RELAXED
+    Immediate => @renderer.SURFACE_PRESENT_MODE_IMMEDIATE
+    Mailbox => @renderer.SURFACE_PRESENT_MODE_MAILBOX
+  }
+}
+
+///|
+fn legacy_composite_alpha_mode_kind(
+  mode : @window_pkg.CompositeAlphaMode,
+) -> Int {
+  match mode {
+    Auto => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_AUTO
+    Opaque => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_OPAQUE
+    PreMultiplied => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_PRE_MULTIPLIED
+    PostMultiplied => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_POST_MULTIPLIED
+    Inherit => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_INHERIT
+  }
+}
+
+///|
+pub fn create_surface_for_world(
+  world : @ecs.World,
+  handle : @window_pkg.RawHandleWrapper,
+) -> NativeSurface {
+  @renderer.create_surface_for_world(world, handle)
+}
+
+///|
+pub fn surface_target_id_for_world(
+  world : @ecs.World,
+  surface : NativeSurface,
+) -> Int {
+  @renderer.surface_target_id_for_world(world, surface)
+}
+
+///|
+pub fn surface_target_id_for_window(world : @ecs.World, window : Int) -> Int {
+  @renderer.surface_target_id_for_window(world, window)
+}
+
+///|
+pub fn release_surface_for_world(
+  world : @ecs.World,
+  surface : NativeSurface,
+) -> Unit {
+  @renderer.release_surface_for_world(world, surface)
+}
+
+///|
+pub fn configure_surface_for_world(
+  world : @ecs.World,
+  surface~ : NativeSurface,
+  width~ : Int,
+  height~ : Int,
+  present_mode? : @window_pkg.PresentMode = AutoVsync,
+  composite_alpha_mode? : @window_pkg.CompositeAlphaMode = Auto,
+  desired_maximum_frame_latency? : Int = @renderer.SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
+) -> Unit {
+  @renderer.configure_surface_for_world(
+    world,
+    surface~,
+    width~,
+    height~,
+    present_mode_kind=legacy_present_mode_kind(present_mode),
+    composite_alpha_mode_kind=legacy_composite_alpha_mode_kind(
+      composite_alpha_mode,
+    ),
+    desired_maximum_frame_latency~,
+  )
+}
+
+///|
+pub fn begin_frame_for_world(
+  world : @ecs.World,
+  surface : NativeSurface,
+) -> Bool {
+  @renderer.begin_frame_for_world(world, surface)
+}
+
+///|
+pub fn set_active_surface_target(world : @ecs.World, target_id : Int) -> Unit {
+  @renderer.set_active_surface_target_for_world(world, target_id)
+}
+
+///|
 fn window_render_plugin_install(
   app : @app.App[@ecs.World],
 ) -> @app.App[@ecs.World] {
@@ -865,6 +775,7 @@ fn window_render_plugin_install(
       init_extracted_windows(render_sub_app.world())
       init_window_surfaces(render_sub_app.world())
       init_extract_windows_message_cursors(render_sub_app.world())
+      init_screenshot_to_screen_pipeline(render_sub_app.world())
       render_sub_app
     }),
   )
@@ -916,9 +827,6 @@ fn update_extracted_window_from_components(
   window : @window_pkg.Window,
 ) -> ExtractedWindow {
   let next = previous
-  if next.swap_chain_texture is None {
-    next.swap_chain_texture_view = None
-  }
   let new_width = window.physical_width().max(1)
   let new_height = window.physical_height().max(1)
   next.size_changed = new_width != next.physical_width ||
@@ -980,45 +888,51 @@ pub fn extract_windows(
       windows.remove(closing_window.window)
     })
     window_surfaces.modify(fn(surfaces) {
-      surfaces.remove(closing_window.window)
+      surfaces.remove(render_world, closing_window.window)
     })
   }
 }
 
 ///|
-pub fn window_screenshot_capture_surface_request() -> Int {
-  screenshot_capture_surface_request()
+pub fn window_screenshot_capture_surface_request(world : @ecs.World) -> Int {
+  screenshot_capture_surface_request(world)
 }
 
 ///|
 pub fn window_screenshot_capture_surface_target_request(
+  world : @ecs.World,
   target_id~ : Int,
 ) -> Int {
-  screenshot_capture_surface_target_request(target_id~)
+  screenshot_capture_surface_target_request(world, target_id~)
 }
 
 ///|
-pub fn window_screenshot_capture_texture_request(texture_id~ : Int) -> Int {
-  screenshot_capture_texture_request(texture_id~)
+pub fn window_screenshot_capture_texture_request(
+  world : @ecs.World,
+  texture_id~ : Int,
+) -> Int {
+  screenshot_capture_texture_request(world, texture_id~)
 }
 
 ///|
 pub fn window_screenshot_take_capture_result(
+  world : @ecs.World,
   capture_id : Int,
 ) -> @renderer.ScreenshotCaptureResult? {
-  screenshot_take_capture_result(capture_id)
+  screenshot_take_capture_result(world, capture_id)
 }
 
 ///|
 pub fn window_screenshot_capture_texture_sync(
+  world : @ecs.World,
   texture_id~ : Int,
 ) -> @renderer.ScreenshotCaptureResult? {
-  screenshot_capture_texture_sync(texture_id~)
+  screenshot_capture_texture_sync(world, texture_id~)
 }
 
 ///|
-pub fn window_screenshot_parity_capture_completed() -> Bool {
-  screenshot_parity_capture_completed()
+pub fn window_screenshot_parity_capture_completed(world : @ecs.World) -> Bool {
+  screenshot_parity_capture_completed(world)
 }
 
 ///|

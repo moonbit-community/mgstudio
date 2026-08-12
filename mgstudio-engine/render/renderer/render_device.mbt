@@ -27,6 +27,17 @@ pub struct RenderDevice {
 }
 
 ///|
+// Bevy source: `bevy/crates/bevy_render/src/renderer/mod.rs`.
+pub let render_device_resource_key : @ecs.ResourceKey[RenderDevice] = @ecs.register_resource(
+  debug_name="mgstudio_render::RenderDevice",
+)
+
+///|
+pub impl @app.Resource for RenderDevice with fn resource() {
+  render_device_resource_key
+}
+
+///|
 pub fn RenderDevice::new(device : WgpuWrapper[@wgpu.Device]) -> RenderDevice {
   { device, }
 }
@@ -42,13 +53,52 @@ pub fn RenderDevice::clone_ref(self : RenderDevice) -> RenderDevice {
 }
 
 ///|
-pub fn RenderDevice::from_backend(backend : GpuBackend) -> RenderDevice {
+pub fn RenderDevice::from_backend(backend : RenderContext) -> RenderDevice {
   RenderDevice::from_wgpu(backend.device)
 }
 
 ///|
 pub fn RenderDevice::wgpu_device(self : RenderDevice) -> @wgpu.Device {
   self.device.get()
+}
+
+///|
+pub fn RenderDevice::read_only_binding_type_is_uniform(
+  self : RenderDevice,
+  required_storage_buffers : Int,
+) -> Bool {
+  if required_storage_buffers <= 0 {
+    return false
+  }
+  self
+  .wgpu_device()
+  .get_supported_read_only_binding_type_u32(
+    required_storage_buffers.reinterpret_as_uint(),
+  ) ==
+  @wgpu.BUFFER_BINDING_TYPE_UNIFORM
+}
+
+///|
+pub fn RenderDevice::supports_indirect_first_instance(
+  self : RenderDevice,
+) -> Bool {
+  self
+  .wgpu_device()
+  .supported_features_contains_u32(@wgpu.FEATURE_NAME_INDIRECT_FIRST_INSTANCE)
+}
+
+///|
+pub fn RenderDevice::supports_mesh_gpu_culling(self : RenderDevice) -> Bool {
+  let device = self.wgpu_device()
+  let backend_type = device.info_backend_type_u32()
+  if backend_type == @wgpu.BACKEND_TYPE_OPEN_GL ||
+    backend_type == @wgpu.BACKEND_TYPE_OPEN_GLES {
+    return false
+  }
+  device.limits_max_compute_workgroup_size_x_u32() > 0U &&
+  self.supports_indirect_first_instance() &&
+  device.limits_max_storage_textures_per_shader_stage_u32() >= 12U &&
+  device.limits_max_compute_workgroup_storage_size_u32() > 0U
 }
 
 ///|
@@ -140,6 +190,28 @@ pub fn RenderDevice::limits_max_samplers_per_shader_stage_u32(
 }
 
 ///|
+pub fn RenderDevice::compressed_image_formats_mask(self : RenderDevice) -> Int {
+  let device = self.wgpu_device()
+  let mut mask = @asset.COMPRESSED_IMAGE_FORMAT_NONE
+  if device.supported_features_contains_u32(
+      @wgpu.FEATURE_NAME_TEXTURE_COMPRESSION_ASTC,
+    ) {
+    mask = mask | @asset.COMPRESSED_IMAGE_FORMAT_ASTC_LDR
+  }
+  if device.supported_features_contains_u32(
+      @wgpu.FEATURE_NAME_TEXTURE_COMPRESSION_BC,
+    ) {
+    mask = mask | @asset.COMPRESSED_IMAGE_FORMAT_BC
+  }
+  if device.supported_features_contains_u32(
+      @wgpu.FEATURE_NAME_TEXTURE_COMPRESSION_ETC2,
+    ) {
+    mask = mask | @asset.COMPRESSED_IMAGE_FORMAT_ETC2
+  }
+  mask
+}
+
+///|
 pub fn RenderDevice::limits_max_binding_array_sampler_elements_per_shader_stage_u32(
   self : RenderDevice,
 ) -> UInt {
@@ -216,6 +288,17 @@ pub struct RenderQueue {
 }
 
 ///|
+// Bevy source: `bevy/crates/bevy_render/src/renderer/mod.rs`.
+pub let render_queue_resource_key : @ecs.ResourceKey[RenderQueue] = @ecs.register_resource(
+  debug_name="mgstudio_render::RenderQueue",
+)
+
+///|
+pub impl @app.Resource for RenderQueue with fn resource() {
+  render_queue_resource_key
+}
+
+///|
 pub fn RenderQueue::new(queue : WgpuWrapper[@wgpu.Queue]) -> RenderQueue {
   { queue, }
 }
@@ -231,7 +314,7 @@ pub fn RenderQueue::clone_ref(self : RenderQueue) -> RenderQueue {
 }
 
 ///|
-pub fn RenderQueue::from_backend(backend : GpuBackend) -> RenderQueue {
+pub fn RenderQueue::from_backend(backend : RenderContext) -> RenderQueue {
   RenderQueue::from_wgpu(backend.queue)
 }
 
@@ -285,7 +368,7 @@ pub fn RenderAdapter::clone_ref(self : RenderAdapter) -> RenderAdapter {
 }
 
 ///|
-pub fn RenderAdapter::from_backend(backend : GpuBackend) -> RenderAdapter {
+pub fn RenderAdapter::from_backend(backend : RenderContext) -> RenderAdapter {
   RenderAdapter::from_wgpu(backend.adapter)
 }
 
@@ -333,7 +416,7 @@ pub fn RenderInstance::clone_ref(self : RenderInstance) -> RenderInstance {
 }
 
 ///|
-pub fn RenderInstance::from_backend(backend : GpuBackend) -> RenderInstance {
+pub fn RenderInstance::from_backend(backend : RenderContext) -> RenderInstance {
   RenderInstance::from_wgpu(backend.instance)
 }
 
@@ -371,7 +454,7 @@ pub fn RenderAdapterInfo::from_adapter(
 
 ///|
 pub fn RenderAdapterInfo::from_backend(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> RenderAdapterInfo {
   RenderAdapterInfo::from_adapter(RenderAdapter::from_backend(backend))
 }

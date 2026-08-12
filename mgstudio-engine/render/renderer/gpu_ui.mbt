@@ -16,9 +16,6 @@
 const UI_VIEW_BUFFER_SIZE : UInt64 = 1024UL
 
 ///|
-const UI_VERTEX_STRIDE_BYTES : UInt64 = 88UL
-
-///|
 const UI_DRAW_FLAG_ANTIALIAS : Int = 4
 
 ///|
@@ -28,10 +25,152 @@ const UI_DRAW_FLAG_TEXTURED : Int = 1
 const UI_GLOBALS_BUFFER_SIZE : UInt64 = 16UL
 
 ///|
-const UI_TEXTURE_SLICE_VERTEX_STRIDE_BYTES : UInt64 = 100UL
+pub struct UiGpuResources {
+  state : Ref[UiGpuResourcesState]
+}
 
 ///|
-const UI_BOX_SHADOW_VERTEX_STRIDE_BYTES : UInt64 = 72UL
+struct UiGpuResourcesState {
+  mut ui_view_bgl : @wgpu.BindGroupLayout?
+  mut ui_view_buf : @wgpu.Buffer?
+  mut ui_view_bg : @wgpu.BindGroup?
+  mut ui_vertex_buf : @wgpu.Buffer?
+  mut ui_vertex_capacity : UInt64
+  ui_vertex_data : Array[UInt]
+  ui_batches : Array[UiBatch]
+  mut ui_vertex_count : UInt
+  mut ui_shadow_view_bgl : @wgpu.BindGroupLayout?
+  mut ui_shadow_view_buf : @wgpu.Buffer?
+  mut ui_shadow_view_bg : @wgpu.BindGroup?
+  mut ui_shadow_vertex_buf : @wgpu.Buffer?
+  mut ui_shadow_vertex_capacity : UInt64
+  ui_shadow_vertex_data : Array[UInt]
+  ui_shadow_batches : Array[UiShadowBatch]
+  mut ui_shadow_vertex_count : UInt
+  mut ui_slice_view_bgl : @wgpu.BindGroupLayout?
+  mut ui_slice_view_buf : @wgpu.Buffer?
+  mut ui_slice_globals_buf : @wgpu.Buffer?
+  mut ui_slice_view_bg : @wgpu.BindGroup?
+  mut ui_slice_vertex_buf : @wgpu.Buffer?
+  mut ui_slice_vertex_capacity : UInt64
+  ui_slice_vertex_data : Array[UInt]
+  ui_slice_batches : Array[UiBatch]
+  mut ui_slice_vertex_count : UInt
+}
+
+///|
+fn UiGpuResources::new() -> UiGpuResources {
+  {
+    state: Ref({
+      ui_view_bgl: None,
+      ui_view_buf: None,
+      ui_view_bg: None,
+      ui_vertex_buf: None,
+      ui_vertex_capacity: 0UL,
+      ui_vertex_data: [],
+      ui_batches: [],
+      ui_vertex_count: 0U,
+      ui_shadow_view_bgl: None,
+      ui_shadow_view_buf: None,
+      ui_shadow_view_bg: None,
+      ui_shadow_vertex_buf: None,
+      ui_shadow_vertex_capacity: 0UL,
+      ui_shadow_vertex_data: [],
+      ui_shadow_batches: [],
+      ui_shadow_vertex_count: 0U,
+      ui_slice_view_bgl: None,
+      ui_slice_view_buf: None,
+      ui_slice_globals_buf: None,
+      ui_slice_view_bg: None,
+      ui_slice_vertex_buf: None,
+      ui_slice_vertex_capacity: 0UL,
+      ui_slice_vertex_data: [],
+      ui_slice_batches: [],
+      ui_slice_vertex_count: 0U,
+    }),
+  }
+}
+
+///|
+fn UiGpuResources::release(self : UiGpuResources) -> Unit {
+  let state = self.state.val
+  if state.ui_view_bg is Some(value) {
+    value.release()
+  }
+  if state.ui_shadow_view_bg is Some(value) {
+    value.release()
+  }
+  if state.ui_slice_view_bg is Some(value) {
+    value.release()
+  }
+  if state.ui_view_bgl is Some(value) {
+    value.release()
+  }
+  if state.ui_shadow_view_bgl is Some(value) {
+    value.release()
+  }
+  if state.ui_slice_view_bgl is Some(value) {
+    value.release()
+  }
+  if state.ui_view_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_vertex_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_shadow_view_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_shadow_vertex_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_slice_view_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_slice_globals_buf is Some(value) {
+    value.release()
+  }
+  if state.ui_slice_vertex_buf is Some(value) {
+    value.release()
+  }
+}
+
+///|
+let ui_gpu_resources_resource_key : @ecs.ResourceKey[UiGpuResources] = @ecs.register_resource(
+  debug_name="mgstudio_ui_render::UiGpuResources",
+  finalizer=fn(resources : UiGpuResources) { resources.release() },
+)
+
+///|
+pub fn init_ui_gpu_resources(world : @ecs.World) -> Unit {
+  if world.get_resource(ui_gpu_resources_resource_key) is None {
+    world.insert_resource(ui_gpu_resources_resource_key, UiGpuResources::new())
+  }
+}
+
+///|
+fn ui_gpu_resources_for_world(world : @ecs.World) -> UiGpuResources? {
+  world.get_resource(ui_gpu_resources_resource_key)
+}
+
+///|
+fn attach_ui_gpu_resources(
+  frame : GpuFrameState,
+  resources : UiGpuResources,
+) -> Unit {
+  if frame.ui_resources is None {
+    resources.state.val.ui_vertex_data.clear()
+    resources.state.val.ui_batches.clear()
+    resources.state.val.ui_vertex_count = 0U
+    resources.state.val.ui_shadow_vertex_data.clear()
+    resources.state.val.ui_shadow_batches.clear()
+    resources.state.val.ui_shadow_vertex_count = 0U
+    resources.state.val.ui_slice_vertex_data.clear()
+    resources.state.val.ui_slice_batches.clear()
+    resources.state.val.ui_slice_vertex_count = 0U
+  }
+  frame.ui_resources = Some(resources)
+}
 
 ///|
 fn ui_view_uniform_bytes(pass_state : GpuPassState) -> Bytes {
@@ -66,58 +205,6 @@ fn ui_globals_uniform_bytes() -> Bytes {
 }
 
 ///|
-fn load_ui_node_wgsl(anti_alias : Bool) -> String raise GpuBackendError {
-  let defines : @hashmap.HashMap[String, Bool] = HashMap([])
-  if anti_alias {
-    defines.set("ANTI_ALIAS", true)
-  }
-  let value_defines = default_wgsl_value_defines()
-  load_wgsl_preprocessed("", "ui_render/ui.wgsl", defines, value_defines)
-}
-
-///|
-fn create_ui_pipeline(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-  anti_alias : Bool,
-  label : String,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
-  guard backend.ui_pipeline_layout is Some(layout) else {
-    fatal("wgpu: ui pipeline layout is None")
-  }
-  let wgsl = load_ui_node_wgsl(anti_alias)
-  let sm = backend.device.create_shader_module_wgsl(wgsl)
-  let pipeline = try {
-    let builder = @wgpu.RenderPipelineDescBuilder::new(sm, layout~)
-    builder.set_entry_points("vertex", "fragment")
-    builder.set_color_target_format(format)
-    builder.enable_alpha_blend()
-    builder.set_vertex_buffer_layout(
-      UI_VERTEX_STRIDE_BYTES,
-      @wgpu.VERTEX_STEP_MODE_VERTEX,
-    )
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X3, 0UL, 0U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 12UL, 1U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 20UL, 2U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_UINT32, 36UL, 3U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 40UL, 4U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 56UL, 5U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 72UL, 6U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 80UL, 7U)
-    builder.create_pipeline(backend.device)
-  } catch {
-    err => {
-      err |> ignore
-      sm.release()
-      fatal("wgpu: failed to build ui render pipeline")
-    }
-  }
-  pipeline.set_label(label)
-  sm.release()
-  pipeline
-}
-
-///|
 fn ui_box_shadow_sample_count(samples : Int) -> Int {
   if samples < 1 {
     1
@@ -129,112 +216,12 @@ fn ui_box_shadow_sample_count(samples : Int) -> Int {
 }
 
 ///|
-fn load_ui_box_shadow_wgsl(samples : Int) -> String raise GpuBackendError {
-  let defines : @hashmap.HashMap[String, Bool] = HashMap([])
-  let value_defines = default_wgsl_value_defines()
-  value_defines.set(
-    "SHADOW_SAMPLES",
-    wgsl_def_int(ui_box_shadow_sample_count(samples)),
-  )
-  load_wgsl_preprocessed(
-    "", "ui_render/box_shadow.wgsl", defines, value_defines,
-  )
-}
-
-///|
-fn create_ui_shadow_pipeline(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-  samples : Int,
-  label : String,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
-  guard backend.ui_shadow_pipeline_layout is Some(layout) else {
-    fatal("wgpu: ui box shadow pipeline layout is None")
-  }
-  let wgsl = load_ui_box_shadow_wgsl(samples)
-  let sm = backend.device.create_shader_module_wgsl(wgsl)
-  let pipeline = try {
-    let builder = @wgpu.RenderPipelineDescBuilder::new(sm, layout~)
-    builder.set_entry_points("vertex", "fragment")
-    builder.set_color_target_format(format)
-    builder.enable_alpha_blend()
-    builder.set_vertex_buffer_layout(
-      UI_BOX_SHADOW_VERTEX_STRIDE_BYTES,
-      @wgpu.VERTEX_STEP_MODE_VERTEX,
-    )
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X3, 0UL, 0U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 12UL, 1U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 20UL, 2U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 36UL, 3U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 44UL, 4U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32, 60UL, 5U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 64UL, 6U)
-    builder.create_pipeline(backend.device)
-  } catch {
-    err => {
-      err |> ignore
-      sm.release()
-      fatal("wgpu: failed to build ui box shadow pipeline")
-    }
-  }
-  pipeline.set_label(label)
-  sm.release()
-  pipeline
-}
-
-///|
-fn load_ui_texture_slice_wgsl() -> String raise GpuBackendError {
-  let defines : @hashmap.HashMap[String, Bool] = HashMap([])
-  let value_defines = default_wgsl_value_defines()
-  load_wgsl_preprocessed(
-    "", "ui_render/ui_texture_slice.wgsl", defines, value_defines,
-  )
-}
-
-///|
-fn create_ui_slice_pipeline(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-  label : String,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
-  guard backend.ui_slice_pipeline_layout is Some(layout) else {
-    fatal("wgpu: ui texture slice pipeline layout is None")
-  }
-  let wgsl = load_ui_texture_slice_wgsl()
-  let sm = backend.device.create_shader_module_wgsl(wgsl)
-  let pipeline = try {
-    let builder = @wgpu.RenderPipelineDescBuilder::new(sm, layout~)
-    builder.set_entry_points("vertex", "fragment")
-    builder.set_color_target_format(format)
-    builder.enable_alpha_blend()
-    builder.set_vertex_buffer_layout(
-      UI_TEXTURE_SLICE_VERTEX_STRIDE_BYTES,
-      @wgpu.VERTEX_STEP_MODE_VERTEX,
-    )
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X3, 0UL, 0U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 12UL, 1U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 20UL, 2U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 36UL, 3U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 52UL, 4U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 68UL, 5U)
-    builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 84UL, 6U)
-    builder.create_pipeline(backend.device)
-  } catch {
-    err => {
-      err |> ignore
-      sm.release()
-      fatal("wgpu: failed to build ui texture slice pipeline")
-    }
-  }
-  pipeline.set_label(label)
-  sm.release()
-  pipeline
-}
-
-///|
-fn ensure_ui_resources(backend : GpuBackend) -> Unit raise GpuBackendError {
-  ensure_sprite_resources(backend)
-  if backend.ui_view_bgl is None {
+fn ensure_ui_resources(
+  resources : UiGpuResources,
+  backend : RenderContext,
+) -> Unit raise RenderContextError {
+  ensure_sprite_texture_layout(backend)
+  if resources.state.val.ui_view_bgl is None {
     let view_builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=1UL)
     let ok = view_builder.add_buffer(
       0U,
@@ -249,33 +236,27 @@ fn ensure_ui_resources(backend : GpuBackend) -> Unit raise GpuBackendError {
       backend.device,
       label="mgstudio_ui_view_bind_group_layout",
     )
-    guard backend.sprite_texture_bgl is Some(texture_bgl) else { return }
-    let pipeline_layout = backend.device.create_pipeline_layout_2(
-      view_bgl, texture_bgl,
-    )
-    pipeline_layout.set_label("mgstudio_ui_pipeline_layout")
-    backend.ui_view_bgl = Some(view_bgl)
-    backend.ui_pipeline_layout = Some(pipeline_layout)
+    resources.state.val.ui_view_bgl = Some(view_bgl)
   }
-  if backend.ui_view_buf is None {
-    backend.ui_view_buf = Some(
+  if resources.state.val.ui_view_buf is None {
+    resources.state.val.ui_view_buf = Some(
       backend.device.create_buffer(
         size=UI_VIEW_BUFFER_SIZE,
         usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
       ),
     )
-    backend.ui_view_bg = None
+    resources.state.val.ui_view_bg = None
   }
-  if backend.ui_view_bg is None {
-    guard backend.ui_view_bgl is Some(layout) else { return }
-    guard backend.ui_view_buf is Some(view_buf) else { return }
+  if resources.state.val.ui_view_bg is None {
+    guard resources.state.val.ui_view_bgl is Some(layout) else { return }
+    guard resources.state.val.ui_view_buf is Some(view_buf) else { return }
     let builder = @wgpu.BindGroupBuilder::new(max_entries=1UL)
     let ok = builder.add_buffer(0U, view_buf, size=UI_VIEW_BUFFER_SIZE)
     if !ok {
       builder.free()
       fatal("wgpu: failed to build ui view bind group")
     }
-    backend.ui_view_bg = Some(
+    resources.state.val.ui_view_bg = Some(
       builder.finish(
         backend.device,
         layout,
@@ -283,7 +264,7 @@ fn ensure_ui_resources(backend : GpuBackend) -> Unit raise GpuBackendError {
       ),
     )
   }
-  if backend.ui_vertex_buf is Some(_) {
+  if resources.state.val.ui_vertex_buf is Some(_) {
     return
   }
   let vertex_usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
@@ -292,113 +273,19 @@ fn ensure_ui_resources(backend : GpuBackend) -> Unit raise GpuBackendError {
     size=vertex_cap,
     usage=vertex_usage,
   )
-  backend.ui_vertex_buf = Some(vertex_buf)
-  backend.ui_vertex_capacity = vertex_cap
-  backend.ui_vertex_data.clear()
-  backend.ui_batches.clear()
-  backend.ui_vertex_count = 0U
-}
-
-///|
-fn ensure_ui_pipeline_rgba8(
-  backend : GpuBackend,
-  anti_alias : Bool,
-) -> Unit raise GpuBackendError {
-  ensure_ui_resources(backend)
-  if anti_alias && backend.ui_pipeline_anti_alias is Some(_) {
-    return
-  }
-  if !anti_alias && backend.ui_pipeline is Some(_) {
-    return
-  }
-  let pipeline = create_ui_pipeline(
-    backend,
-    tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    anti_alias,
-    if anti_alias {
-      "mgstudio_ui_rgba8_anti_alias"
-    } else {
-      "mgstudio_ui_rgba8"
-    },
-  )
-  if anti_alias {
-    backend.ui_pipeline_anti_alias = Some(pipeline)
-  } else {
-    backend.ui_pipeline = Some(pipeline)
-  }
-}
-
-///|
-fn ensure_ui_pipeline_surface(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-  anti_alias : Bool,
-) -> Unit raise GpuBackendError {
-  ensure_ui_resources(backend)
-  if format == tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM) {
-    return
-  }
-  let cached_for_format = if anti_alias {
-    backend.ui_pipeline_surface_anti_alias is Some(_)
-  } else {
-    backend.ui_pipeline_surface is Some(_)
-  }
-  if backend.ui_pipeline_surface_format is Some(prev) &&
-    prev == format &&
-    cached_for_format {
-    return
-  }
-  let label = if anti_alias {
-    "mgstudio_ui_surface_anti_alias"
-  } else {
-    "mgstudio_ui_surface"
-  }
-  if anti_alias {
-    if backend.ui_pipeline_surface_anti_alias is Some(old) {
-      old.release()
-    }
-  } else if backend.ui_pipeline_surface is Some(old) {
-    old.release()
-  }
-  let pipeline = create_ui_pipeline(backend, format, anti_alias, label)
-  if anti_alias {
-    backend.ui_pipeline_surface_anti_alias = Some(pipeline)
-  } else {
-    backend.ui_pipeline_surface = Some(pipeline)
-  }
-  backend.ui_pipeline_surface_format = Some(format)
-}
-
-///|
-fn ui_pipeline_for_current_pass(
-  backend : GpuBackend,
-  anti_alias : Bool,
-) -> @wgpu.RenderPipeline? raise GpuBackendError {
-  match current_pass_color_format(backend) {
-    Some(format) if format != tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM) => {
-      ensure_ui_pipeline_surface(backend, format, anti_alias)
-      if anti_alias {
-        backend.ui_pipeline_surface_anti_alias
-      } else {
-        backend.ui_pipeline_surface
-      }
-    }
-    _ => {
-      ensure_ui_pipeline_rgba8(backend, anti_alias)
-      if anti_alias {
-        backend.ui_pipeline_anti_alias
-      } else {
-        backend.ui_pipeline
-      }
-    }
-  }
+  resources.state.val.ui_vertex_buf = Some(vertex_buf)
+  resources.state.val.ui_vertex_capacity = vertex_cap
+  resources.state.val.ui_vertex_data.clear()
+  resources.state.val.ui_batches.clear()
+  resources.state.val.ui_vertex_count = 0U
 }
 
 ///|
 fn ensure_ui_shadow_resources(
-  backend : GpuBackend,
-) -> Unit raise GpuBackendError {
-  if backend.ui_shadow_view_bgl is None {
+  resources : UiGpuResources,
+  backend : RenderContext,
+) -> Unit raise RenderContextError {
+  if resources.state.val.ui_shadow_view_bgl is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=1UL)
     let ok = builder.add_buffer(
       0U,
@@ -413,30 +300,29 @@ fn ensure_ui_shadow_resources(
       backend.device,
       label="mgstudio_ui_box_shadow_view_bind_group_layout",
     )
-    let pipeline_layout = backend.device.create_pipeline_layout_1(view_bgl)
-    pipeline_layout.set_label("mgstudio_ui_box_shadow_pipeline_layout")
-    backend.ui_shadow_view_bgl = Some(view_bgl)
-    backend.ui_shadow_pipeline_layout = Some(pipeline_layout)
+    resources.state.val.ui_shadow_view_bgl = Some(view_bgl)
   }
-  if backend.ui_shadow_view_buf is None {
-    backend.ui_shadow_view_buf = Some(
+  if resources.state.val.ui_shadow_view_buf is None {
+    resources.state.val.ui_shadow_view_buf = Some(
       backend.device.create_buffer(
         size=UI_VIEW_BUFFER_SIZE,
         usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
       ),
     )
-    backend.ui_shadow_view_bg = None
+    resources.state.val.ui_shadow_view_bg = None
   }
-  if backend.ui_shadow_view_bg is None {
-    guard backend.ui_shadow_view_bgl is Some(layout) else { return }
-    guard backend.ui_shadow_view_buf is Some(view_buf) else { return }
+  if resources.state.val.ui_shadow_view_bg is None {
+    guard resources.state.val.ui_shadow_view_bgl is Some(layout) else { return }
+    guard resources.state.val.ui_shadow_view_buf is Some(view_buf) else {
+      return
+    }
     let builder = @wgpu.BindGroupBuilder::new(max_entries=1UL)
     let ok = builder.add_buffer(0U, view_buf, size=UI_VIEW_BUFFER_SIZE)
     if !ok {
       builder.free()
       fatal("wgpu: failed to build ui box shadow view bind group")
     }
-    backend.ui_shadow_view_bg = Some(
+    resources.state.val.ui_shadow_view_bg = Some(
       builder.finish(
         backend.device,
         layout,
@@ -444,7 +330,7 @@ fn ensure_ui_shadow_resources(
       ),
     )
   }
-  if backend.ui_shadow_vertex_buf is Some(_) {
+  if resources.state.val.ui_shadow_vertex_buf is Some(_) {
     return
   }
   let vertex_usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
@@ -453,47 +339,20 @@ fn ensure_ui_shadow_resources(
     size=vertex_cap,
     usage=vertex_usage,
   )
-  backend.ui_shadow_vertex_buf = Some(vertex_buf)
-  backend.ui_shadow_vertex_capacity = vertex_cap
-  backend.ui_shadow_vertex_data.clear()
-  backend.ui_shadow_batches.clear()
-  backend.ui_shadow_vertex_count = 0U
-}
-
-///|
-fn ui_shadow_pipeline_for_current_pass(
-  backend : GpuBackend,
-  samples : Int,
-) -> @wgpu.RenderPipeline? raise GpuBackendError {
-  ensure_ui_shadow_resources(backend)
-  let format = match current_pass_color_format(backend) {
-    Some(value) => value
-    None => tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM)
-  }
-  let effective_samples = ui_box_shadow_sample_count(samples)
-  for entry in backend.ui_shadow_pipeline_cache {
-    if entry.format == format && entry.samples == effective_samples {
-      return Some(entry.pipeline)
-    }
-  }
-  let label = "mgstudio_ui_box_shadow_\{format.to_u32().reinterpret_as_int().to_string()}_\{effective_samples.to_string()}"
-  let pipeline = create_ui_shadow_pipeline(
-    backend, format, effective_samples, label,
-  )
-  backend.ui_shadow_pipeline_cache.push({
-    format,
-    samples: effective_samples,
-    pipeline,
-  })
-  Some(pipeline)
+  resources.state.val.ui_shadow_vertex_buf = Some(vertex_buf)
+  resources.state.val.ui_shadow_vertex_capacity = vertex_cap
+  resources.state.val.ui_shadow_vertex_data.clear()
+  resources.state.val.ui_shadow_batches.clear()
+  resources.state.val.ui_shadow_vertex_count = 0U
 }
 
 ///|
 fn ensure_ui_slice_resources(
-  backend : GpuBackend,
-) -> Unit raise GpuBackendError {
-  ensure_sprite_resources(backend)
-  if backend.ui_slice_view_bgl is None {
+  resources : UiGpuResources,
+  backend : RenderContext,
+) -> Unit raise RenderContextError {
+  ensure_sprite_texture_layout(backend)
+  if resources.state.val.ui_slice_view_bgl is None {
     let view_builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=2UL)
     let view_ok = view_builder.add_buffer(
         0U,
@@ -513,36 +372,34 @@ fn ensure_ui_slice_resources(
       backend.device,
       label="mgstudio_ui_texture_slice_view_bind_group_layout",
     )
-    guard backend.sprite_texture_bgl is Some(texture_bgl) else { return }
-    let pipeline_layout = backend.device.create_pipeline_layout_2(
-      view_bgl, texture_bgl,
-    )
-    pipeline_layout.set_label("mgstudio_ui_texture_slice_pipeline_layout")
-    backend.ui_slice_view_bgl = Some(view_bgl)
-    backend.ui_slice_pipeline_layout = Some(pipeline_layout)
+    resources.state.val.ui_slice_view_bgl = Some(view_bgl)
   }
-  if backend.ui_slice_view_buf is None {
-    backend.ui_slice_view_buf = Some(
+  if resources.state.val.ui_slice_view_buf is None {
+    resources.state.val.ui_slice_view_buf = Some(
       backend.device.create_buffer(
         size=UI_VIEW_BUFFER_SIZE,
         usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
       ),
     )
-    backend.ui_slice_view_bg = None
+    resources.state.val.ui_slice_view_bg = None
   }
-  if backend.ui_slice_globals_buf is None {
-    backend.ui_slice_globals_buf = Some(
+  if resources.state.val.ui_slice_globals_buf is None {
+    resources.state.val.ui_slice_globals_buf = Some(
       backend.device.create_buffer(
         size=UI_GLOBALS_BUFFER_SIZE,
         usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
       ),
     )
-    backend.ui_slice_view_bg = None
+    resources.state.val.ui_slice_view_bg = None
   }
-  if backend.ui_slice_view_bg is None {
-    guard backend.ui_slice_view_bgl is Some(layout) else { return }
-    guard backend.ui_slice_view_buf is Some(view_buf) else { return }
-    guard backend.ui_slice_globals_buf is Some(globals_buf) else { return }
+  if resources.state.val.ui_slice_view_bg is None {
+    guard resources.state.val.ui_slice_view_bgl is Some(layout) else { return }
+    guard resources.state.val.ui_slice_view_buf is Some(view_buf) else {
+      return
+    }
+    guard resources.state.val.ui_slice_globals_buf is Some(globals_buf) else {
+      return
+    }
     let builder = @wgpu.BindGroupBuilder::new(max_entries=2UL)
     let ok = builder.add_buffer(0U, view_buf, size=UI_VIEW_BUFFER_SIZE) &&
       builder.add_buffer(1U, globals_buf, size=UI_GLOBALS_BUFFER_SIZE)
@@ -550,7 +407,7 @@ fn ensure_ui_slice_resources(
       builder.free()
       fatal("wgpu: failed to build ui texture slice view bind group")
     }
-    backend.ui_slice_view_bg = Some(
+    resources.state.val.ui_slice_view_bg = Some(
       builder.finish(
         backend.device,
         layout,
@@ -558,7 +415,7 @@ fn ensure_ui_slice_resources(
       ),
     )
   }
-  if backend.ui_slice_vertex_buf is Some(_) {
+  if resources.state.val.ui_slice_vertex_buf is Some(_) {
     return
   }
   let vertex_usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
@@ -567,67 +424,70 @@ fn ensure_ui_slice_resources(
     size=vertex_cap,
     usage=vertex_usage,
   )
-  backend.ui_slice_vertex_buf = Some(vertex_buf)
-  backend.ui_slice_vertex_capacity = vertex_cap
-  backend.ui_slice_vertex_data.clear()
-  backend.ui_slice_batches.clear()
-  backend.ui_slice_vertex_count = 0U
+  resources.state.val.ui_slice_vertex_buf = Some(vertex_buf)
+  resources.state.val.ui_slice_vertex_capacity = vertex_cap
+  resources.state.val.ui_slice_vertex_data.clear()
+  resources.state.val.ui_slice_batches.clear()
+  resources.state.val.ui_slice_vertex_count = 0U
 }
 
 ///|
-fn ensure_ui_slice_pipeline_rgba8(
-  backend : GpuBackend,
-) -> Unit raise GpuBackendError {
-  ensure_ui_slice_resources(backend)
-  if backend.ui_slice_pipeline is Some(_) {
-    return
+pub fn ui_pipeline_bind_group_layouts(
+  world : @ecs.World,
+) -> Array[@wgpu.BindGroupLayout]? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  guard ui_gpu_resources_for_world(world) is Some(resources) else {
+    return None
   }
-  let pipeline = create_ui_slice_pipeline(
-    backend,
-    tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    "mgstudio_ui_texture_slice_rgba8",
-  )
-  backend.ui_slice_pipeline = Some(pipeline)
+  ensure_ui_resources(resources, backend) catch {
+    _ => return None
+  }
+  guard resources.state.val.ui_view_bgl is Some(view_layout) else {
+    return None
+  }
+  guard backend.texture_resources.state.val.sprite_texture_bgl
+    is Some(texture_layout) else {
+    return None
+  }
+  Some([view_layout, texture_layout])
 }
 
 ///|
-fn ensure_ui_slice_pipeline_surface(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-) -> Unit raise GpuBackendError {
-  ensure_ui_slice_resources(backend)
-  if format == tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM) {
-    return
+pub fn ui_shadow_pipeline_bind_group_layouts(
+  world : @ecs.World,
+) -> Array[@wgpu.BindGroupLayout]? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  guard ui_gpu_resources_for_world(world) is Some(resources) else {
+    return None
   }
-  if backend.ui_slice_pipeline_surface_format is Some(prev) &&
-    prev == format &&
-    backend.ui_slice_pipeline_surface is Some(_) {
-    return
+  ensure_ui_shadow_resources(resources, backend) catch {
+    _ => return None
   }
-  if backend.ui_slice_pipeline_surface is Some(old) {
-    old.release()
+  guard resources.state.val.ui_shadow_view_bgl is Some(view_layout) else {
+    return None
   }
-  let pipeline = create_ui_slice_pipeline(
-    backend, format, "mgstudio_ui_texture_slice_surface",
-  )
-  backend.ui_slice_pipeline_surface = Some(pipeline)
-  backend.ui_slice_pipeline_surface_format = Some(format)
+  Some([view_layout])
 }
 
 ///|
-fn ui_slice_pipeline_for_current_pass(
-  backend : GpuBackend,
-) -> @wgpu.RenderPipeline? raise GpuBackendError {
-  match current_pass_color_format(backend) {
-    Some(format) if format != tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM) => {
-      ensure_ui_slice_pipeline_surface(backend, format)
-      backend.ui_slice_pipeline_surface
-    }
-    _ => {
-      ensure_ui_slice_pipeline_rgba8(backend)
-      backend.ui_slice_pipeline
-    }
+pub fn ui_slice_pipeline_bind_group_layouts(
+  world : @ecs.World,
+) -> Array[@wgpu.BindGroupLayout]? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  guard ui_gpu_resources_for_world(world) is Some(resources) else {
+    return None
   }
+  ensure_ui_slice_resources(resources, backend) catch {
+    _ => return None
+  }
+  guard resources.state.val.ui_slice_view_bgl is Some(view_layout) else {
+    return None
+  }
+  guard backend.texture_resources.state.val.sprite_texture_bgl
+    is Some(texture_layout) else {
+    return None
+  }
+  Some([view_layout, texture_layout])
 }
 
 ///|
@@ -685,7 +545,10 @@ fn ui_push_vertex(
 
 ///|
 fn ui_enqueue_rect(
-  backend : GpuBackend,
+  resources : UiGpuResources,
+  backend : RenderContext,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   x : Float,
   y : Float,
@@ -709,7 +572,7 @@ fn ui_enqueue_rect(
   border_top : Float,
   border_right : Float,
   border_bottom : Float,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   guard resolve_draw_texture(backend, texture_id) is Some(tex) else { return }
   let anti_alias = (flags & UI_DRAW_FLAG_ANTIALIAS) != 0
   let shader_flags = flags - (flags & UI_DRAW_FLAG_ANTIALIAS)
@@ -719,10 +582,10 @@ fn ui_enqueue_rect(
   let half_height = scale_y * 0.5F
   let size_x = half_width.abs() * 2.0F
   let size_y = half_height.abs() * 2.0F
-  let first_vertex = backend.ui_vertex_count
-  backend.ui_vertex_count = first_vertex + 6U
+  let first_vertex = resources.state.val.ui_vertex_count
+  resources.state.val.ui_vertex_count = first_vertex + 6U
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -748,7 +611,7 @@ fn ui_enqueue_rect(
     size_y,
   )
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -774,7 +637,7 @@ fn ui_enqueue_rect(
     size_y,
   )
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -800,7 +663,7 @@ fn ui_enqueue_rect(
     size_y,
   )
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -826,7 +689,7 @@ fn ui_enqueue_rect(
     size_y,
   )
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -852,7 +715,7 @@ fn ui_enqueue_rect(
     size_y,
   )
   ui_push_vertex(
-    backend.ui_vertex_data,
+    resources.state.val.ui_vertex_data,
     x,
     y,
     cosv,
@@ -877,19 +740,22 @@ fn ui_enqueue_rect(
     size_x,
     size_y,
   )
-  let batch_count = backend.ui_batches.length()
+  let batch_count = resources.state.val.ui_batches.length()
   if batch_count > 0 &&
-    backend.ui_batches[batch_count - 1].texture_id == tex.id &&
-    backend.ui_batches[batch_count - 1].anti_alias == anti_alias {
-    backend.ui_batches[batch_count - 1].instance_count = backend.ui_batches[batch_count -
+    resources.state.val.ui_batches[batch_count - 1].texture_id == tex.id &&
+    resources.state.val.ui_batches[batch_count - 1].anti_alias == anti_alias &&
+    resources.state.val.ui_batches[batch_count - 1].pipeline_id == pipeline_id {
+    resources.state.val.ui_batches[batch_count - 1].instance_count = resources.state.val.ui_batches[batch_count -
       1].instance_count +
       6U
   } else {
-    backend.ui_batches.push({
+    resources.state.val.ui_batches.push({
       texture_id: tex.id,
       first_instance: first_vertex,
       instance_count: 6U,
       anti_alias,
+      pipeline_id,
+      pipeline,
     })
   }
 }
@@ -957,7 +823,10 @@ fn ui_slice_push_vertex(
 
 ///|
 fn ui_enqueue_texture_slice(
-  backend : GpuBackend,
+  resources : UiGpuResources,
+  backend : RenderContext,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   x : Float,
   y : Float,
@@ -984,16 +853,16 @@ fn ui_enqueue_texture_slice(
   atlas_t : Float,
   atlas_r : Float,
   atlas_b : Float,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   guard resolve_draw_texture(backend, texture_id) is Some(tex) else { return }
   let cosv = cosf(rotation)
   let sinv = sinf(rotation)
   let half_width = scale_x * 0.5F
   let half_height = scale_y * 0.5F
-  let first_vertex = backend.ui_slice_vertex_count
-  backend.ui_slice_vertex_count = first_vertex + 6U
+  let first_vertex = resources.state.val.ui_slice_vertex_count
+  resources.state.val.ui_slice_vertex_count = first_vertex + 6U
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1024,7 +893,7 @@ fn ui_enqueue_texture_slice(
     atlas_b,
   )
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1055,7 +924,7 @@ fn ui_enqueue_texture_slice(
     atlas_b,
   )
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1086,7 +955,7 @@ fn ui_enqueue_texture_slice(
     atlas_b,
   )
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1117,7 +986,7 @@ fn ui_enqueue_texture_slice(
     atlas_b,
   )
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1148,7 +1017,7 @@ fn ui_enqueue_texture_slice(
     atlas_b,
   )
   ui_slice_push_vertex(
-    backend.ui_slice_vertex_data,
+    resources.state.val.ui_slice_vertex_data,
     x,
     y,
     cosv,
@@ -1178,18 +1047,22 @@ fn ui_enqueue_texture_slice(
     atlas_r,
     atlas_b,
   )
-  let batch_count = backend.ui_slice_batches.length()
+  let batch_count = resources.state.val.ui_slice_batches.length()
   if batch_count > 0 &&
-    backend.ui_slice_batches[batch_count - 1].texture_id == tex.id {
-    backend.ui_slice_batches[batch_count - 1].instance_count = backend.ui_slice_batches[batch_count -
+    resources.state.val.ui_slice_batches[batch_count - 1].texture_id == tex.id &&
+    resources.state.val.ui_slice_batches[batch_count - 1].pipeline_id ==
+    pipeline_id {
+    resources.state.val.ui_slice_batches[batch_count - 1].instance_count = resources.state.val.ui_slice_batches[batch_count -
       1].instance_count +
       6U
   } else {
-    backend.ui_slice_batches.push({
+    resources.state.val.ui_slice_batches.push({
       texture_id: tex.id,
       first_instance: first_vertex,
       instance_count: 6U,
       anti_alias: false,
+      pipeline_id,
+      pipeline,
     })
   }
 }
@@ -1243,7 +1116,9 @@ fn ui_shadow_push_vertex(
 
 ///|
 fn ui_enqueue_box_shadow(
-  backend : GpuBackend,
+  resources : UiGpuResources,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   x : Float,
   y : Float,
   rotation : Float,
@@ -1267,10 +1142,10 @@ fn ui_enqueue_box_shadow(
   let sinv = sinf(rotation)
   let half_width = bounds_x * 0.5F
   let half_height = bounds_y * 0.5F
-  let first_vertex = backend.ui_shadow_vertex_count
-  backend.ui_shadow_vertex_count = first_vertex + 6U
+  let first_vertex = resources.state.val.ui_shadow_vertex_count
+  resources.state.val.ui_shadow_vertex_count = first_vertex + 6U
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1294,7 +1169,7 @@ fn ui_enqueue_box_shadow(
     bounds_y,
   )
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1318,7 +1193,7 @@ fn ui_enqueue_box_shadow(
     bounds_y,
   )
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1342,7 +1217,7 @@ fn ui_enqueue_box_shadow(
     bounds_y,
   )
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1366,7 +1241,7 @@ fn ui_enqueue_box_shadow(
     bounds_y,
   )
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1390,7 +1265,7 @@ fn ui_enqueue_box_shadow(
     bounds_y,
   )
   ui_shadow_push_vertex(
-    backend.ui_shadow_vertex_data,
+    resources.state.val.ui_shadow_vertex_data,
     x,
     y,
     cosv,
@@ -1413,176 +1288,188 @@ fn ui_enqueue_box_shadow(
     bounds_x,
     bounds_y,
   )
-  let batch_count = backend.ui_shadow_batches.length()
+  let batch_count = resources.state.val.ui_shadow_batches.length()
   if batch_count > 0 &&
-    backend.ui_shadow_batches[batch_count - 1].samples == effective_samples {
-    backend.ui_shadow_batches[batch_count - 1].instance_count = backend.ui_shadow_batches[batch_count -
+    resources.state.val.ui_shadow_batches[batch_count - 1].samples ==
+    effective_samples &&
+    resources.state.val.ui_shadow_batches[batch_count - 1].pipeline_id ==
+    pipeline_id {
+    resources.state.val.ui_shadow_batches[batch_count - 1].instance_count = resources.state.val.ui_shadow_batches[batch_count -
       1].instance_count +
       6U
   } else {
-    backend.ui_shadow_batches.push({
+    resources.state.val.ui_shadow_batches.push({
       first_instance: first_vertex,
       instance_count: 6U,
       samples: effective_samples,
+      pipeline_id,
+      pipeline,
     })
   }
 }
 
 ///|
-fn flush_ui_shadow_batches(backend : GpuBackend) -> Unit raise GpuBackendError {
-  guard backend.frame is Some(frame) else { return }
+fn flush_ui_shadow_batches(backend : RenderContext) -> Unit {
+  guard backend.active_frame() is Some(frame) else { return }
+  guard frame.ui_resources is Some(resources) else { return }
   guard frame.pass is Some(pass) else { return }
-  if backend.ui_shadow_vertex_count == 0U {
+  if resources.state.val.ui_shadow_vertex_count == 0U {
     return
   }
-  guard backend.pass_state is Some(pass_state) else { return }
-  let word_count = backend.ui_shadow_vertex_data.length()
+  guard backend.active_pass_state() is Some(pass_state) else { return }
+  let word_count = resources.state.val.ui_shadow_vertex_data.length()
   if word_count <= 0 {
-    backend.ui_shadow_vertex_data.clear()
-    backend.ui_shadow_batches.clear()
-    backend.ui_shadow_vertex_count = 0U
+    resources.state.val.ui_shadow_vertex_data.clear()
+    resources.state.val.ui_shadow_batches.clear()
+    resources.state.val.ui_shadow_vertex_count = 0U
     return
   }
   let required_bytes = (word_count * 4).to_uint64()
-  if required_bytes > backend.ui_shadow_vertex_capacity {
+  if required_bytes > resources.state.val.ui_shadow_vertex_capacity {
     let new_cap = if required_bytes < 256UL { 256UL } else { required_bytes }
     let usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
     let new_buf = backend.device.create_buffer(size=new_cap, usage~)
-    if backend.ui_shadow_vertex_buf is Some(old) {
+    if resources.state.val.ui_shadow_vertex_buf is Some(old) {
       old.release()
     }
-    backend.ui_shadow_vertex_buf = Some(new_buf)
-    backend.ui_shadow_vertex_capacity = new_cap
+    resources.state.val.ui_shadow_vertex_buf = Some(new_buf)
+    resources.state.val.ui_shadow_vertex_capacity = new_cap
   }
-  guard backend.ui_shadow_vertex_buf is Some(vertex_buf) else { return }
-  guard backend.ui_shadow_view_buf is Some(view_buf) else { return }
-  guard backend.ui_shadow_view_bg is Some(view_bg) else { return }
-  let bytes = u32le_pack(backend.ui_shadow_vertex_data)
+  guard resources.state.val.ui_shadow_vertex_buf is Some(vertex_buf) else {
+    return
+  }
+  guard resources.state.val.ui_shadow_view_buf is Some(view_buf) else { return }
+  guard resources.state.val.ui_shadow_view_bg is Some(view_bg) else { return }
+  let bytes = u32le_pack(resources.state.val.ui_shadow_vertex_data)
   backend.queue.write_buffer(vertex_buf, 0UL, bytes)
   backend.queue.write_buffer(view_buf, 0UL, ui_view_uniform_bytes(pass_state))
   pass.set_vertex_buffer(0U, vertex_buf, 0UL, required_bytes)
   pass.set_bind_group(0U, view_bg, [])
-  for batch in backend.ui_shadow_batches {
-    guard ui_shadow_pipeline_for_current_pass(backend, batch.samples)
-      is Some(pipeline) else {
-      continue
-    }
-    pass.set_pipeline(pipeline)
+  for batch in resources.state.val.ui_shadow_batches {
+    pass.set_pipeline(batch.pipeline)
     pass.draw(batch.instance_count, 1U, batch.first_instance, 0U)
   }
-  backend.ui_shadow_vertex_data.clear()
-  backend.ui_shadow_batches.clear()
-  backend.ui_shadow_vertex_count = 0U
+  resources.state.val.ui_shadow_vertex_data.clear()
+  resources.state.val.ui_shadow_batches.clear()
+  resources.state.val.ui_shadow_vertex_count = 0U
 }
 
 ///|
-fn flush_ui_slice_batches(backend : GpuBackend) -> Unit raise GpuBackendError {
-  guard backend.frame is Some(frame) else { return }
+fn flush_ui_slice_batches(
+  backend : RenderContext,
+) -> Unit raise RenderContextError {
+  guard backend.active_frame() is Some(frame) else { return }
+  guard frame.ui_resources is Some(resources) else { return }
   guard frame.pass is Some(pass) else { return }
-  if backend.ui_slice_vertex_count == 0U {
+  if resources.state.val.ui_slice_vertex_count == 0U {
     return
   }
-  guard ui_slice_pipeline_for_current_pass(backend) is Some(pipeline) else {
-    return
-  }
-  guard backend.pass_state is Some(pass_state) else { return }
-  let word_count = backend.ui_slice_vertex_data.length()
+  guard backend.active_pass_state() is Some(pass_state) else { return }
+  let word_count = resources.state.val.ui_slice_vertex_data.length()
   if word_count <= 0 {
-    backend.ui_slice_vertex_data.clear()
-    backend.ui_slice_batches.clear()
-    backend.ui_slice_vertex_count = 0U
+    resources.state.val.ui_slice_vertex_data.clear()
+    resources.state.val.ui_slice_batches.clear()
+    resources.state.val.ui_slice_vertex_count = 0U
     return
   }
   let required_bytes = (word_count * 4).to_uint64()
-  if required_bytes > backend.ui_slice_vertex_capacity {
+  if required_bytes > resources.state.val.ui_slice_vertex_capacity {
     let new_cap = if required_bytes < 256UL { 256UL } else { required_bytes }
     let usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
     let new_buf = backend.device.create_buffer(size=new_cap, usage~)
-    if backend.ui_slice_vertex_buf is Some(old) {
+    if resources.state.val.ui_slice_vertex_buf is Some(old) {
       old.release()
     }
-    backend.ui_slice_vertex_buf = Some(new_buf)
-    backend.ui_slice_vertex_capacity = new_cap
+    resources.state.val.ui_slice_vertex_buf = Some(new_buf)
+    resources.state.val.ui_slice_vertex_capacity = new_cap
   }
-  guard backend.ui_slice_vertex_buf is Some(vertex_buf) else { return }
-  guard backend.ui_slice_view_buf is Some(view_buf) else { return }
-  guard backend.ui_slice_globals_buf is Some(globals_buf) else { return }
-  guard backend.ui_slice_view_bg is Some(view_bg) else { return }
-  let bytes = u32le_pack(backend.ui_slice_vertex_data)
+  guard resources.state.val.ui_slice_vertex_buf is Some(vertex_buf) else {
+    return
+  }
+  guard resources.state.val.ui_slice_view_buf is Some(view_buf) else { return }
+  guard resources.state.val.ui_slice_globals_buf is Some(globals_buf) else {
+    return
+  }
+  guard resources.state.val.ui_slice_view_bg is Some(view_bg) else { return }
+  let bytes = u32le_pack(resources.state.val.ui_slice_vertex_data)
   backend.queue.write_buffer(vertex_buf, 0UL, bytes)
   backend.queue.write_buffer(view_buf, 0UL, ui_view_uniform_bytes(pass_state))
   backend.queue.write_buffer(globals_buf, 0UL, ui_globals_uniform_bytes())
-  pass.set_pipeline(pipeline)
   pass.set_vertex_buffer(0U, vertex_buf, 0UL, required_bytes)
   pass.set_bind_group(0U, view_bg, [])
-  for batch in backend.ui_slice_batches {
+  for batch in resources.state.val.ui_slice_batches {
     guard resolve_draw_texture(backend, batch.texture_id) is Some(tex) else {
       continue
     }
-    guard tex.bind_group is Some(texture_bind_group) else { continue }
+    guard texture_bind_group_for_draw(backend, tex) is Some(texture_bind_group) else {
+      continue
+    }
+    pass.set_pipeline(batch.pipeline)
     pass.set_bind_group(1U, texture_bind_group, [])
     pass.draw(batch.instance_count, 1U, batch.first_instance, 0U)
   }
-  backend.ui_slice_vertex_data.clear()
-  backend.ui_slice_batches.clear()
-  backend.ui_slice_vertex_count = 0U
+  resources.state.val.ui_slice_vertex_data.clear()
+  resources.state.val.ui_slice_batches.clear()
+  resources.state.val.ui_slice_vertex_count = 0U
 }
 
 ///|
-fn flush_ui_batches(backend : GpuBackend) -> Unit raise GpuBackendError {
-  guard backend.frame is Some(frame) else { return }
+fn flush_ui_batches(backend : RenderContext) -> Unit raise RenderContextError {
+  guard backend.active_frame() is Some(frame) else { return }
+  guard frame.ui_resources is Some(resources) else { return }
   guard frame.pass is Some(pass) else { return }
-  if backend.ui_vertex_count == 0U {
+  if resources.state.val.ui_vertex_count == 0U {
     return
   }
-  guard backend.pass_state is Some(pass_state) else { return }
-  let word_count = backend.ui_vertex_data.length()
+  guard backend.active_pass_state() is Some(pass_state) else { return }
+  let word_count = resources.state.val.ui_vertex_data.length()
   if word_count <= 0 {
-    backend.ui_vertex_data.clear()
-    backend.ui_batches.clear()
-    backend.ui_vertex_count = 0U
+    resources.state.val.ui_vertex_data.clear()
+    resources.state.val.ui_batches.clear()
+    resources.state.val.ui_vertex_count = 0U
     return
   }
   let required_bytes = (word_count * 4).to_uint64()
-  if required_bytes > backend.ui_vertex_capacity {
+  if required_bytes > resources.state.val.ui_vertex_capacity {
     let new_cap = if required_bytes < 256UL { 256UL } else { required_bytes }
     let usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
     let new_buf = backend.device.create_buffer(size=new_cap, usage~)
-    if backend.ui_vertex_buf is Some(old) {
+    if resources.state.val.ui_vertex_buf is Some(old) {
       old.release()
     }
-    backend.ui_vertex_buf = Some(new_buf)
-    backend.ui_vertex_capacity = new_cap
+    resources.state.val.ui_vertex_buf = Some(new_buf)
+    resources.state.val.ui_vertex_capacity = new_cap
   }
-  guard backend.ui_vertex_buf is Some(vertex_buf) else { return }
-  guard backend.ui_view_buf is Some(view_buf) else { return }
-  guard backend.ui_view_bg is Some(view_bg) else { return }
-  let bytes = u32le_pack(backend.ui_vertex_data)
+  guard resources.state.val.ui_vertex_buf is Some(vertex_buf) else { return }
+  guard resources.state.val.ui_view_buf is Some(view_buf) else { return }
+  guard resources.state.val.ui_view_bg is Some(view_bg) else { return }
+  let bytes = u32le_pack(resources.state.val.ui_vertex_data)
   backend.queue.write_buffer(vertex_buf, 0UL, bytes)
   backend.queue.write_buffer(view_buf, 0UL, ui_view_uniform_bytes(pass_state))
   pass.set_vertex_buffer(0U, vertex_buf, 0UL, required_bytes)
   pass.set_bind_group(0U, view_bg, [])
-  for batch in backend.ui_batches {
-    guard ui_pipeline_for_current_pass(backend, batch.anti_alias)
-      is Some(pipeline) else {
-      continue
-    }
+  for batch in resources.state.val.ui_batches {
     guard resolve_draw_texture(backend, batch.texture_id) is Some(tex) else {
       continue
     }
-    pass.set_pipeline(pipeline)
-    guard tex.bind_group is Some(texture_bind_group) else { continue }
+    pass.set_pipeline(batch.pipeline)
+    guard texture_bind_group_for_draw(backend, tex) is Some(texture_bind_group) else {
+      continue
+    }
     pass.set_bind_group(1U, texture_bind_group, [])
     pass.draw(batch.instance_count, 1U, batch.first_instance, 0U)
   }
-  backend.ui_vertex_data.clear()
-  backend.ui_batches.clear()
-  backend.ui_vertex_count = 0U
+  resources.state.val.ui_vertex_data.clear()
+  resources.state.val.ui_batches.clear()
+  resources.state.val.ui_vertex_count = 0U
 }
 
 ///|
-pub fn GpuBackend::draw_ui_rect(
-  self : GpuBackend,
+pub fn RenderContext::draw_ui_rect(
+  self : RenderContext,
+  resources : UiGpuResources,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   x : Float,
   y : Float,
@@ -1606,24 +1493,29 @@ pub fn GpuBackend::draw_ui_rect(
   border_top : Float,
   border_right : Float,
   border_bottom : Float,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(_) else { return }
-  guard self.pass_state is Some(_) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  attach_ui_gpu_resources(frame, resources)
+  guard self.active_pass_state() is Some(_) else { return }
   flush_mesh2d_batches(self)
   flush_ui_shadow_batches(self)
   flush_ui_slice_batches(self)
   flush_sprite_batches(self)
-  ensure_ui_resources(self)
+  ensure_ui_resources(resources, self)
   ui_enqueue_rect(
-    self, texture_id, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b,
-    color_a, uv_min_x, uv_min_y, uv_max_x, uv_max_y, flags, radius_tl, radius_tr,
-    radius_br, radius_bl, border_left, border_top, border_right, border_bottom,
+    resources, self, pipeline, pipeline_id, texture_id, x, y, rotation, scale_x,
+    scale_y, color_r, color_g, color_b, color_a, uv_min_x, uv_min_y, uv_max_x, uv_max_y,
+    flags, radius_tl, radius_tr, radius_br, radius_bl, border_left, border_top, border_right,
+    border_bottom,
   )
 }
 
 ///|
-pub fn GpuBackend::draw_ui_rect_uv_slices(
-  self : GpuBackend,
+pub fn RenderContext::draw_ui_rect_uv_slices(
+  self : RenderContext,
+  resources : UiGpuResources,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   rotation : Float,
   scale_x : Float,
@@ -1633,9 +1525,10 @@ pub fn GpuBackend::draw_ui_rect_uv_slices(
   color_b : Float,
   color_a : Float,
   slices_xy_uv : Array[Float],
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(_) else { return }
-  guard self.pass_state is Some(_) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  attach_ui_gpu_resources(frame, resources)
+  guard self.active_pass_state() is Some(_) else { return }
   if slices_xy_uv.length() < 6 {
     return
   }
@@ -1643,7 +1536,7 @@ pub fn GpuBackend::draw_ui_rect_uv_slices(
   flush_ui_shadow_batches(self)
   flush_ui_slice_batches(self)
   flush_sprite_batches(self)
-  ensure_ui_resources(self)
+  ensure_ui_resources(resources, self)
   guard resolve_draw_texture(self, texture_id) is Some(tex) else { return }
   let mut i = 0
   while i + 5 < slices_xy_uv.length() {
@@ -1656,7 +1549,10 @@ pub fn GpuBackend::draw_ui_rect_uv_slices(
     let (_, region_w) = sprite_uv_axis_metrics(uv_min_x, uv_max_x, tex.width)
     let (_, region_h) = sprite_uv_axis_metrics(uv_min_y, uv_max_y, tex.height)
     ui_enqueue_rect(
+      resources,
       self,
+      pipeline,
+      pipeline_id,
       texture_id,
       x,
       y,
@@ -1686,8 +1582,11 @@ pub fn GpuBackend::draw_ui_rect_uv_slices(
 }
 
 ///|
-pub fn GpuBackend::draw_ui_texture_slice(
-  self : GpuBackend,
+pub fn RenderContext::draw_ui_texture_slice(
+  self : RenderContext,
+  resources : UiGpuResources,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   x : Float,
   y : Float,
@@ -1714,25 +1613,30 @@ pub fn GpuBackend::draw_ui_texture_slice(
   atlas_t : Float,
   atlas_r : Float,
   atlas_b : Float,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(_) else { return }
-  guard self.pass_state is Some(_) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  attach_ui_gpu_resources(frame, resources)
+  guard self.active_pass_state() is Some(_) else { return }
   flush_mesh2d_batches(self)
   flush_ui_shadow_batches(self)
   flush_sprite_batches(self)
   flush_ui_batches(self)
-  ensure_ui_slice_resources(self)
+  ensure_ui_slice_resources(resources, self)
   ui_enqueue_texture_slice(
-    self, texture_id, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b,
-    color_a, texture_slice_l, texture_slice_t, texture_slice_r, texture_slice_b,
-    target_slice_l, target_slice_t, target_slice_r, target_slice_b, repeat_side_x,
-    repeat_side_y, repeat_center_x, repeat_center_y, atlas_l, atlas_t, atlas_r, atlas_b,
+    resources, self, pipeline, pipeline_id, texture_id, x, y, rotation, scale_x,
+    scale_y, color_r, color_g, color_b, color_a, texture_slice_l, texture_slice_t,
+    texture_slice_r, texture_slice_b, target_slice_l, target_slice_t, target_slice_r,
+    target_slice_b, repeat_side_x, repeat_side_y, repeat_center_x, repeat_center_y,
+    atlas_l, atlas_t, atlas_r, atlas_b,
   )
 }
 
 ///|
-pub fn GpuBackend::draw_ui_box_shadow(
-  self : GpuBackend,
+pub fn RenderContext::draw_ui_box_shadow(
+  self : RenderContext,
+  resources : UiGpuResources,
+  pipeline : @wgpu.RenderPipeline,
+  pipeline_id : UInt64,
   texture_id : Int,
   x : Float,
   y : Float,
@@ -1751,23 +1655,28 @@ pub fn GpuBackend::draw_ui_box_shadow(
   radius_bl : Float,
   blur : Float,
   samples : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(_) else { return }
-  guard self.pass_state is Some(_) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  attach_ui_gpu_resources(frame, resources)
+  guard self.active_pass_state() is Some(_) else { return }
   texture_id |> ignore
   flush_mesh2d_batches(self)
   flush_ui_slice_batches(self)
   flush_ui_batches(self)
   flush_sprite_batches(self)
-  ensure_ui_shadow_resources(self)
+  ensure_ui_shadow_resources(resources, self)
   ui_enqueue_box_shadow(
-    self, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b, color_a, size_x,
-    size_y, radius_tl, radius_tr, radius_br, radius_bl, blur, samples,
+    resources, pipeline, pipeline_id, x, y, rotation, scale_x, scale_y, color_r,
+    color_g, color_b, color_a, size_x, size_y, radius_tl, radius_tr, radius_br, radius_bl,
+    blur, samples,
   )
 }
 
 ///|
 pub fn draw_ui_rect(
+  world : @ecs.World,
+  render_pipeline~ : @wgpu.RenderPipeline?,
+  pipeline_id~ : UInt64,
   texture_id~ : Int,
   x~ : Float,
   y~ : Float,
@@ -1792,11 +1701,14 @@ pub fn draw_ui_rect(
   border_right~ : Float,
   border_bottom~ : Float,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard ui_gpu_resources_for_world(world) is Some(resources) else { return }
+  guard render_pipeline is Some(pipeline) else { return }
+  if render_context_for_world(world) is Some(backend) {
     backend.draw_ui_rect(
-      texture_id, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b, color_a,
-      uv_min_x, uv_min_y, uv_max_x, uv_max_y, flags, radius_tl, radius_tr, radius_br,
-      radius_bl, border_left, border_top, border_right, border_bottom,
+      resources, pipeline, pipeline_id, texture_id, x, y, rotation, scale_x, scale_y,
+      color_r, color_g, color_b, color_a, uv_min_x, uv_min_y, uv_max_x, uv_max_y,
+      flags, radius_tl, radius_tr, radius_br, radius_bl, border_left, border_top,
+      border_right, border_bottom,
     ) catch {
       err => debug_runtime_error("draw_ui_rect", err)
     }
@@ -1805,6 +1717,9 @@ pub fn draw_ui_rect(
 
 ///|
 pub fn draw_ui_rect_uv_slices(
+  world : @ecs.World,
+  render_pipeline~ : @wgpu.RenderPipeline?,
+  pipeline_id~ : UInt64,
   texture_id~ : Int,
   rotation~ : Float,
   scale_x~ : Float,
@@ -1815,10 +1730,12 @@ pub fn draw_ui_rect_uv_slices(
   color_a~ : Float,
   slices_xy_uv~ : Array[Float],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard ui_gpu_resources_for_world(world) is Some(resources) else { return }
+  guard render_pipeline is Some(pipeline) else { return }
+  if render_context_for_world(world) is Some(backend) {
     backend.draw_ui_rect_uv_slices(
-      texture_id, rotation, scale_x, scale_y, color_r, color_g, color_b, color_a,
-      slices_xy_uv,
+      resources, pipeline, pipeline_id, texture_id, rotation, scale_x, scale_y, color_r,
+      color_g, color_b, color_a, slices_xy_uv,
     ) catch {
       err => debug_runtime_error("draw_ui_rect_uv_slices", err)
     }
@@ -1827,6 +1744,9 @@ pub fn draw_ui_rect_uv_slices(
 
 ///|
 pub fn draw_ui_box_shadow(
+  world : @ecs.World,
+  render_pipeline~ : @wgpu.RenderPipeline?,
+  pipeline_id~ : UInt64,
   texture_id~ : Int,
   x~ : Float,
   y~ : Float,
@@ -1846,10 +1766,13 @@ pub fn draw_ui_box_shadow(
   blur~ : Float,
   samples~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard ui_gpu_resources_for_world(world) is Some(resources) else { return }
+  guard render_pipeline is Some(pipeline) else { return }
+  if render_context_for_world(world) is Some(backend) {
     backend.draw_ui_box_shadow(
-      texture_id, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b, color_a,
-      size_x, size_y, radius_tl, radius_tr, radius_br, radius_bl, blur, samples,
+      resources, pipeline, pipeline_id, texture_id, x, y, rotation, scale_x, scale_y,
+      color_r, color_g, color_b, color_a, size_x, size_y, radius_tl, radius_tr, radius_br,
+      radius_bl, blur, samples,
     ) catch {
       err => debug_runtime_error("draw_ui_box_shadow", err)
     }
@@ -1858,6 +1781,9 @@ pub fn draw_ui_box_shadow(
 
 ///|
 pub fn draw_ui_texture_slice(
+  world : @ecs.World,
+  render_pipeline~ : @wgpu.RenderPipeline?,
+  pipeline_id~ : UInt64,
   texture_id~ : Int,
   x~ : Float,
   y~ : Float,
@@ -1885,12 +1811,15 @@ pub fn draw_ui_texture_slice(
   atlas_r~ : Float,
   atlas_b~ : Float,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard ui_gpu_resources_for_world(world) is Some(resources) else { return }
+  guard render_pipeline is Some(pipeline) else { return }
+  if render_context_for_world(world) is Some(backend) {
     backend.draw_ui_texture_slice(
-      texture_id, x, y, rotation, scale_x, scale_y, color_r, color_g, color_b, color_a,
-      texture_slice_l, texture_slice_t, texture_slice_r, texture_slice_b, target_slice_l,
-      target_slice_t, target_slice_r, target_slice_b, repeat_side_x, repeat_side_y,
-      repeat_center_x, repeat_center_y, atlas_l, atlas_t, atlas_r, atlas_b,
+      resources, pipeline, pipeline_id, texture_id, x, y, rotation, scale_x, scale_y,
+      color_r, color_g, color_b, color_a, texture_slice_l, texture_slice_t, texture_slice_r,
+      texture_slice_b, target_slice_l, target_slice_t, target_slice_r, target_slice_b,
+      repeat_side_x, repeat_side_y, repeat_center_x, repeat_center_y, atlas_l, atlas_t,
+      atlas_r, atlas_b,
     ) catch {
       err => debug_runtime_error("draw_ui_texture_slice", err)
     }

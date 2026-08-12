@@ -271,9 +271,16 @@ pub fn LightProbeInfo::new(
 }
 
 ///|
-fn light_probe_image_is_loaded(image : @asset.Handle[@asset.Image]?) -> Bool {
+fn light_probe_image_is_loaded(
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
+  image : @asset.Handle[@asset.Image]?,
+) -> Bool {
   match image {
-    Some(handle) => @render.asset_is_texture_loaded(texture_id=handle.id())
+    Some(handle) =>
+      match image_assets.get(handle.id()) {
+        Some(_) => true
+        None => false
+      }
     None => false
   }
 }
@@ -403,12 +410,19 @@ fn light_probe_info_from_world_from_light(
 ///|
 pub fn LightProbeInfo::from_environment_map_light(
   world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   main_entity : @render.MainEntity,
   light_probe : @light.LightProbe,
   environment_map_light : @light.EnvironmentMapLight,
 ) -> LightProbeInfo? {
-  guard light_probe_image_is_loaded(environment_map_light.diffuse_map) &&
-    light_probe_image_is_loaded(environment_map_light.specular_map) else {
+  guard light_probe_image_is_loaded(
+      image_assets,
+      environment_map_light.diffuse_map,
+    ) &&
+    light_probe_image_is_loaded(
+      image_assets,
+      environment_map_light.specular_map,
+    ) else {
     return None
   }
   guard environment_map_light.diffuse_map is Some(diffuse) else { return None }
@@ -441,11 +455,12 @@ pub fn LightProbeInfo::from_environment_map_light(
 ///|
 pub fn LightProbeInfo::from_irradiance_volume(
   world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   main_entity : @render.MainEntity,
   light_probe : @light.LightProbe,
   irradiance_volume : @light.IrradianceVolume,
 ) -> LightProbeInfo? {
-  guard light_probe_image_is_loaded(irradiance_volume.voxels) else {
+  guard light_probe_image_is_loaded(image_assets, irradiance_volume.voxels) else {
     return None
   }
   guard irradiance_volume.voxels is Some(voxels) else { return None }
@@ -561,6 +576,7 @@ fn light_probe_render_view_entity(
 ///|
 fn gather_environment_map_light_probe_infos(
   source_world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   visible_clusterable_objects : @light_cluster.VisibleClusterableObjects,
   view_transform : @transform.GlobalTransform,
 ) -> Array[LightProbeInfo] {
@@ -579,6 +595,7 @@ fn gather_environment_map_light_probe_infos(
     match
       LightProbeInfo::from_environment_map_light(
         source_world,
+        image_assets,
         @render.MainEntity::new(entity),
         light_probe,
         environment_map_light,
@@ -593,6 +610,7 @@ fn gather_environment_map_light_probe_infos(
 ///|
 fn gather_irradiance_volume_light_probe_infos(
   source_world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   visible_clusterable_objects : @light_cluster.VisibleClusterableObjects,
   view_transform : @transform.GlobalTransform,
 ) -> Array[LightProbeInfo] {
@@ -611,6 +629,7 @@ fn gather_irradiance_volume_light_probe_infos(
     match
       LightProbeInfo::from_irradiance_volume(
         source_world,
+        image_assets,
         @render.MainEntity::new(entity),
         light_probe,
         irradiance_volume,
@@ -662,6 +681,12 @@ fn gather_light_probe_view_entities(
 ///|
 pub fn gather_environment_map_light_probes(render_world : @ecs.World) -> Unit {
   let source_world = @render.render_source_world(render_world)
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  guard render_world.get_resource(image_assets_key) is Some(image_assets) else {
+    return
+  }
   render_world
   .components_registrator()
   .register_component_by_key(RenderViewEnvironmentMapLightProbes::component())
@@ -688,10 +713,12 @@ pub fn gather_environment_map_light_probes(render_world : @ecs.World) -> Unit {
       try! source_world.get_by_key(
         source_view_entity, @light.ecs_key_environment_map_light,
       ),
+      image_assets,
     )
     render_view_light_probes.maybe_gather_light_probes(
       gather_environment_map_light_probe_infos(
         source_world,
+        image_assets,
         visible_clusterable_objects,
         light_probe_source_view_transform(source_world, source_view_entity),
       ),
@@ -723,6 +750,12 @@ pub fn gather_environment_map_light_probes(render_world : @ecs.World) -> Unit {
 ///|
 pub fn gather_irradiance_volume_light_probes(render_world : @ecs.World) -> Unit {
   let source_world = @render.render_source_world(render_world)
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  guard render_world.get_resource(image_assets_key) is Some(image_assets) else {
+    return
+  }
   render_world
   .components_registrator()
   .register_component_by_key(RenderViewIrradianceVolumeLightProbes::component())
@@ -749,6 +782,7 @@ pub fn gather_irradiance_volume_light_probes(render_world : @ecs.World) -> Unit 
     render_view_light_probes.maybe_gather_light_probes(
       gather_irradiance_volume_light_probe_infos(
         source_world,
+        image_assets,
         visible_clusterable_objects,
         light_probe_source_view_transform(source_world, source_view_entity),
       ),
@@ -1214,6 +1248,15 @@ pub fn LightProbesBuffer::LightProbesBuffer() -> LightProbesBuffer {
 }
 
 ///|
+fn LightProbesBuffer::release(self : LightProbesBuffer) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
+}
+
+///|
 pub fn LightProbesBuffer::clear(self : LightProbesBuffer) -> Unit {
   self.uniform_bytes.clear()
 }
@@ -1372,12 +1415,44 @@ pub fn upload_light_probes(world : @ecs.World) -> Unit {
       ViewLightProbesUniformOffset::new(uniform_offset),
     )
   }
+  guard world.get_resource(@render.RenderDevice::resource())
+    is Some(render_device) else {
+    return
+  }
+  guard world.get_resource(@render.RenderQueue::resource())
+    is Some(render_queue) else {
+    return
+  }
+  light_probes_buffer.write_buffer(
+    render_device.wgpu_device(),
+    render_queue.wgpu_queue(),
+  )
 }
 
 ///|
 pub let ecs_key_light_probes_buffer : @ecs.ResourceKey[LightProbesBuffer] = @ecs.register_resource(
   debug_name="mgstudio.pbr.light_probe.buffer",
+  finalizer=fn(buffer : LightProbesBuffer) { buffer.release() },
 )
+
+///|
+pub fn light_probes_gpu_binding(
+  world : @ecs.World,
+  uniform_offset~ : UInt,
+  diffuse_texture_ids~ : Array[Int],
+  specular_texture_ids~ : Array[Int],
+  irradiance_volume_texture_ids~ : Array[Int],
+) -> @render.GpuLightProbesBinding? {
+  guard world.get_resource(ecs_key_light_probes_buffer) is Some(buffer) else {
+    return None
+  }
+  guard buffer.binding() is Some(gpu_buffer) else { return None }
+  Some(
+    @render.new_gpu_light_probes_binding(
+      gpu_buffer, uniform_offset, diffuse_texture_ids, specular_texture_ids, irradiance_volume_texture_ids,
+    ),
+  )
+}
 
 ///|
 pub struct ViewLightProbesUniformOffset {

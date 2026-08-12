@@ -208,6 +208,7 @@ fn render3d_shadow_view_cache_key(
 
 ///|
 fn render3d_shadow_view_begin_pass(
+  world : @ecs.World,
   shadow_view : Render3dShadowView,
   lighting : Render3dLightingState,
   pass_kind : Int,
@@ -217,6 +218,7 @@ fn render3d_shadow_view_begin_pass(
   ignore(shadow_view.pass_name)
   ignore(shadow_view.occlusion_culling_subview)
   @pbr_render.render3d_begin_pass_3d(
+    world,
     target_id=shadow_view.target_id,
     target_layer=shadow_view.target_layer,
     width=shadow_view.width,

@@ -14,6 +14,7 @@
 
 ///|
 pub struct GpuPassState {
+  frame_count : UInt
   target_id : Int
   target_layer : Int
   secondary_target_id : Int
@@ -24,6 +25,19 @@ pub struct GpuPassState {
   prepass_deferred_lighting_pass_id_texture_id : Int
   view_depth_texture_id : Int
   view_depth_view : @wgpu.TextureView?
+  globals_buffer : @wgpu.Buffer?
+  ssao_gpu_resources : GpuScreenSpaceAmbientOcclusionResources?
+  atmosphere_resources : GpuAtmosphereResources?
+  clustered_decals_binding : GpuClusteredDecalsBinding?
+  clustered_lights_binding : GpuClusteredLightsBinding?
+  contact_shadows_binding : GpuContactShadowsBinding?
+  fog_binding : GpuFogBinding?
+  visibility_ranges_binding : GpuVisibilityRangesBinding?
+  shadow_samplers_binding : GpuShadowSamplersBinding?
+  skin_binding : GpuSkinBinding?
+  morph_binding : GpuMorphBinding?
+  light_probes_binding : GpuLightProbesBinding?
+  ssr_gpu_resources : GpuScreenSpaceReflectionsResources?
   screen_space_reflections : Bool
   msaa_sample_count : Int
   width_logical : Float
@@ -102,7 +116,6 @@ pub struct GpuPassState {
   environment_diffuse_texture_ids : Array[Int]
   environment_specular_texture_ids : Array[Int]
   irradiance_volume_texture_ids : Array[Int]
-  mesh3d_light_probes_uniform_bytes : Bytes?
   light_probes_uniform_offset : UInt
   point_shadow_near : Float
   directional_shadow_texture_id : Int
@@ -135,9 +148,37 @@ pub struct GpuFrameState {
   mut screenshot_capture_format_raw : UInt
   encoder : @wgpu.CommandEncoder
   mut pass : @wgpu.RenderPass?
+  mut pass_state : GpuPassState?
+  frame_count : UInt
+  prepass_attachments_used : Map[Int, Bool]
+  mesh3d : GpuFrameMesh3dState
+  mut sprite_resources : SpriteGpuResources?
+  mut sprite_flush_count : Int
+  mut ui_resources : UiGpuResources?
+  mut mesh2d_resources : Mesh2dGpuResources?
+  mut mesh3d_resources : Mesh3dGpuResources?
+  mut motion_vector_resources : Mesh3dMotionVectorGpuResources?
   transient_buffers : Array[@wgpu.Buffer]
   transient_bind_groups : Array[@wgpu.BindGroup]
   transient_texture_views : Array[@wgpu.TextureView]
+}
+
+///|
+struct GpuFrameMesh3dState {
+  pass_uniform_states : Array[Mesh3dPassUniformState]
+  view_bind_group_cache : Array[Mesh3dFrameViewBindGroupCacheEntry]
+  motion_vector_view_bind_group_cache : Array[
+    Mesh3dMotionVectorViewBindGroupCacheEntry,
+  ]
+}
+
+///|
+fn gpu_frame_mesh3d_state_default() -> GpuFrameMesh3dState {
+  {
+    pass_uniform_states: [],
+    view_bind_group_cache: [],
+    motion_vector_view_bind_group_cache: [],
+  }
 }
 
 ///|
@@ -161,6 +202,7 @@ fn mesh3d_irradiance_volume_texture_ids_have_loaded_texture(
 pub struct GpuSurfaceState {
   surface_id : Int
   target_id : Int
+  mut active : Bool
   surface : @wgpu.Surface
   mut surface_format : @wgpu.TextureFormat?
   mut configured_width : Int
@@ -168,6 +210,22 @@ pub struct GpuSurfaceState {
   mut configured_present_mode : UInt
   mut configured_alpha_mode : UInt
   mut configured_desired_maximum_frame_latency : UInt
+  mut msaa_texture : @wgpu.Texture?
+  mut msaa_view : @wgpu.TextureView?
+  mut msaa_width : Int
+  mut msaa_height : Int
+  mut msaa_sample_count : Int
+  mut msaa_format : @wgpu.TextureFormat?
+  depth_attachments : Map[Int, GpuDepthAttachment]
   mut frame : GpuFrameState?
   mut cleared_this_frame : Bool
+}
+
+///|
+struct GpuDepthAttachment {
+  width : Int
+  height : Int
+  sample_count : Int
+  texture : @wgpu.Texture
+  view : @wgpu.TextureView
 }

@@ -6,10 +6,14 @@ import {
   "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/mesh",
+  "Milky2018/mgstudio/render",
+  "Milky2018/mgstudio/render/render_resource",
   "Milky2018/mgstudio/sprite",
   "Milky2018/mgstudio/sprite_render/mesh2d/runtime" @sprite_render_mesh2d_runtime,
   "Milky2018/mgstudio/transform",
   "moonbitlang/core/json",
+  "Milky2018/wgpu_mbt" @wgpu,
 }
 
 supported_targets = "native"

@@ -279,6 +279,7 @@ fn render3d_mesh_gpu_payload_follows_batch(
 
 ///|
 fn render3d_mesh_gpu_binned_phase_push(
+  world : @ecs.World,
   phase : MeshGpuBinnedRenderPhase3d,
   payload : @pbr_render.MeshGpuDrawPayload3d,
   draw_function : @material.DrawFunctionId,
@@ -299,7 +300,9 @@ fn render3d_mesh_gpu_binned_phase_push(
     render3d_mesh_gpu_payload_follows_batch(previous_payload, payload)
   }
   phase.payloads.push(payload)
-  phase.entries.push(@pbr_render.render3d_host_main_pass_draw_entry(payload))
+  phase.entries.push(
+    @pbr_render.render3d_host_main_pass_draw_entry(world, payload),
+  )
   if can_extend {
     let batch_index = phase.batches.length() - 1
     let batch = phase.batches[batch_index]
@@ -333,6 +336,7 @@ fn render3d_mesh_gpu_binned_phase_batch_count(
 
 ///|
 fn render3d_draw_mesh_gpu_binned_phase(
+  world : @ecs.World,
   phase : MeshGpuBinnedRenderPhase3d,
 ) -> Unit {
   @app.timeline_trace_emit_counter_int(
@@ -343,7 +347,7 @@ fn render3d_draw_mesh_gpu_binned_phase(
     ignore(batch.batch_set_key)
     ignore(batch.bin_key)
     let representative_payload = phase.payloads[batch.representative_payload_index]
-    @pbr_render.render3d_draw_mesh_gpu_payload({
+    @pbr_render.render3d_draw_mesh_gpu_payload(world, {
       ..representative_payload,
       indirect_draw_count: batch.instance_count,
     })

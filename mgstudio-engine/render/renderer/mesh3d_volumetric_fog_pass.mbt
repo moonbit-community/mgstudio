@@ -30,7 +30,7 @@ pub fn HostMesh3dVolumetricFogVolume::HostMesh3dVolumetricFogVolume(
 
 ///|
 fn mesh3d_pass_view_depth_view(
-  _backend : GpuBackend,
+  _backend : RenderContext,
   pass_state : GpuPassState,
 ) -> @wgpu.TextureView? {
   pass_state.view_depth_view
@@ -38,7 +38,7 @@ fn mesh3d_pass_view_depth_view(
 
 ///|
 fn mesh3d_volumetric_fog_resolved_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture_id : Int,
 ) -> GpuTextureInfo? {
   if texture_id < 0 {
@@ -51,28 +51,19 @@ fn mesh3d_volumetric_fog_resolved_texture(
 
 ///|
 fn mesh3d_volumetric_fog_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  uniform_binding : GpuVolumetricFogBinding,
+  pipeline : @render_resource.RenderPipeline,
   depth_view : @wgpu.TextureView,
   density_texture : GpuTextureInfo?,
-  msaa_sample_count : Int,
-) -> @wgpu.BindGroup? raise GpuBackendError {
-  guard backend.mesh3d_volumetric_fog_buf is Some(fog_buffer) else {
-    return None
-  }
+) -> @wgpu.BindGroup? raise RenderContextError {
   let has_density_texture = density_texture is Some(_)
-  let layout_index = mesh3d_volumetric_fog_bind_group_layout_index(
-    msaa_sample_count, has_density_texture,
-  )
-  guard layout_index >= 0 &&
-    layout_index < backend.mesh3d_volumetric_fog_bgls.length() else {
-    return None
-  }
-  let layout = backend.mesh3d_volumetric_fog_bgls[layout_index]
+  let layout = pipeline.get_bind_group_layout(1U).into_inner()
   let max_entries = if has_density_texture { 4UL } else { 2UL }
   let builder = @wgpu.BindGroupBuilder::new(max_entries~)
   let mut ok = builder.add_buffer(
       0U,
-      fog_buffer,
+      uniform_binding.buffer,
       size=MESH3D_VOLUMETRIC_FOG_UNIFORM_SIZE,
     ) &&
     builder.add_texture_view(1U, depth_view)
@@ -90,7 +81,7 @@ fn mesh3d_volumetric_fog_bind_group(
   let bind_group = mesh3d_finish_bind_group_checked(
     backend, builder, layout, "mgstudio_mesh3d_volumetric_fog_bg", "wgpu: failed to build mesh3d volumetric fog bind group",
   )
-  match backend.frame {
+  match backend.active_frame() {
     Some(frame) => frame.transient_bind_groups.push(bind_group)
     None => ()
   }
@@ -99,16 +90,16 @@ fn mesh3d_volumetric_fog_bind_group(
 
 ///|
 fn mesh3d_end_active_pass_preserving_state(
-  backend : GpuBackend,
-) -> Unit raise GpuBackendError {
-  guard backend.frame is Some(frame) else { return }
+  backend : RenderContext,
+) -> Unit raise RenderContextError {
+  guard backend.active_frame() is Some(frame) else { return }
   if frame.pass is Some(pass) {
     flush_mesh2d_batches(backend)
     flush_ui_shadow_batches(backend)
     flush_ui_slice_batches(backend)
     flush_ui_batches(backend)
     flush_sprite_batches(backend)
-    render_pass_timing_end_active_pass()
+    render_pass_timing_end_active_pass(backend)
     pass.end()
     pass.release()
     frame.pass = None
@@ -186,7 +177,7 @@ fn mesh3d_volumetric_fog_view_material_pipeline_id() -> UInt64 {
 
 ///|
 fn mesh3d_volumetric_fog_emit_pass_descriptor_evidence(
-  backend : GpuBackend,
+  backend : RenderContext,
   pass_state : GpuPassState,
 ) -> Unit {
   @app.timeline_trace_emit_counter_int(
@@ -217,10 +208,7 @@ fn mesh3d_volumetric_fog_emit_pass_descriptor_evidence(
     pass_state.msaa_sample_count,
   )
   @app.timeline_trace_emit_counter_int(
-    "render_3d_volumetric_fog_pass_render_sample_count",
-    mesh3d_volumetric_fog_pipeline_render_sample_count(
-      pass_state.msaa_sample_count,
-    ).reinterpret_as_int(),
+    "render_3d_volumetric_fog_pass_render_sample_count", 1,
   )
   @app.timeline_trace_emit_counter_int(
     "render_3d_volumetric_fog_pass_resolve_target_none", 1,
@@ -249,27 +237,29 @@ fn mesh3d_volumetric_fog_emit_pass_descriptor_evidence(
 }
 
 ///|
-pub fn GpuBackend::draw_mesh3d_volumetric_fog(
-  self : GpuBackend,
+pub fn RenderContext::draw_mesh3d_volumetric_fog(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+  uniform_binding : GpuVolumetricFogBinding,
+  textureless_pipeline : @render_resource.RenderPipeline,
+  textured_pipeline : @render_resource.RenderPipeline,
   camera_key_hi : Int,
   camera_key_lo : Int,
   point_shadow_texture_id : Int,
   directional_shadow_texture_id : Int,
   plane_mesh_id : Int,
   cube_mesh_id : Int,
-  textureless_pipeline_id : Int,
-  textured_pipeline_id : Int,
   atmosphere : Bool,
   volumes : Array[HostMesh3dVolumetricFogVolume],
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   guard volumes.length() > 0 else { return }
-  guard self.pass_state is Some(pass_state) else {
+  guard self.active_pass_state() is Some(pass_state) else {
     @app.timeline_trace_emit_counter_int(
       "render_3d_volumetric_fog_missing_pass_state", 1,
     )
     return
   }
-  guard self.frame is Some(frame) else { return }
+  guard self.active_frame() is Some(frame) else { return }
   guard target_view(self, pass_state.target_id, pass_state.target_layer)
     is Some(color_view) else {
     return
@@ -359,6 +349,7 @@ pub fn GpuBackend::draw_mesh3d_volumetric_fog(
   )
   let (view_bg, view_offsets, _) = mesh3d_frame_view_bg_cache_get_or_create(
     self,
+    mesh3d_resources,
     mesh3d_volumetric_fog_view_material_pipeline_id(),
     None,
     pass_state.tonemap_in_shader,
@@ -382,15 +373,6 @@ pub fn GpuBackend::draw_mesh3d_volumetric_fog(
     pbr_dfg_lut_texture_id=pass_state.pbr_dfg_lut_texture_id,
     default_view_layout_key=view_layout_key,
   )
-  guard mesh3d_volumetric_fog_pipeline_get_by_id(self, textureless_pipeline_id)
-    is Some(textureless_pipeline) else {
-    return
-  }
-  guard mesh3d_volumetric_fog_pipeline_get_by_id(self, textured_pipeline_id)
-    is Some(textured_pipeline) else {
-    return
-  }
-  guard self.mesh3d_volumetric_fog_buf is Some(_) else { return }
   mesh3d_end_active_pass_preserving_state(self)
   for volume in volumes {
     let mesh_id = mesh3d_volumetric_fog_hull_mesh_id(
@@ -407,10 +389,7 @@ pub fn GpuBackend::draw_mesh3d_volumetric_fog(
       textureless_pipeline
     }
     guard mesh3d_volumetric_fog_bind_group(
-        self,
-        depth_view,
-        density_texture,
-        pass_state.msaa_sample_count,
+        self, uniform_binding, pipeline, depth_view, density_texture,
       )
       is Some(volumetric_view_bind_group) else {
       continue
@@ -442,7 +421,7 @@ pub fn GpuBackend::draw_mesh3d_volumetric_fog(
       pass_state.viewport_h,
     )
     render_pass.set_scissor_rect(sx, sy, sw, sh)
-    render_pass.set_pipeline(pipeline)
+    render_pass.set_pipeline(pipeline.into_inner())
     render_pass.set_bind_group(0U, view_bg, view_offsets)
     render_pass.set_bind_group(
       1U,
@@ -457,22 +436,25 @@ pub fn GpuBackend::draw_mesh3d_volumetric_fog(
 
 ///|
 pub fn draw_mesh3d_volumetric_fog(
+  world : @ecs.World,
+  uniform_binding~ : GpuVolumetricFogBinding,
+  textureless_pipeline~ : @render_resource.RenderPipeline,
+  textured_pipeline~ : @render_resource.RenderPipeline,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   point_shadow_texture_id~ : Int,
   directional_shadow_texture_id~ : Int,
   plane_mesh_id~ : Int,
   cube_mesh_id~ : Int,
-  textureless_pipeline_id~ : Int,
-  textured_pipeline_id~ : Int,
   atmosphere~ : Bool,
   volumes~ : Array[HostMesh3dVolumetricFogVolume],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
     backend.draw_mesh3d_volumetric_fog(
+      mesh3d_resources, uniform_binding, textureless_pipeline, textured_pipeline,
       camera_key_hi, camera_key_lo, point_shadow_texture_id, directional_shadow_texture_id,
-      plane_mesh_id, cube_mesh_id, textureless_pipeline_id, textured_pipeline_id,
-      atmosphere, volumes,
+      plane_mesh_id, cube_mesh_id, atmosphere, volumes,
     ) catch {
       err => debug_runtime_error("draw_mesh3d_volumetric_fog", err)
     }

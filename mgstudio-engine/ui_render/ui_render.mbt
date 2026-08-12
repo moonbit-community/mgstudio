@@ -28,6 +28,8 @@ pub fn ui_render_extract_system(world : @ecs.World) -> Unit {
   let texture_atlas_layouts = source_world.get_resource(
     texture_atlas_layouts_key,
   )
+  let image_assets_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  let image_assets = source_world.get_resource(image_assets_key)
   let stack_res = @ui.get_ui_stack_resource(source_world)
   guard stack_res.get() is Some(stack0) else { return }
   @ui_render_runtime.clear_extracted_ui_rects(world)
@@ -326,8 +328,16 @@ pub fn ui_render_extract_system(world : @ecs.World) -> Unit {
           Some(m) => m
           None => Stretch
         }
-        let mut image_width = @asset.asset_texture_width(texture)
-        let mut image_height = @asset.asset_texture_height(texture)
+        let image_dimensions = match image_assets {
+          Some(images) =>
+            match images.get(texture) {
+              Some(image) => (image.width(), image.height())
+              None => (0, 0)
+            }
+          None => (0, 0)
+        }
+        let mut image_width = image_dimensions.0
+        let mut image_height = image_dimensions.1
         if image_width <= 0 || image_height <= 0 {
           // Avoid division by zero for not-yet-loaded textures.
           image_width = 1

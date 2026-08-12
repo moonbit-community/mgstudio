@@ -2,11 +2,13 @@
 package "Milky2018/mgstudio/render/renderer"
 
 import {
+  "Milky2018/mgstudio/app",
+  "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/render/render_resource",
   "Milky2018/mgstudio/window",
   "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
-  "moonbitlang/core/hashmap",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -52,1159 +54,484 @@ pub const SURFACE_PRESENT_MODE_IMMEDIATE : Int = 4
 
 pub const SURFACE_PRESENT_MODE_MAILBOX : Int = 5
 
-pub fn activate_auto_exposure_view_state(view_key_hi~ : Int, view_key_lo~ : Int) -> Unit
+pub fn active_tracked_render_pass_for_world(@ecs.World) -> TrackedRenderPass?
 
-pub fn apply_auto_exposure(view_key_hi~ : Int, view_key_lo~ : Int, scene_texture_id~ : Int, min_ev100~ : Float, max_ev100~ : Float, low_percent~ : Float, high_percent~ : Float, speed_brighten~ : Float, speed_darken~ : Float, exponential_transition_distance~ : Float, delta_time~ : Float, color_grading_balance_x_axis_x~ : Float, color_grading_balance_x_axis_y~ : Float, color_grading_balance_x_axis_z~ : Float, color_grading_balance_y_axis_x~ : Float, color_grading_balance_y_axis_y~ : Float, color_grading_balance_y_axis_z~ : Float, color_grading_balance_z_axis_x~ : Float, color_grading_balance_z_axis_y~ : Float, color_grading_balance_z_axis_z~ : Float, color_grading_saturation_shadows~ : Float, color_grading_saturation_midtones~ : Float, color_grading_saturation_highlights~ : Float, color_grading_contrast_shadows~ : Float, color_grading_contrast_midtones~ : Float, color_grading_contrast_highlights~ : Float, color_grading_gamma_shadows~ : Float, color_grading_gamma_midtones~ : Float, color_grading_gamma_highlights~ : Float, color_grading_gain_shadows~ : Float, color_grading_gain_midtones~ : Float, color_grading_gain_highlights~ : Float, color_grading_lift_shadows~ : Float, color_grading_lift_midtones~ : Float, color_grading_lift_highlights~ : Float, color_grading_midtones_start~ : Float, color_grading_midtones_end~ : Float, color_grading_exposure~ : Float, color_grading_hue~ : Float, color_grading_post_saturation~ : Float, metering_mask_texture_id~ : Int, compensation_curve_lut~ : Bytes, compensation_curve_min_log_lum~ : Float, compensation_curve_max_log_lum~ : Float, compensation_curve_min_compensation~ : Float, compensation_curve_max_compensation~ : Float, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn asset_copy_texture_to_texture(@ecs.World, dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
 
-pub fn apply_bloom(scene_texture_id~ : Int, intensity~ : Float, low_frequency_boost~ : Float, low_frequency_boost_curvature~ : Float, high_pass_frequency~ : Float, threshold~ : Float, threshold_softness~ : Float, composite_mode~ : Int, max_mip_dimension~ : Int, scale_x~ : Float, scale_y~ : Float, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn asset_create_texture_3d_with_format(@ecs.World, width~ : Int, height~ : Int, depth~ : Int, format~ : @wgpu_mbt.TextureFormat, pixels~ : Bytes, label? : String?) -> Int
 
-pub fn asset_copy_texture_to_texture(dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
+pub fn asset_create_texture_cube_with_format(@ecs.World, width~ : Int, height~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int, label? : String?) -> Int
 
-pub fn asset_create_texture_3d_with_format(width~ : Int, height~ : Int, depth~ : Int, format~ : @wgpu_mbt.TextureFormat, pixels~ : Bytes, label? : String?) -> Int
+pub fn asset_create_texture_empty(@ecs.World, width~ : Int, height~ : Int, mip_level_count~ : Int, nearest~ : Bool, usage_bits? : Int) -> Int
 
-pub fn asset_create_texture_cube_with_format(width~ : Int, height~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int, label? : String?) -> Int
+pub fn asset_create_texture_stacked_2d_with_format(@ecs.World, width~ : Int, height_per_slice~ : Int, slice_count~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int, label? : String?) -> Int
 
-pub fn asset_create_texture_empty(width~ : Int, height~ : Int, mip_level_count~ : Int, nearest~ : Bool, usage_bits? : Int) -> Int
+pub fn asset_is_texture_loaded(@ecs.World, texture_id~ : Int) -> Bool
 
-pub fn asset_create_texture_mip_view(texture_id~ : Int, mip_level~ : Int) -> Int
+pub fn asset_replace_texture_cube_with_format(@ecs.World, texture_id~ : Int, width~ : Int, height~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int) -> Bool
 
-pub fn asset_create_texture_stacked_2d_with_format(width~ : Int, height_per_slice~ : Int, slice_count~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int, label? : String?) -> Int
+pub fn asset_supported_compressed_image_formats(@ecs.World) -> Int
 
-pub fn asset_is_texture_loaded(texture_id~ : Int) -> Bool
+pub fn asset_texture_height(@ecs.World, texture_id~ : Int) -> Int
 
-pub fn asset_replace_texture_cube_with_format(texture_id~ : Int, width~ : Int, height~ : Int, format~ : @wgpu_mbt.TextureFormat, levels~ : Array[Bytes], nearest~ : Bool, usage_bits? : Int) -> Bool
+pub fn asset_texture_info(@ecs.World, texture_id~ : Int) -> GpuTextureInfo?
 
-pub fn asset_set_texture_sampler(texture_id~ : Int, address_mode_u~ : Int, address_mode_v~ : Int, address_mode_w~ : Int, mag_filter~ : Int, min_filter~ : Int, mipmap_filter~ : Int, lod_min_clamp~ : Float, lod_max_clamp~ : Float, compare~ : Int, anisotropy_clamp~ : Int, border_color~ : Int) -> Unit
+pub fn asset_texture_width(@ecs.World, texture_id~ : Int) -> Int
 
-pub fn asset_supported_compressed_image_formats() -> Int
+pub fn asset_write_texture_region_rgba8(@ecs.World, texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, pixels_rgba8~ : Bytes) -> Unit
 
-pub fn asset_texture_height(texture_id~ : Int) -> Int
+pub fn asset_write_texture_region_rgba8_mip(@ecs.World, texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, mip_level~ : Int, pixels_rgba8~ : Bytes) -> Unit
 
-pub fn asset_texture_info(texture_id~ : Int) -> GpuTextureInfo?
+pub fn begin_frame_for_world(@ecs.World, Int) -> Bool
 
-pub fn asset_texture_width(texture_id~ : Int) -> Int
+pub fn begin_pass_3d(@ecs.World, target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], mesh3d_lights_uniform_bytes? : Bytes?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, globals_buffer? : @wgpu_mbt.Buffer?, ssao_gpu_resources? : GpuScreenSpaceAmbientOcclusionResources?, atmosphere_gpu_resources? : GpuAtmosphereResources?, clustered_decals_binding? : GpuClusteredDecalsBinding?, clustered_lights_binding? : GpuClusteredLightsBinding?, contact_shadows_binding? : GpuContactShadowsBinding?, fog_binding? : GpuFogBinding?, visibility_ranges_binding? : GpuVisibilityRangesBinding?, shadow_samplers_binding? : GpuShadowSamplersBinding?, skin_binding? : GpuSkinBinding?, morph_binding? : GpuMorphBinding?, light_probes_binding? : GpuLightProbesBinding?, ssr_gpu_resources? : GpuScreenSpaceReflectionsResources?, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
 
-pub fn asset_write_texture_region_rgba8(texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, pixels_rgba8~ : Bytes) -> Unit
+pub fn begin_pass_for_world(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
 
-pub fn asset_write_texture_region_rgba8_mip(texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, mip_level~ : Int, pixels_rgba8~ : Bytes) -> Unit
+pub fn begin_pass_with_depth(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
 
-pub fn begin_frame(Int) -> Bool
+pub fn begin_wireframe_3d_pass(@ecs.World) -> Bool
 
-pub fn begin_pass(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+pub fn borrowed_gpu_texture_info(id~ : Int, width~ : Int, height~ : Int, mip_level_count~ : Int, base_mip_level~ : Int, format~ : @wgpu_mbt.TextureFormat, texture~ : @wgpu_mbt.Texture, view~ : @wgpu_mbt.TextureView, sampler~ : @wgpu_mbt.Sampler) -> GpuTextureInfo
 
-pub fn begin_pass_3d(target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], mesh3d_lights_uniform_bytes? : Bytes?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
+pub fn build_mesh3d_indirect_parameters(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
 
-pub fn begin_pass_with_depth(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
-
-pub fn begin_wireframe_3d_pass() -> Bool
-
-pub fn build_mesh3d_indirect_parameters(camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
-
-pub fn clear_line_gizmo_phase_draws(phase_kind~ : Int) -> Unit
+pub fn clear_line_gizmo_phase_draws(@ecs.World, phase_kind~ : Int) -> Unit
 
 pub fn clear_registered_wgsl_source_registry() -> Unit
 
-pub fn clear_scissor() -> Unit
+pub fn clear_scissor(@ecs.World) -> Unit
 
-pub fn clear_stale_meshlet_view_visibility_buffers(Array[UInt64]) -> Unit
+pub fn clear_stale_meshlet_view_visibility_buffers(@ecs.World, Array[UInt64]) -> Unit
 
-pub fn configure_surface(surface~ : Int, width~ : Int, height~ : Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
+pub fn configure_surface_for_world(@ecs.World, surface~ : Int, width~ : Int, height~ : Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
 
-pub fn create_deferred_lighting_pass_id_target_r8uint(width~ : Int, height~ : Int, sample_count? : Int) -> Int
+pub fn configured_surface_format_raws_for_world(@ecs.World) -> Array[UInt]
 
-pub fn create_deferred_prepass_target_rgba32uint(width~ : Int, height~ : Int, sample_count? : Int) -> Int
+pub fn create_deferred_lighting_pass_id_target_r8uint(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_depth_prepass_target(width~ : Int, height~ : Int, sample_count? : Int, usage_bits~ : Int) -> Int
+pub fn create_deferred_lighting_pass_id_target_r8uint_for_world(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_directional_light_shadow_target(size~ : Int, layers~ : Int) -> Int
+pub fn create_deferred_prepass_target_rgba32uint(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_mesh2d_vertex_buffer(vertex_bytes~ : Bytes, vertex_count~ : Int, indices~ : Array[Int], primitive_topology~ : Int, mesh_vertex_layout~ : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout) -> Int
+pub fn create_deferred_prepass_target_rgba32uint_for_world(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_mesh3d(vertices_xyzuvrgba_csv~ : String, primitive_topology~ : Int) -> Int
+pub fn create_depth_prepass_target(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int, usage_bits~ : Int) -> Int
 
-pub fn create_mesh3d_morph_target_buffer(width~ : Int, height~ : Int, depth~ : Int, components~ : Array[Float]) -> Int
+pub fn create_depth_prepass_target_for_world(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int, usage_bits~ : Int) -> Int
 
-pub fn create_mesh3d_xyznuvrgba(vertices_xyznuvrgba~ : Array[Float], primitive_topology~ : Int) -> Int
+pub fn create_directional_light_shadow_target(@ecs.World, size~ : Int, layers~ : Int) -> Int
 
-pub fn create_mesh3d_xyznuvrgba_indexed(vertices_xyznuvrgba~ : Array[Float], indices~ : Array[Int], primitive_topology~ : Int) -> Int
+pub fn create_light_probe_environment_generator_for_world(@ecs.World) -> GpuLightProbeEnvironmentGenerator?
 
-pub fn create_mesh_capsule(radius~ : Float, half_length~ : Float, segments~ : Int) -> Int
+pub fn create_light_probe_intermediate_texture_for_world(@ecs.World, source_texture_id~ : Int, base_size~ : Int, mip_count~ : Int) -> GpuLightProbeIntermediateTexture?
 
-pub fn create_mesh_rectangle(width~ : Float, height~ : Float) -> Int
+pub fn create_mesh2d_vertex_buffer(@ecs.World, vertex_bytes~ : Bytes, vertex_count~ : Int, indices~ : Array[Int], primitive_topology~ : Int, mesh_vertex_layout~ : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout) -> Int
 
-pub fn create_mesh_triangles(vertices_xy_csv~ : String) -> Int
+pub fn create_mesh3d_xyznuvrgba(@ecs.World, vertices_xyznuvrgba~ : Array[Float], primitive_topology~ : Int) -> Int
 
-pub fn create_mesh_triangles_xyuvrgba(vertices_xyuvrgba_csv~ : String) -> Int
+pub fn create_motion_vector_prepass_target_rg16f(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
 
-pub fn create_motion_vector_prepass_target_rg16f(width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
+pub fn create_motion_vector_prepass_target_rg16f_for_world(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
 
-pub fn create_normal_prepass_target_rgb10a2unorm(width~ : Int, height~ : Int, sample_count? : Int) -> Int
+pub fn create_normal_prepass_target_rgb10a2unorm(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_point_light_shadow_target(size~ : Int, cubes? : Int) -> Int
+pub fn create_normal_prepass_target_rgb10a2unorm_for_world(@ecs.World, width~ : Int, height~ : Int, sample_count? : Int) -> Int
 
-pub fn create_render_target(width~ : Int, height~ : Int, nearest~ : Bool) -> Int
+pub fn create_point_light_shadow_target(@ecs.World, size~ : Int, cubes? : Int) -> Int
 
-pub fn create_render_target_rg16f(width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
+pub fn create_render_target(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool) -> Int
 
-pub fn create_render_target_rgba16f(width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
+pub fn create_render_target_rg16f(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
 
-pub fn create_render_target_with_formats(width~ : Int, height~ : Int, nearest~ : Bool, format~ : @wgpu_mbt.TextureFormat, sample_format~ : @wgpu_mbt.TextureFormat?, sample_count? : Int) -> Int
+pub fn create_render_target_rgba16f(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
 
-pub fn create_surface(@window.RawHandleWrapper) -> Int
+pub fn create_render_target_rgba16f_for_world(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, sample_count? : Int) -> Int
 
-pub fn create_transmission_source_texture_rgba16f(width~ : Int, height~ : Int) -> Int
+pub fn create_render_target_with_formats(@ecs.World, width~ : Int, height~ : Int, nearest~ : Bool, format~ : @wgpu_mbt.TextureFormat, sample_format~ : @wgpu_mbt.TextureFormat?, sample_count? : Int) -> Int
 
-pub fn current_pass_color_format_raw() -> UInt?
+pub fn create_surface_for_world(@ecs.World, @window.RawHandleWrapper) -> Int
 
-pub fn current_pass_msaa_sample_count() -> UInt
+pub fn create_transmission_source_texture_rgba16f(@ecs.World, width~ : Int, height~ : Int) -> Int
 
-pub fn current_wgpu_device() -> @wgpu_mbt.Device?
+pub fn create_transmission_source_texture_rgba16f_for_world(@ecs.World, width~ : Int, height~ : Int) -> Int
 
 pub fn debug_string(value~ : String) -> Unit
 
-pub fn delete_mesh(Int) -> Bool
+pub fn delete_mesh(@ecs.World, Int) -> Bool
 
-pub fn delete_old_mesh3d_preprocess_work_item_buffers(retained_camera_keys~ : Array[UInt64]) -> Unit
+pub fn delete_old_mesh3d_preprocess_work_item_buffers(@ecs.World, retained_camera_keys~ : Array[UInt64]) -> Unit
 
-pub fn dispatch_mesh3d_atmosphere_environment(camera_key_hi~ : Int, camera_key_lo~ : Int, environment_texture_id~ : Int, environment_width~ : Int, environment_height~ : Int) -> Unit
+pub fn delete_old_mesh3d_preprocess_work_item_buffers_owned(Mesh3dPreprocessGpuResources, Array[UInt64]) -> Unit
 
-pub fn dispatch_mesh3d_atmosphere_luts(camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
+pub fn dispatch_mesh3d_atmosphere_environment(@ecs.World, GpuAtmosphereResources, camera_key_hi~ : Int, camera_key_lo~ : Int, environment_texture_id~ : Int, environment_width~ : Int, environment_height~ : Int) -> Unit
 
-pub fn downsample_mesh3d_depth_pyramid(camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
+pub fn dispatch_mesh3d_atmosphere_luts(@ecs.World, GpuAtmosphereResources, GpuScatteringMediumResources, camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
 
-pub fn draw_blit(scene_texture_id~ : Int) -> Unit
+pub fn downsample_mesh3d_depth_pyramid(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
 
-pub fn draw_contrast_adaptive_sharpening(scene_texture_id~ : Int, sharpness~ : Float, denoise~ : Bool, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn draw_gizmo_line(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, start_x~ : Float, start_y~ : Float, start_r~ : Float, start_g~ : Float, start_b~ : Float, start_a~ : Float, end_x~ : Float, end_y~ : Float, end_r~ : Float, end_g~ : Float, end_b~ : Float, end_a~ : Float, line_width~ : Float, style_kind~ : Int, gap_scale~ : Float, line_scale~ : Float) -> Unit
 
-pub fn draw_custom_postprocess3d(scene_texture_id~ : Int, shader_path~ : String, fragment_entry~ : String, uniform_x~ : Float, uniform_y~ : Float, uniform_z~ : Float, uniform_w~ : Float, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn draw_mesh2d_pipeline(@ecs.World, mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, @wgpu_mbt.RenderPipeline?) -> Unit
 
-pub fn draw_effect_stack(scene_texture_id~ : Int, chromatic_aberration_intensity~ : Float, chromatic_aberration_max_samples~ : Int, vignette_intensity~ : Float, vignette_radius~ : Float, vignette_smoothness~ : Float, vignette_roundness~ : Float, vignette_center_x~ : Float, vignette_center_y~ : Float, vignette_edge_compensation~ : Float, vignette_color_r~ : Float, vignette_color_g~ : Float, vignette_color_b~ : Float, vignette_color_a~ : Float, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn draw_mesh3d(@ecs.World, mesh_id~ : Int, preprocess_camera_key_hi? : Int, preprocess_camera_key_lo? : Int, preprocess_phase_id? : String, draw_storage_index? : Int, indirect_kind? : Int, indirect_parameters_index? : Int, indirect_draw_count? : Int, instance_vertex_buffer_id? : Int, x~ : Float, y~ : Float, z~ : Float, rotation_x~ : Float, rotation_y~ : Float, rotation_z~ : Float, rotation_w~ : Float, scale_x~ : Float, scale_y~ : Float, scale_z~ : Float, previous_x~ : Float, previous_y~ : Float, previous_z~ : Float, previous_rotation_x~ : Float, previous_rotation_y~ : Float, previous_rotation_z~ : Float, previous_rotation_w~ : Float, previous_scale_x~ : Float, previous_scale_y~ : Float, previous_scale_z~ : Float, world_from_local? : Array[Float]?, previous_world_from_local? : Array[Float]?, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_id~ : Int, uv_transform_a~ : Float, uv_transform_b~ : Float, uv_transform_c~ : Float, uv_transform_d~ : Float, uv_transform_tx~ : Float, uv_transform_ty~ : Float, uv_transform_mode~ : Float, normal_texture_id~ : Int, emissive_texture_id~ : Int, metallic_roughness_texture_id~ : Int, occlusion_texture_id~ : Int, depth_texture_id~ : Int, emissive_r~ : Float, emissive_g~ : Float, emissive_b~ : Float, emissive_exposure_weight? : Float, metallic~ : Float, roughness~ : Float, reflectance~ : Float, parallax_depth_scale~ : Float, max_parallax_layer_count~ : Float, max_relief_mapping_search_steps~ : Float, anisotropy_texture_id~ : Int, anisotropy_strength~ : Float, anisotropy_rotation~ : Float, specular_texture_id? : Int, specular_tint_texture_id~ : Int, clearcoat_texture_id? : Int, clearcoat_roughness_texture_id? : Int, clearcoat_normal_texture_id? : Int, specular_tint_r~ : Float, specular_tint_g~ : Float, specular_tint_b~ : Float, diffuse_transmission~ : Float, specular_transmission~ : Float, thickness~ : Float, ior~ : Float, attenuation_color_r? : Float, attenuation_color_g? : Float, attenuation_color_b? : Float, attenuation_distance? : Float, clearcoat? : Float, clearcoat_perceptual_roughness? : Float, alpha_cutoff~ : Float, material_flags~ : UInt, forward_decal_inv_depth_fade_factor? : Float, material_pipeline_id? : UInt64, material_pipeline_descriptor? : @render_resource.RenderPipelineDescriptor?, material_render_pipeline? : @wgpu_mbt.RenderPipeline?, material_bind_group_slot? : Int, lightmap_exposure? : Float, lightmap_texture_id? : Int, lightmap_slab_index? : Int, lightmap_slot_index? : Int, lightmap_slab_texture_ids? : Array[Int], lightmap_uv_min_x? : Float, lightmap_uv_min_y? : Float, lightmap_uv_max_x? : Float, lightmap_uv_max_y? : Float, deferred_lighting_pass_id? : Int, transmission_source_texture_id~ : Int, transmission_blur_taps~ : Float, transmission_steps~ : Float, point_shadow_texture_id~ : Int, point_shadow_enabled~ : Float, point_shadow_depth_bias~ : Float, mesh_flags~ : UInt, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, cull_mode~ : Int, vertex_shader_path? : String?, fragment_shader_path? : String?, material_extension_bind_group_data? : @render_resource.MaterialBindGroupResolvedData, skinning_key_hi? : Int, skinning_key_lo? : Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, skinning_matrices? : Array[Float]?, immediate_bytes? : Bytes?, wireframe_wide_gpu_resources? : GpuWireframe3dWideResources?, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit
 
-pub fn draw_fxaa(scene_texture_id~ : Int, fxaa_enabled~ : Int, fxaa_edge_threshold_mode~ : Int, fxaa_edge_threshold_min_mode~ : Int, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn draw_mesh3d_atmosphere_sky(@ecs.World, GpuAtmosphereResources, GpuScatteringMediumResources, camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
 
-pub fn draw_gizmo_line(start_x~ : Float, start_y~ : Float, start_r~ : Float, start_g~ : Float, start_b~ : Float, start_a~ : Float, end_x~ : Float, end_y~ : Float, end_r~ : Float, end_g~ : Float, end_b~ : Float, end_a~ : Float, line_width~ : Float, style_kind~ : Int, gap_scale~ : Float, line_scale~ : Float) -> Unit
+pub fn draw_mesh3d_deferred_lighting(@ecs.World, GpuDeferredLightingResources, camera_key_hi~ : Int, camera_key_lo~ : Int, screen_space_ambient_occlusion~ : Bool, screen_space_reflections~ : Bool, distance_fog~ : Bool, atmosphere~ : Bool) -> Unit
 
-pub fn draw_line_gizmo_phase(shader_path~ : String, vertex_entry~ : String, fragment_entry~ : String, shader_defs~ : Array[@render_resource.ShaderDefVal], vertex_buffer_layouts~ : Array[@Milky2018/mgstudio/mesh.VertexBufferLayout], depth_write_enabled~ : Bool, depth_compare~ : UInt, line_uniform_bytes~ : Bytes, list_position_buffer~ : @wgpu_mbt.Buffer, list_color_buffer~ : @wgpu_mbt.Buffer, strip_position_buffer~ : @wgpu_mbt.Buffer, strip_color_buffer~ : @wgpu_mbt.Buffer, binding_buffer_kinds~ : Array[Int], binding_slots~ : Array[UInt], binding_offsets~ : Array[UInt64], binding_sizes~ : Array[UInt64], vertex_count~ : UInt, instance_count~ : UInt) -> Bool
+pub fn draw_mesh3d_screen_space_reflections(@ecs.World, GpuScreenSpaceReflectionsResources, camera_key_hi~ : Int, camera_key_lo~ : Int, source_texture_id~ : Int, ping_target_id~ : Int, atmosphere~ : Bool) -> Unit
 
-pub fn draw_mesh(mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, alpha_mode_kind~ : Int, alpha_cutoff~ : Float, texture_id~ : Int, uv_offset_x~ : Float, uv_offset_y~ : Float, uv_scale_x~ : Float, uv_scale_y~ : Float, vertex_shader_path? : String?, fragment_shader_path? : String?) -> Unit
+pub fn draw_mesh3d_volumetric_fog(@ecs.World, uniform_binding~ : GpuVolumetricFogBinding, textureless_pipeline~ : @render_resource.RenderPipeline, textured_pipeline~ : @render_resource.RenderPipeline, camera_key_hi~ : Int, camera_key_lo~ : Int, point_shadow_texture_id~ : Int, directional_shadow_texture_id~ : Int, plane_mesh_id~ : Int, cube_mesh_id~ : Int, atmosphere~ : Bool, volumes~ : Array[HostMesh3dVolumetricFogVolume]) -> Unit
 
-pub fn draw_mesh2d_pipeline(mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, pipeline_id~ : UInt64) -> Unit
+pub fn draw_mesh_material(@ecs.World, mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, alpha_mode_kind~ : Int, material_bind_group~ : HostMaterial2dBindGroup, vertex_shader_path? : String?, fragment_shader_path? : String?, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64) -> Unit
 
-pub fn draw_mesh3d(mesh_id~ : Int, preprocess_camera_key_hi? : Int, preprocess_camera_key_lo? : Int, preprocess_phase_id? : String, draw_storage_index? : Int, indirect_kind? : Int, indirect_parameters_index? : Int, indirect_draw_count? : Int, instance_vertex_buffer_id? : Int, x~ : Float, y~ : Float, z~ : Float, rotation_x~ : Float, rotation_y~ : Float, rotation_z~ : Float, rotation_w~ : Float, scale_x~ : Float, scale_y~ : Float, scale_z~ : Float, previous_x~ : Float, previous_y~ : Float, previous_z~ : Float, previous_rotation_x~ : Float, previous_rotation_y~ : Float, previous_rotation_z~ : Float, previous_rotation_w~ : Float, previous_scale_x~ : Float, previous_scale_y~ : Float, previous_scale_z~ : Float, world_from_local? : Array[Float]?, previous_world_from_local? : Array[Float]?, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_id~ : Int, uv_transform_a~ : Float, uv_transform_b~ : Float, uv_transform_c~ : Float, uv_transform_d~ : Float, uv_transform_tx~ : Float, uv_transform_ty~ : Float, uv_transform_mode~ : Float, normal_texture_id~ : Int, emissive_texture_id~ : Int, metallic_roughness_texture_id~ : Int, occlusion_texture_id~ : Int, depth_texture_id~ : Int, emissive_r~ : Float, emissive_g~ : Float, emissive_b~ : Float, emissive_exposure_weight? : Float, metallic~ : Float, roughness~ : Float, reflectance~ : Float, parallax_depth_scale~ : Float, max_parallax_layer_count~ : Float, max_relief_mapping_search_steps~ : Float, anisotropy_texture_id~ : Int, anisotropy_strength~ : Float, anisotropy_rotation~ : Float, specular_texture_id? : Int, specular_tint_texture_id~ : Int, clearcoat_texture_id? : Int, clearcoat_roughness_texture_id? : Int, clearcoat_normal_texture_id? : Int, specular_tint_r~ : Float, specular_tint_g~ : Float, specular_tint_b~ : Float, diffuse_transmission~ : Float, specular_transmission~ : Float, thickness~ : Float, ior~ : Float, attenuation_color_r? : Float, attenuation_color_g? : Float, attenuation_color_b? : Float, attenuation_distance? : Float, clearcoat? : Float, clearcoat_perceptual_roughness? : Float, alpha_cutoff~ : Float, material_flags~ : UInt, forward_decal_inv_depth_fade_factor? : Float, material_pipeline_id? : UInt64, material_bind_group_slot? : Int, lightmap_exposure? : Float, lightmap_texture_id? : Int, lightmap_slab_index? : Int, lightmap_slot_index? : Int, lightmap_slab_texture_ids? : Array[Int], lightmap_uv_min_x? : Float, lightmap_uv_min_y? : Float, lightmap_uv_max_x? : Float, lightmap_uv_max_y? : Float, deferred_lighting_pass_id? : Int, transmission_source_texture_id~ : Int, transmission_blur_taps~ : Float, transmission_steps~ : Float, point_shadow_texture_id~ : Int, point_shadow_enabled~ : Float, point_shadow_depth_bias~ : Float, mesh_flags~ : UInt, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, cull_mode~ : Int, vertex_shader_path? : String?, fragment_shader_path? : String?, material_extension_bind_group_data? : @render_resource.MaterialBindGroupResolvedData, skinning_key_hi? : Int, skinning_key_lo? : Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, skinning_matrices? : Array[Float]?, immediate_bytes? : Bytes?, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit
+pub fn draw_mesh_wireframe(@ecs.World, mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, @wgpu_mbt.RenderPipeline?) -> Unit
 
-pub fn draw_mesh3d_atmosphere_sky(camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
+pub fn draw_sprite(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float) -> Unit
 
-pub fn draw_mesh3d_deferred_lighting(camera_key_hi~ : Int, camera_key_lo~ : Int, screen_space_ambient_occlusion~ : Bool, screen_space_reflections~ : Bool, distance_fog~ : Bool, atmosphere~ : Bool) -> Unit
+pub fn draw_sprite_uv(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float) -> Unit
 
-pub fn draw_mesh3d_screen_space_reflections(camera_key_hi~ : Int, camera_key_lo~ : Int, source_texture_id~ : Int, ping_target_id~ : Int, atmosphere~ : Bool) -> Unit
+pub fn draw_sprite_uv_slices(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
 
-pub fn draw_mesh3d_volumetric_fog(camera_key_hi~ : Int, camera_key_lo~ : Int, point_shadow_texture_id~ : Int, directional_shadow_texture_id~ : Int, plane_mesh_id~ : Int, cube_mesh_id~ : Int, textureless_pipeline_id~ : Int, textured_pipeline_id~ : Int, atmosphere~ : Bool, volumes~ : Array[HostMesh3dVolumetricFogVolume]) -> Unit
+pub fn draw_ui_box_shadow(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, size_x~ : Float, size_y~ : Float, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, blur~ : Float, samples~ : Int) -> Unit
 
-pub fn draw_mesh_material(mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, alpha_mode_kind~ : Int, material_bind_group~ : HostMaterial2dBindGroup, vertex_shader_path? : String?, fragment_shader_path? : String?, pipeline_descriptor? : @render_resource.RenderPipelineDescriptor?) -> Unit
+pub fn draw_ui_rect(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float, flags~ : Int, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, border_left~ : Float, border_top~ : Float, border_right~ : Float, border_bottom~ : Float) -> Unit
 
-pub fn draw_mesh_wireframe(mesh_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float) -> Unit
+pub fn draw_ui_rect_uv_slices(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
 
-pub fn draw_motion_blur(scene_texture_id~ : Int, velocity_texture_id~ : Int, pipeline~ : @render_resource.RenderPipeline, sampler~ : @render_resource.Sampler, settings_buffer~ : @wgpu_mbt.Buffer, settings_offset~ : UInt, globals_buffer~ : @wgpu_mbt.Buffer) -> Unit
+pub fn draw_ui_texture_slice(@ecs.World, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_slice_l~ : Float, texture_slice_t~ : Float, texture_slice_r~ : Float, texture_slice_b~ : Float, target_slice_l~ : Float, target_slice_t~ : Float, target_slice_r~ : Float, target_slice_b~ : Float, repeat_side_x~ : Float, repeat_side_y~ : Float, repeat_center_x~ : Float, repeat_center_y~ : Float, atlas_l~ : Float, atlas_t~ : Float, atlas_r~ : Float, atlas_b~ : Float) -> Unit
 
-pub fn draw_prepared_skybox(bind_group_id~ : Int) -> Unit
+pub fn end_active_pass_preserving_state(@ecs.World) -> Unit
 
-pub fn draw_sprite(texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float) -> Unit
+pub fn end_pass_for_world(@ecs.World) -> Unit
 
-pub fn draw_sprite_uv(texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float) -> Unit
+pub fn execute_auto_exposure_pass(TrackedRenderPass, Int, @render_resource.ComputePipeline, @render_resource.ComputePipeline, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer, @wgpu_mbt.TextureView, @wgpu_mbt.TextureView, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer, UInt, Int, Int) -> Bool raise RenderContextError
 
-pub fn draw_sprite_uv_slices(texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
+pub fn execute_blit_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler) -> Bool raise RenderContextError
 
-pub fn draw_taa(camera_key_hi~ : Int, camera_key_lo~ : Int, scene_texture_id~ : Int, motion_vector_texture_id~ : Int, depth_texture_id~ : Int, reset~ : Bool, tonemap~ : Bool, view_width~ : Int, view_height~ : Int) -> Unit
+pub fn execute_bloom_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @render_resource.RenderPipeline, @render_resource.RenderPipeline, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.Buffer, Array[@wgpu_mbt.TextureView], Int, Int, Array[Float], Float) -> Bool raise RenderContextError
 
-pub fn draw_tonemapping2d(scene_texture_id~ : Int, exposure~ : Float, tonemapping_mode~ : Int, deband_dither_enabled~ : Int, view_width~ : Int, view_height~ : Int, agx_lut_texture_id~ : Int, tony_lut_texture_id~ : Int, blender_lut_texture_id~ : Int, color_grading_balance_x_axis_x~ : Float, color_grading_balance_x_axis_y~ : Float, color_grading_balance_x_axis_z~ : Float, color_grading_balance_y_axis_x~ : Float, color_grading_balance_y_axis_y~ : Float, color_grading_balance_y_axis_z~ : Float, color_grading_balance_z_axis_x~ : Float, color_grading_balance_z_axis_y~ : Float, color_grading_balance_z_axis_z~ : Float, color_grading_saturation_shadows~ : Float, color_grading_saturation_midtones~ : Float, color_grading_saturation_highlights~ : Float, color_grading_contrast_shadows~ : Float, color_grading_contrast_midtones~ : Float, color_grading_contrast_highlights~ : Float, color_grading_gamma_shadows~ : Float, color_grading_gamma_midtones~ : Float, color_grading_gamma_highlights~ : Float, color_grading_gain_shadows~ : Float, color_grading_gain_midtones~ : Float, color_grading_gain_highlights~ : Float, color_grading_lift_shadows~ : Float, color_grading_lift_midtones~ : Float, color_grading_lift_highlights~ : Float, color_grading_midtones_start~ : Float, color_grading_midtones_end~ : Float, color_grading_exposure~ : Float, color_grading_hue~ : Float, color_grading_post_saturation~ : Float) -> Unit
+pub fn execute_contrast_adaptive_sharpening_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.Buffer) -> Bool raise RenderContextError
 
-pub fn draw_tonemapping3d(scene_texture_id~ : Int, exposure~ : Float, tonemapping_mode~ : Int, deband_dither_enabled~ : Int, view_width~ : Int, view_height~ : Int, agx_lut_texture_id~ : Int, tony_lut_texture_id~ : Int, blender_lut_texture_id~ : Int, color_grading_balance_x_axis_x~ : Float, color_grading_balance_x_axis_y~ : Float, color_grading_balance_x_axis_z~ : Float, color_grading_balance_y_axis_x~ : Float, color_grading_balance_y_axis_y~ : Float, color_grading_balance_y_axis_z~ : Float, color_grading_balance_z_axis_x~ : Float, color_grading_balance_z_axis_y~ : Float, color_grading_balance_z_axis_z~ : Float, color_grading_saturation_shadows~ : Float, color_grading_saturation_midtones~ : Float, color_grading_saturation_highlights~ : Float, color_grading_contrast_shadows~ : Float, color_grading_contrast_midtones~ : Float, color_grading_contrast_highlights~ : Float, color_grading_gamma_shadows~ : Float, color_grading_gamma_midtones~ : Float, color_grading_gamma_highlights~ : Float, color_grading_gain_shadows~ : Float, color_grading_gain_midtones~ : Float, color_grading_gain_highlights~ : Float, color_grading_lift_shadows~ : Float, color_grading_lift_midtones~ : Float, color_grading_lift_highlights~ : Float, color_grading_midtones_start~ : Float, color_grading_midtones_end~ : Float, color_grading_exposure~ : Float, color_grading_hue~ : Float, color_grading_post_saturation~ : Float) -> Unit
+pub fn execute_custom_post_process3d_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.Buffer) -> Bool raise RenderContextError
 
-pub fn draw_ui_box_shadow(texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, size_x~ : Float, size_y~ : Float, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, blur~ : Float, samples~ : Int) -> Unit
+pub fn execute_effect_stack_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.TextureView, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer, @wgpu_mbt.Buffer) -> Bool raise RenderContextError
 
-pub fn draw_ui_rect(texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float, flags~ : Int, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, border_left~ : Float, border_top~ : Float, border_right~ : Float, border_bottom~ : Float) -> Unit
+pub fn execute_environment_map_light_generation_for_world(@ecs.World, GpuLightProbeEnvironmentGenerator, GpuLightProbeIntermediateTexture, source_texture_id~ : Int, diffuse_texture_id~ : Int, specular_texture_id~ : Int, blue_noise_texture_id~ : Int) -> Unit
 
-pub fn draw_ui_rect_uv_slices(texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
+pub fn execute_fxaa_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler) -> Bool raise RenderContextError
 
-pub fn draw_ui_texture_slice(texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_slice_l~ : Float, texture_slice_t~ : Float, texture_slice_r~ : Float, texture_slice_b~ : Float, target_slice_l~ : Float, target_slice_t~ : Float, target_slice_r~ : Float, target_slice_b~ : Float, repeat_side_x~ : Float, repeat_side_y~ : Float, repeat_center_x~ : Float, repeat_center_y~ : Float, atlas_l~ : Float, atlas_t~ : Float, atlas_r~ : Float, atlas_b~ : Float) -> Unit
+pub fn execute_meshlet_clear_visibility_buffer(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn end_active_pass_preserving_state() -> Unit
+pub fn execute_meshlet_downsample_depth(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn end_pass() -> Unit
+pub fn execute_meshlet_fill_counts(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn execute_meshlet_clear_visibility_buffer(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_meshlet_first_bvh_cull(@ecs.World, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool
 
-pub fn execute_meshlet_downsample_depth(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_meshlet_first_instance_cull(@ecs.World, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool
 
-pub fn execute_meshlet_fill_counts(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_meshlet_first_meshlet_cull(@ecs.World, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
 
-pub fn execute_meshlet_first_bvh_cull(view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool
+pub fn execute_meshlet_main_opaque_material_shade(@ecs.World, view_entity_bits~ : UInt64, draws~ : Array[HostMeshletMaterialShadeDrawEntry]) -> Bool
 
-pub fn execute_meshlet_first_instance_cull(view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool
+pub fn execute_meshlet_resolve_depth(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn execute_meshlet_first_meshlet_cull(view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
+pub fn execute_meshlet_resolve_material_depth(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn execute_meshlet_main_opaque_material_shade(view_entity_bits~ : UInt64, draws~ : Array[HostMeshletMaterialShadeDrawEntry]) -> Bool
+pub fn execute_meshlet_second_bvh_cull(@ecs.World, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool
 
-pub fn execute_meshlet_resolve_depth(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_meshlet_second_instance_cull(@ecs.World, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool
 
-pub fn execute_meshlet_resolve_material_depth(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_meshlet_second_meshlet_cull(@ecs.World, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
 
-pub fn execute_meshlet_second_bvh_cull(view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool
+pub fn execute_meshlet_visibility_buffer_hardware_raster(@ecs.World, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
 
-pub fn execute_meshlet_second_instance_cull(view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool
+pub fn execute_meshlet_visibility_buffer_software_raster(@ecs.World, view_entity_bits~ : UInt64) -> Bool
 
-pub fn execute_meshlet_second_meshlet_cull(view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
+pub fn execute_motion_blur_pass(TrackedRenderPass, Int, Int, @render_resource.RenderPipeline, @render_resource.Sampler, @wgpu_mbt.Buffer, UInt, @wgpu_mbt.Buffer) -> Bool raise RenderContextError
 
-pub fn execute_meshlet_visibility_buffer_hardware_raster(view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool
+pub fn execute_queued_line_gizmo_phase_draws(@ecs.World, @render_resource.PipelineCache, phase_kind~ : Int, view_layers_mask~ : Int) -> Int
 
-pub fn execute_meshlet_visibility_buffer_software_raster(view_entity_bits~ : UInt64) -> Bool
+pub fn execute_temporal_anti_aliasing_pass(TrackedRenderPass, Int, Int, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.Sampler, @wgpu_mbt.TextureView, @wgpu_mbt.TextureView) -> Bool raise RenderContextError
 
-pub fn execute_queued_line_gizmo_phase_draws(phase_kind~ : Int, view_layers_mask~ : Int) -> Int
+pub fn execute_tonemapping_pass(TrackedRenderPass, Int, @render_resource.RenderPipeline, @wgpu_mbt.Sampler, @wgpu_mbt.Buffer, UInt, UInt64, @wgpu_mbt.TextureView, @wgpu_mbt.Sampler) -> Bool raise RenderContextError
 
-pub fn frame_copy_texture_to_texture(dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
-
-pub fn frame_count() -> UInt
+pub fn frame_copy_texture_to_texture(@ecs.World, dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
 
 pub fn gpu_clip_matrix(Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> GpuClipMatrix
 
 pub fn host_debug_string(value~ : String) -> Unit
 
-pub fn host_gpu_build_mesh3d_indirect_parameters(camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
-
-pub fn host_gpu_clear_registered_wgsl_source_registry() -> Unit
-
-pub fn host_gpu_clip_matrix(Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> GpuClipMatrix
-
-pub fn host_gpu_delete_mesh(mesh_id~ : Int) -> Bool
-
-pub fn host_gpu_delete_old_mesh3d_preprocess_work_item_buffers(retained_camera_keys~ : Array[UInt64]) -> Unit
-
-pub fn host_gpu_downsample_mesh3d_depth_pyramid(camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
-
-pub fn host_gpu_generate_environment_map_light(source_texture_id~ : Int, diffuse_texture_id~ : Int, specular_texture_id~ : Int, blue_noise_texture_id~ : Int) -> Unit
-
-pub fn host_gpu_preprocess_mesh3d(camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
-
-pub fn host_gpu_prewarm_mesh3d_pipeline_variants(mesh_topology_kind~ : Int, cull_mode~ : Int, vertex_shader_path~ : String?, fragment_shader_path~ : String?) -> Unit
-
-pub fn host_gpu_register_wgsl_source(String, String) -> Unit
-
-pub fn host_gpu_upload_mesh3d_preprocess_camera_payload(camera_key_hi~ : Int, camera_key_lo~ : Int, payload~ : HostMesh3dPreprocessCameraPayload, phase_id? : String) -> Unit
-
 pub fn host_mesh3d_main_pass_draw_entry(draw_storage_index~ : Int, world_from_local? : Array[Float]?, x~ : Float, y~ : Float, z~ : Float, rotation_x~ : Float, rotation_y~ : Float, rotation_z~ : Float, rotation_w~ : Float, scale_x~ : Float, scale_y~ : Float, scale_z~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_id~ : Int, uv_transform_a~ : Float, uv_transform_b~ : Float, uv_transform_c~ : Float, uv_transform_d~ : Float, uv_transform_tx~ : Float, uv_transform_ty~ : Float, uv_transform_mode~ : Float, normal_texture_id~ : Int, emissive_texture_id~ : Int, metallic_roughness_texture_id~ : Int, occlusion_texture_id~ : Int, depth_texture_id~ : Int, emissive_r~ : Float, emissive_g~ : Float, emissive_b~ : Float, emissive_exposure_weight? : Float, metallic~ : Float, roughness~ : Float, reflectance~ : Float, parallax_depth_scale~ : Float, max_parallax_layer_count~ : Float, max_relief_mapping_search_steps~ : Float, anisotropy_texture_id~ : Int, anisotropy_strength~ : Float, anisotropy_rotation~ : Float, specular_texture_id? : Int, specular_tint_texture_id~ : Int, clearcoat_texture_id? : Int, clearcoat_roughness_texture_id? : Int, clearcoat_normal_texture_id? : Int, specular_tint_r~ : Float, specular_tint_g~ : Float, specular_tint_b~ : Float, diffuse_transmission~ : Float, specular_transmission~ : Float, thickness~ : Float, ior~ : Float, attenuation_color_r? : Float, attenuation_color_g? : Float, attenuation_color_b? : Float, attenuation_distance? : Float, clearcoat? : Float, clearcoat_perceptual_roughness? : Float, alpha_cutoff~ : Float, material_flags~ : UInt, material_bind_group_slot? : Int, lightmap_exposure? : Float, lightmap_texture_id? : Int, lightmap_slab_index? : Int, lightmap_slot_index? : Int, lightmap_slab_texture_ids? : Array[Int], lightmap_uv_min_x? : Float, lightmap_uv_min_y? : Float, lightmap_uv_max_x? : Float, lightmap_uv_max_y? : Float, deferred_lighting_pass_id? : Int, point_shadow_texture_id~ : Int, point_shadow_enabled~ : Float, point_shadow_depth_bias~ : Float, mesh_flags~ : UInt, skinning_key_hi~ : Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, first_vertex_index? : UInt) -> HostMesh3dMainPassDrawEntry
 
-pub fn host_meshlet_material_shade_draw_entry(material_id~ : Int, material_pipeline_id~ : UInt64, draw_entry~ : HostMesh3dMainPassDrawEntry) -> HostMeshletMaterialShadeDrawEntry
+pub fn host_meshlet_material_shade_draw_entry(material_id~ : Int, material_pipeline_id~ : UInt64, material_pipeline_descriptor~ : @render_resource.RenderPipelineDescriptor, material_render_pipeline~ : @wgpu_mbt.RenderPipeline, draw_entry~ : HostMesh3dMainPassDrawEntry) -> HostMeshletMaterialShadeDrawEntry
 
-pub fn initialize_renderer(String) -> (RenderDevice, RenderQueue, RenderAdapterInfo, RenderAdapter, RenderInstance)?
+pub fn init_line_gizmo_gpu_resources(@ecs.World) -> Unit
 
-pub fn materialize_pipeline_cache_compute_pipeline_descriptor(@render_resource.ComputePipelineDescriptor) -> @render_resource.ComputePipeline? raise GpuBackendError
+pub fn init_mesh2d_gpu_resources(@ecs.World) -> Unit
 
-pub fn materialize_pipeline_cache_render_pipeline_descriptor(@render_resource.RenderPipelineDescriptor) -> @render_resource.RenderPipeline? raise GpuBackendError
+pub fn init_mesh3d_gpu_resources(@ecs.World) -> Unit
 
-pub fn mesh2d_vertex_layout(Int) -> @Milky2018/mgstudio/mesh.MeshVertexBufferLayout?
+pub fn init_mesh3d_motion_vector_gpu_resources(@ecs.World) -> Unit
 
-pub fn mesh3d_binding_arrays_are_usable(required_storage_textures_per_shader_stage~ : UInt, required_binding_array_sampler_elements_per_shader_stage? : UInt) -> Bool
+pub fn init_mesh3d_preprocess_gpu_resources(@ecs.World) -> Unit
 
-pub fn mesh3d_gpu_culling_supported() -> Bool
+pub fn init_meshlet_gpu_resources(@ecs.World) -> Unit
+
+pub fn init_sprite_gpu_resources(@ecs.World) -> Unit
+
+pub fn init_ui_gpu_resources(@ecs.World) -> Unit
+
+pub fn initialize_renderer() -> (RenderContext, RenderDevice, RenderQueue, RenderAdapterInfo, RenderAdapter, RenderInstance)?
+
+pub fn install_gpu_image_lookup_for_world(@ecs.World, GpuImageLookup) -> Unit
+
+pub fn install_render_context_resources(@ecs.World, @ecs.World, RenderContext) -> Unit
+
+pub fn line_gizmo_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
+
+pub fn materialize_pipeline_cache_compute_pipeline_descriptor(RenderDevice, String, @render_resource.ComputePipelineDescriptor) -> @render_resource.ComputePipeline raise RenderContextError
+
+pub fn materialize_pipeline_cache_render_pipeline_descriptor(RenderDevice, RenderInstance, String, String?, @render_resource.RenderPipelineDescriptor) -> @render_resource.RenderPipeline raise RenderContextError
+
+pub fn mesh2d_material_pipeline_bind_group_layouts(@ecs.World, HostMaterial2dBindGroup) -> Array[@wgpu_mbt.BindGroupLayout]?
+
+pub fn mesh2d_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
+
+pub fn mesh2d_vertex_layout(@ecs.World, Int) -> @Milky2018/mgstudio/mesh.MeshVertexBufferLayout?
+
+pub fn mesh2d_wireframe_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
+
+pub fn mesh3d_binding_arrays_are_usable(@ecs.World, required_storage_textures_per_shader_stage~ : UInt, required_binding_array_sampler_elements_per_shader_stage? : UInt) -> Bool
+
+pub fn mesh3d_gpu_resources(@ecs.World) -> Mesh3dGpuResources?
 
 pub fn mesh3d_indexed_indirect_offset(Int) -> UInt64
 
-pub fn mesh3d_indirect_first_instance_supported() -> Bool
+pub fn mesh3d_motion_vector_gpu_resources(@ecs.World) -> Mesh3dMotionVectorGpuResources?
 
 pub fn mesh3d_non_indexed_indirect_offset(Int) -> UInt64
 
-pub fn mesh3d_preprocess_disabled() -> Bool
+pub fn mesh3d_preprocess_gpu_resources(@ecs.World) -> Mesh3dPreprocessGpuResources?
 
-pub fn mesh3d_volumetric_fog_pipeline_key_inputs(target_id~ : Int, hull_mesh_id~ : Int) -> (UInt, @Milky2018/mgstudio/mesh.VertexBufferLayout)?
+pub fn mesh3d_volumetric_fog_pipeline_key_inputs(@ecs.World, target_id~ : Int, hull_mesh_id~ : Int) -> (UInt, @Milky2018/mgstudio/mesh.VertexBufferLayout)?
 
-pub fn mesh_allocator_snapshot() -> @Milky2018/mgstudio/render/mesh.MeshAllocator?
-
-pub fn mesh_info(Int) -> HostGpuMeshInfo?
+pub fn mesh_info(@ecs.World, Int) -> HostGpuMeshInfo?
 
 pub fn meshlet_adapter_supports_mesh_shader() -> Bool
 
-pub fn meshlet_clear_visibility_buffer_dispatch_count() -> Int
+pub fn meshlet_clear_visibility_buffer_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_downsample_depth_dispatch_count() -> Int
+pub fn meshlet_downsample_depth_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_fill_counts_dispatch_count() -> Int
+pub fn meshlet_fill_counts_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_first_bvh_cull_dispatch_count() -> Int
+pub fn meshlet_first_bvh_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_first_instance_cull_dispatch_count() -> Int
+pub fn meshlet_first_instance_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_first_meshlet_cull_dispatch_count() -> Int
+pub fn meshlet_first_meshlet_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_frame_resource_revision() -> Int
+pub fn meshlet_frame_resource_revision(@ecs.World) -> Int
 
-pub fn meshlet_gpu_buffer_revision() -> Int
+pub fn meshlet_gpu_buffer_revision(@ecs.World) -> Int
 
-pub fn meshlet_missing_native_immediates() -> Bool
+pub fn meshlet_gpu_resources(@ecs.World) -> MeshletGpuResources?
+
+pub fn meshlet_missing_native_immediates(@ecs.World) -> Bool
 
 pub fn meshlet_missing_native_r64uint_storage_texture_api() -> Bool
 
-pub fn meshlet_missing_native_subgroup_barrier() -> Bool
+pub fn meshlet_missing_native_subgroup_barrier(@ecs.World) -> Bool
 
-pub fn meshlet_missing_rust_features_u64() -> UInt64
+pub fn meshlet_missing_rust_features_u64(@ecs.World) -> UInt64
 
-pub fn meshlet_required_features_supported() -> Bool
+pub fn meshlet_required_features_supported(@ecs.World) -> Bool
 
 pub fn meshlet_required_rust_features_u64() -> UInt64
 
-pub fn meshlet_resolve_depth_dispatch_count() -> Int
+pub fn meshlet_resolve_depth_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_resolve_material_depth_dispatch_count() -> Int
+pub fn meshlet_resolve_material_depth_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_second_bvh_cull_dispatch_count() -> Int
+pub fn meshlet_second_bvh_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_second_instance_cull_dispatch_count() -> Int
+pub fn meshlet_second_instance_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_second_meshlet_cull_dispatch_count() -> Int
+pub fn meshlet_second_meshlet_cull_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_view_visibility_buffer_count() -> Int
+pub fn meshlet_view_visibility_buffer_count(@ecs.World) -> Int
 
-pub fn meshlet_view_visibility_buffer_revision() -> Int
+pub fn meshlet_view_visibility_buffer_revision(@ecs.World) -> Int
 
-pub fn meshlet_visibility_buffer_hardware_raster_dispatch_count() -> Int
+pub fn meshlet_visibility_buffer_hardware_raster_dispatch_count(@ecs.World) -> Int
 
-pub fn meshlet_visibility_buffer_software_raster_dispatch_count() -> Int
+pub fn meshlet_visibility_buffer_software_raster_dispatch_count(@ecs.World) -> Int
 
-pub fn prepare_active_frame_submissions(PendingCommandBuffers) -> Unit
+pub fn prepare_active_frame_submissions_for_world(@ecs.World, PendingCommandBuffers, Array[PreparedScreenshotToScreenPipeline]) -> Unit
 
-pub fn prepare_initial_surface_frames() -> Unit
+pub fn prepare_initial_surface_frames_for_world(@ecs.World) -> Unit
 
-pub fn prepare_mesh3d_allocator_asset(mesh_id~ : Int, plan~ : @Milky2018/mgstudio/render/mesh.MeshAllocatorRenderMeshPlan, vertex_bytes~ : Bytes, vertex_count~ : Int, indices~ : Array[Int], uses_u32_indices~ : Bool, primitive_topology~ : Int, mesh_vertex_layout~ : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout, vertex_start~ : Int, index_start~ : Int, extra_buffer_usages? : UInt64) -> Bool
+pub fn prepare_mesh3d_allocator_asset(@ecs.World, mesh_id~ : Int, plan~ : @Milky2018/mgstudio/render/mesh.MeshAllocatorRenderMeshPlan, vertex_bytes~ : Bytes, vertex_count~ : Int, indices~ : Array[Int], uses_u32_indices~ : Bool, primitive_topology~ : Int, mesh_vertex_layout~ : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout, vertex_start~ : Int, index_start~ : Int, extra_buffer_usages? : UInt64) -> Bool
 
-pub fn prepare_mesh3d_atmosphere_resources(atmosphere_uniform_bytes~ : Bytes, atmosphere_transform_bytes~ : Bytes, atmosphere_settings_bytes~ : Bytes, transmittance_width~ : Int, transmittance_height~ : Int, multiscattering_width~ : Int, multiscattering_height~ : Int, sky_view_width~ : Int, sky_view_height~ : Int, aerial_view_width~ : Int, aerial_view_height~ : Int, aerial_view_depth~ : Int) -> Unit
+pub fn prepare_mesh3d_atmosphere_resources(@ecs.World, GpuAtmosphereResources?, atmosphere_uniform_bytes~ : Bytes, atmosphere_transform_bytes~ : Bytes, atmosphere_settings_bytes~ : Bytes, transmittance_width~ : Int, transmittance_height~ : Int, multiscattering_width~ : Int, multiscattering_height~ : Int, sky_view_width~ : Int, sky_view_height~ : Int, aerial_view_width~ : Int, aerial_view_height~ : Int, aerial_view_depth~ : Int) -> GpuAtmosphereResources?
 
-pub fn prepare_mesh3d_cluster_buffers(clustered_lights_bytes~ : Bytes, clusterable_object_index_lists_bytes~ : Bytes, cluster_offsets_and_counts_bytes~ : Bytes) -> Unit
+pub fn prepare_mesh3d_instance_vertex_buffer(@ecs.World, buffer_id~ : Int, bytes~ : Bytes, length~ : Int) -> Unit
 
-pub fn prepare_mesh3d_clustered_decals(decal_words~ : Array[UInt], texture_ids~ : Array[Int]) -> Unit
+pub fn prepare_mesh3d_main_pass_draw_batch(@ecs.World, preprocess_camera_key_hi~ : Int, preprocess_camera_key_lo~ : Int, pass_kind~ : Int, entries~ : Array[HostMesh3dMainPassDrawEntry]) -> Unit
 
-pub fn prepare_mesh3d_fog(base_color_r~ : Float, base_color_g~ : Float, base_color_b~ : Float, base_color_a~ : Float, directional_light_color_r~ : Float, directional_light_color_g~ : Float, directional_light_color_b~ : Float, directional_light_color_a~ : Float, be_x~ : Float, be_y~ : Float, be_z~ : Float, directional_light_exponent~ : Float, bi_x~ : Float, bi_y~ : Float, bi_z~ : Float, mode~ : UInt) -> Unit
+pub fn prepare_mesh3d_material_bind_group(@ecs.World, texture_id~ : Int, normal_texture_id~ : Int, emissive_texture_id~ : Int, metallic_roughness_texture_id~ : Int, occlusion_texture_id~ : Int, depth_texture_id~ : Int, anisotropy_texture_id~ : Int, specular_texture_id? : Int, specular_tint_texture_id~ : Int, clearcoat_texture_id? : Int, clearcoat_roughness_texture_id? : Int, clearcoat_normal_texture_id? : Int) -> Unit
 
-pub fn prepare_mesh3d_instance_vertex_buffer(buffer_id~ : Int, bytes~ : Bytes, length~ : Int) -> Unit
+pub fn prepare_mesh3d_screen_space_reflections_settings(@ecs.World, GpuScreenSpaceReflectionsResources, min_perceptual_roughness_start~ : Float, min_perceptual_roughness_end~ : Float, max_perceptual_roughness_start~ : Float, max_perceptual_roughness_end~ : Float, edge_fadeout_start~ : Float, edge_fadeout_end~ : Float, thickness~ : Float, linear_steps~ : Int, linear_march_exponent~ : Float, bisection_steps~ : Int, use_secant~ : Bool) -> Unit
 
-pub fn prepare_mesh3d_light_probes(light_probes_uniform_bytes~ : Bytes, uniform_offset~ : UInt, diffuse_texture_ids~ : Array[Int], specular_texture_ids~ : Array[Int], irradiance_volume_texture_ids~ : Array[Int]) -> Unit
+pub fn prepare_mesh3d_ssao_pipeline(@ecs.World, GpuScreenSpaceAmbientOcclusionResources, quality_level~ : Int, custom_slice_count~ : Int, custom_samples_per_slice_side~ : Int, temporal_jitter~ : Bool) -> Unit
 
-pub fn prepare_mesh3d_main_pass_draw_batch(preprocess_camera_key_hi~ : Int, preprocess_camera_key_lo~ : Int, pass_kind~ : Int, entries~ : Array[HostMesh3dMainPassDrawEntry]) -> Unit
+pub fn prepare_mesh3d_ssao_resources(@ecs.World, GpuScreenSpaceAmbientOcclusionResources, width~ : Int, height~ : Int, constant_object_thickness~ : Float) -> Unit
 
-pub fn prepare_mesh3d_material_bind_group(texture_id~ : Int, normal_texture_id~ : Int, emissive_texture_id~ : Int, metallic_roughness_texture_id~ : Int, occlusion_texture_id~ : Int, depth_texture_id~ : Int, anisotropy_texture_id~ : Int, specular_texture_id? : Int, specular_tint_texture_id~ : Int, clearcoat_texture_id? : Int, clearcoat_roughness_texture_id? : Int, clearcoat_normal_texture_id? : Int) -> Unit
+pub fn prepare_meshlet_frame_resources(@ecs.World, cluster_buffer_slots~ : Int, scene_instance_count~ : Int) -> Unit
 
-pub fn prepare_mesh3d_morph_bindings(morph_weights~ : Array[Float]) -> Unit
+pub fn prepare_meshlet_storage_buffers(@ecs.World, vertex_positions~ : Bytes, vertex_normals~ : Bytes, vertex_uvs~ : Bytes, indices~ : Bytes, bvh_nodes~ : Bytes, meshlets~ : Bytes, cull_data~ : Bytes, instance_uniforms~ : Bytes, instance_aabbs~ : Bytes, instance_material_ids~ : Bytes, instance_bvh_root_nodes~ : Bytes) -> Unit
 
-pub fn prepare_mesh3d_scattering_medium_resources(density_width~ : Int, density_height~ : Int, density_bytes~ : Bytes, scattering_width~ : Int, scattering_height~ : Int, scattering_bytes~ : Bytes) -> Unit
+pub fn prepare_meshlet_view_instance_visibility_buffer(@ecs.World, view_entity_bits~ : UInt64, instance_visibility~ : Bytes) -> Unit
 
-pub fn prepare_mesh3d_screen_space_reflections_settings(min_perceptual_roughness_start~ : Float, min_perceptual_roughness_end~ : Float, max_perceptual_roughness_start~ : Float, max_perceptual_roughness_end~ : Float, edge_fadeout_start~ : Float, edge_fadeout_end~ : Float, thickness~ : Float, linear_steps~ : Int, linear_march_exponent~ : Float, bisection_steps~ : Int, use_secant~ : Bool) -> Unit
+pub fn prepare_meshlet_view_visibility_buffer(@ecs.World, view_entity_bits~ : UInt64, view_width~ : Int, view_height~ : Int, not_shadow_view~ : Bool) -> Unit
 
-pub fn prepare_mesh3d_skin_bindings(skinning_rows~ : Array[Float]) -> Unit
+pub fn prepare_scattering_medium_resources_for_world(@ecs.World, GpuScatteringMediumResources?, density_width~ : Int, density_height~ : Int, density_bytes~ : Bytes, scattering_width~ : Int, scattering_height~ : Int, scattering_bytes~ : Bytes) -> GpuScatteringMediumResources?
 
-pub fn prepare_mesh3d_ssao_pipeline(quality_level~ : Int, custom_slice_count~ : Int, custom_samples_per_slice_side~ : Int, temporal_jitter~ : Bool) -> Unit
+pub fn prepare_wireframe_3d_wide_bind_groups(@ecs.World, GpuWireframe3dWideResources, Array[Int], Array[UInt]) -> Bool
 
-pub fn prepare_mesh3d_ssao_resources(width~ : Int, height~ : Int, constant_object_thickness~ : Float) -> Unit
+pub fn preprocess_mesh3d(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
 
-pub fn prepare_mesh3d_view_bind_group(transmission_source_texture_id~ : Int, point_shadow_texture_id~ : Int, directional_shadow_texture_id? : Int, environment_diffuse_texture_id~ : Int, environment_specular_texture_id~ : Int, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int) -> Unit
+pub fn present_active_frames_for_world(@ecs.World) -> Unit
 
-pub fn prepare_mesh3d_volumetric_fog_pipeline(target_format~ : UInt, msaa_sample_count~ : Int, has_density_texture~ : Bool, mesh_pipeline_view_key_bits~ : UInt, vertex_buffer_layout~ : @Milky2018/mgstudio/mesh.VertexBufferLayout, descriptor~ : @render_resource.RenderPipelineDescriptor) -> Int?
+pub fn queue_line_gizmo_phase_draw(@ecs.World, phase_kind~ : Int, render_layers_mask~ : Int, pipeline_id~ : UInt64, line_uniform_bytes~ : Bytes, list_position_buffer~ : @wgpu_mbt.Buffer, list_color_buffer~ : @wgpu_mbt.Buffer, strip_position_buffer~ : @wgpu_mbt.Buffer, strip_color_buffer~ : @wgpu_mbt.Buffer, binding_buffer_kinds~ : Array[Int], binding_slots~ : Array[UInt], binding_offsets~ : Array[UInt64], binding_sizes~ : Array[UInt64], vertex_count~ : UInt, instance_count~ : UInt) -> Unit
 
-pub fn prepare_mesh3d_volumetric_fog_uniforms(volumetric_fog_uniform_bytes~ : Bytes) -> Unit
-
-pub fn prepare_meshlet_frame_resources(cluster_buffer_slots~ : Int, scene_instance_count~ : Int) -> Unit
-
-pub fn prepare_meshlet_storage_buffers(vertex_positions~ : Bytes, vertex_normals~ : Bytes, vertex_uvs~ : Bytes, indices~ : Bytes, bvh_nodes~ : Bytes, meshlets~ : Bytes, cull_data~ : Bytes, instance_uniforms~ : Bytes, instance_aabbs~ : Bytes, instance_material_ids~ : Bytes, instance_bvh_root_nodes~ : Bytes) -> Unit
-
-pub fn prepare_meshlet_view_instance_visibility_buffer(view_entity_bits~ : UInt64, instance_visibility~ : Bytes) -> Unit
-
-pub fn prepare_meshlet_view_visibility_buffer(view_entity_bits~ : UInt64, view_width~ : Int, view_height~ : Int, not_shadow_view~ : Bool) -> Unit
-
-pub fn prepare_skybox_bind_group(texture_id~ : Int, brightness~ : Float, rotation_x~ : Float, rotation_y~ : Float, rotation_z~ : Float, rotation_w~ : Float) -> Int?
-
-pub fn prepare_wireframe_3d_wide_bind_groups(Array[Int], Array[UInt]) -> Bool
-
-pub fn preprocess_mesh3d(camera_key_hi~ : Int, camera_key_lo~ : Int, phase_kind? : Int, phase_id? : String) -> Unit
-
-pub fn present_active_frames() -> Unit
-
-pub fn prewarm_mesh3d_pipeline_variants(mesh_topology_kind~ : Int, cull_mode~ : Int, vertex_shader_path~ : String?, fragment_shader_path~ : String?) -> Unit
-
-pub fn queue_line_gizmo_phase_draw(phase_kind~ : Int, render_layers_mask~ : Int, shader_path~ : String, vertex_entry~ : String, fragment_entry~ : String, shader_defs~ : Array[@render_resource.ShaderDefVal], vertex_buffer_layouts~ : Array[@Milky2018/mgstudio/mesh.VertexBufferLayout], depth_write_enabled~ : Bool, depth_compare~ : UInt, line_uniform_bytes~ : Bytes, list_position_buffer~ : @wgpu_mbt.Buffer, list_color_buffer~ : @wgpu_mbt.Buffer, strip_position_buffer~ : @wgpu_mbt.Buffer, strip_color_buffer~ : @wgpu_mbt.Buffer, binding_buffer_kinds~ : Array[Int], binding_slots~ : Array[UInt], binding_offsets~ : Array[UInt64], binding_sizes~ : Array[UInt64], vertex_count~ : UInt, instance_count~ : UInt) -> Unit
-
-pub fn raw_vulkan_backend_new(assets_base? : String) -> GpuBackend raise GpuBackendError
-
-pub fn read_only_binding_type_uniform(Int) -> Bool
+pub fn raw_vulkan_backend_new() -> RenderContext raise RenderContextError
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
-pub fn register_mesh2d_pipeline_descriptor(pipeline_id~ : UInt64, shader_path~ : String) -> Unit
-
-pub fn register_mesh3d_material_pipeline_descriptor(material_pipeline_id~ : UInt64, descriptor~ : @render_resource.RenderPipelineDescriptor) -> Unit
-
-pub fn register_mesh3d_material_render_pipeline(material_pipeline_id~ : UInt64, pipeline~ : @render_resource.RenderPipeline) -> Unit
-
 pub fn register_wgsl_source(String, String) -> Unit
 
-pub fn release_frame_retired_resources() -> Unit
+pub fn release_surface_for_world(@ecs.World, Int) -> Unit
 
-pub fn release_skybox_prepared_bind_group(bind_group_id~ : Int) -> Bool
+pub fn remove_render_context_ref(@ecs.World) -> Unit
 
-pub fn release_surface(Int) -> Unit
+pub fn render_context_for_world(@ecs.World) -> RenderContext?
 
-pub fn render_context_backend_for_test() -> GpuBackend?
+pub let render_device_resource_key : @ecs.ResourceKey[RenderDevice]
 
-pub fn render_context_set_backend_for_test(GpuBackend?) -> Unit
+pub fn render_diagnostics_commit_current_frame_snapshot(@ecs.World) -> Unit
 
-pub fn render_diagnostics_begin_frame() -> Unit
+pub fn render_diagnostics_reset_current_frame_counters(@ecs.World) -> Unit
 
-pub fn render_diagnostics_commit_current_frame_snapshot() -> Unit
+pub fn render_diagnostics_snapshot(@ecs.World) -> RenderDiagnosticsSnapshot
 
-pub fn render_diagnostics_end_frame() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_draw(Int) -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_bad_stride() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_missing_mesh() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_no_frame() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_no_pass() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_no_pass_state() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_no_pipeline() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_drop_no_uniform_buf() -> Unit
-
-pub fn render_diagnostics_record_mesh2d_executed_draw() -> Unit
-
-pub fn render_diagnostics_record_mesh3d_draw(Int) -> Unit
-
-pub fn render_diagnostics_record_mesh3d_executed_draw() -> Unit
-
-pub fn render_diagnostics_reset_current_frame_counters() -> Unit
-
-pub fn render_diagnostics_snapshot() -> RenderDiagnosticsSnapshot
+pub let render_queue_resource_key : @ecs.ResourceKey[RenderQueue]
 
 pub fn renderer_mesh3d_draw_storage_stride_bytes() -> UInt64
 
 pub fn renderer_mesh3d_vertex_stride_bytes() -> UInt64
 
-pub fn reserve_mesh3d_draw_storage(count~ : Int) -> Int
+pub fn reserve_mesh3d_draw_storage(@ecs.World, count~ : Int) -> Int
 
-pub fn retire_or_release_buffer(@wgpu_mbt.Buffer) -> Unit
+pub fn retire_or_release_buffer(@ecs.World, @wgpu_mbt.Buffer) -> Unit
 
-pub fn screenshot_capture_surface_request() -> Int
+pub fn screenshot_capture_surface_request(@ecs.World) -> Int
 
-pub fn screenshot_capture_surface_target_request(target_id~ : Int) -> Int
+pub fn screenshot_capture_surface_target_request(@ecs.World, target_id~ : Int) -> Int
 
-pub fn screenshot_capture_texture_request(texture_id~ : Int) -> Int
+pub fn screenshot_capture_texture_request(@ecs.World, texture_id~ : Int) -> Int
 
-pub fn screenshot_capture_texture_sync(texture_id~ : Int) -> ScreenshotCaptureResult?
+pub fn screenshot_capture_texture_sync(@ecs.World, texture_id~ : Int) -> ScreenshotCaptureResult?
 
-pub fn screenshot_parity_capture_completed() -> Bool
+pub fn screenshot_parity_capture_completed(@ecs.World) -> Bool
 
-pub fn screenshot_resource_id_upper_bound() -> Int
+pub fn screenshot_resource_id_upper_bound(@ecs.World) -> Int
 
-pub fn screenshot_take_capture_result(Int) -> ScreenshotCaptureResult?
+pub fn screenshot_take_capture_result(@ecs.World, Int) -> ScreenshotCaptureResult?
 
-pub fn screenshot_texture_refs() -> Array[ScreenshotTextureRef]
+pub fn screenshot_texture_refs(@ecs.World) -> Array[ScreenshotTextureRef]
 
-pub fn set_active_surface_target(Int) -> Unit
+pub fn set_active_surface_target_for_world(@ecs.World, Int) -> Unit
 
-pub fn set_mesh3d_gpu_instance_builder_enabled(Bool) -> Unit
+pub fn set_scissor(@ecs.World, x~ : Int, y~ : Int, width~ : Int, height~ : Int) -> Unit
 
-pub fn set_scissor(x~ : Int, y~ : Int, width~ : Int, height~ : Int) -> Unit
+pub fn shutdown_render_context(RenderContext) -> Unit
 
-pub fn shutdown_render_context() -> Unit
+pub fn shutdown_render_context_world(@ecs.World) -> Unit
 
-pub fn surface_target_id(Int) -> Int
+pub fn sprite_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
 
-pub fn surface_target_id_for_window(Int) -> Int
+pub fn surface_target_id_for_window(@ecs.World, Int) -> Int
 
-pub fn update_mesh3d_xyznuvrgba(mesh_id~ : Int, vertices_xyznuvrgba~ : Array[Float], primitive_topology~ : Int) -> Bool
+pub fn surface_target_id_for_world(@ecs.World, Int) -> Int
 
-pub fn update_mesh3d_xyznuvrgba_indexed(mesh_id~ : Int, vertices_xyznuvrgba~ : Array[Float], indices~ : Array[Int], primitive_topology~ : Int) -> Bool
+pub fn ui_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
 
-pub fn upload_mesh3d_preprocess_camera_payload(camera_key_hi~ : Int, camera_key_lo~ : Int, payload~ : HostMesh3dPreprocessCameraPayload, phase_id? : String) -> Unit
+pub fn ui_shadow_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
 
-pub fn use_mesh3d_cluster_buffers(clustered_lights_buffer~ : @wgpu_mbt.Buffer, clustered_lights_size~ : UInt64, clusterable_object_index_lists_buffer~ : @wgpu_mbt.Buffer, clusterable_object_index_lists_size~ : UInt64, cluster_offsets_and_counts_buffer~ : @wgpu_mbt.Buffer, cluster_offsets_and_counts_size~ : UInt64) -> Unit
+pub fn ui_slice_pipeline_bind_group_layouts(@ecs.World) -> Array[@wgpu_mbt.BindGroupLayout]?
+
+pub fn update_mesh3d_xyznuvrgba(@ecs.World, mesh_id~ : Int, vertices_xyznuvrgba~ : Array[Float], primitive_topology~ : Int) -> Bool
+
+pub fn upload_mesh3d_preprocess_camera_payload(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, payload~ : HostMesh3dPreprocessCameraPayload, visibility_ranges~ : GpuVisibilityRangesBinding, phase_id? : String) -> Unit
 
 // Errors
 #alias(RawVulkanBackendError)
-pub(all) suberror GpuBackendError {
+pub(all) suberror RenderContextError {
   Fatal(String)
   ShaderNotReady(String)
 } derive(@debug.Debug)
 
 // Types and methods
-type CasPipelineCacheEntry
-
-type CustomPostProcessPipelineCacheEntry
-
-type GpuAtmosphereResources
-
-type GpuAutoExposureViewState
-
-#alias(RawVulkanBackend)
-pub struct GpuBackend {
-  mut shutdown_complete : Bool
-  instance : @wgpu_mbt.Instance
-  adapter : @wgpu_mbt.Adapter
-  device : @wgpu_mbt.Device
-  queue : @wgpu_mbt.Queue
-  assets_base : String
-  mut surface : @wgpu_mbt.Surface?
-  mut surface_format : @wgpu_mbt.TextureFormat?
-  mut configured_width : Int
-  mut configured_height : Int
-  mut surface_capture_active : Bool
-  mut surface_cleared_this_frame : Bool
-  mut frame : GpuFrameState?
-  mut pass_state : GpuPassState?
-  mut pass_has_depth : Bool
-  frame_retired_buffers : Array[@wgpu_mbt.Buffer]
-  frame_retired_bind_groups : Array[@wgpu_mbt.BindGroup]
-  frame_retired_texture_views : Array[@wgpu_mbt.TextureView]
-  mut frame_count : UInt
-  mesh3d_prepass_attachments_used : Map[Int, Bool]
-  mut depth_texture : @wgpu_mbt.Texture?
-  mut depth_view : @wgpu_mbt.TextureView?
-  mut depth_target_id : Int
-  mut depth_width : Int
-  mut depth_height : Int
-  mut depth_sample_count : Int
-  mut surface_msaa_texture : @wgpu_mbt.Texture?
-  mut surface_msaa_view : @wgpu_mbt.TextureView?
-  mut surface_msaa_target_id : Int
-  mut surface_msaa_width : Int
-  mut surface_msaa_height : Int
-  mut surface_msaa_sample_count : Int
-  mut surface_msaa_format : @wgpu_mbt.TextureFormat?
-  mut sprite_bgl_tex : @wgpu_mbt.BindGroupLayout?
-  mut sprite_bgl_globals : @wgpu_mbt.BindGroupLayout?
-  mut sprite_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut sprite_pipeline : @wgpu_mbt.RenderPipeline?
-  mut sprite_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut sprite_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut sprite_pipeline_depth : @wgpu_mbt.RenderPipeline?
-  mut sprite_pipeline_depth_surface : @wgpu_mbt.RenderPipeline?
-  mut sprite_pipeline_depth_surface_format : @wgpu_mbt.TextureFormat?
-  mut sprite_globals_buf : @wgpu_mbt.Buffer?
-  mut sprite_instance_buf : @wgpu_mbt.Buffer?
-  mut sprite_index_buf : @wgpu_mbt.Buffer?
-  mut sprite_instance_capacity : UInt64
-  mut sprite_globals_bg : @wgpu_mbt.BindGroup?
-  mut sprite_view_bgl : @wgpu_mbt.BindGroupLayout?
-  mut sprite_texture_bgl : @wgpu_mbt.BindGroupLayout?
-  mut sprite_render_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut sprite_view_buf : @wgpu_mbt.Buffer?
-  mut sprite_view_bg : @wgpu_mbt.BindGroup?
-  mut sprite_lut_texture : @wgpu_mbt.Texture?
-  mut sprite_lut_view : @wgpu_mbt.TextureView?
-  mut sprite_lut_sampler : @wgpu_mbt.Sampler?
-  sprite_instance_data : Array[Float]
-  sprite_batches : Array[SpriteBatch]
-  mut sprite_instance_count : UInt
-  mut sprite_flush_count_this_frame : Int
-  mut ui_view_bgl : @wgpu_mbt.BindGroupLayout?
-  mut ui_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut ui_pipeline : @wgpu_mbt.RenderPipeline?
-  mut ui_pipeline_anti_alias : @wgpu_mbt.RenderPipeline?
-  mut ui_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut ui_pipeline_surface_anti_alias : @wgpu_mbt.RenderPipeline?
-  mut ui_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut ui_view_buf : @wgpu_mbt.Buffer?
-  mut ui_view_bg : @wgpu_mbt.BindGroup?
-  mut ui_vertex_buf : @wgpu_mbt.Buffer?
-  mut ui_vertex_capacity : UInt64
-  ui_vertex_data : Array[UInt]
-  ui_batches : Array[UiBatch]
-  mut ui_vertex_count : UInt
-  mut ui_shadow_view_bgl : @wgpu_mbt.BindGroupLayout?
-  mut ui_shadow_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut ui_shadow_view_buf : @wgpu_mbt.Buffer?
-  mut ui_shadow_view_bg : @wgpu_mbt.BindGroup?
-  mut ui_shadow_vertex_buf : @wgpu_mbt.Buffer?
-  mut ui_shadow_vertex_capacity : UInt64
-  ui_shadow_vertex_data : Array[UInt]
-  ui_shadow_batches : Array[UiShadowBatch]
-  ui_shadow_pipeline_cache : Array[UiShadowPipelineCacheEntry]
-  mut ui_shadow_vertex_count : UInt
-  mut ui_slice_view_bgl : @wgpu_mbt.BindGroupLayout?
-  mut ui_slice_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut ui_slice_pipeline : @wgpu_mbt.RenderPipeline?
-  mut ui_slice_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut ui_slice_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut ui_slice_view_buf : @wgpu_mbt.Buffer?
-  mut ui_slice_globals_buf : @wgpu_mbt.Buffer?
-  mut ui_slice_view_bg : @wgpu_mbt.BindGroup?
-  mut ui_slice_vertex_buf : @wgpu_mbt.Buffer?
-  mut ui_slice_vertex_capacity : UInt64
-  ui_slice_vertex_data : Array[UInt]
-  ui_slice_batches : Array[UiBatch]
-  mut ui_slice_vertex_count : UInt
-  mut mesh_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh2d_pipeline_layout_without_material : @wgpu_mbt.PipelineLayout?
-  mut mesh_pipeline : @wgpu_mbt.RenderPipeline?
-  mut mesh_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut mesh_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut mesh2d_view_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh2d_mesh_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh2d_material_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh2d_view_buf : @wgpu_mbt.Buffer?
-  mut mesh2d_globals_buf : @wgpu_mbt.Buffer?
-  mut mesh2d_view_bg : @wgpu_mbt.BindGroup?
-  mut mesh2d_lut_texture : @wgpu_mbt.Texture?
-  mut mesh2d_lut_view : @wgpu_mbt.TextureView?
-  mut mesh2d_lut_sampler : @wgpu_mbt.Sampler?
-  mut mesh2d_instance_buf : @wgpu_mbt.Buffer?
-  mut mesh2d_instance_bg : @wgpu_mbt.BindGroup?
-  mut mesh2d_instance_capacity : UInt64
-  mut mesh2d_gizmo_line_mesh_id : Int
-  mut mesh2d_instance_used : Int
-  mut mesh2d_batch_active : Bool
-  mut mesh2d_batch_mesh_id : Int
-  mut mesh2d_batch_alpha_mode_kind : Int
-  mut mesh2d_batch_wireframe : Bool
-  mut mesh2d_batch_vertex_shader_path : String
-  mut mesh2d_batch_fragment_shader_path : String
-  mut mesh2d_batch_pipeline_cache_key : String
-  mut mesh2d_batch_material_hash : UInt64
-  mut mesh2d_batch_material_key : Array[HostMaterial2dBinding]
-  mut mesh2d_batch_uniform_base_offset : Int
-  mut mesh2d_batch_instance_count : UInt
-  mut mesh2d_batch_pipeline : @wgpu_mbt.RenderPipeline?
-  mut mesh2d_batch_material_bg : @wgpu_mbt.BindGroup?
-  mesh2d_pipeline_cache : Array[Mesh2dPipelineCacheEntry]
-  mesh2d_pipeline_cache_index : @hashmap.HashMap[String, Int]
-  mesh2d_pipeline_descriptors : Map[UInt64, Mesh2dRegisteredPipelineDescriptor]
-  mesh2d_material_layout_cache : Array[Mesh2dMaterialLayoutCacheEntry]
-  mesh2d_material_layout_cache_index : Map[UInt64, Array[Int]]
-  mesh2d_material_bg_cache : Array[Mesh2dMaterialBindGroupCacheEntry]
-  mesh2d_material_bg_cache_index : Map[UInt64, Array[Int]]
-  line_gizmo_pipeline_cache : Array[LineGizmoPipelineCacheEntry]
-  line_gizmo_queued_draws : Array[GpuQueuedLineGizmoDraw]
-  mut mesh3d_bgl_view : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_bgl_binding_arrays : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_bgl_draw : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_bgl_material : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_bgl_skin : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_binding_arrays_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_shadow_bgl_view : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_shadow_bgl_empty : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_shadow_pipeline_layout_depth_only : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_shadow_pipeline_layout_material : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_shadow_view_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_shadow_empty_bg : @wgpu_mbt.BindGroup?
-  mesh3d_pipeline_cache : Array[Mesh3dPipelineCacheEntry]
-  mesh3d_material_pipeline_descriptors : Array[Mesh3dRegisteredMaterialPipelineDescriptor]
-  mesh3d_material_render_pipelines : Array[Mesh3dRegisteredMaterialRenderPipeline]
-  mesh3d_material_pipeline_layout_cache : Array[Mesh3dMaterialPipelineLayoutCacheEntry]
-  mesh3d_custom_pipeline_cache : Map[String, RenderPipelineCacheState]
-  mesh3d_shadow_pipeline_cache : Array[Mesh3dShadowPipelineCacheEntry]
-  mesh3d_volumetric_fog_pipeline_cache : Array[Mesh3dVolumetricFogPipelineCacheEntry]
-  mut mesh3d_point_shadow_compare_sampler : @wgpu_mbt.Sampler?
-  mut mesh3d_directional_shadow_compare_sampler : @wgpu_mbt.Sampler?
-  mut mesh3d_view_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_lights_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_clustered_lights_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_clustered_lights_size : UInt64
-  mut mesh3d_clusterable_object_index_lists_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_clusterable_object_index_lists_size : UInt64
-  mut mesh3d_cluster_offsets_and_counts_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_cluster_offsets_and_counts_size : UInt64
-  mut mesh3d_cluster_buffers_source_owned : Bool
-  mut mesh3d_clustered_decals_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_clustered_decals_capacity : UInt64
-  mut mesh3d_clustered_decals_revision : Int
-  mesh3d_clustered_decal_texture_ids : Array[Int]
-  mut mesh3d_globals_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_fog_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_volumetric_fog_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_volumetric_fog_capacity : UInt64
-  mesh3d_volumetric_fog_bgls : Array[@wgpu_mbt.BindGroupLayout]
-  mut mesh3d_light_probes_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_visibility_ranges_buf : @wgpu_mbt.Buffer?
-  mut wireframe_3d_wide_params_buf : @wgpu_mbt.Buffer?
-  mut wireframe_3d_wide_params_capacity : UInt64
-  mut wireframe_3d_wide_params_stride : UInt64
-  mut wireframe_3d_wide_params_count : Int
-  mut wireframe_3d_wide_bgl : @wgpu_mbt.BindGroupLayout?
-  wireframe_3d_wide_bind_groups : Array[Wireframe3dWidePreparedBindGroup]
-  mut mesh3d_ssr_settings_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_contact_shadows_settings_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_pass_view_uniform_bytes : Bytes?
-  mut mesh3d_motion_vector_pass_previous_view_uniform_bytes : Bytes?
-  mesh3d_pass_uniform_states : Array[Mesh3dPassUniformState]
-  mesh3d_frame_view_bg_cache : Array[Mesh3dFrameViewBindGroupCacheEntry]
-  mesh3d_draw_slots : Array[GpuStorageSlot]
-  mesh3d_draw_slot_skin_revisions : Array[Int]
-  mesh3d_draw_slot_morph_revisions : Array[Int]
-  mesh3d_draw_slot_material_pipeline_ids : Array[UInt64]
-  mesh3d_draw_slot_lightmap_slab_indices : Array[Int]
-  mesh3d_draw_slot_morph_target_texture_ids : Array[Int]
-  mut mesh3d_draw_slot_used : Int
-  mut mesh3d_skin_current_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_skin_current_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_skin_prev_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_skin_prev_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_skin_capacity : UInt64
-  mut mesh3d_skin_staging_bytes : FixedArray[Byte]
-  mut mesh3d_skin_staging_view : Bytes
-  mut mesh3d_skin_revision : Int
-  mut mesh3d_morph_current_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_morph_prev_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_morph_capacity : UInt64
-  mut mesh3d_morph_revision : Int
-  mut mesh3d_morph_descriptor_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_morph_descriptor_capacity : UInt64
-  mesh3d_morph_target_buffers : Array[GpuMesh3dMorphTargetBufferInfo]
-  mesh3d_instance_vertex_buffers : Array[GpuMesh3dInstanceVertexBufferInfo]
-  mut mesh3d_gpu_instance_builder_enabled : Bool
-  mut mesh3d_instance_draw_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_instance_draw_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_instance_draw_capacity : UInt64
-  mut mesh3d_instance_draw_skin_revision : Int
-  mut mesh3d_instance_draw_morph_revision : Int
-  mut mesh3d_instance_draw_material_pipeline_id : UInt64
-  mut mesh3d_instance_draw_lightmap_slab_index : Int
-  mut mesh3d_instance_draw_morph_target_texture_id : Int
-  mut mesh3d_instance_draw_used : Int
-  mut mesh3d_prepared_draw_camera_key_hi : Int
-  mut mesh3d_prepared_draw_camera_key_lo : Int
-  mut mesh3d_prepared_draw_pass_kind : Int
-  mut mesh3d_prepared_draw_count : Int
-  mesh3d_preprocess_camera_upload_states : Array[GpuMesh3dPreprocessCameraUploadState]
-  mesh3d_preprocess_camera_upload_state_indices : Map[String, Int]
-  mut mesh3d_preprocess_reset_batch_sets_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_reset_batch_sets_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_reset_batch_sets_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_direct_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_direct_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_direct_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_indirect_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_indirect_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_indirect_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_indirect_early_occlusion_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_indirect_early_occlusion_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_indirect_early_occlusion_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_indirect_late_occlusion_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_indirect_late_occlusion_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_indirect_late_occlusion_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_indexed_indirect_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_build_indexed_indirect_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_build_indexed_indirect_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_indexed_indirect_early_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_indexed_indirect_late_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_indexed_indirect_main_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_non_indexed_indirect_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_build_non_indexed_indirect_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_non_indexed_indirect_early_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_non_indexed_indirect_late_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_build_non_indexed_indirect_main_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_depth_pyramid_dummy_texture : @wgpu_mbt.Texture?
-  mut mesh3d_preprocess_depth_pyramid_dummy_view : @wgpu_mbt.TextureView?
-  mut mesh3d_preprocess_downsample_depth_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_downsample_depth_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_downsample_depth_first_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_downsample_depth_second_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_downsample_depth_multisample_bgl : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_preprocess_downsample_depth_multisample_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_preprocess_downsample_depth_first_multisample_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_downsample_depth_second_multisample_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_preprocess_depth_pyramid_sampler : @wgpu_mbt.Sampler?
-  mut meshlet_vertex_positions_buf : @wgpu_mbt.Buffer?
-  mut meshlet_vertex_positions_capacity : UInt64
-  mut meshlet_vertex_normals_buf : @wgpu_mbt.Buffer?
-  mut meshlet_vertex_normals_capacity : UInt64
-  mut meshlet_vertex_uvs_buf : @wgpu_mbt.Buffer?
-  mut meshlet_vertex_uvs_capacity : UInt64
-  mut meshlet_indices_buf : @wgpu_mbt.Buffer?
-  mut meshlet_indices_capacity : UInt64
-  mut meshlet_bvh_nodes_buf : @wgpu_mbt.Buffer?
-  mut meshlet_bvh_nodes_capacity : UInt64
-  mut meshlet_meshlets_buf : @wgpu_mbt.Buffer?
-  mut meshlet_meshlets_capacity : UInt64
-  mut meshlet_cull_data_buf : @wgpu_mbt.Buffer?
-  mut meshlet_cull_data_capacity : UInt64
-  mut meshlet_instance_uniforms_buf : @wgpu_mbt.Buffer?
-  mut meshlet_instance_uniforms_capacity : UInt64
-  mut meshlet_instance_aabbs_buf : @wgpu_mbt.Buffer?
-  mut meshlet_instance_aabbs_capacity : UInt64
-  mut meshlet_instance_material_ids_buf : @wgpu_mbt.Buffer?
-  mut meshlet_instance_material_ids_capacity : UInt64
-  mut meshlet_instance_bvh_root_nodes_buf : @wgpu_mbt.Buffer?
-  mut meshlet_instance_bvh_root_nodes_capacity : UInt64
-  mut meshlet_gpu_buffer_revision : Int
-  mut meshlet_visibility_buffer_raster_clusters_buf : @wgpu_mbt.Buffer?
-  mut meshlet_visibility_buffer_raster_clusters_capacity : UInt64
-  mut meshlet_visibility_buffer_raster_cluster_prev_counts_buf : @wgpu_mbt.Buffer?
-  mut meshlet_software_raster_cluster_count_buf : @wgpu_mbt.Buffer?
-  mut meshlet_bvh_traversal_queue_0_buf : @wgpu_mbt.Buffer?
-  mut meshlet_bvh_traversal_queue_0_capacity : UInt64
-  mut meshlet_bvh_traversal_queue_1_buf : @wgpu_mbt.Buffer?
-  mut meshlet_bvh_traversal_queue_1_capacity : UInt64
-  mut meshlet_cluster_cull_candidate_queue_buf : @wgpu_mbt.Buffer?
-  mut meshlet_cluster_cull_candidate_queue_capacity : UInt64
-  mut meshlet_second_pass_candidates_buf : @wgpu_mbt.Buffer?
-  mut meshlet_second_pass_candidates_capacity : UInt64
-  mut meshlet_frame_resource_revision : Int
-  meshlet_view_visibility_buffers : Map[UInt64, MeshletViewVisibilityBuffer]
-  mut meshlet_view_visibility_buffer_revision : Int
-  mut meshlet_clear_visibility_buffer_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_clear_visibility_buffer_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_clear_visibility_buffer_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_clear_visibility_buffer_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_clear_visibility_buffer_dispatch_count : Int
-  mut meshlet_first_instance_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_first_instance_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_first_instance_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_first_instance_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_first_instance_cull_dispatch_count : Int
-  mut meshlet_first_bvh_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_first_bvh_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_first_bvh_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_first_bvh_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_first_bvh_cull_dispatch_count : Int
-  mut meshlet_first_meshlet_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_first_meshlet_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_first_meshlet_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_first_meshlet_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_first_meshlet_cull_dispatch_count : Int
-  mut meshlet_second_instance_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_second_instance_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_second_instance_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_second_instance_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_second_instance_cull_dispatch_count : Int
-  mut meshlet_second_bvh_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_second_bvh_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_second_bvh_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_second_bvh_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_second_bvh_cull_dispatch_count : Int
-  mut meshlet_second_meshlet_cull_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_second_meshlet_cull_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_second_meshlet_cull_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_second_meshlet_cull_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_second_meshlet_cull_dispatch_count : Int
-  mut meshlet_visibility_buffer_raster_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_visibility_buffer_raster_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_visibility_buffer_software_raster_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_visibility_buffer_hardware_raster_pipeline : @wgpu_mbt.RenderPipeline?
-  mut meshlet_visibility_buffer_raster_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_visibility_buffer_software_raster_dispatch_count : Int
-  mut meshlet_visibility_buffer_hardware_raster_dispatch_count : Int
-  mut meshlet_resolve_render_targets_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_resolve_render_targets_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_resolve_depth_pipeline : @wgpu_mbt.RenderPipeline?
-  mut meshlet_resolve_material_depth_pipeline : @wgpu_mbt.RenderPipeline?
-  mut meshlet_resolve_render_targets_constants_buf : @wgpu_mbt.Buffer?
-  mut meshlet_resolve_depth_dispatch_count : Int
-  mut meshlet_resolve_material_depth_dispatch_count : Int
-  mut meshlet_downsample_depth_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_downsample_depth_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_downsample_depth_first_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_downsample_depth_second_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_downsample_depth_sampler : @wgpu_mbt.Sampler?
-  mut meshlet_downsample_depth_dummy_texture : @wgpu_mbt.Texture?
-  mut meshlet_downsample_depth_dummy_view : @wgpu_mbt.TextureView?
-  mut meshlet_downsample_depth_dispatch_count : Int
-  mut meshlet_fill_counts_bgl : @wgpu_mbt.BindGroupLayout?
-  mut meshlet_fill_counts_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut meshlet_fill_counts_pipeline : @wgpu_mbt.ComputePipeline?
-  mut meshlet_fill_counts_dispatch_count : Int
-  mut mesh3d_motion_vector_bgl_view : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_motion_vector_bgl_empty : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_motion_vector_bgl_mesh : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_motion_vector_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_motion_vector_pipeline : @wgpu_mbt.RenderPipeline?
-  mut mesh3d_motion_vector_pipeline_skinned : @wgpu_mbt.RenderPipeline?
-  mut mesh3d_motion_vector_pipeline_skinned_prev : @wgpu_mbt.RenderPipeline?
-  mesh3d_motion_vector_pipeline_cache : Array[Mesh3dMotionVectorPipelineCacheEntry]
-  mut mesh3d_motion_vector_view_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_globals_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_previous_view_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_visibility_ranges_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_view_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_motion_vector_empty_bg : @wgpu_mbt.BindGroup?
-  mesh3d_motion_vector_view_bg_cache : Array[Mesh3dMotionVectorViewBindGroupCacheEntry]
-  mesh3d_motion_vector_mesh_slots : Array[GpuStorageSlot]
-  mesh3d_motion_vector_mesh_slot_skin_revisions : Array[Int]
-  mesh3d_motion_vector_mesh_slot_morph_revisions : Array[Int]
-  mesh3d_motion_vector_mesh_slot_morph_target_texture_ids : Array[Int]
-  mesh3d_motion_vector_mesh_slot_layout_masks : Array[Int]
-  mut mesh3d_motion_vector_mesh_slot_used : Int
-  mut mesh3d_motion_vector_instance_mesh_buf : @wgpu_mbt.Buffer?
-  mut mesh3d_motion_vector_instance_mesh_bg : @wgpu_mbt.BindGroup?
-  mut mesh3d_motion_vector_instance_mesh_capacity : UInt64
-  mut mesh3d_motion_vector_instance_mesh_used : Int
-  mut mesh3d_motion_vector_instance_mesh_skin_revision : Int
-  mut mesh3d_motion_vector_instance_mesh_morph_revision : Int
-  mut mesh3d_motion_vector_instance_mesh_morph_target_texture_id : Int
-  mut mesh3d_motion_vector_instance_mesh_layout_mask : Int
-  mut effect_stack_bgl : @wgpu_mbt.BindGroupLayout?
-  mut effect_stack_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut effect_stack_pipeline : @wgpu_mbt.RenderPipeline?
-  mut effect_stack_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut effect_stack_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut effect_stack_sampler : @wgpu_mbt.Sampler?
-  mut effect_stack_lut_sampler : @wgpu_mbt.Sampler?
-  mut effect_stack_chromatic_settings_buf : @wgpu_mbt.Buffer?
-  mut effect_stack_vignette_settings_buf : @wgpu_mbt.Buffer?
-  mut effect_stack_default_lut_texture_id : Int
-  mut custom_postprocess3d_bgl : @wgpu_mbt.BindGroupLayout?
-  mut custom_postprocess3d_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut custom_postprocess3d_sampler : @wgpu_mbt.Sampler?
-  mut custom_postprocess3d_uniform_buf : @wgpu_mbt.Buffer?
-  custom_postprocess3d_pipeline_cache : Array[CustomPostProcessPipelineCacheEntry]
-  mut skybox_bgl : @wgpu_mbt.BindGroupLayout?
-  mut skybox_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut skybox_uniform_buf : @wgpu_mbt.Buffer?
-  skybox_pipeline_cache : Array[SkyboxPipelineCacheEntry]
-  skybox_prepared_bind_groups : Array[SkyboxPreparedBindGroupEntry]
-  mut skybox_next_prepared_bind_group_id : Int
-  mut cas_bgl : @wgpu_mbt.BindGroupLayout?
-  mut cas_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut cas_sampler : @wgpu_mbt.Sampler?
-  mut cas_uniform_buf : @wgpu_mbt.Buffer?
-  cas_pipeline_cache : Array[CasPipelineCacheEntry]
-  mut blit_bgl : @wgpu_mbt.BindGroupLayout?
-  mut blit_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut blit_pipeline : @wgpu_mbt.RenderPipeline?
-  mut blit_pipeline_format : @wgpu_mbt.TextureFormat?
-  mut blit_sampler : @wgpu_mbt.Sampler?
-  mut screenshot_to_screen_bgl : @wgpu_mbt.BindGroupLayout?
-  mut screenshot_to_screen_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut screenshot_to_screen_pipeline : @wgpu_mbt.RenderPipeline?
-  mut screenshot_to_screen_pipeline_format : @wgpu_mbt.TextureFormat?
-  mut fxaa_bgl : @wgpu_mbt.BindGroupLayout?
-  mut fxaa_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut fxaa_pipeline : @wgpu_mbt.RenderPipeline?
-  mut fxaa_pipeline_surface : @wgpu_mbt.RenderPipeline?
-  mut fxaa_pipeline_surface_format : @wgpu_mbt.TextureFormat?
-  mut fxaa_pipeline_edge_threshold_mode : Int
-  mut fxaa_pipeline_edge_threshold_min_mode : Int
-  mut fxaa_pipeline_surface_edge_threshold_mode : Int
-  mut fxaa_pipeline_surface_edge_threshold_min_mode : Int
-  mut fxaa_sampler : @wgpu_mbt.Sampler?
-  mut taa_bgl : @wgpu_mbt.BindGroupLayout?
-  mut taa_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut taa_nearest_sampler : @wgpu_mbt.Sampler?
-  mut taa_linear_sampler : @wgpu_mbt.Sampler?
-  taa_history_textures : Array[GpuTaaHistoryTextures]
-  taa_pipeline_cache : Array[GpuTaaPipelineCacheEntry]
-  mut bloom_intermediate_bgl : @wgpu_mbt.BindGroupLayout?
-  mut bloom_intermediate_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut tonemapping_bgl : @wgpu_mbt.BindGroupLayout?
-  mut tonemapping_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut tonemapping_view_buf : @wgpu_mbt.Buffer?
-  mut tonemapping_sampler : @wgpu_mbt.Sampler?
-  tonemapping_pipeline_cache : Array[TonemappingPipelineCacheEntry]
-  mut bloom_downsample_first_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_downsample_first_no_threshold_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_downsample_first_uniform_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_downsample_first_no_threshold_uniform_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_downsample_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_downsample_uniform_pipeline : @wgpu_mbt.RenderPipeline?
-  mut bloom_upsample_pipeline_energy : @wgpu_mbt.RenderPipeline?
-  mut bloom_upsample_pipeline_additive : @wgpu_mbt.RenderPipeline?
-  mut bloom_upsample_final_pipeline_energy : @wgpu_mbt.RenderPipeline?
-  mut bloom_upsample_final_pipeline_additive : @wgpu_mbt.RenderPipeline?
-  mut bloom_upsample_final_pipeline_format : @wgpu_mbt.TextureFormat?
-  mut bloom_settings_buf : @wgpu_mbt.Buffer?
-  mut bloom_sampler : @wgpu_mbt.Sampler?
-  mut bloom_mip_texture : @wgpu_mbt.Texture?
-  bloom_mip_views : Array[@wgpu_mbt.TextureView]
-  mut bloom_mip_count : Int
-  mut bloom_mip_width : Int
-  mut bloom_mip_height : Int
-  mut tonemapping_fallback_lut_texture_id : Int
-  mut auto_exposure_compute_bgl : @wgpu_mbt.BindGroupLayout?
-  mut auto_exposure_compute_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut auto_exposure_histogram_pipeline : @wgpu_mbt.ComputePipeline?
-  mut auto_exposure_average_pipeline : @wgpu_mbt.ComputePipeline?
-  mut auto_exposure_globals_buf : @wgpu_mbt.Buffer?
-  mut auto_exposure_settings_buf : @wgpu_mbt.Buffer?
-  mut auto_exposure_curve_extents_buf : @wgpu_mbt.Buffer?
-  mut auto_exposure_histogram_buf : @wgpu_mbt.Buffer?
-  mut auto_exposure_curve_texture : @wgpu_mbt.Texture?
-  mut auto_exposure_curve_view : @wgpu_mbt.TextureView?
-  mut auto_exposure_active_state_buf : @wgpu_mbt.Buffer?
-  auto_exposure_view_states : Array[GpuAutoExposureViewState]
-  mesh3d_view_bg_cache : Array[Mesh3dViewBindGroupCacheEntry]
-  mesh3d_material_bg_cache : Array[Mesh3dMaterialBindGroupCacheEntry]
-  mut mesh3d_ssao_resources : GpuSsaoResources?
-  mut mesh3d_ssao_resource_revision : Int
-  mut mesh3d_ssao_pipelines : GpuSsaoPipelines?
-  mesh3d_ssao_pipeline_cache : Array[GpuSsaoPipelineCacheEntry]
-  mut mesh3d_ssao_pending_pipeline : @wgpu_mbt.ComputePipeline?
-  mut mesh3d_atmosphere_resources : GpuAtmosphereResources?
-  mut mesh3d_atmosphere_resource_revision : Int
-  mut light_probe_environment_generator : GpuLightProbeEnvironmentGenerator?
-  mut light_probe_environment_intermediate : GpuLightProbeIntermediateTexture?
-  mut mesh3d_scattering_medium_resources : GpuScatteringMediumResources?
-  mut mesh3d_scattering_medium_resource_revision : Int
-  mut mesh3d_deferred_lighting_id_depth_texture : GpuDeferredLightingIdDepthTexture?
-  mut mesh3d_copy_deferred_lighting_id_bind_group_layout : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_copy_deferred_lighting_id_pipeline_layout : @wgpu_mbt.PipelineLayout?
-  mut mesh3d_copy_deferred_lighting_id_pipeline : @wgpu_mbt.RenderPipeline?
-  mesh3d_deferred_lighting_pipeline_cache : Array[GpuDeferredLightingPipelineCacheEntry]
-  mut mesh3d_ssr_bind_group_layout : @wgpu_mbt.BindGroupLayout?
-  mut mesh3d_ssr_color_sampler : @wgpu_mbt.Sampler?
-  mut mesh3d_ssr_depth_linear_sampler : @wgpu_mbt.Sampler?
-  mut mesh3d_ssr_depth_nearest_sampler : @wgpu_mbt.Sampler?
-  mesh3d_ssr_pipeline_cache : Array[GpuScreenSpaceReflectionsPipelineCacheEntry]
-  sampler_cache : @hashmap.HashMap[String, @wgpu_mbt.Sampler]
-  mut next_id : Int
-  mut normal_map_fallback_texture_id : Int
-  mut point_shadow_fallback_texture_id : Int
-  mut directional_shadow_fallback_texture_id : Int
-  mut transmission_source_fallback_texture_id : Int
-  mut environment_map_fallback_texture_id : Int
-  mut irradiance_volume_fallback_texture_id : Int
-  surfaces : Array[GpuSurfaceState]
-  mut active_surface_target_id : Int
-  textures : Array[GpuTextureInfo]
-  prepass_depth_textures : Array[GpuPrepassDepthTextureInfo]
-  meshes : Array[GpuMeshInfo]
-  mesh_allocator : @Milky2018/mgstudio/render/mesh.MeshAllocator
-  mesh_allocator_buffers : Array[GpuMeshAllocatorBuffer]
+pub struct GpuAtmosphereResources {
+  transmittance_texture : @wgpu_mbt.Texture
+  transmittance_view : @wgpu_mbt.TextureView
+  multiscattering_texture : @wgpu_mbt.Texture
+  multiscattering_view : @wgpu_mbt.TextureView
+  sky_view_texture : @wgpu_mbt.Texture
+  sky_view_view : @wgpu_mbt.TextureView
+  aerial_view_texture : @wgpu_mbt.Texture
+  aerial_view_view : @wgpu_mbt.TextureView
+  sampler : @wgpu_mbt.Sampler
+  atmosphere_buffer : @wgpu_mbt.Buffer
+  settings_buffer : @wgpu_mbt.Buffer
+  transform_buffer : @wgpu_mbt.Buffer
+  transmittance_lut_bgl : @wgpu_mbt.BindGroupLayout
+  transmittance_lut_pipeline_layout : @wgpu_mbt.PipelineLayout
+  transmittance_lut_pipeline : @wgpu_mbt.ComputePipeline
+  multiscattering_lut_bgl : @wgpu_mbt.BindGroupLayout
+  multiscattering_lut_pipeline_layout : @wgpu_mbt.PipelineLayout
+  multiscattering_lut_pipeline : @wgpu_mbt.ComputePipeline
+  sky_view_lut_bgl : @wgpu_mbt.BindGroupLayout
+  sky_view_lut_pipeline_layout : @wgpu_mbt.PipelineLayout
+  sky_view_lut_pipeline : @wgpu_mbt.ComputePipeline
+  aerial_view_lut_bgl : @wgpu_mbt.BindGroupLayout
+  aerial_view_lut_pipeline_layout : @wgpu_mbt.PipelineLayout
+  aerial_view_lut_pipeline : @wgpu_mbt.ComputePipeline
+  environment_bgl : @wgpu_mbt.BindGroupLayout
+  environment_pipeline : @wgpu_mbt.ComputePipeline
+  render_sky_bgl : @wgpu_mbt.BindGroupLayout
+  render_sky_pipeline_layout : @wgpu_mbt.PipelineLayout
+  render_sky_pipeline : @wgpu_mbt.RenderPipeline
+  render_sky_msaa_bgl : @wgpu_mbt.BindGroupLayout
+  render_sky_msaa_pipeline_layout : @wgpu_mbt.PipelineLayout
+  mut render_sky_msaa_pipeline : @wgpu_mbt.RenderPipeline?
+  mut render_sky_msaa_sample_count : Int
+  transmittance_width : Int
+  transmittance_height : Int
+  multiscattering_width : Int
+  multiscattering_height : Int
+  sky_view_width : Int
+  sky_view_height : Int
+  aerial_view_width : Int
+  aerial_view_height : Int
+  aerial_view_depth : Int
+  revision : Int
 }
-pub fn GpuBackend::activate_auto_exposure_view_state(Self, Int, Int) -> Unit
-pub fn GpuBackend::apply_auto_exposure(Self, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Bytes, Float, Float, Float, Float, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::apply_bloom(Self, Int, Float, Float, Float, Float, Float, Float, Int, Int, Float, Float, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::begin_frame(Self) -> Unit
-pub fn GpuBackend::begin_frame_binding(Self, Int) -> Bool
-pub fn GpuBackend::begin_pass(Self, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Float, Float, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::begin_pass_3d(Self, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Int, Int, Float, Float, Float, Float, Float, Float, Int, Float, Float, Float, Float, Int, Float, Array[Float], Bytes?, Bool, Int, Int, Int, Int, Int, Int, Int, Bool, Int, Int, Int, Int, Int, Bool, Int, Int, Int, depth_clear_enabled? : Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::begin_pass_with_depth(Self, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Float, Float, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::build_mesh3d_indirect_parameters(Self, Int, Int, Int, phase_id? : String) -> Unit raise GpuBackendError
-pub fn GpuBackend::clear_scissor(Self) -> Unit raise GpuBackendError
-pub fn GpuBackend::clear_stale_meshlet_view_visibility_buffers(Self, Array[UInt64]) -> Unit
-pub fn GpuBackend::configure_surface(Self, Int, Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
-pub fn GpuBackend::configure_surface_binding(Self, Int, Int, Int, Int, Int, Int) -> Unit
-pub fn GpuBackend::copy_texture_to_texture(Self, Int, Int, Int, Int) -> Unit
-pub fn GpuBackend::create_deferred_lighting_pass_id_target_r8uint(Self, Int, Int, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_deferred_prepass_target_rgba32uint(Self, Int, Int, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_depth_prepass_target(Self, Int, Int, sample_count? : Int, Int) -> Int
-pub fn GpuBackend::create_directional_light_shadow_target(Self, Int, Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_mesh2d_vertex_buffer(Self, Bytes, Int, Array[Int], Int, @Milky2018/mgstudio/mesh.MeshVertexBufferLayout) -> Int
-pub fn GpuBackend::create_mesh3d_morph_target_buffer(Self, Int, Int, Int, Array[Float]) -> Int
-pub fn GpuBackend::create_mesh3d_xyznuvrgba(Self, Array[Float], Int) -> Int
-pub fn GpuBackend::create_mesh3d_xyznuvrgba_indexed(Self, Array[Float], Array[Int], Int) -> Int
-pub fn GpuBackend::create_mesh_capsule(Self, Float, Float, Int) -> Int
-pub fn GpuBackend::create_mesh_rectangle(Self, Float, Float) -> Int
-pub fn GpuBackend::create_mesh_triangles_xy(Self, Array[Float]) -> Int
-pub fn GpuBackend::create_mesh_triangles_xyuvrgba(Self, Array[Float]) -> Int
-pub fn GpuBackend::create_mesh_triangles_xyznuvrgba(Self, Array[Float]) -> Int
-pub fn GpuBackend::create_motion_vector_prepass_target_rg16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_normal_prepass_target_rgb10a2unorm(Self, Int, Int, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_point_light_shadow_target(Self, Int, cubes? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_render_target(Self, Int, Int, Bool) -> Int raise GpuBackendError
-pub fn GpuBackend::create_render_target_rg16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_render_target_rgba16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_render_target_with_formats(Self, Int, Int, Bool, @wgpu_mbt.TextureFormat, @wgpu_mbt.TextureFormat?, sample_count? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_surface(Self, @window.RawHandleWrapper) -> Unit
-pub fn GpuBackend::create_surface_binding(Self, Int, Int, @window.RawHandleWrapper) -> Unit
-pub fn GpuBackend::create_texture_3d_with_format(Self, Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], label? : String?) -> Int raise GpuBackendError
-pub fn GpuBackend::create_texture_cube_with_format(Self, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, usage_bits? : Int, label? : String?, replace_texture_id? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_texture_mip_view(Self, Int, Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_texture_rgba8(Self, Int, Int, Bytes, Bool, usage_bits? : Int) -> Int raise GpuBackendError
-pub fn GpuBackend::create_texture_stacked_2d_with_format(Self, Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, usage_bits? : Int, label? : String?) -> Int raise GpuBackendError
-pub fn GpuBackend::create_transmission_source_texture_rgba16f(Self, Int, Int) -> Int raise GpuBackendError
-pub fn GpuBackend::delete_old_mesh3d_preprocess_work_item_buffers(Self, Array[UInt64]) -> Unit
-pub fn GpuBackend::downsample_mesh3d_depth_pyramid(Self, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_blit(Self, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_contrast_adaptive_sharpening(Self, Int, Float, Bool, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_custom_postprocess3d(Self, Int, String, String, Float, Float, Float, Float, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_effect_stack(Self, Int, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_fxaa(Self, Int, Int, Int, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh(Self, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Int, Float, Float, Float, Float, vertex_shader_path? : String?, fragment_shader_path? : String?) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh2d_pipeline(Self, Int, Float, Float, Float, Float, Float, UInt64) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh3d(Self, Int, Int, Int, String, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, UInt64, Int, Float, Int, Int, Int, Array[Int], Float, Float, Float, Float, Int, Int, Float, Float, Int, Float, Float, UInt, Int, Int, Float, Float, Float, Float, Float, Int, String?, String?, @render_resource.MaterialBindGroupResolvedData, Int, Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, skinning_matrices? : Array[Float]?, immediate_bytes? : Bytes?, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh3d_main_pass(Self, @wgpu_mbt.RenderPass, GpuPassState, GpuMeshInfo, Int, Int, Int, String, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Float, Int, Int, Int, Int, Array[Int], Float, Float, Float, Float, Int, Float, Float, UInt, Int, String?, String?, Int, Int, Int, Int, Int, UInt64, Bool, @render_resource.MaterialBindGroupResolvedData, Bytes?, Int, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh3d_motion_vector_pass(Self, @wgpu_mbt.RenderPass, GpuPassState, GpuMeshInfo, Int, Int, String, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Array[Float]?, Int, Int, Int, Int, Int, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Int, Int, UInt64, Bool, @render_resource.MaterialBindGroupResolvedData) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(Self, @wgpu_mbt.RenderPass, GpuPassState, GpuMeshInfo, Int, Bool, Int, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Int, UInt, Int, Int, Int, Int, Int, Int, UInt64, @render_resource.MaterialBindGroupResolvedData) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh3d_volumetric_fog(Self, Int, Int, Int, Int, Int, Int, Int, Int, Bool, Array[HostMesh3dVolumetricFogVolume]) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_mesh_material(Self, Int, Float, Float, Float, Float, Float, Int, HostMaterial2dBindGroup, vertex_shader_path? : String?, fragment_shader_path? : String?, pipeline_descriptor? : @render_resource.RenderPipelineDescriptor?) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_motion_blur(Self, Int, Int, @render_resource.RenderPipeline, @render_resource.Sampler, @wgpu_mbt.Buffer, UInt, @wgpu_mbt.Buffer) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_prepared_skybox(Self, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_sprite_uv(Self, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_sprite_uv_slices(Self, Int, Float, Float, Float, Float, Float, Float, Float, Array[Float]) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_taa(Self, Int, Int, Int, Int, Int, Bool, Bool, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_tonemapping2d(Self, Int, Float, Int, Int, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_tonemapping3d(Self, Int, Float, Int, Int, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_ui_box_shadow(Self, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_ui_rect(Self, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_ui_rect_uv_slices(Self, Int, Float, Float, Float, Float, Float, Float, Float, Array[Float]) -> Unit raise GpuBackendError
-pub fn GpuBackend::draw_ui_texture_slice(Self, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::end_active_pass_preserving_state(Self) -> Unit raise GpuBackendError
-pub fn GpuBackend::end_pass(Self) -> Unit raise GpuBackendError
-pub fn GpuBackend::ensure_mesh3d_draw_slot(Self, Int) -> GpuStorageSlot?
-pub fn GpuBackend::ensure_mesh3d_instance_draw_binding(Self, UInt64) -> (@wgpu_mbt.Buffer, @wgpu_mbt.BindGroup)?
-pub fn GpuBackend::ensure_surface_configured(Self, Int, Int, present_mode_kind? : Int, composite_alpha_mode_kind? : Int, desired_maximum_frame_latency? : Int) -> Unit
-pub fn GpuBackend::execute_meshlet_clear_visibility_buffer(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_downsample_depth(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_fill_counts(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_first_bvh_cull(Self, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_first_instance_cull(Self, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_first_meshlet_cull(Self, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_main_opaque_material_shade(Self, view_entity_bits~ : UInt64, draws~ : Array[HostMeshletMaterialShadeDrawEntry]) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_resolve_depth(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_resolve_material_depth(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_second_bvh_cull(Self, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_second_instance_cull(Self, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_second_meshlet_cull(Self, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_visibility_buffer_hardware_raster(Self, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise GpuBackendError
-pub fn GpuBackend::execute_meshlet_visibility_buffer_software_raster(Self, view_entity_bits~ : UInt64) -> Bool raise GpuBackendError
-pub fn GpuBackend::frame_copy_texture_to_texture(Self, Int, Int, Int, Int) -> Unit
-pub fn GpuBackend::is_texture_loaded(Self, Int) -> Bool
-pub fn GpuBackend::mesh3d_draw_deferred_lighting(Self, Int, Int, Bool, Bool, Bool, Bool) -> Unit raise GpuBackendError
-pub fn GpuBackend::mesh3d_draw_screen_space_reflections(Self, Int, Int, Int, Int, Bool) -> Unit raise GpuBackendError
-pub fn GpuBackend::mesh3d_volumetric_fog_pipeline_key_inputs(Self, Int, Int) -> (UInt, @Milky2018/mgstudio/mesh.VertexBufferLayout)?
-pub fn GpuBackend::new(assets_base? : String) -> Self raise GpuBackendError
-pub fn GpuBackend::prepare_active_frame_submissions(Self, PendingCommandBuffers) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_initial_surface_frames(Self) -> Unit
-pub fn GpuBackend::prepare_mesh3d_allocator_asset(Self, Int, @Milky2018/mgstudio/render/mesh.MeshAllocatorRenderMeshPlan, Bytes, Int, Array[Int], Bool, Int, @Milky2018/mgstudio/mesh.MeshVertexBufferLayout, Int, Int, extra_buffer_usages? : UInt64) -> Bool
-pub fn GpuBackend::prepare_mesh3d_cluster_buffers(Self, Bytes, Bytes, Bytes) -> Unit
-pub fn GpuBackend::prepare_mesh3d_clustered_decals(Self, Array[UInt], Array[Int]) -> Unit
-pub fn GpuBackend::prepare_mesh3d_fog(Self, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_light_probes(Self, Bytes, UInt, Array[Int], Array[Int], Array[Int]) -> Unit
-pub fn GpuBackend::prepare_mesh3d_main_pass_draw_batch(Self, Int, Int, Int, Array[HostMesh3dMainPassDrawEntry]) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_material_bind_group(Self, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_morph_bindings(Self, Array[Float]) -> Unit
-pub fn GpuBackend::prepare_mesh3d_screen_space_reflections_settings(Self, Float, Float, Float, Float, Float, Float, Float, Int, Float, Int, Bool) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_skin_bindings(Self, Array[Float]) -> Unit
-pub fn GpuBackend::prepare_mesh3d_ssao_pipeline(Self, Int, Int, Int, Bool) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_ssao_resources(Self, Int, Int, Float) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_view_bind_group(Self, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_volumetric_fog_pipeline(Self, UInt, Int, Bool, UInt, @Milky2018/mgstudio/mesh.VertexBufferLayout, @render_resource.RenderPipelineDescriptor) -> Int? raise GpuBackendError
-pub fn GpuBackend::prepare_mesh3d_volumetric_fog_uniforms(Self, Bytes) -> Unit
-pub fn GpuBackend::prepare_meshlet_frame_resources(Self, cluster_buffer_slots~ : Int, scene_instance_count~ : Int) -> Unit
-pub fn GpuBackend::prepare_meshlet_storage_buffers(Self, vertex_positions~ : Bytes, vertex_normals~ : Bytes, vertex_uvs~ : Bytes, indices~ : Bytes, bvh_nodes~ : Bytes, meshlets~ : Bytes, cull_data~ : Bytes, instance_uniforms~ : Bytes, instance_aabbs~ : Bytes, instance_material_ids~ : Bytes, instance_bvh_root_nodes~ : Bytes) -> Unit
-pub fn GpuBackend::prepare_meshlet_view_instance_visibility_buffer(Self, view_entity_bits~ : UInt64, instance_visibility~ : Bytes) -> Unit
-pub fn GpuBackend::prepare_meshlet_view_visibility_buffer(Self, view_entity_bits~ : UInt64, view_width~ : Int, view_height~ : Int, not_shadow_view~ : Bool) -> Unit
-pub fn GpuBackend::prepare_skybox_bind_group(Self, Int, Float, Float, Float, Float, Float) -> Int? raise GpuBackendError
-pub fn GpuBackend::preprocess_mesh3d(Self, Int, Int, Int, phase_id? : String) -> Unit raise GpuBackendError
-pub fn GpuBackend::present_active_frames(Self) -> Unit
-pub fn GpuBackend::register_mesh2d_pipeline_descriptor(Self, UInt64, String) -> Unit
-pub fn GpuBackend::release_frame_retired_resources(Self) -> Unit
-pub fn GpuBackend::release_skybox_prepared_bind_group(Self, Int) -> Bool
-pub fn GpuBackend::reserve_mesh3d_draw_storage(Self, Int) -> Int
-pub fn GpuBackend::set_active_surface_target(Self, Int) -> Unit
-pub fn GpuBackend::set_scissor(Self, Int, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::set_texture_sampler(Self, Int, Int, Int, Int, Int, Int, Int, Float, Float, Int, Int, Int) -> Unit raise GpuBackendError
-pub fn GpuBackend::supported_compressed_image_formats_mask(Self) -> Int
-pub fn GpuBackend::texture_height(Self, Int) -> Int
-pub fn GpuBackend::texture_width(Self, Int) -> Int
-pub fn GpuBackend::update_mesh3d_xyznuvrgba(Self, Int, Array[Float], Int) -> Bool
-pub fn GpuBackend::update_mesh3d_xyznuvrgba_indexed(Self, Int, Array[Float], Array[Int], Int) -> Bool
-pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(Self, Int, Int, HostMesh3dPreprocessCameraPayload, phase_id? : String) -> Unit
-pub fn GpuBackend::use_mesh3d_cluster_buffers(Self, @wgpu_mbt.Buffer, UInt64, @wgpu_mbt.Buffer, UInt64, @wgpu_mbt.Buffer, UInt64) -> Unit
-pub fn GpuBackend::write_texture_region_rgba8(Self, Int, Int, Int, Int, Int, Bytes) -> Unit
-pub fn GpuBackend::write_texture_region_rgba8_mip(Self, Int, Int, Int, Int, Int, Int, Bytes) -> Unit
+pub fn GpuAtmosphereResources::release(Self) -> Unit
 
 pub struct GpuClipMatrix {
   x_axis_x : Float
@@ -1225,9 +552,52 @@ pub struct GpuClipMatrix {
   w_axis_w : Float
 }
 
+pub struct GpuClusteredDecalsBinding {
+  buffer : @wgpu_mbt.Buffer
+  texture_ids : Array[Int]
+  revision : Int
+}
+pub fn GpuClusteredDecalsBinding::new(@wgpu_mbt.Buffer, Array[Int], Int) -> Self
+
+pub struct GpuClusteredLightsBinding {
+  clustered_lights_buffer : @wgpu_mbt.Buffer
+  clustered_lights_size : UInt64
+  clusterable_object_index_lists_buffer : @wgpu_mbt.Buffer
+  clusterable_object_index_lists_size : UInt64
+  cluster_offsets_and_counts_buffer : @wgpu_mbt.Buffer
+  cluster_offsets_and_counts_size : UInt64
+}
+pub fn GpuClusteredLightsBinding::new(@wgpu_mbt.Buffer, UInt64, @wgpu_mbt.Buffer, UInt64, @wgpu_mbt.Buffer, UInt64) -> Self
+
+pub struct GpuContactShadowsBinding {
+  buffer : @wgpu_mbt.Buffer
+  offset : UInt
+}
+pub fn GpuContactShadowsBinding::new(@wgpu_mbt.Buffer, UInt) -> Self
+
 type GpuDeferredLightingIdDepthTexture
 
 type GpuDeferredLightingPipelineCacheEntry
+
+pub struct GpuDeferredLightingResources {
+  mut id_depth_texture : GpuDeferredLightingIdDepthTexture?
+  mut copy_bind_group_layout : @wgpu_mbt.BindGroupLayout?
+  mut copy_pipeline_layout : @wgpu_mbt.PipelineLayout?
+  mut copy_pipeline : @wgpu_mbt.RenderPipeline?
+  pipeline_cache : Array[GpuDeferredLightingPipelineCacheEntry]
+}
+pub fn GpuDeferredLightingResources::new() -> Self
+pub fn GpuDeferredLightingResources::release(Self) -> Unit
+
+type GpuDepthAttachment
+
+pub struct GpuFogBinding {
+  buffer : @wgpu_mbt.Buffer
+  offset : UInt
+}
+pub fn GpuFogBinding::new(@wgpu_mbt.Buffer, UInt) -> Self
+
+type GpuFrameMesh3dState
 
 pub struct GpuFrameState {
   surface_tex : @wgpu_mbt.SurfaceTexture
@@ -1238,43 +608,84 @@ pub struct GpuFrameState {
   mut screenshot_capture_format_raw : UInt
   encoder : @wgpu_mbt.CommandEncoder
   mut pass : @wgpu_mbt.RenderPass?
+  mut pass_state : GpuPassState?
+  frame_count : UInt
+  prepass_attachments_used : Map[Int, Bool]
+  mesh3d : GpuFrameMesh3dState
+  mut sprite_resources : SpriteGpuResources?
+  mut sprite_flush_count : Int
+  mut ui_resources : UiGpuResources?
+  mut mesh2d_resources : Mesh2dGpuResources?
+  mut mesh3d_resources : Mesh3dGpuResources?
+  mut motion_vector_resources : Mesh3dMotionVectorGpuResources?
   transient_buffers : Array[@wgpu_mbt.Buffer]
   transient_bind_groups : Array[@wgpu_mbt.BindGroup]
   transient_texture_views : Array[@wgpu_mbt.TextureView]
 }
 
-type GpuLightProbeEnvironmentGenerator
-
-type GpuLightProbeIntermediateTexture
-
-type GpuMesh3dInstanceVertexBufferInfo
-
-type GpuMesh3dMorphTargetBufferInfo
-
-type GpuMesh3dPreprocessCameraUploadState
-
-type GpuMeshAllocatorBuffer
-
-pub struct GpuMeshInfo {
-  id : Int
-  index_count : UInt
-  vertex_count : UInt
-  index_start : UInt
-  vertex_start : UInt
-  index_slab_id : Int
-  vertex_slab_id : Int
-  primitive_topology : UInt
-  vertex_stride_bytes : UInt64
-  mesh_vertex_layout : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout?
-  vertex_layout : @Milky2018/mgstudio/mesh.VertexBufferLayout?
-  index_stride_bytes : UInt64
-  uses_u32_indices : Bool
-  vertex_buf : @wgpu_mbt.Buffer
-  index_buf : @wgpu_mbt.Buffer
+pub struct GpuImageLookup {
+  lookup : (Int) -> GpuTextureInfo?
 }
+pub fn GpuImageLookup::new((Int) -> GpuTextureInfo?) -> Self
+
+pub struct GpuLightProbeEnvironmentGenerator {
+  downsampling_first_bgl : @wgpu_mbt.BindGroupLayout
+  downsampling_second_bgl : @wgpu_mbt.BindGroupLayout
+  radiance_bgl : @wgpu_mbt.BindGroupLayout
+  irradiance_bgl : @wgpu_mbt.BindGroupLayout
+  copy_bgl : @wgpu_mbt.BindGroupLayout
+  downsampling_first_pipeline : @wgpu_mbt.ComputePipeline
+  downsampling_second_pipeline : @wgpu_mbt.ComputePipeline
+  radiance_pipeline : @wgpu_mbt.ComputePipeline
+  irradiance_pipeline : @wgpu_mbt.ComputePipeline
+  copy_pipeline : @wgpu_mbt.ComputePipeline
+  sampler : @wgpu_mbt.Sampler
+}
+pub fn GpuLightProbeEnvironmentGenerator::release(Self) -> Unit
+
+pub struct GpuLightProbeIntermediateTexture {
+  source_texture_id : Int
+  base_size : Int
+  mip_count : Int
+  texture : @wgpu_mbt.Texture
+  view : @wgpu_mbt.TextureView
+}
+pub fn GpuLightProbeIntermediateTexture::matches(Self, Int, Int, Int) -> Bool
+pub fn GpuLightProbeIntermediateTexture::release(Self) -> Unit
+
+pub struct GpuLightProbesBinding {
+  buffer : @wgpu_mbt.Buffer
+  uniform_offset : UInt
+  diffuse_texture_ids : Array[Int]
+  specular_texture_ids : Array[Int]
+  irradiance_volume_texture_ids : Array[Int]
+}
+pub fn GpuLightProbesBinding::new(@wgpu_mbt.Buffer, UInt, Array[Int], Array[Int], Array[Int]) -> Self
+
+pub struct GpuMorphBinding {
+  current_buffer : @wgpu_mbt.Buffer
+  previous_buffer : @wgpu_mbt.Buffer
+  capacity : UInt64
+  descriptors_buffer : @wgpu_mbt.Buffer
+  descriptors_capacity : UInt64
+  targets : Array[GpuMorphTargetBinding]
+  descriptor_indices_by_weight_offset : Map[Int, UInt]
+  revision : Int
+}
+pub fn GpuMorphBinding::new(@wgpu_mbt.Buffer, @wgpu_mbt.Buffer, UInt64, @wgpu_mbt.Buffer, UInt64, Array[GpuMorphTargetBinding], Map[Int, UInt], Int) -> Self
+
+pub struct GpuMorphTargetBinding {
+  id : Int
+  buffer : @wgpu_mbt.Buffer
+  byte_size : UInt64
+  vertex_count : Int
+  weight_count : Int
+}
+pub fn GpuMorphTargetBinding::new(Int, @wgpu_mbt.Buffer, UInt64, Int, Int) -> Self
 
 #alias(DrawState)
 pub struct GpuPassState {
+  frame_count : UInt
   target_id : Int
   target_layer : Int
   secondary_target_id : Int
@@ -1285,6 +696,19 @@ pub struct GpuPassState {
   prepass_deferred_lighting_pass_id_texture_id : Int
   view_depth_texture_id : Int
   view_depth_view : @wgpu_mbt.TextureView?
+  globals_buffer : @wgpu_mbt.Buffer?
+  ssao_gpu_resources : GpuScreenSpaceAmbientOcclusionResources?
+  atmosphere_resources : GpuAtmosphereResources?
+  clustered_decals_binding : GpuClusteredDecalsBinding?
+  clustered_lights_binding : GpuClusteredLightsBinding?
+  contact_shadows_binding : GpuContactShadowsBinding?
+  fog_binding : GpuFogBinding?
+  visibility_ranges_binding : GpuVisibilityRangesBinding?
+  shadow_samplers_binding : GpuShadowSamplersBinding?
+  skin_binding : GpuSkinBinding?
+  morph_binding : GpuMorphBinding?
+  light_probes_binding : GpuLightProbesBinding?
+  ssr_gpu_resources : GpuScreenSpaceReflectionsResources?
   screen_space_reflections : Bool
   msaa_sample_count : Int
   width_logical : Float
@@ -1363,7 +787,6 @@ pub struct GpuPassState {
   environment_diffuse_texture_ids : Array[Int]
   environment_specular_texture_ids : Array[Int]
   irradiance_volume_texture_ids : Array[Int]
-  mesh3d_light_probes_uniform_bytes : Bytes?
   light_probes_uniform_offset : UInt
   point_shadow_near : Float
   directional_shadow_texture_id : Int
@@ -1393,13 +816,65 @@ pub fn GpuPassState::target_layer(Self) -> Int
 pub fn GpuPassState::view_depth_texture_id(Self) -> Int
 pub fn GpuPassState::viewport(Self) -> (UInt, UInt, UInt, UInt)
 
-type GpuPrepassDepthTextureInfo
+pub(all) struct GpuPrepassDepthTextureInfo {
+  id : Int
+  width : Int
+  height : Int
+  sample_count : Int
+  texture : @wgpu_mbt.Texture
+  view : @wgpu_mbt.TextureView
+}
 
-type GpuQueuedLineGizmoDraw
+pub struct GpuScatteringMediumResources {
+  density_texture : @wgpu_mbt.Texture
+  density_view : @wgpu_mbt.TextureView
+  scattering_texture : @wgpu_mbt.Texture
+  scattering_view : @wgpu_mbt.TextureView
+  sampler : @wgpu_mbt.Sampler
+  density_bytes : Bytes
+  scattering_bytes : Bytes
+  density_width : Int
+  density_height : Int
+  scattering_width : Int
+  scattering_height : Int
+}
+pub fn GpuScatteringMediumResources::release(Self) -> Unit
 
-type GpuScatteringMediumResources
+pub struct GpuScreenSpaceAmbientOcclusionResources {
+  mut resources : GpuSsaoResources?
+  mut pipelines : GpuSsaoPipelines?
+  pipeline_cache : Array[GpuSsaoPipelineCacheEntry]
+  mut pending_pipeline : @wgpu_mbt.ComputePipeline?
+}
+pub fn GpuScreenSpaceAmbientOcclusionResources::new() -> Self
+pub fn GpuScreenSpaceAmbientOcclusionResources::release(Self) -> Unit
 
 type GpuScreenSpaceReflectionsPipelineCacheEntry
+
+pub struct GpuScreenSpaceReflectionsResources {
+  mut settings_buffer : @wgpu_mbt.Buffer?
+  mut bind_group_layout : @wgpu_mbt.BindGroupLayout?
+  mut color_sampler : @wgpu_mbt.Sampler?
+  mut depth_linear_sampler : @wgpu_mbt.Sampler?
+  mut depth_nearest_sampler : @wgpu_mbt.Sampler?
+  pipeline_cache : Array[GpuScreenSpaceReflectionsPipelineCacheEntry]
+}
+pub fn GpuScreenSpaceReflectionsResources::new() -> Self
+pub fn GpuScreenSpaceReflectionsResources::release(Self) -> Unit
+
+pub struct GpuShadowSamplersBinding {
+  point_light_comparison_sampler : @wgpu_mbt.Sampler
+  directional_light_comparison_sampler : @wgpu_mbt.Sampler
+}
+pub fn GpuShadowSamplersBinding::new(@wgpu_mbt.Sampler, @wgpu_mbt.Sampler) -> Self
+
+pub struct GpuSkinBinding {
+  current_buffer : @wgpu_mbt.Buffer
+  previous_buffer : @wgpu_mbt.Buffer
+  capacity : UInt64
+  revision : Int
+}
+pub fn GpuSkinBinding::new(@wgpu_mbt.Buffer, @wgpu_mbt.Buffer, UInt64, Int) -> Self
 
 type GpuSsaoPipelineCacheEntry
 
@@ -1412,6 +887,7 @@ type GpuStorageSlot
 pub struct GpuSurfaceState {
   surface_id : Int
   target_id : Int
+  mut active : Bool
   surface : @wgpu_mbt.Surface
   mut surface_format : @wgpu_mbt.TextureFormat?
   mut configured_width : Int
@@ -1419,13 +895,16 @@ pub struct GpuSurfaceState {
   mut configured_present_mode : UInt
   mut configured_alpha_mode : UInt
   mut configured_desired_maximum_frame_latency : UInt
+  mut msaa_texture : @wgpu_mbt.Texture?
+  mut msaa_view : @wgpu_mbt.TextureView?
+  mut msaa_width : Int
+  mut msaa_height : Int
+  mut msaa_sample_count : Int
+  mut msaa_format : @wgpu_mbt.TextureFormat?
+  depth_attachments : Map[Int, GpuDepthAttachment]
   mut frame : GpuFrameState?
   mut cleared_this_frame : Bool
 }
-
-type GpuTaaHistoryTextures
-
-type GpuTaaPipelineCacheEntry
 
 pub struct GpuTextureInfo {
   id : Int
@@ -1444,6 +923,28 @@ pub struct GpuTextureInfo {
   sampler : @wgpu_mbt.Sampler
   bind_group : @wgpu_mbt.BindGroup?
 }
+
+pub struct GpuVisibilityRangesBinding {
+  buffer : @wgpu_mbt.Buffer
+  size : UInt64
+}
+pub fn GpuVisibilityRangesBinding::new(@wgpu_mbt.Buffer, UInt64) -> Self
+
+pub struct GpuVolumetricFogBinding {
+  buffer : @wgpu_mbt.Buffer
+}
+pub fn GpuVolumetricFogBinding::new(@wgpu_mbt.Buffer) -> Self
+
+pub struct GpuWireframe3dWideResources {
+  mut params_buffer : @wgpu_mbt.Buffer?
+  mut params_capacity : UInt64
+  mut params_stride : UInt64
+  mut params_count : Int
+  mut bind_group_layout : @wgpu_mbt.BindGroupLayout?
+  bind_groups : Array[Wireframe3dWidePreparedBindGroup]
+}
+pub fn GpuWireframe3dWideResources::new() -> Self
+pub fn GpuWireframe3dWideResources::release(Self) -> Unit
 
 pub struct HostGpuMeshInfo {
   id : Int
@@ -1737,12 +1238,16 @@ pub fn HostMesh3dVolumetricFogVolume::HostMesh3dVolumetricFogVolume(density_text
 pub struct HostMeshletMaterialShadeDrawEntry {
   material_id : Int
   material_pipeline_id : UInt64
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor
+  material_render_pipeline : @wgpu_mbt.RenderPipeline
   draw_entry : HostMesh3dMainPassDrawEntry
 }
 
-type LineGizmoPipelineCacheEntry
+pub struct Mesh2dGpuResources {
+  state : @ref.Ref[Mesh2dGpuResourcesState]
+}
 
-type Mesh2dMaterialBindGroupCacheEntry
+type Mesh2dGpuResourcesState
 
 pub struct Mesh2dMaterialLayoutCacheEntry {
   key : Array[(UInt, Int)]
@@ -1750,17 +1255,11 @@ pub struct Mesh2dMaterialLayoutCacheEntry {
   pipeline_layout : @wgpu_mbt.PipelineLayout
 }
 
-pub struct Mesh2dPipelineCacheEntry {
-  key : String
-  pipeline : @wgpu_mbt.RenderPipeline
+pub struct Mesh3dGpuResources {
+  state : @ref.Ref[Mesh3dGpuResourcesState]
 }
 
-pub struct Mesh2dRegisteredPipelineDescriptor {
-  pipeline_id : UInt64
-  shader_path : String
-}
-
-type Mesh3dFrameViewBindGroupCacheEntry
+type Mesh3dGpuResourcesState
 
 pub struct Mesh3dMaterialBindGroupCacheEntry {
   material_pipeline_id : UInt64
@@ -1799,48 +1298,23 @@ pub struct Mesh3dMaterialPipelineLayoutCacheEntry {
   pipeline_layout : @wgpu_mbt.PipelineLayout
 }
 
-type Mesh3dMotionVectorPipelineCacheEntry
-
-type Mesh3dMotionVectorViewBindGroupCacheEntry
-
-type Mesh3dPassUniformState
-
-type Mesh3dPipelineCacheEntry
-
-type Mesh3dRegisteredMaterialPipelineDescriptor
-
-type Mesh3dRegisteredMaterialRenderPipeline
-
-type Mesh3dShadowPipelineCacheEntry
-
-pub struct Mesh3dViewBindGroupCacheEntry {
-  material_pipeline_id : UInt64
-  view_layout_key_bits : UInt
-  tonemap_in_shader : Bool
-  transmission_source_texture_id : Int
-  point_shadow_texture_id : Int
-  directional_shadow_texture_id : Int
-  environment_diffuse_texture_id : Int
-  environment_specular_texture_id : Int
-  environment_texture_ids_signature : String
-  irradiance_volume_texture_ids_signature : String
-  prepass_depth_texture_id : Int
-  prepass_normal_texture_id : Int
-  prepass_motion_vector_texture_id : Int
-  prepass_deferred_texture_id : Int
-  tonemapping_lut_texture_id : Int
-  pbr_blue_noise_texture_id : Int
-  pbr_area_light_luts_texture_id : Int
-  pbr_dfg_lut_texture_id : Int
-  atmosphere_resource_revision : Int
-  ssao_resource_revision : Int
-  clustered_decals_revision : Int
-  bind_group : @wgpu_mbt.BindGroup
-  main_offsets : Array[UInt]
-  binding_arrays_bind_group : @wgpu_mbt.BindGroup
+pub struct Mesh3dMotionVectorGpuResources {
+  state : @ref.Ref[Mesh3dMotionVectorGpuResourcesState]
 }
 
-type Mesh3dVolumetricFogPipelineCacheEntry
+type Mesh3dMotionVectorGpuResourcesState
+
+pub struct Mesh3dPreprocessGpuResources {
+  state : @ref.Ref[Mesh3dPreprocessGpuResourcesState]
+}
+
+type Mesh3dPreprocessGpuResourcesState
+
+pub struct MeshletGpuResources {
+  state : @ref.Ref[MeshletGpuResourcesState]
+}
+
+type MeshletGpuResourcesState
 
 pub(all) struct MeshletViewVisibilityBuffer {
   buffer : @wgpu_mbt.Buffer
@@ -1919,11 +1393,17 @@ pub(all) struct PendingMapReadFuture {
   on_complete : (UInt, Bytes, @wgpu_mbt.Buffer) -> Unit
 }
 
+pub struct PreparedScreenshotToScreenPipeline {
+  format_raw : UInt
+  pipeline : @render_resource.RenderPipeline
+}
+pub fn PreparedScreenshotToScreenPipeline::new(UInt, @render_resource.RenderPipeline) -> Self
+
 pub struct RenderAdapter {
   adapter : WgpuWrapper[@wgpu_mbt.Adapter]
 }
 pub fn RenderAdapter::clone_ref(Self) -> Self
-pub fn RenderAdapter::from_backend(GpuBackend) -> Self
+pub fn RenderAdapter::from_backend(RenderContext) -> Self
 pub fn RenderAdapter::from_wgpu(@wgpu_mbt.Adapter) -> Self
 pub fn RenderAdapter::new(WgpuWrapper[@wgpu_mbt.Adapter]) -> Self
 pub fn RenderAdapter::supported_rust_features_u64(Self) -> UInt64
@@ -1945,36 +1425,124 @@ pub fn RenderAdapterInfo::device(Self) -> String
 pub fn RenderAdapterInfo::device_id(Self) -> UInt
 pub fn RenderAdapterInfo::device_type(Self) -> UInt
 pub fn RenderAdapterInfo::from_adapter(RenderAdapter) -> Self
-pub fn RenderAdapterInfo::from_backend(GpuBackend) -> Self
+pub fn RenderAdapterInfo::from_backend(RenderContext) -> Self
 pub fn RenderAdapterInfo::name(Self) -> String
 pub fn RenderAdapterInfo::vendor(Self) -> String
 pub fn RenderAdapterInfo::vendor_id(Self) -> UInt
 
-pub struct RenderContextState {
-  inner : WgpuWrapper[RenderContextStateInner]
+#alias(RawVulkanBackend)
+pub struct RenderContext {
+  mut shutdown_complete : Bool
+  instance : @wgpu_mbt.Instance
+  adapter : @wgpu_mbt.Adapter
+  device : @wgpu_mbt.Device
+  queue : @wgpu_mbt.Queue
+  diagnostics : RenderDiagnosticsRuntimeState
+  mut gpu_image_lookup : GpuImageLookup?
+  texture_resources : TextureGpuResources
+  mesh_resources : @Milky2018/mgstudio/render/mesh.MeshGpuResources
+  surface_resources : SurfaceGpuResources
 }
-pub fn RenderContextState::RenderContextState() -> Self
-pub fn RenderContextState::add_command_buffer(Self, @wgpu_mbt.CommandBuffer) -> Unit
-pub fn RenderContextState::command_encoder(Self) -> @wgpu_mbt.CommandEncoder
-pub fn RenderContextState::finish(Self) -> Array[@wgpu_mbt.CommandBuffer]
-pub fn RenderContextState::is_empty(Self) -> Bool
-pub fn RenderContextState::new() -> Self
-pub fn RenderContextState::set_render_device(Self, RenderDevice) -> Unit
-
-pub(all) struct RenderContextStateInner {
-  mut command_encoder : @wgpu_mbt.CommandEncoder?
-  mut command_buffers : Array[@wgpu_mbt.CommandBuffer]
-  mut render_device : RenderDevice?
-}
+pub fn RenderContext::build_mesh3d_indirect_parameters(Self, Mesh3dPreprocessGpuResources, Int, Int, Int, phase_id? : String) -> Unit raise RenderContextError
+pub fn RenderContext::clear_scissor(Self) -> Unit raise RenderContextError
+pub fn RenderContext::copy_texture_to_texture(Self, Int, Int, Int, Int) -> Unit
+pub fn RenderContext::create_deferred_lighting_pass_id_target_r8uint(Self, Int, Int, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_deferred_prepass_target_rgba32uint(Self, Int, Int, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_depth_prepass_target(Self, Int, Int, sample_count? : Int, Int) -> Int
+pub fn RenderContext::create_directional_light_shadow_target(Self, Int, Int) -> Int raise RenderContextError
+pub fn RenderContext::create_mesh2d_vertex_buffer(Self, Bytes, Int, Array[Int], Int, @Milky2018/mgstudio/mesh.MeshVertexBufferLayout) -> Int
+pub fn RenderContext::create_mesh3d_xyznuvrgba(Self, @Milky2018/mgstudio/render/mesh.MeshAllocator, Array[Float], Int) -> Int
+pub fn RenderContext::create_mesh3d_xyznuvrgba_indexed(Self, @Milky2018/mgstudio/render/mesh.MeshAllocator, Array[Float], Array[Int], Int) -> Int
+pub fn RenderContext::create_mesh_capsule(Self, Float, Float, Int) -> Int
+pub fn RenderContext::create_mesh_rectangle(Self, Float, Float) -> Int
+pub fn RenderContext::create_mesh_triangles_xy(Self, Array[Float]) -> Int
+pub fn RenderContext::create_mesh_triangles_xyuvrgba(Self, Array[Float]) -> Int
+pub fn RenderContext::create_mesh_triangles_xyznuvrgba(Self, @Milky2018/mgstudio/render/mesh.MeshAllocator, Array[Float]) -> Int
+pub fn RenderContext::create_motion_vector_prepass_target_rg16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_normal_prepass_target_rgb10a2unorm(Self, Int, Int, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_point_light_shadow_target(Self, Int, cubes? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_render_target(Self, Int, Int, Bool) -> Int raise RenderContextError
+pub fn RenderContext::create_render_target_rg16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_render_target_rgba16f(Self, Int, Int, Bool, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_render_target_with_formats(Self, Int, Int, Bool, @wgpu_mbt.TextureFormat, @wgpu_mbt.TextureFormat?, sample_count? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_surface(Self, @window.RawHandleWrapper) -> Unit
+pub fn RenderContext::create_surface_binding(Self, Int, Int, @window.RawHandleWrapper) -> Unit
+pub fn RenderContext::create_texture_3d_with_format(Self, Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], label? : String?) -> Int raise RenderContextError
+pub fn RenderContext::create_texture_cube_with_format(Self, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, usage_bits? : Int, label? : String?, replace_texture_id? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_texture_rgba8(Self, Int, Int, Bytes, Bool, usage_bits? : Int) -> Int raise RenderContextError
+pub fn RenderContext::create_texture_stacked_2d_with_format(Self, Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, usage_bits? : Int, label? : String?) -> Int raise RenderContextError
+pub fn RenderContext::create_transmission_source_texture_rgba16f(Self, Int, Int) -> Int raise RenderContextError
+pub fn RenderContext::downsample_mesh3d_depth_pyramid(Self, Mesh3dPreprocessGpuResources, Int, Int) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh2d_pipeline(Self, Mesh2dGpuResources, Int, Float, Float, Float, Float, Float, render_pipeline~ : @wgpu_mbt.RenderPipeline?) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh3d(Self, Mesh3dMotionVectorGpuResources, Mesh3dPreprocessGpuResources, Mesh3dGpuResources, Int, Int, Int, String, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, UInt64, @render_resource.RenderPipelineDescriptor?, @wgpu_mbt.RenderPipeline?, Int, Float, Int, Int, Int, Array[Int], Float, Float, Float, Float, Int, Int, Float, Float, Int, Float, Float, UInt, Int, Int, Float, Float, Float, Float, Float, Int, String?, String?, @render_resource.MaterialBindGroupResolvedData, Int, Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, skinning_matrices? : Array[Float]?, immediate_bytes? : Bytes?, wireframe_wide_gpu_resources? : GpuWireframe3dWideResources?, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh3d_main_pass(Self, Mesh3dPreprocessGpuResources, Mesh3dGpuResources, @wgpu_mbt.RenderPass, GpuPassState, @Milky2018/mgstudio/render/mesh.GpuMeshInfo, Int, Int, Int, String, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Float, Int, Int, Int, Int, Array[Int], Float, Float, Float, Float, Int, Float, Float, UInt, Int, String?, String?, Int, Int, Int, Int, Int, UInt64, @render_resource.RenderPipelineDescriptor?, @wgpu_mbt.RenderPipeline?, Bool, @render_resource.MaterialBindGroupResolvedData, Bytes?, GpuWireframe3dWideResources?, Int, Int, Int, Int) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh3d_motion_vector_pass(Self, Mesh3dMotionVectorGpuResources, Mesh3dPreprocessGpuResources, Mesh3dGpuResources, @wgpu_mbt.RenderPass, GpuPassState, @Milky2018/mgstudio/render/mesh.GpuMeshInfo, Int, Int, String, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Array[Float]?, Int, Int, Int, Int, Int, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Int, UInt64, @render_resource.RenderPipelineDescriptor?, @wgpu_mbt.RenderPipeline?, Bool, @render_resource.MaterialBindGroupResolvedData) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh3d_shadow_depth_pass(Self, Mesh3dPreprocessGpuResources, Mesh3dGpuResources, @wgpu_mbt.RenderPass, GpuPassState, @Milky2018/mgstudio/render/mesh.GpuMeshInfo, Int, Bool, Int, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Array[Float]?, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, UInt, Float, Int, UInt, Int, Int, Int, Int, Int, UInt64, @render_resource.RenderPipelineDescriptor?, @wgpu_mbt.RenderPipeline?, @render_resource.MaterialBindGroupResolvedData) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh3d_volumetric_fog(Self, Mesh3dGpuResources, GpuVolumetricFogBinding, @render_resource.RenderPipeline, @render_resource.RenderPipeline, Int, Int, Int, Int, Int, Int, Bool, Array[HostMesh3dVolumetricFogVolume]) -> Unit raise RenderContextError
+pub fn RenderContext::draw_mesh_material(Self, Mesh2dGpuResources, Int, Float, Float, Float, Float, Float, Int, HostMaterial2dBindGroup, vertex_shader_path? : String?, fragment_shader_path? : String?, render_pipeline~ : @wgpu_mbt.RenderPipeline?, pipeline_id~ : UInt64) -> Unit raise RenderContextError
+pub fn RenderContext::draw_sprite_uv(Self, SpriteGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise RenderContextError
+pub fn RenderContext::draw_sprite_uv_slices(Self, SpriteGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Array[Float]) -> Unit raise RenderContextError
+pub fn RenderContext::draw_ui_box_shadow(Self, UiGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int) -> Unit raise RenderContextError
+pub fn RenderContext::draw_ui_rect(Self, UiGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Int, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise RenderContextError
+pub fn RenderContext::draw_ui_rect_uv_slices(Self, UiGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Array[Float]) -> Unit raise RenderContextError
+pub fn RenderContext::draw_ui_texture_slice(Self, UiGpuResources, @wgpu_mbt.RenderPipeline, UInt64, Int, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Unit raise RenderContextError
+pub fn RenderContext::end_active_pass_preserving_state(Self) -> Unit raise RenderContextError
+pub fn RenderContext::end_pass(Self) -> Unit raise RenderContextError
+pub fn RenderContext::ensure_mesh3d_draw_slot(Self, Mesh3dGpuResources, Int, skin_binding? : GpuSkinBinding?, morph_binding? : GpuMorphBinding?) -> GpuStorageSlot?
+pub fn RenderContext::ensure_mesh3d_instance_draw_binding(Self, Mesh3dGpuResources, UInt64, skin_binding? : GpuSkinBinding?, morph_binding? : GpuMorphBinding?) -> (@wgpu_mbt.Buffer, @wgpu_mbt.BindGroup)?
+pub fn RenderContext::execute_meshlet_clear_visibility_buffer(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_downsample_depth(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_fill_counts(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_first_bvh_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_first_instance_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_first_meshlet_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_main_opaque_material_shade(Self, MeshletGpuResources, Mesh3dGpuResources, view_entity_bits~ : UInt64, draws~ : Array[HostMeshletMaterialShadeDrawEntry]) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_resolve_depth(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_resolve_material_depth(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_second_bvh_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, max_bvh_depth~ : Int, rightmost_slot~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_second_instance_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, scene_instance_count~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_second_meshlet_cull(Self, MeshletGpuResources, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_visibility_buffer_hardware_raster(Self, MeshletGpuResources, view_entity_bits~ : UInt64, rightmost_slot~ : Int) -> Bool raise RenderContextError
+pub fn RenderContext::execute_meshlet_visibility_buffer_software_raster(Self, MeshletGpuResources, view_entity_bits~ : UInt64) -> Bool raise RenderContextError
+pub fn RenderContext::frame_copy_texture_to_texture(Self, Int, Int, Int, Int) -> Unit
+pub fn RenderContext::is_shutdown(Self) -> Bool
+pub fn RenderContext::is_texture_loaded(Self, Int) -> Bool
+pub fn RenderContext::mesh3d_draw_deferred_lighting(Self, GpuDeferredLightingResources, Mesh3dGpuResources, Int, Int, Bool, Bool, Bool, Bool) -> Unit raise RenderContextError
+pub fn RenderContext::mesh3d_draw_screen_space_reflections(Self, GpuScreenSpaceReflectionsResources, Mesh3dGpuResources, Int, Int, Int, Int, Bool) -> Unit raise RenderContextError
+pub fn RenderContext::mesh3d_volumetric_fog_pipeline_key_inputs(Self, Int, Int) -> (UInt, @Milky2018/mgstudio/mesh.VertexBufferLayout)?
+pub fn RenderContext::new() -> Self raise RenderContextError
+pub fn RenderContext::prepare_mesh3d_allocator_asset(Self, Int, @Milky2018/mgstudio/render/mesh.MeshAllocatorRenderMeshPlan, Bytes, Int, Array[Int], Bool, Int, @Milky2018/mgstudio/mesh.MeshVertexBufferLayout, Int, Int, extra_buffer_usages? : UInt64) -> Bool
+pub fn RenderContext::prepare_mesh3d_main_pass_draw_batch(Self, Mesh3dGpuResources, Int, Int, Int, Array[HostMesh3dMainPassDrawEntry]) -> Unit raise RenderContextError
+pub fn RenderContext::prepare_mesh3d_material_bind_group(Self, Mesh3dGpuResources, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Unit raise RenderContextError
+pub fn RenderContext::prepare_mesh3d_screen_space_reflections_settings(Self, GpuScreenSpaceReflectionsResources, Float, Float, Float, Float, Float, Float, Float, Int, Float, Int, Bool) -> Unit
+pub fn RenderContext::prepare_mesh3d_ssao_pipeline(Self, GpuScreenSpaceAmbientOcclusionResources, Int, Int, Int, Bool) -> Unit raise RenderContextError
+pub fn RenderContext::prepare_mesh3d_ssao_resources(Self, GpuScreenSpaceAmbientOcclusionResources, Int, Int, Float) -> Unit raise RenderContextError
+pub fn RenderContext::prepare_meshlet_frame_resources(Self, MeshletGpuResources, cluster_buffer_slots~ : Int, scene_instance_count~ : Int) -> Unit
+pub fn RenderContext::prepare_meshlet_storage_buffers(Self, MeshletGpuResources, vertex_positions~ : Bytes, vertex_normals~ : Bytes, vertex_uvs~ : Bytes, indices~ : Bytes, bvh_nodes~ : Bytes, meshlets~ : Bytes, cull_data~ : Bytes, instance_uniforms~ : Bytes, instance_aabbs~ : Bytes, instance_material_ids~ : Bytes, instance_bvh_root_nodes~ : Bytes) -> Unit
+pub fn RenderContext::prepare_meshlet_view_instance_visibility_buffer(Self, MeshletGpuResources, view_entity_bits~ : UInt64, instance_visibility~ : Bytes) -> Unit
+pub fn RenderContext::prepare_meshlet_view_visibility_buffer(Self, MeshletGpuResources, view_entity_bits~ : UInt64, view_width~ : Int, view_height~ : Int, not_shadow_view~ : Bool) -> Unit
+pub fn RenderContext::preprocess_mesh3d(Self, Mesh3dPreprocessGpuResources, Int, Int, Int, phase_id? : String) -> Unit raise RenderContextError
+pub fn RenderContext::reserve_mesh3d_draw_storage(Self, Mesh3dGpuResources, Int) -> Int
+pub fn RenderContext::set_active_surface_target(Self, Int) -> Unit
+pub fn RenderContext::set_scissor(Self, Int, Int, Int, Int) -> Unit raise RenderContextError
+pub fn RenderContext::supported_compressed_image_formats_mask(Self) -> Int
+pub fn RenderContext::texture_height(Self, Int) -> Int
+pub fn RenderContext::texture_width(Self, Int) -> Int
+pub fn RenderContext::update_mesh3d_xyznuvrgba(Self, Int, Array[Float], Int) -> Bool
+pub fn RenderContext::update_mesh3d_xyznuvrgba_indexed(Self, Int, Array[Float], Array[Int], Int) -> Bool
+pub fn RenderContext::upload_mesh3d_preprocess_camera_payload(Self, Mesh3dPreprocessGpuResources, Int, Int, HostMesh3dPreprocessCameraPayload, GpuVisibilityRangesBinding, phase_id? : String, frame_count? : UInt) -> Unit
+pub fn RenderContext::write_texture_region_rgba8(Self, Int, Int, Int, Int, Int, Bytes) -> Unit
+pub fn RenderContext::write_texture_region_rgba8_mip(Self, Int, Int, Int, Int, Int, Int, Bytes) -> Unit
 
 pub struct RenderDevice {
   device : WgpuWrapper[@wgpu_mbt.Device]
 }
 pub fn RenderDevice::clone_ref(Self) -> Self
+pub fn RenderDevice::compressed_image_formats_mask(Self) -> Int
 pub fn RenderDevice::create_command_encoder(Self) -> @wgpu_mbt.CommandEncoder
 pub fn RenderDevice::create_sampler_linear_clamp(Self) -> @render_resource.Sampler
 pub fn RenderDevice::create_shader_module_wgsl(Self, String) -> @wgpu_mbt.ShaderModule
-pub fn RenderDevice::from_backend(GpuBackend) -> Self
+pub fn RenderDevice::from_backend(RenderContext) -> Self
 pub fn RenderDevice::from_wgpu(@wgpu_mbt.Device) -> Self
 pub fn RenderDevice::get_supported_read_only_binding_type_u32(Self, UInt) -> UInt
 pub fn RenderDevice::has_feature_native_buffer_binding_array(Self) -> Bool
@@ -1990,12 +1558,18 @@ pub fn RenderDevice::limits_max_texture_array_layers_u32(Self) -> UInt
 pub fn RenderDevice::new(WgpuWrapper[@wgpu_mbt.Device]) -> Self
 pub fn RenderDevice::poll(Self, wait? : Bool) -> Bool
 pub fn RenderDevice::queue(Self) -> RenderQueue
+pub fn RenderDevice::read_only_binding_type_is_uniform(Self, Int) -> Bool
 pub fn RenderDevice::supported_feature_u32_at(Self, UInt64) -> UInt
 pub fn RenderDevice::supported_features_count_u64(Self) -> UInt64
 pub fn RenderDevice::supported_rust_features_u64(Self) -> UInt64
+pub fn RenderDevice::supports_indirect_first_instance(Self) -> Bool
+pub fn RenderDevice::supports_mesh_gpu_culling(Self) -> Bool
 pub fn RenderDevice::supports_read_only_storage_buffer_binding(Self, UInt) -> Bool
 pub fn RenderDevice::supports_rust_features_u64(Self, UInt64) -> Bool
 pub fn RenderDevice::wgpu_device(Self) -> @wgpu_mbt.Device
+pub impl @app.Resource for RenderDevice
+
+type RenderDiagnosticsRuntimeState
 
 pub struct RenderDiagnosticsSnapshot {
   mesh2d_draw_calls : Int
@@ -2020,27 +1594,23 @@ pub struct RenderInstance {
   instance : WgpuWrapper[@wgpu_mbt.Instance]
 }
 pub fn RenderInstance::clone_ref(Self) -> Self
-pub fn RenderInstance::from_backend(GpuBackend) -> Self
+pub fn RenderInstance::from_backend(RenderContext) -> Self
 pub fn RenderInstance::from_wgpu(@wgpu_mbt.Instance) -> Self
 pub fn RenderInstance::new(WgpuWrapper[@wgpu_mbt.Instance]) -> Self
 pub fn RenderInstance::wgpu_instance(Self) -> @wgpu_mbt.Instance
-
-pub(all) enum RenderPipelineCacheState {
-  RenderPipelineOk(@wgpu_mbt.RenderPipeline)
-  RenderPipelineErr(String)
-}
 
 pub struct RenderQueue {
   queue : WgpuWrapper[@wgpu_mbt.Queue]
 }
 pub fn RenderQueue::clone_ref(Self) -> Self
-pub fn RenderQueue::from_backend(GpuBackend) -> Self
+pub fn RenderQueue::from_backend(RenderContext) -> Self
 pub fn RenderQueue::from_wgpu(@wgpu_mbt.Queue) -> Self
 pub fn RenderQueue::get_timestamp_period(Self) -> Float
 pub fn RenderQueue::new(WgpuWrapper[@wgpu_mbt.Queue]) -> Self
 pub fn RenderQueue::submit(Self, Array[@wgpu_mbt.CommandBuffer]) -> Unit
 pub fn RenderQueue::submit_for_index(Self, Array[@wgpu_mbt.CommandBuffer]) -> UInt64
 pub fn RenderQueue::wgpu_queue(Self) -> @wgpu_mbt.Queue
+pub impl @app.Resource for RenderQueue
 
 pub struct ScreenshotCaptureResult {
   id : Int
@@ -2055,14 +1625,26 @@ pub struct ScreenshotTextureRef {
   height : Int
 }
 
-type SkyboxPipelineCacheEntry
-
-type SkyboxPreparedBindGroupEntry
-
 pub struct SpriteBatch {
   texture_id : Int
   first_instance : UInt
   mut instance_count : UInt
+}
+
+pub struct SpriteGpuResources {
+  sprite_instance_buf : @ref.Ref[@wgpu_mbt.Buffer?]
+  sprite_index_buf : @ref.Ref[@wgpu_mbt.Buffer?]
+  sprite_instance_capacity : @ref.Ref[UInt64]
+  sprite_view_bgl : @ref.Ref[@wgpu_mbt.BindGroupLayout?]
+  sprite_view_buf : @ref.Ref[@wgpu_mbt.Buffer?]
+  sprite_view_bg : @ref.Ref[@wgpu_mbt.BindGroup?]
+  sprite_lut_view : @ref.Ref[@wgpu_mbt.TextureView?]
+  sprite_lut_sampler : @ref.Ref[@wgpu_mbt.Sampler?]
+  sprite_instance_data : Array[Float]
+  sprite_batches : Array[SpriteBatch]
+  sprite_instance_count : @ref.Ref[UInt]
+  sprite_batch_pipeline : @ref.Ref[@wgpu_mbt.RenderPipeline?]
+  sprite_batch_pipeline_id : @ref.Ref[UInt64]
 }
 
 pub(all) enum SurfaceAcquireResult {
@@ -2072,27 +1654,65 @@ pub(all) enum SurfaceAcquireResult {
   SurfaceAcquireFailed(UInt)
 }
 
-pub struct TonemappingPipelineCacheEntry {
-  key : String
-  state : RenderPipelineCacheState
+pub(all) struct SurfaceGpuResources {
+  state : @ref.Ref[SurfaceGpuResourcesState]
 }
+
+pub(all) struct SurfaceGpuResourcesState {
+  mut released : Bool
+  surfaces : Array[GpuSurfaceState]
+}
+
+pub(all) struct TextureGpuResources {
+  state : @ref.Ref[TextureGpuResourcesState]
+}
+
+pub(all) struct TextureGpuResourcesState {
+  mut released : Bool
+  mut sprite_texture_bgl : @wgpu_mbt.BindGroupLayout?
+  mut tonemapping_fallback_lut_texture_id : Int
+  mut next_id : Int
+  mut normal_map_fallback_texture_id : Int
+  mut point_shadow_fallback_texture_id : Int
+  mut directional_shadow_fallback_texture_id : Int
+  mut transmission_source_fallback_texture_id : Int
+  mut environment_map_fallback_texture_id : Int
+  mut irradiance_volume_fallback_texture_id : Int
+  textures : Array[GpuTextureInfo]
+  prepass_depth_textures : Array[GpuPrepassDepthTextureInfo]
+}
+
+pub struct TrackedRenderPass {
+  backend : RenderContext
+  frame : GpuFrameState
+}
+pub fn TrackedRenderPass::color_format_raw(Self) -> UInt?
+pub fn TrackedRenderPass::draw(Self, UInt, UInt, UInt, UInt) -> Unit
+pub fn TrackedRenderPass::has_depth(Self) -> Bool
+pub fn TrackedRenderPass::msaa_sample_count(Self) -> UInt
+pub fn TrackedRenderPass::set_bind_group(Self, UInt, @wgpu_mbt.BindGroup, Array[UInt]) -> Unit
+pub fn TrackedRenderPass::set_render_pipeline(Self, @render_resource.RenderPipeline) -> Unit
 
 pub struct UiBatch {
   texture_id : Int
   first_instance : UInt
   mut instance_count : UInt
   anti_alias : Bool
+  pipeline_id : UInt64
+  pipeline : @wgpu_mbt.RenderPipeline
 }
+
+pub struct UiGpuResources {
+  state : @ref.Ref[UiGpuResourcesState]
+}
+
+type UiGpuResourcesState
 
 pub struct UiShadowBatch {
   first_instance : UInt
   mut instance_count : UInt
   samples : Int
-}
-
-pub struct UiShadowPipelineCacheEntry {
-  format : @wgpu_mbt.TextureFormat
-  samples : Int
+  pipeline_id : UInt64
   pipeline : @wgpu_mbt.RenderPipeline
 }
 
@@ -2110,6 +1730,10 @@ pub(all) struct Wireframe3dWidePreparedBindGroup {
 }
 
 // Type aliases
+pub using @Milky2018/mgstudio/render/mesh {type GpuMeshAllocatorBuffer}
+
+pub using @Milky2018/mgstudio/render/mesh {type GpuMeshInfo}
+
 pub type NativeGpuSurface = Int
 
 pub type PendingMapReadCallback = (UInt, Bytes, @wgpu_mbt.Buffer) -> Unit

@@ -35,6 +35,16 @@ pub impl @app.Plugin for BloomPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for BloomPlugin with fn build(_self, app) {
   register_embedded_wgsl_sources()
+  ignore(
+    @render.try_with_render_app(app, fn(sub_app) {
+      if sub_app.world().get_resource(bloom_pipeline_resource_key) is None {
+        sub_app
+        .world()
+        .insert_resource(bloom_pipeline_resource_key, BloomPipelineResources())
+      }
+      sub_app
+    }),
+  )
   app
 }
 

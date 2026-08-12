@@ -30,9 +30,6 @@ let host_io_global_state : HostIoGlobalState = { next_id: 1 }
 let blobs : Array[BlobRecord] = []
 
 ///|
-let texture_pixel_records : Array[BlobRecord] = []
-
-///|
 let fonts : Array[BlobRecord] = []
 
 ///|
@@ -527,7 +524,6 @@ fn load_asset_file_bytes(path : String) -> Bytes {
     if reader.read(parsed.relative_path) is Some(bytes) {
       return bytes
     }
-    return Bytes::makei(0, _ => (0).to_byte())
   }
   if embedded_asset_bytes(path) is Some(bytes) {
     return bytes
@@ -548,17 +544,6 @@ fn next_id() -> Int {
 }
 
 ///|
-fn register_texture_with_id(
-  id : Int,
-  width : Int,
-  height : Int,
-  loaded : Bool,
-) -> Int {
-  texture_record_set(id, width, height, loaded)
-  id
-}
-
-///|
 fn find_blob(records : Array[BlobRecord], blob_id : Int) -> BlobRecord? {
   for record in records {
     if record.id == blob_id {
@@ -566,26 +551,6 @@ fn find_blob(records : Array[BlobRecord], blob_id : Int) -> BlobRecord? {
     }
   }
   None
-}
-
-///|
-fn set_texture_pixels(texture_id : Int, bytes : Bytes) -> Unit {
-  for i in 0..<texture_pixel_records.length() {
-    if texture_pixel_records[i].id == texture_id {
-      texture_pixel_records[i] = { id: texture_id, bytes }
-      return
-    }
-  }
-  texture_pixel_records.push({ id: texture_id, bytes })
-}
-
-///|
-fn texture_pixels(texture_id : Int) -> Bytes? {
-  if find_blob(texture_pixel_records, texture_id) is Some(record) {
-    Some(record.bytes)
-  } else {
-    None
-  }
 }
 
 ///|
@@ -633,81 +598,6 @@ fn source_bytes_to_rgba8(bytes : Bytes, width : Int, height : Int) -> Bytes {
     return expand_alpha_mask(bytes, width, height)
   }
   normalize_rgba8(bytes, expected)
-}
-
-///|
-fn patch_texture_pixels(
-  base_rgba8 : Bytes,
-  base_width : Int,
-  base_height : Int,
-  dst_x : Int,
-  dst_y : Int,
-  src_width : Int,
-  src_height : Int,
-  src_rgba8 : Bytes,
-) -> Bytes {
-  let safe_base_width = clamp_dim(base_width)
-  let safe_base_height = clamp_dim(base_height)
-  let safe_src_width = clamp_dim(src_width)
-  let safe_src_height = clamp_dim(src_height)
-  let expected_base_len = rgba8_len(safe_base_width, safe_base_height)
-  let base = normalize_rgba8(base_rgba8, expected_base_len)
-  let src = normalize_rgba8(
-    source_bytes_to_rgba8(src_rgba8, safe_src_width, safe_src_height),
-    rgba8_len(safe_src_width, safe_src_height),
-  )
-
-  let src_offset_x = if dst_x < 0 { 0 - dst_x } else { 0 }
-  let src_offset_y = if dst_y < 0 { 0 - dst_y } else { 0 }
-  let write_x = if dst_x < 0 { 0 } else { dst_x }
-  let write_y = if dst_y < 0 { 0 } else { dst_y }
-  let write_width = {
-    let a = safe_src_width - src_offset_x
-    let b = safe_base_width - write_x
-    if a < b {
-      a
-    } else {
-      b
-    }
-  }
-  let write_height = {
-    let a = safe_src_height - src_offset_y
-    let b = safe_base_height - write_y
-    if a < b {
-      a
-    } else {
-      b
-    }
-  }
-  if write_width <= 0 || write_height <= 0 {
-    return base
-  }
-
-  let base_stride = safe_base_width * 4
-  let src_stride = safe_src_width * 4
-  Bytes::makei(expected_base_len, i => {
-    let pixel_y = i / base_stride
-    let within_row = i % base_stride
-    let pixel_x = within_row / 4
-    let channel = within_row % 4
-    if pixel_x >= write_x &&
-      pixel_x < write_x + write_width &&
-      pixel_y >= write_y &&
-      pixel_y < write_y + write_height {
-      let src_x = src_offset_x + (pixel_x - write_x)
-      let src_y = src_offset_y + (pixel_y - write_y)
-      let src_index = src_y * src_stride + src_x * 4 + channel
-      match src.get(src_index) {
-        Some(value) => value
-        None => (0).to_byte()
-      }
-    } else {
-      match base.get(i) {
-        Some(value) => value
-        None => (0).to_byte()
-      }
-    }
-  })
 }
 
 ///|
@@ -2241,12 +2131,6 @@ fn ktx2_has_identifier(bytes : Bytes) -> Bool {
   blob_u8_at(bytes, 11) == 0x0A
 }
 
-///|
-fn ktx2_is_3d_texture(bytes : Bytes) -> Bool {
-  ktx2_has_identifier(bytes) && blob_u32_at(bytes, 28) > 1
-}
-
-///|
 fn ktx2_vulkan_format_info(vulkan_format : Int) -> Ktx2FormatInfo? {
   if vulkan_format == KTX2_VK_FORMAT_R8_UNORM {
     return Some({
@@ -3012,147 +2896,6 @@ fn load_asset_meta_bytes(path : String) -> Bytes? {
 }
 
 ///|
-fn sync_texture_record(
-  texture_id : Int,
-  width : Int,
-  height : Int,
-  loaded : Bool,
-) -> Unit {
-  register_texture_with_id(texture_id, width, height, loaded) |> ignore
-}
-
-///|
-fn texture_cached_or_empty(
-  texture_id : Int,
-  width : Int,
-  height : Int,
-) -> Bytes {
-  if texture_pixels(texture_id) is Some(cached) {
-    normalize_rgba8(cached, rgba8_len(width, height))
-  } else {
-    Bytes::makei(rgba8_len(width, height), _ => (0).to_byte())
-  }
-}
-
-///|
-fn load_texture(
-  path~ : String,
-  nearest~ : Bool,
-  texture_descriptor_label? : String? = None,
-) -> Int {
-  let bytes = load_asset_file_bytes(path)
-  let container = if @image.image_extension_from_path(path) is Some(extension) {
-    match @image.image_container_format_from_extension(extension) {
-      Unknown(_) => None
-      known => Some(known)
-    }
-  } else {
-    None
-  }
-  load_texture_bytes_with_container(
-    bytes~,
-    nearest~,
-    container,
-    texture_descriptor_label~,
-  )
-}
-
-///|
-fn load_texture_bytes(bytes~ : Bytes, nearest~ : Bool) -> Int {
-  load_texture_bytes_with_container(bytes~, nearest~, None)
-}
-
-///|
-fn load_texture_bytes_with_container(
-  bytes~ : Bytes,
-  nearest~ : Bool,
-  container : @image.ImageContainerFormat?,
-  texture_descriptor_label? : String? = None,
-) -> Int {
-  let loaded = bytes.length() > 0
-  let is_ktx2_3d = ktx2_is_3d_texture(bytes)
-  if ktx2_decode_3d_payload(bytes) is Some(payload) {
-    let texture_id = asset_texture_backend_create_texture_3d_with_format(
-      width=payload.width,
-      height=payload.height,
-      depth=payload.depth,
-      format=payload.format,
-      pixels=payload.pixels,
-      label=texture_descriptor_label,
-    )
-    if texture_id > 0 {
-      sync_texture_record(texture_id, payload.width, payload.height, loaded)
-      return texture_id
-    }
-  }
-  if is_ktx2_3d {
-    return 0
-  }
-  if ktx2_decode_2d_payload(bytes) is Some(payload) {
-    let texture_id = if payload.is_cube && payload.slice_count == 6 {
-      asset_texture_backend_create_texture_cube_with_format(
-        width=payload.width,
-        height=payload.height,
-        format=payload.format,
-        levels=payload.levels,
-        nearest~,
-        usage_bits=IMAGE_USAGE_DEFAULT_SAMPLED,
-        label=texture_descriptor_label,
-      )
-    } else {
-      asset_texture_backend_create_texture_stacked_2d_with_format(
-        width=payload.width,
-        height_per_slice=payload.height,
-        slice_count=payload.slice_count,
-        format=payload.format,
-        levels=payload.levels,
-        nearest~,
-        usage_bits=IMAGE_USAGE_DEFAULT_SAMPLED,
-        label=texture_descriptor_label,
-      )
-    }
-    if texture_id > 0 {
-      sync_texture_record(texture_id, payload.width, payload.height, loaded)
-      return texture_id
-    }
-    return 0
-  }
-  let (width, height, upload_pixels) = if decode_texture_image_with_container(
-      bytes, container,
-    )
-    is Some(decoded) {
-    (decoded.width, decoded.height, decoded.pixels)
-  } else if texture_dimensions_from_bytes(bytes) is Some(dims) {
-    (dims.0, dims.1, source_bytes_to_rgba8(bytes, dims.0, dims.1))
-  } else {
-    (1, 1, source_bytes_to_rgba8(bytes, 1, 1))
-  }
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let texture_id = asset_texture_backend_create_texture_empty(
-    width=safe_width,
-    height=safe_height,
-    mip_level_count=1,
-    nearest~,
-    usage_bits=IMAGE_USAGE_DEFAULT_SAMPLED,
-  )
-  if texture_id <= 0 {
-    return 0
-  }
-  asset_texture_backend_write_texture_region_rgba8(
-    texture_id~,
-    x=0,
-    y=0,
-    width=safe_width,
-    height=safe_height,
-    pixels_rgba8=upload_pixels,
-  )
-  set_texture_pixels(texture_id, upload_pixels)
-  sync_texture_record(texture_id, safe_width, safe_height, loaded)
-  texture_id
-}
-
-///|
 fn load_wgsl(path~ : String) -> Int {
   let id = next_id()
   blobs.push({ id, bytes: load_asset_file_bytes(path) })
@@ -3164,21 +2907,6 @@ fn load_bytes(path~ : String) -> Int {
   let id = next_id()
   blobs.push({ id, bytes: load_asset_file_bytes(path) })
   id
-}
-
-///|
-fn load_with_registered_loader(path~ : String, nearest~ : Bool) -> Int {
-  let loader_kind = loader_kind_for_path(path~)
-  if loader_kind == LOADER_KIND_TEXTURE {
-    return load_texture(path~, nearest~)
-  }
-  if loader_kind == LOADER_KIND_WGSL {
-    return load_wgsl(path~)
-  }
-  if loader_kind == LOADER_KIND_FONT {
-    return load_font(path~)
-  }
-  load_bytes(path~)
 }
 
 ///|
@@ -3197,301 +2925,6 @@ fn bytes_get_u32(blob_id~ : Int, index~ : Int) -> Int {
   } else {
     0
   }
-}
-
-///|
-fn create_dynamic_texture(width~ : Int, height~ : Int, nearest~ : Bool) -> Int {
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let texture_id = asset_texture_backend_create_texture_empty(
-    width=safe_width,
-    height=safe_height,
-    mip_level_count=1,
-    nearest~,
-    usage_bits=IMAGE_USAGE_DEFAULT_DYNAMIC,
-  )
-  if texture_id <= 0 {
-    return 0
-  }
-  let pixels = Bytes::makei(rgba8_len(safe_width, safe_height), _ => {
-    (0).to_byte()
-  })
-  asset_texture_backend_write_texture_region_rgba8(
-    texture_id~,
-    x=0,
-    y=0,
-    width=safe_width,
-    height=safe_height,
-    pixels_rgba8=pixels,
-  )
-  set_texture_pixels(texture_id, pixels)
-  sync_texture_record(texture_id, safe_width, safe_height, true)
-  texture_id
-}
-
-///|
-fn create_dynamic_texture_mipped(
-  width~ : Int,
-  height~ : Int,
-  mip_level_count~ : Int,
-  nearest~ : Bool,
-  usage_bits~ : Int,
-) -> Int {
-  let safe_mip_level_count = if mip_level_count <= 0 {
-    1
-  } else {
-    mip_level_count
-  }
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let texture_id = asset_texture_backend_create_texture_empty(
-    width=safe_width,
-    height=safe_height,
-    mip_level_count=safe_mip_level_count,
-    nearest~,
-    usage_bits~,
-  )
-  if texture_id <= 0 {
-    return 0
-  }
-  let pixels = Bytes::makei(rgba8_len(safe_width, safe_height), _ => {
-    (0).to_byte()
-  })
-  asset_texture_backend_write_texture_region_rgba8(
-    texture_id~,
-    x=0,
-    y=0,
-    width=safe_width,
-    height=safe_height,
-    pixels_rgba8=pixels,
-  )
-  set_texture_pixels(texture_id, pixels)
-  sync_texture_record(texture_id, safe_width, safe_height, true)
-  texture_id
-}
-
-///|
-fn create_render_target_with_formats(
-  width~ : Int,
-  height~ : Int,
-  nearest~ : Bool,
-  format~ : @wgpu.TextureFormat,
-  sample_format : @wgpu.TextureFormat?,
-) -> Int {
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let texture_id = asset_texture_backend_create_render_target_with_formats(
-    width=safe_width,
-    height=safe_height,
-    nearest~,
-    format~,
-    sample_format~,
-  )
-  if texture_id <= 0 {
-    return 0
-  }
-  sync_texture_record(texture_id, safe_width, safe_height, true)
-  texture_id
-}
-
-///|
-fn update_texture_region(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  glyph_id~ : Int,
-) -> Unit {
-  let source = if find_blob(blobs, glyph_id) is Some(record) {
-    record.bytes
-  } else if find_blob(fonts, glyph_id) is Some(record) {
-    record.bytes
-  } else {
-    Bytes::makei(rgba8_len(width, height), _ => (0).to_byte())
-  }
-  update_texture_region_bytes(
-    texture_id~,
-    x~,
-    y~,
-    width~,
-    height~,
-    bytes=source,
-  )
-}
-
-///|
-fn update_texture_region_bytes(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  bytes~ : Bytes,
-) -> Unit {
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let upload_pixels = source_bytes_to_rgba8(bytes, safe_width, safe_height)
-  asset_texture_backend_write_texture_region_rgba8(
-    texture_id~,
-    x~,
-    y~,
-    width=safe_width,
-    height=safe_height,
-    pixels_rgba8=upload_pixels,
-  )
-  let tex_width = texture_width(texture_id)
-  let tex_height = texture_height(texture_id)
-  if tex_width > 0 && tex_height > 0 {
-    let base = texture_cached_or_empty(texture_id, tex_width, tex_height)
-    let patched = patch_texture_pixels(
-      base, tex_width, tex_height, x, y, safe_width, safe_height, upload_pixels,
-    )
-    set_texture_pixels(texture_id, patched)
-  }
-}
-
-///|
-fn update_texture_region_mip_bytes(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  mip_level~ : Int,
-  bytes~ : Bytes,
-) -> Unit {
-  let safe_width = clamp_dim(width)
-  let safe_height = clamp_dim(height)
-  let upload_pixels = source_bytes_to_rgba8(bytes, safe_width, safe_height)
-  asset_texture_backend_write_texture_region_rgba8_mip(
-    texture_id~,
-    x~,
-    y~,
-    width=safe_width,
-    height=safe_height,
-    mip_level~,
-    pixels_rgba8=upload_pixels,
-  )
-  if mip_level == 0 {
-    let tex_width = texture_width(texture_id)
-    let tex_height = texture_height(texture_id)
-    if tex_width > 0 && tex_height > 0 {
-      let base = texture_cached_or_empty(texture_id, tex_width, tex_height)
-      let patched = patch_texture_pixels(
-        base, tex_width, tex_height, x, y, safe_width, safe_height, upload_pixels,
-      )
-      set_texture_pixels(texture_id, patched)
-    }
-  }
-}
-
-///|
-fn create_texture_mip_view(texture_id~ : Int, mip_level~ : Int) -> Int {
-  let view_id = asset_texture_backend_create_texture_mip_view(
-    texture_id~,
-    mip_level~,
-  )
-  if view_id <= 0 {
-    return 0
-  }
-  let width = asset_texture_backend_width(view_id)
-  let height = asset_texture_backend_height(view_id)
-  let loaded = asset_texture_backend_is_loaded(view_id)
-  sync_texture_record(view_id, width, height, loaded)
-  if texture_pixels(texture_id) is Some(cached) {
-    set_texture_pixels(
-      view_id,
-      normalize_rgba8(cached, rgba8_len(width, height)),
-    )
-  }
-  view_id
-}
-
-///|
-fn texture_width(texture_id : Int) -> Int {
-  let width = asset_texture_backend_width(texture_id)
-  if width > 0 {
-    let height = asset_texture_backend_height(texture_id)
-    let loaded = asset_texture_backend_is_loaded(texture_id)
-    sync_texture_record(texture_id, width, height, loaded)
-  }
-  width
-}
-
-///|
-fn texture_height(texture_id : Int) -> Int {
-  let height = asset_texture_backend_height(texture_id)
-  if height > 0 {
-    let width = asset_texture_backend_width(texture_id)
-    let loaded = asset_texture_backend_is_loaded(texture_id)
-    sync_texture_record(texture_id, width, height, loaded)
-  }
-  height
-}
-
-///|
-fn is_texture_loaded(texture_id : Int) -> Bool {
-  let loaded = asset_texture_backend_is_loaded(texture_id)
-  let width = asset_texture_backend_width(texture_id)
-  let height = asset_texture_backend_height(texture_id)
-  if width > 0 && height > 0 {
-    sync_texture_record(texture_id, width, height, loaded)
-  }
-  loaded
-}
-
-///|
-fn supported_compressed_image_formats() -> Int {
-  asset_texture_backend_supported_compressed_image_formats()
-}
-
-///|
-fn copy_texture_to_texture(
-  dst_texture_id~ : Int,
-  dst_x~ : Int,
-  dst_y~ : Int,
-  src_texture_id~ : Int,
-) -> Unit {
-  asset_texture_backend_copy_texture_to_texture(
-    dst_texture_id~,
-    dst_x~,
-    dst_y~,
-    src_texture_id~,
-  )
-  let src_width = texture_width(src_texture_id)
-  let src_height = texture_height(src_texture_id)
-  let dst_width = texture_width(dst_texture_id)
-  let dst_height = texture_height(dst_texture_id)
-  if src_width > 0 && src_height > 0 && dst_width > 0 && dst_height > 0 {
-    if texture_pixels(src_texture_id) is Some(src_pixels) {
-      let base = texture_cached_or_empty(dst_texture_id, dst_width, dst_height)
-      let patched = patch_texture_pixels(
-        base, dst_width, dst_height, dst_x, dst_y, src_width, src_height, src_pixels,
-      )
-      set_texture_pixels(dst_texture_id, patched)
-    }
-  }
-}
-
-///|
-fn save_texture_png(texture_id~ : Int, path~ : String) -> Unit {
-  let width = texture_width(texture_id)
-  let height = texture_height(texture_id)
-  if width <= 0 || height <= 0 {
-    return
-  }
-  if asset_texture_backend_capture_texture_rgba8(texture_id) is Some(capture) {
-    save_rgba8_png(
-      width=capture.width(),
-      height=capture.height(),
-      pixels=capture.pixels(),
-      path~,
-    )
-    return
-  }
-  let pixels = texture_cached_or_empty(texture_id, width, height)
-  save_rgba8_png(width~, height~, pixels~, path~)
 }
 
 ///|

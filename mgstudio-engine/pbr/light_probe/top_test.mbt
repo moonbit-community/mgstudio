@@ -13,6 +13,46 @@
 // limitations under the License.
 
 ///|
+fn prepare_light_probe_test_gpu_image(
+  world : @ecs.World,
+  image : @asset.Handle[@asset.Image],
+  mip_level_count : Int,
+) -> Unit {
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  if world.get_resource(image_assets_key) is None {
+    world.insert_resource(image_assets_key, @render.RenderAssets::new())
+  }
+  let image_assets = world.get_resource(image_assets_key).unwrap()
+  let format = @wgpu.TextureFormat::from_u32(
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM_SRGB,
+  )
+  image_assets.insert(image.id(), {
+    texture_id: image.id(),
+    texture_descriptor: @render_texture.TextureCacheDescriptor::new(
+      width=4,
+      height=4,
+      mip_level_count~,
+      format_raw=format.to_u32(),
+      usage_bits=@wgpu.TEXTURE_USAGE_TEXTURE_BINDING,
+    ),
+    texture_view_descriptor: Some({
+      format: Some(format),
+      dimension_raw: @wgpu.TEXTURE_VIEW_DIMENSION_CUBE,
+      base_array_layer: 0,
+      array_layer_count: 6,
+      base_mip_level: 0,
+      mip_level_count,
+    }),
+    had_data: true,
+    texture: None,
+    view: None,
+    sampler: None,
+  })
+}
+
+///|
 test "pbr light probe: view probe container enforces max probe count" {
   let probes = RenderViewLightProbes::RenderViewLightProbes()
   for i in 0..<16 {
@@ -71,6 +111,7 @@ test "pbr light probe: light probe info skips unloaded or incomplete assets" {
   let entity = world.spawn()
   let main_entity = @render.MainEntity::new(entity)
   let light_probe = @light.LightProbe::LightProbe()
+  let image_assets : @render.RenderAssets[@render_texture.GpuImage] = @render.RenderAssets::new()
   let incomplete_environment = @light.EnvironmentMapLight::new(
     None,
     Some(@asset.Handle::new(701)),
@@ -78,7 +119,7 @@ test "pbr light probe: light probe info skips unloaded or incomplete assets" {
   )
   inspect(
     LightProbeInfo::from_environment_map_light(
-      world, main_entity, light_probe, incomplete_environment,
+      world, image_assets, main_entity, light_probe, incomplete_environment,
     )
     is None,
     content="true",
@@ -90,7 +131,7 @@ test "pbr light probe: light probe info skips unloaded or incomplete assets" {
   )
   inspect(
     LightProbeInfo::from_environment_map_light(
-      world, main_entity, light_probe, unloaded_environment,
+      world, image_assets, main_entity, light_probe, unloaded_environment,
     )
     is None,
     content="true",
@@ -101,7 +142,7 @@ test "pbr light probe: light probe info skips unloaded or incomplete assets" {
   )
   inspect(
     LightProbeInfo::from_irradiance_volume(
-      world, main_entity, light_probe, unloaded_volume,
+      world, image_assets, main_entity, light_probe, unloaded_volume,
     )
     is None,
     content="true",
@@ -215,24 +256,24 @@ test "pbr light probe: gather uses visible clusterable probes and skips unloaded
 
 ///|
 test "pbr light probe: view environment map creates Bevy view light probe info" {
-  @render_texture.register_asset_texture_backend()
-  let diffuse = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    1,
-    false,
-  )
-  let specular = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    5,
-    false,
-  )
+  let world = @ecs.World::new()
+  defer world.close()
+  let diffuse : @asset.Handle[@asset.Image] = @asset.Handle::new(921)
+  let specular : @asset.Handle[@asset.Image] = @asset.Handle::new(922)
   let environment_map_light = @light.EnvironmentMapLight::new(
     Some(diffuse),
     Some(specular),
     2.5F,
   ).with_affects_lightmapped_mesh_diffuse(false)
+  prepare_light_probe_test_gpu_image(world, diffuse, 1)
+  prepare_light_probe_test_gpu_image(world, specular, 5)
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  let image_assets = world.get_resource(image_assets_key).unwrap()
   let probes = environment_map_light_create_render_view_light_probes(
     Some(environment_map_light),
+    image_assets,
   )
   let info = probes
     .view_light_probe_info()
@@ -247,21 +288,14 @@ test "pbr light probe: view environment map creates Bevy view light probe info" 
 
 ///|
 test "pbr light probe: gather includes view environment maps without visible probes" {
-  @render_texture.register_asset_texture_backend()
   let world = @ecs.World::new()
   defer world.close()
   let view = world.spawn()
   let render_view = world.spawn()
-  let diffuse = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    1,
-    false,
-  )
-  let specular = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    3,
-    false,
-  )
+  let diffuse : @asset.Handle[@asset.Image] = @asset.Handle::new(931)
+  let specular : @asset.Handle[@asset.Image] = @asset.Handle::new(932)
+  prepare_light_probe_test_gpu_image(world, diffuse, 1)
+  prepare_light_probe_test_gpu_image(world, specular, 3)
   try! world.set_by_key(
     view,
     @render.ecs_key_render_entity,
@@ -293,21 +327,14 @@ test "pbr light probe: gather includes view environment maps without visible pro
 
 ///|
 test "pbr light probe: gather ignores non-Camera3d source views like Bevy" {
-  @render_texture.register_asset_texture_backend()
   let world = @ecs.World::new()
   defer world.close()
   let view = world.spawn()
   let render_view = world.spawn()
-  let diffuse = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    1,
-    false,
-  )
-  let specular = @asset.asset_create_dynamic_texture_with_mips(
-    @math.UVec2::splat(4),
-    3,
-    false,
-  )
+  let diffuse : @asset.Handle[@asset.Image] = @asset.Handle::new(941)
+  let specular : @asset.Handle[@asset.Image] = @asset.Handle::new(942)
+  prepare_light_probe_test_gpu_image(world, diffuse, 1)
+  prepare_light_probe_test_gpu_image(world, specular, 3)
   try! world.set_by_key(
     view,
     @render.ecs_key_render_entity,
@@ -333,6 +360,8 @@ test "pbr light probe: gather ignores non-Camera3d source views like Bevy" {
 test "pbr light probe: gather removes stale inactive view components" {
   let world = @ecs.World::new()
   defer world.close()
+  let image_assets : @render.RenderAssets[@render_texture.GpuImage] = @render.RenderAssets::new()
+  world.insert_resource(@render.RenderAssets::resource(), image_assets)
   let view = world.spawn()
   let render_view = world.spawn()
   try! world.set_by_key(

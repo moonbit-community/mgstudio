@@ -22,6 +22,7 @@ fn shader_defs_to_naga_oil_shader_defs(
       Bool(name, value) => mapped.set(name, Bool(value))
       Int(name, value) => mapped.set(name, Int(value))
       UInt(name, value) => mapped.set(name, UInt(value))
+      String(name, value) => mapped.set(name, Raw(value))
     }
   }
   mapped

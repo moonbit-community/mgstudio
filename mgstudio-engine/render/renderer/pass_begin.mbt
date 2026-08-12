@@ -34,20 +34,19 @@ fn render_pass_sparse_prepass_attachment_count(
 
 ///|
 fn mesh3d_scene_depth_attachment_view(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   safe_msaa_sample_count : Int,
   prepass_depth_texture_id : Int,
 ) -> (@wgpu.TextureView, Bool)? {
   if find_prepass_depth_texture(backend, prepass_depth_texture_id)
     is Some(prepass_depth_texture) {
-    if backend.depth_width == prepass_depth_texture.width &&
-      backend.depth_height == prepass_depth_texture.height &&
-      backend.depth_sample_count == safe_msaa_sample_count {
-      match backend.depth_view {
-        Some(view_depth_view) => return Some((view_depth_view, true))
-        None => ()
-      }
+    guard backend.active_surface_state() is Some(surface) else { return None }
+    if surface.depth_attachments.get(target_id) is Some(view_depth) &&
+      view_depth.width == prepass_depth_texture.width &&
+      view_depth.height == prepass_depth_texture.height &&
+      view_depth.sample_count == safe_msaa_sample_count {
+      return Some((view_depth.view, true))
     }
   }
   guard ensure_depth_view_for_target(backend, target_id, safe_msaa_sample_count)
@@ -58,8 +57,19 @@ fn mesh3d_scene_depth_attachment_view(
 }
 
 ///|
-pub fn GpuBackend::begin_pass(
-  self : GpuBackend,
+fn mark_pass_surface_frame_for_present(
+  runtime_state : WindowSurfaceRuntimeState?,
+  target_id : Int,
+) -> Unit {
+  if target_id < 0 && runtime_state is Some(state) {
+    mark_frame_needs_present_for_target(state, target_id)
+  }
+}
+
+///|
+fn RenderContext::begin_pass_with_runtime_state(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState?,
   target_id : Int,
   width_logical : Int,
   height_logical : Int,
@@ -78,12 +88,18 @@ pub fn GpuBackend::begin_pass(
   viewport_depth_min : Float,
   viewport_depth_max : Float,
   clear_enabled : Int,
-) -> Unit raise GpuBackendError {
-  if !activate_surface_frame_for_target(self, target_id) {
+) -> Unit raise RenderContextError {
+  let activated = match runtime_state {
+    Some(state) =>
+      activate_surface_frame_for_target_with_state(self, state, target_id)
+    None => activate_existing_surface_frame_for_target(self, target_id)
+  }
+  if !activated {
     return
   }
-  guard self.frame is Some(frame) else { return }
-  render_pass_timing_end_active_pass()
+  mark_pass_surface_frame_for_present(runtime_state, target_id)
+  guard self.active_frame() is Some(frame) else { return }
+  render_pass_timing_end_active_pass(self)
   if frame.pass is Some(pass) {
     pass.end()
     pass.release()
@@ -91,7 +107,7 @@ pub fn GpuBackend::begin_pass(
   }
   let effective_clear_enabled = if target_id < 0 &&
     clear_enabled != 0 &&
-    self.surface_cleared_this_frame {
+    self.active_surface_is_cleared() {
     0
   } else {
     clear_enabled
@@ -124,8 +140,6 @@ pub fn GpuBackend::begin_pass(
   )
   pass.set_scissor_rect(sx, sy, sw, sh)
   frame.pass = Some(pass)
-  self.pass_has_depth = false
-  self.auto_exposure_active_state_buf = None
   let clip_from_world = gpu_clip_matrix_2d(
     Float::from_double(width_logical.to_double()),
     Float::from_double(height_logical.to_double()),
@@ -134,156 +148,144 @@ pub fn GpuBackend::begin_pass(
     camera_rot,
     camera_scale,
   )
-  self.pass_state = Some({
-    target_id,
-    target_layer: -1,
-    secondary_target_id: -1,
-    prepass_depth_texture_id: -1,
-    prepass_normal_texture_id: -1,
-    prepass_motion_vector_texture_id: -1,
-    prepass_deferred_texture_id: -1,
-    prepass_deferred_lighting_pass_id_texture_id: -1,
-    view_depth_texture_id: -1,
-    view_depth_view: None,
-    screen_space_reflections: false,
-    msaa_sample_count: 1,
-    width_logical: Float::from_double(width_logical.to_double()),
-    height_logical: Float::from_double(height_logical.to_double()),
-    is_3d: false,
-    camera_x,
-    camera_y,
-    camera_rot,
-    camera_scale: if camera_scale == 0.0F {
-      1.0F
-    } else {
-      camera_scale
-    },
-    camera_z: 0.0F,
-    camera_exposure: 1.0F,
-    camera_rot_x: 0.0F,
-    camera_rot_y: 0.0F,
-    camera_rot_z: 0.0F,
-    camera_rot_w: 1.0F,
-    clip_from_world,
-    unjittered_clip_from_world: clip_from_world,
-    world_from_clip: gpu_clip_matrix_identity(),
-    world_from_view: gpu_clip_matrix_identity(),
-    view_from_world: gpu_clip_matrix_identity(),
-    clip_from_view: clip_from_world,
-    view_from_clip: gpu_clip_matrix_identity(),
-    previous_clip_from_world: clip_from_world,
-    pass_kind: 0,
-    viewport_x: vx,
-    viewport_y: vy,
-    viewport_w: vw,
-    viewport_h: vh,
-    viewport_depth_min,
-    viewport_depth_max,
-    ambient_r: 1.0F,
-    ambient_g: 1.0F,
-    ambient_b: 1.0F,
-    ambient_brightness: 0.0F,
-    directional_dir_x: 0.0F,
-    directional_dir_y: -1.0F,
-    directional_dir_z: 0.0F,
-    directional_color_r: 1.0F,
-    directional_color_g: 1.0F,
-    directional_color_b: 1.0F,
-    directional_illuminance: 0.0F,
-    point_pos_x: 0.0F,
-    point_pos_y: 0.0F,
-    point_pos_z: 0.0F,
-    point_color_r: 1.0F,
-    point_color_g: 1.0F,
-    point_color_b: 1.0F,
-    point_intensity: 0.0F,
-    point_range: 1.0F,
-    spot_pos_x: 0.0F,
-    spot_pos_y: 0.0F,
-    spot_pos_z: 0.0F,
-    spot_dir_x: 0.0F,
-    spot_dir_y: -1.0F,
-    spot_dir_z: 0.0F,
-    spot_color_r: 1.0F,
-    spot_color_g: 1.0F,
-    spot_color_b: 1.0F,
-    spot_intensity: 0.0F,
-    spot_range: 1.0F,
-    spot_inner_angle: 0.0F,
-    spot_outer_angle: 0.7853981633974483F,
-    transmission_blur_taps: 0.0F,
-    transmission_steps: 0.0F,
-    point_shadow_texture_id: -1,
-    point_shadow_enabled: 0.0F,
-    point_shadow_depth_bias: 0.0F,
-    transmission_source_texture_id: -1,
-    environment_diffuse_texture_id: -1,
-    environment_specular_texture_id: -1,
-    environment_map_intensity: 0.0F,
-    environment_map_rotation_x: 0.0F,
-    environment_map_rotation_y: 0.0F,
-    environment_map_rotation_z: 0.0F,
-    environment_map_rotation_w: 1.0F,
-    environment_diffuse_texture_ids: [],
-    environment_specular_texture_ids: [],
-    irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
-    light_probes_uniform_offset: 0U,
-    point_shadow_near: 0.1F,
-    directional_shadow_texture_id: -1,
-    directional_shadow_enabled: 0.0F,
-    directional_shadow_depth_bias: 0.0F,
-    directional_shadow_normal_bias: 0.0F,
-    directional_shadow_soft_size: 0.0F,
-    directional_shadow_cascade_count: 0,
-    directional_shadow_cascade_overlap: 0.0F,
-    directional_shadow_cascade_data: [],
-    mesh3d_lights_uniform_bytes: None,
-    tonemap_in_shader: false,
-    tonemapping_mode: 0,
-    tonemapping_agx_lut_texture_id: -1,
-    tonemapping_tony_lut_texture_id: -1,
-    tonemapping_blender_lut_texture_id: -1,
-    pbr_blue_noise_texture_id: -1,
-    pbr_area_light_luts_texture_id: -1,
-    pbr_dfg_lut_texture_id: -1,
-    deband_dither_enabled: false,
-  })
-  self.sprite_instance_data.clear()
-  self.sprite_batches.clear()
-  self.sprite_instance_count = 0U
-  self.ui_vertex_data.clear()
-  self.ui_batches.clear()
-  self.ui_vertex_count = 0U
-  self.ui_shadow_vertex_data.clear()
-  self.ui_shadow_batches.clear()
-  self.ui_shadow_vertex_count = 0U
-  self.ui_slice_vertex_data.clear()
-  self.ui_slice_batches.clear()
-  self.ui_slice_vertex_count = 0U
-  self.mesh3d_motion_vector_pass_view_uniform_bytes = None
-  self.mesh3d_motion_vector_pass_previous_view_uniform_bytes = None
-  ensure_sprite_resources(self)
-  render_pass_timing_begin_active_pass(RENDER_PASS_PHASE_2D)
-  if self.sprite_globals_buf is Some(globals_buf) {
-    let safe_scale = if camera_scale == 0.0F { 1.0F } else { camera_scale }
-    let w = Float::from_double(width_logical.to_double())
-    let h = Float::from_double(height_logical.to_double())
-    let scale_x_base = if w > 0.0F { 2.0F / w / safe_scale } else { 0.0F }
-    let scale_y_base = if h > 0.0F { 2.0F / h / safe_scale } else { 0.0F }
-    let cam_cos = cosf(-camera_rot)
-    let cam_sin = sinf(-camera_rot)
-    let bytes = f32le_pack([
-      camera_x, camera_y, cam_cos, cam_sin, scale_x_base, scale_y_base, 0.0F, 0.0F,
-    ])
-    self.queue.write_buffer(globals_buf, 0UL, bytes)
-  }
-  mesh2d_sync_view_uniforms_for_current_pass(self)
+  self.set_active_pass_state(
+    Some({
+      frame_count: frame.frame_count,
+      target_id,
+      target_layer: -1,
+      secondary_target_id: -1,
+      prepass_depth_texture_id: -1,
+      prepass_normal_texture_id: -1,
+      prepass_motion_vector_texture_id: -1,
+      prepass_deferred_texture_id: -1,
+      prepass_deferred_lighting_pass_id_texture_id: -1,
+      view_depth_texture_id: -1,
+      view_depth_view: None,
+      globals_buffer: None,
+      ssao_gpu_resources: None,
+      atmosphere_resources: None,
+      clustered_decals_binding: None,
+      clustered_lights_binding: None,
+      contact_shadows_binding: None,
+      fog_binding: None,
+      visibility_ranges_binding: None,
+      shadow_samplers_binding: None,
+      skin_binding: None,
+      morph_binding: None,
+      light_probes_binding: None,
+      ssr_gpu_resources: None,
+      screen_space_reflections: false,
+      msaa_sample_count: 1,
+      width_logical: Float::from_double(width_logical.to_double()),
+      height_logical: Float::from_double(height_logical.to_double()),
+      is_3d: false,
+      camera_x,
+      camera_y,
+      camera_rot,
+      camera_scale: if camera_scale == 0.0F {
+        1.0F
+      } else {
+        camera_scale
+      },
+      camera_z: 0.0F,
+      camera_exposure: 1.0F,
+      camera_rot_x: 0.0F,
+      camera_rot_y: 0.0F,
+      camera_rot_z: 0.0F,
+      camera_rot_w: 1.0F,
+      clip_from_world,
+      unjittered_clip_from_world: clip_from_world,
+      world_from_clip: gpu_clip_matrix_identity(),
+      world_from_view: gpu_clip_matrix_identity(),
+      view_from_world: gpu_clip_matrix_identity(),
+      clip_from_view: clip_from_world,
+      view_from_clip: gpu_clip_matrix_identity(),
+      previous_clip_from_world: clip_from_world,
+      pass_kind: 0,
+      viewport_x: vx,
+      viewport_y: vy,
+      viewport_w: vw,
+      viewport_h: vh,
+      viewport_depth_min,
+      viewport_depth_max,
+      ambient_r: 1.0F,
+      ambient_g: 1.0F,
+      ambient_b: 1.0F,
+      ambient_brightness: 0.0F,
+      directional_dir_x: 0.0F,
+      directional_dir_y: -1.0F,
+      directional_dir_z: 0.0F,
+      directional_color_r: 1.0F,
+      directional_color_g: 1.0F,
+      directional_color_b: 1.0F,
+      directional_illuminance: 0.0F,
+      point_pos_x: 0.0F,
+      point_pos_y: 0.0F,
+      point_pos_z: 0.0F,
+      point_color_r: 1.0F,
+      point_color_g: 1.0F,
+      point_color_b: 1.0F,
+      point_intensity: 0.0F,
+      point_range: 1.0F,
+      spot_pos_x: 0.0F,
+      spot_pos_y: 0.0F,
+      spot_pos_z: 0.0F,
+      spot_dir_x: 0.0F,
+      spot_dir_y: -1.0F,
+      spot_dir_z: 0.0F,
+      spot_color_r: 1.0F,
+      spot_color_g: 1.0F,
+      spot_color_b: 1.0F,
+      spot_intensity: 0.0F,
+      spot_range: 1.0F,
+      spot_inner_angle: 0.0F,
+      spot_outer_angle: 0.7853981633974483F,
+      transmission_blur_taps: 0.0F,
+      transmission_steps: 0.0F,
+      point_shadow_texture_id: -1,
+      point_shadow_enabled: 0.0F,
+      point_shadow_depth_bias: 0.0F,
+      transmission_source_texture_id: -1,
+      environment_diffuse_texture_id: -1,
+      environment_specular_texture_id: -1,
+      environment_map_intensity: 0.0F,
+      environment_map_rotation_x: 0.0F,
+      environment_map_rotation_y: 0.0F,
+      environment_map_rotation_z: 0.0F,
+      environment_map_rotation_w: 1.0F,
+      environment_diffuse_texture_ids: [],
+      environment_specular_texture_ids: [],
+      irradiance_volume_texture_ids: [],
+      light_probes_uniform_offset: 0U,
+      point_shadow_near: 0.1F,
+      directional_shadow_texture_id: -1,
+      directional_shadow_enabled: 0.0F,
+      directional_shadow_depth_bias: 0.0F,
+      directional_shadow_normal_bias: 0.0F,
+      directional_shadow_soft_size: 0.0F,
+      directional_shadow_cascade_count: 0,
+      directional_shadow_cascade_overlap: 0.0F,
+      directional_shadow_cascade_data: [],
+      mesh3d_lights_uniform_bytes: None,
+      tonemap_in_shader: false,
+      tonemapping_mode: 0,
+      tonemapping_agx_lut_texture_id: -1,
+      tonemapping_tony_lut_texture_id: -1,
+      tonemapping_blender_lut_texture_id: -1,
+      pbr_blue_noise_texture_id: -1,
+      pbr_area_light_luts_texture_id: -1,
+      pbr_dfg_lut_texture_id: -1,
+      deband_dither_enabled: false,
+    }),
+  )
+  ensure_sprite_texture_layout(self)
+  render_pass_timing_begin_active_pass(self, RENDER_PASS_PHASE_2D)
 }
 
 ///|
-pub fn GpuBackend::begin_pass_with_depth(
-  self : GpuBackend,
+fn RenderContext::begin_pass_with_depth_runtime_state(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState?,
   target_id : Int,
   width_logical : Int,
   height_logical : Int,
@@ -302,12 +304,18 @@ pub fn GpuBackend::begin_pass_with_depth(
   viewport_depth_min : Float,
   viewport_depth_max : Float,
   clear_enabled : Int,
-) -> Unit raise GpuBackendError {
-  if !activate_surface_frame_for_target(self, target_id) {
+) -> Unit raise RenderContextError {
+  let activated = match runtime_state {
+    Some(state) =>
+      activate_surface_frame_for_target_with_state(self, state, target_id)
+    None => activate_existing_surface_frame_for_target(self, target_id)
+  }
+  if !activated {
     return
   }
-  guard self.frame is Some(frame) else { return }
-  render_pass_timing_end_active_pass()
+  mark_pass_surface_frame_for_present(runtime_state, target_id)
+  guard self.active_frame() is Some(frame) else { return }
+  render_pass_timing_end_active_pass(self)
   if frame.pass is Some(pass) {
     pass.end()
     pass.release()
@@ -315,7 +323,7 @@ pub fn GpuBackend::begin_pass_with_depth(
   }
   let effective_clear_enabled = if target_id < 0 &&
     clear_enabled != 0 &&
-    self.surface_cleared_this_frame {
+    self.active_surface_is_cleared() {
     0
   } else {
     clear_enabled
@@ -377,8 +385,6 @@ pub fn GpuBackend::begin_pass_with_depth(
   )
   pass.set_scissor_rect(sx, sy, sw, sh)
   frame.pass = Some(pass)
-  self.pass_has_depth = true
-  self.auto_exposure_active_state_buf = None
   let clip_from_world = gpu_clip_matrix_2d(
     Float::from_double(width_logical.to_double()),
     Float::from_double(height_logical.to_double()),
@@ -387,151 +393,138 @@ pub fn GpuBackend::begin_pass_with_depth(
     camera_rot,
     camera_scale,
   )
-  self.pass_state = Some({
-    target_id,
-    target_layer: -1,
-    secondary_target_id: -1,
-    prepass_depth_texture_id: -1,
-    prepass_normal_texture_id: -1,
-    prepass_motion_vector_texture_id: -1,
-    prepass_deferred_texture_id: -1,
-    prepass_deferred_lighting_pass_id_texture_id: -1,
-    view_depth_texture_id: target_id,
-    view_depth_view: Some(depth_view),
-    screen_space_reflections: false,
-    msaa_sample_count: 1,
-    width_logical: Float::from_double(width_logical.to_double()),
-    height_logical: Float::from_double(height_logical.to_double()),
-    is_3d: false,
-    camera_x,
-    camera_y,
-    camera_rot,
-    camera_scale: if camera_scale == 0.0F {
-      1.0F
-    } else {
-      camera_scale
-    },
-    camera_z: 0.0F,
-    camera_exposure: 1.0F,
-    camera_rot_x: 0.0F,
-    camera_rot_y: 0.0F,
-    camera_rot_z: 0.0F,
-    camera_rot_w: 1.0F,
-    clip_from_world,
-    unjittered_clip_from_world: clip_from_world,
-    world_from_clip: gpu_clip_matrix_identity(),
-    world_from_view: gpu_clip_matrix_identity(),
-    view_from_world: gpu_clip_matrix_identity(),
-    clip_from_view: clip_from_world,
-    view_from_clip: gpu_clip_matrix_identity(),
-    previous_clip_from_world: clip_from_world,
-    pass_kind: 0,
-    viewport_x: vx,
-    viewport_y: vy,
-    viewport_w: vw,
-    viewport_h: vh,
-    viewport_depth_min,
-    viewport_depth_max,
-    ambient_r: 1.0F,
-    ambient_g: 1.0F,
-    ambient_b: 1.0F,
-    ambient_brightness: 0.0F,
-    directional_dir_x: 0.0F,
-    directional_dir_y: -1.0F,
-    directional_dir_z: 0.0F,
-    directional_color_r: 1.0F,
-    directional_color_g: 1.0F,
-    directional_color_b: 1.0F,
-    directional_illuminance: 0.0F,
-    point_pos_x: 0.0F,
-    point_pos_y: 0.0F,
-    point_pos_z: 0.0F,
-    point_color_r: 1.0F,
-    point_color_g: 1.0F,
-    point_color_b: 1.0F,
-    point_intensity: 0.0F,
-    point_range: 1.0F,
-    spot_pos_x: 0.0F,
-    spot_pos_y: 0.0F,
-    spot_pos_z: 0.0F,
-    spot_dir_x: 0.0F,
-    spot_dir_y: -1.0F,
-    spot_dir_z: 0.0F,
-    spot_color_r: 1.0F,
-    spot_color_g: 1.0F,
-    spot_color_b: 1.0F,
-    spot_intensity: 0.0F,
-    spot_range: 1.0F,
-    spot_inner_angle: 0.0F,
-    spot_outer_angle: 0.7853981633974483F,
-    transmission_blur_taps: 0.0F,
-    transmission_steps: 0.0F,
-    point_shadow_texture_id: -1,
-    point_shadow_enabled: 0.0F,
-    point_shadow_depth_bias: 0.0F,
-    transmission_source_texture_id: -1,
-    environment_diffuse_texture_id: -1,
-    environment_specular_texture_id: -1,
-    environment_map_intensity: 0.0F,
-    environment_map_rotation_x: 0.0F,
-    environment_map_rotation_y: 0.0F,
-    environment_map_rotation_z: 0.0F,
-    environment_map_rotation_w: 1.0F,
-    environment_diffuse_texture_ids: [],
-    environment_specular_texture_ids: [],
-    irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
-    light_probes_uniform_offset: 0U,
-    point_shadow_near: 0.1F,
-    directional_shadow_texture_id: -1,
-    directional_shadow_enabled: 0.0F,
-    directional_shadow_depth_bias: 0.0F,
-    directional_shadow_normal_bias: 0.0F,
-    directional_shadow_soft_size: 0.0F,
-    directional_shadow_cascade_count: 0,
-    directional_shadow_cascade_overlap: 0.0F,
-    directional_shadow_cascade_data: [],
-    mesh3d_lights_uniform_bytes: None,
-    tonemap_in_shader: false,
-    tonemapping_mode: 0,
-    tonemapping_agx_lut_texture_id: -1,
-    tonemapping_tony_lut_texture_id: -1,
-    tonemapping_blender_lut_texture_id: -1,
-    pbr_blue_noise_texture_id: -1,
-    pbr_area_light_luts_texture_id: -1,
-    pbr_dfg_lut_texture_id: -1,
-    deband_dither_enabled: false,
-  })
-  self.sprite_instance_data.clear()
-  self.sprite_batches.clear()
-  self.sprite_instance_count = 0U
-  self.ui_vertex_data.clear()
-  self.ui_batches.clear()
-  self.ui_vertex_count = 0U
-  self.ui_shadow_vertex_data.clear()
-  self.ui_shadow_batches.clear()
-  self.ui_shadow_vertex_count = 0U
-  self.ui_slice_vertex_data.clear()
-  self.ui_slice_batches.clear()
-  self.ui_slice_vertex_count = 0U
-  self.mesh3d_motion_vector_pass_view_uniform_bytes = None
-  self.mesh3d_motion_vector_pass_previous_view_uniform_bytes = None
-  ensure_sprite_resources(self)
-  render_pass_timing_begin_active_pass(RENDER_PASS_PHASE_2D)
-  if self.sprite_globals_buf is Some(globals_buf) {
-    let safe_scale = if camera_scale == 0.0F { 1.0F } else { camera_scale }
-    let w = Float::from_double(width_logical.to_double())
-    let h = Float::from_double(height_logical.to_double())
-    let scale_x_base = if w > 0.0F { 2.0F / w / safe_scale } else { 0.0F }
-    let scale_y_base = if h > 0.0F { 2.0F / h / safe_scale } else { 0.0F }
-    let cam_cos = cosf(-camera_rot)
-    let cam_sin = sinf(-camera_rot)
-    let bytes = f32le_pack([
-      camera_x, camera_y, cam_cos, cam_sin, scale_x_base, scale_y_base, 0.0F, 0.0F,
-    ])
-    self.queue.write_buffer(globals_buf, 0UL, bytes)
-  }
-  mesh2d_sync_view_uniforms_for_current_pass(self)
+  self.set_active_pass_state(
+    Some({
+      frame_count: frame.frame_count,
+      target_id,
+      target_layer: -1,
+      secondary_target_id: -1,
+      prepass_depth_texture_id: -1,
+      prepass_normal_texture_id: -1,
+      prepass_motion_vector_texture_id: -1,
+      prepass_deferred_texture_id: -1,
+      prepass_deferred_lighting_pass_id_texture_id: -1,
+      view_depth_texture_id: target_id,
+      view_depth_view: Some(depth_view),
+      globals_buffer: None,
+      ssao_gpu_resources: None,
+      atmosphere_resources: None,
+      clustered_decals_binding: None,
+      clustered_lights_binding: None,
+      contact_shadows_binding: None,
+      fog_binding: None,
+      visibility_ranges_binding: None,
+      shadow_samplers_binding: None,
+      skin_binding: None,
+      morph_binding: None,
+      light_probes_binding: None,
+      ssr_gpu_resources: None,
+      screen_space_reflections: false,
+      msaa_sample_count: 1,
+      width_logical: Float::from_double(width_logical.to_double()),
+      height_logical: Float::from_double(height_logical.to_double()),
+      is_3d: false,
+      camera_x,
+      camera_y,
+      camera_rot,
+      camera_scale: if camera_scale == 0.0F {
+        1.0F
+      } else {
+        camera_scale
+      },
+      camera_z: 0.0F,
+      camera_exposure: 1.0F,
+      camera_rot_x: 0.0F,
+      camera_rot_y: 0.0F,
+      camera_rot_z: 0.0F,
+      camera_rot_w: 1.0F,
+      clip_from_world,
+      unjittered_clip_from_world: clip_from_world,
+      world_from_clip: gpu_clip_matrix_identity(),
+      world_from_view: gpu_clip_matrix_identity(),
+      view_from_world: gpu_clip_matrix_identity(),
+      clip_from_view: clip_from_world,
+      view_from_clip: gpu_clip_matrix_identity(),
+      previous_clip_from_world: clip_from_world,
+      pass_kind: 0,
+      viewport_x: vx,
+      viewport_y: vy,
+      viewport_w: vw,
+      viewport_h: vh,
+      viewport_depth_min,
+      viewport_depth_max,
+      ambient_r: 1.0F,
+      ambient_g: 1.0F,
+      ambient_b: 1.0F,
+      ambient_brightness: 0.0F,
+      directional_dir_x: 0.0F,
+      directional_dir_y: -1.0F,
+      directional_dir_z: 0.0F,
+      directional_color_r: 1.0F,
+      directional_color_g: 1.0F,
+      directional_color_b: 1.0F,
+      directional_illuminance: 0.0F,
+      point_pos_x: 0.0F,
+      point_pos_y: 0.0F,
+      point_pos_z: 0.0F,
+      point_color_r: 1.0F,
+      point_color_g: 1.0F,
+      point_color_b: 1.0F,
+      point_intensity: 0.0F,
+      point_range: 1.0F,
+      spot_pos_x: 0.0F,
+      spot_pos_y: 0.0F,
+      spot_pos_z: 0.0F,
+      spot_dir_x: 0.0F,
+      spot_dir_y: -1.0F,
+      spot_dir_z: 0.0F,
+      spot_color_r: 1.0F,
+      spot_color_g: 1.0F,
+      spot_color_b: 1.0F,
+      spot_intensity: 0.0F,
+      spot_range: 1.0F,
+      spot_inner_angle: 0.0F,
+      spot_outer_angle: 0.7853981633974483F,
+      transmission_blur_taps: 0.0F,
+      transmission_steps: 0.0F,
+      point_shadow_texture_id: -1,
+      point_shadow_enabled: 0.0F,
+      point_shadow_depth_bias: 0.0F,
+      transmission_source_texture_id: -1,
+      environment_diffuse_texture_id: -1,
+      environment_specular_texture_id: -1,
+      environment_map_intensity: 0.0F,
+      environment_map_rotation_x: 0.0F,
+      environment_map_rotation_y: 0.0F,
+      environment_map_rotation_z: 0.0F,
+      environment_map_rotation_w: 1.0F,
+      environment_diffuse_texture_ids: [],
+      environment_specular_texture_ids: [],
+      irradiance_volume_texture_ids: [],
+      light_probes_uniform_offset: 0U,
+      point_shadow_near: 0.1F,
+      directional_shadow_texture_id: -1,
+      directional_shadow_enabled: 0.0F,
+      directional_shadow_depth_bias: 0.0F,
+      directional_shadow_normal_bias: 0.0F,
+      directional_shadow_soft_size: 0.0F,
+      directional_shadow_cascade_count: 0,
+      directional_shadow_cascade_overlap: 0.0F,
+      directional_shadow_cascade_data: [],
+      mesh3d_lights_uniform_bytes: None,
+      tonemap_in_shader: false,
+      tonemapping_mode: 0,
+      tonemapping_agx_lut_texture_id: -1,
+      tonemapping_tony_lut_texture_id: -1,
+      tonemapping_blender_lut_texture_id: -1,
+      pbr_blue_noise_texture_id: -1,
+      pbr_area_light_luts_texture_id: -1,
+      pbr_dfg_lut_texture_id: -1,
+      deband_dither_enabled: false,
+    }),
+  )
+  ensure_sprite_texture_layout(self)
+  render_pass_timing_begin_active_pass(self, RENDER_PASS_PHASE_2D)
 }
 
 ///|
@@ -555,8 +548,9 @@ fn mesh3d_prepass_attachment_load_op(
 }
 
 ///|
-pub fn GpuBackend::begin_pass_3d(
-  self : GpuBackend,
+fn RenderContext::begin_pass_3d(
+  self : RenderContext,
+  runtime_state : WindowSurfaceRuntimeState?,
   target_id : Int,
   target_layer : Int,
   secondary_target_id : Int,
@@ -695,20 +689,39 @@ pub fn GpuBackend::begin_pass_3d(
   prepass_motion_vector_texture_id : Int,
   prepass_deferred_texture_id : Int,
   prepass_deferred_lighting_pass_id_texture_id : Int,
+  globals_buffer : @wgpu.Buffer?,
+  ssao_gpu_resources : GpuScreenSpaceAmbientOcclusionResources?,
+  atmosphere_gpu_resources : GpuAtmosphereResources?,
+  clustered_decals_binding : GpuClusteredDecalsBinding?,
+  clustered_lights_binding : GpuClusteredLightsBinding?,
+  contact_shadows_binding : GpuContactShadowsBinding?,
+  fog_binding : GpuFogBinding?,
+  visibility_ranges_binding : GpuVisibilityRangesBinding?,
+  shadow_samplers_binding : GpuShadowSamplersBinding?,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
+  light_probes_binding : GpuLightProbesBinding?,
+  ssr_gpu_resources : GpuScreenSpaceReflectionsResources?,
   screen_space_reflections : Bool,
   msaa_sample_count : Int,
   pass_kind : Int,
   clear_enabled : Int,
   depth_clear_enabled? : Int = -1,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let camera_rot = quat_to_z_rotation(
     camera_rot_x, camera_rot_y, camera_rot_z, camera_rot_w,
   )
-  if !activate_surface_frame_for_target(self, target_id) {
+  let activated = match runtime_state {
+    Some(state) =>
+      activate_surface_frame_for_target_with_state(self, state, target_id)
+    None => activate_existing_surface_frame_for_target(self, target_id)
+  }
+  if !activated {
     return
   }
-  guard self.frame is Some(frame) else { return }
-  render_pass_timing_end_active_pass()
+  mark_pass_surface_frame_for_present(runtime_state, target_id)
+  guard self.active_frame() is Some(frame) else { return }
+  render_pass_timing_end_active_pass(self)
   if frame.pass is Some(pass) {
     pass.end()
     pass.release()
@@ -940,7 +953,7 @@ pub fn GpuBackend::begin_pass_3d(
   }
   let effective_clear_enabled = if target_id < 0 &&
     clear_enabled != 0 &&
-    self.surface_cleared_this_frame {
+    self.active_surface_is_cleared() {
     0
   } else {
     clear_enabled
@@ -986,7 +999,7 @@ pub fn GpuBackend::begin_pass_3d(
     Some(_) =>
       if uses_prepass_attachments {
         mesh3d_prepass_attachment_load_op(
-          self.mesh3d_prepass_attachments_used,
+          frame.prepass_attachments_used,
           primary_prepass_attachment_id,
           effective_clear_enabled,
         )
@@ -999,7 +1012,7 @@ pub fn GpuBackend::begin_pass_3d(
     Some(_) =>
       if uses_prepass_attachments {
         mesh3d_prepass_attachment_load_op(
-          self.mesh3d_prepass_attachments_used,
+          frame.prepass_attachments_used,
           secondary_target_id,
           effective_clear_enabled,
         )
@@ -1012,7 +1025,7 @@ pub fn GpuBackend::begin_pass_3d(
     Some(_) =>
       if uses_prepass_attachments {
         mesh3d_prepass_attachment_load_op(
-          self.mesh3d_prepass_attachments_used,
+          frame.prepass_attachments_used,
           prepass_deferred_texture_id,
           effective_clear_enabled,
         )
@@ -1026,7 +1039,7 @@ pub fn GpuBackend::begin_pass_3d(
     Some(_) =>
       if uses_prepass_attachments {
         mesh3d_prepass_attachment_load_op(
-          self.mesh3d_prepass_attachments_used,
+          frame.prepass_attachments_used,
           prepass_deferred_lighting_pass_id_texture_id,
           effective_clear_enabled,
         )
@@ -1037,7 +1050,7 @@ pub fn GpuBackend::begin_pass_3d(
   }
   let prepass_depth_load_op_u32 = if uses_prepass_attachments {
     mesh3d_prepass_attachment_load_op(
-      self.mesh3d_prepass_attachments_used,
+      frame.prepass_attachments_used,
       prepass_depth_texture_id,
       effective_clear_enabled,
     )
@@ -1088,12 +1101,9 @@ pub fn GpuBackend::begin_pass_3d(
     clip_from_world_matrix, camera_x, camera_y, camera_z, camera_rot_x, camera_rot_y,
     camera_rot_z, camera_rot_w,
   )
-  let view_depth_texture_id = if is_shadow_depth_pass {
-    target_id
-  } else {
-    self.depth_target_id
-  }
+  let view_depth_texture_id = target_id
   let pass_state = GpuPassState::{
+    frame_count: frame.frame_count,
     target_id,
     target_layer,
     secondary_target_id,
@@ -1104,6 +1114,19 @@ pub fn GpuBackend::begin_pass_3d(
     prepass_deferred_lighting_pass_id_texture_id,
     view_depth_texture_id,
     view_depth_view: Some(depth_view),
+    globals_buffer,
+    ssao_gpu_resources,
+    atmosphere_resources: atmosphere_gpu_resources,
+    clustered_decals_binding,
+    clustered_lights_binding,
+    contact_shadows_binding,
+    fog_binding,
+    visibility_ranges_binding,
+    shadow_samplers_binding,
+    skin_binding,
+    morph_binding,
+    light_probes_binding,
+    ssr_gpu_resources,
     screen_space_reflections,
     msaa_sample_count: safe_msaa_sample_count,
     width_logical: Float::from_double(width_logical.to_double()),
@@ -1196,11 +1219,22 @@ pub fn GpuBackend::begin_pass_3d(
     environment_map_rotation_y,
     environment_map_rotation_z,
     environment_map_rotation_w,
-    environment_diffuse_texture_ids: [],
-    environment_specular_texture_ids: [],
-    irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
-    light_probes_uniform_offset: 0U,
+    environment_diffuse_texture_ids: match light_probes_binding {
+      Some(binding) => binding.diffuse_texture_ids
+      None => []
+    },
+    environment_specular_texture_ids: match light_probes_binding {
+      Some(binding) => binding.specular_texture_ids
+      None => []
+    },
+    irradiance_volume_texture_ids: match light_probes_binding {
+      Some(binding) => binding.irradiance_volume_texture_ids
+      None => []
+    },
+    light_probes_uniform_offset: match light_probes_binding {
+      Some(binding) => binding.uniform_offset
+      None => 0U
+    },
     point_shadow_near,
     directional_shadow_texture_id,
     directional_shadow_enabled,
@@ -1221,21 +1255,15 @@ pub fn GpuBackend::begin_pass_3d(
     pbr_dfg_lut_texture_id,
     deband_dither_enabled,
   }
-  self.pass_state = Some(pass_state)
+  self.set_active_pass_state(Some(pass_state))
   if directional_shadow_texture_id >= 0 && directional_shadow_cascade_count > 0 {
     @app.timeline_trace_emit_counter_int(
       "render_3d_begin_pass_directional_shadow_resources", 1,
     )
   }
-  ensure_mesh3d_view_binding_buffers(self)
-  if self.mesh3d_light_probes_buf is Some(light_probes_buf) {
-    self.queue.write_buffer(
-      light_probes_buf,
-      0UL,
-      mesh3d_light_probes_uniform_bytes(self, pass_state),
-    )
+  if ssao_gpu_resources is Some(resources) {
+    mesh3d_dispatch_pending_ssao_for_pass(self, pass_state, resources)
   }
-  mesh3d_dispatch_pending_ssao_for_pass(self, pass_state)
   let sparse_prepass_attachment_count = render_pass_sparse_prepass_attachment_count(
     base_kind,
     color_view is Some(_),
@@ -1544,45 +1572,19 @@ pub fn GpuBackend::begin_pass_3d(
   )
   pass.set_scissor_rect(sx, sy, sw, sh)
   frame.pass = Some(pass)
-  self.pass_has_depth = true
   if target_id < 0 && effective_clear_enabled != 0 {
     set_active_surface_cleared_state(self, true)
   }
-  self.auto_exposure_active_state_buf = None
-  self.sprite_instance_data.clear()
-  self.sprite_batches.clear()
-  self.sprite_instance_count = 0U
-  self.ui_vertex_data.clear()
-  self.ui_batches.clear()
-  self.ui_vertex_count = 0U
-  self.ui_shadow_vertex_data.clear()
-  self.ui_shadow_batches.clear()
-  self.ui_shadow_vertex_count = 0U
-  self.ui_slice_vertex_data.clear()
-  self.ui_slice_batches.clear()
-  self.ui_slice_vertex_count = 0U
-  self.mesh3d_motion_vector_pass_view_uniform_bytes = None
-  self.mesh3d_motion_vector_pass_previous_view_uniform_bytes = None
-  ensure_sprite_resources(self)
+  ensure_sprite_texture_layout(self)
   render_pass_timing_begin_active_pass(
+    self,
     render_pass_timing_phase_from_3d_pass_kind(pass_kind),
   )
-  if self.sprite_globals_buf is Some(globals_buf) {
-    let w = Float::from_double(width_logical.to_double())
-    let h = Float::from_double(height_logical.to_double())
-    let scale_x_base = if w > 0.0F { 2.0F / w } else { 0.0F }
-    let scale_y_base = if h > 0.0F { 2.0F / h } else { 0.0F }
-    let cam_cos = cosf(-camera_rot)
-    let cam_sin = sinf(-camera_rot)
-    let bytes = f32le_pack([
-      camera_x, camera_y, cam_cos, cam_sin, scale_x_base, scale_y_base, 0.0F, 0.0F,
-    ])
-    self.queue.write_buffer(globals_buf, 0UL, bytes)
-  }
 }
 
 ///|
-pub fn begin_pass(
+pub fn begin_pass_for_world(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -1602,19 +1604,37 @@ pub fn begin_pass(
   viewport_depth_max~ : Float,
   clear_enabled~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.begin_pass(
-      target_id, width, height, clear_r, clear_g, clear_b, clear_a, camera_x, camera_y,
-      camera_rotation, camera_scale, viewport_x, viewport_y, viewport_width, viewport_height,
-      viewport_depth_min, viewport_depth_max, clear_enabled,
+  if render_context_for_world(world) is Some(backend) &&
+    window_surface_runtime_state_for_world(world) is Some(runtime_state) {
+    backend.begin_pass_with_runtime_state(
+      Some(runtime_state),
+      target_id,
+      width,
+      height,
+      clear_r,
+      clear_g,
+      clear_b,
+      clear_a,
+      camera_x,
+      camera_y,
+      camera_rotation,
+      camera_scale,
+      viewport_x,
+      viewport_y,
+      viewport_width,
+      viewport_height,
+      viewport_depth_min,
+      viewport_depth_max,
+      clear_enabled,
     ) catch {
-      err => debug_runtime_error("begin_pass", err)
+      err => debug_runtime_error("begin_pass_for_world", err)
     }
   }
 }
 
 ///|
 pub fn begin_pass_with_depth(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -1634,11 +1654,28 @@ pub fn begin_pass_with_depth(
   viewport_depth_max~ : Float,
   clear_enabled~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.begin_pass_with_depth(
-      target_id, width, height, clear_r, clear_g, clear_b, clear_a, camera_x, camera_y,
-      camera_rotation, camera_scale, viewport_x, viewport_y, viewport_width, viewport_height,
-      viewport_depth_min, viewport_depth_max, clear_enabled,
+  if render_context_for_world(world) is Some(backend) &&
+    window_surface_runtime_state_for_world(world) is Some(runtime_state) {
+    backend.begin_pass_with_depth_runtime_state(
+      Some(runtime_state),
+      target_id,
+      width,
+      height,
+      clear_r,
+      clear_g,
+      clear_b,
+      clear_a,
+      camera_x,
+      camera_y,
+      camera_rotation,
+      camera_scale,
+      viewport_x,
+      viewport_y,
+      viewport_width,
+      viewport_height,
+      viewport_depth_min,
+      viewport_depth_max,
+      clear_enabled,
     ) catch {
       err => debug_runtime_error("begin_pass_with_depth", err)
     }
@@ -1647,6 +1684,7 @@ pub fn begin_pass_with_depth(
 
 ///|
 pub fn begin_pass_3d(
+  world : @ecs.World,
   target_id~ : Int,
   target_layer? : Int = -1,
   secondary_target_id? : Int = -1,
@@ -1785,14 +1823,29 @@ pub fn begin_pass_3d(
   prepass_motion_vector_texture_id? : Int = -1,
   prepass_deferred_texture_id? : Int = -1,
   prepass_deferred_lighting_pass_id_texture_id? : Int = -1,
+  globals_buffer? : @wgpu.Buffer? = None,
+  ssao_gpu_resources? : GpuScreenSpaceAmbientOcclusionResources? = None,
+  atmosphere_gpu_resources? : GpuAtmosphereResources? = None,
+  clustered_decals_binding? : GpuClusteredDecalsBinding? = None,
+  clustered_lights_binding? : GpuClusteredLightsBinding? = None,
+  contact_shadows_binding? : GpuContactShadowsBinding? = None,
+  fog_binding? : GpuFogBinding? = None,
+  visibility_ranges_binding? : GpuVisibilityRangesBinding? = None,
+  shadow_samplers_binding? : GpuShadowSamplersBinding? = None,
+  skin_binding? : GpuSkinBinding? = None,
+  morph_binding? : GpuMorphBinding? = None,
+  light_probes_binding? : GpuLightProbesBinding? = None,
+  ssr_gpu_resources? : GpuScreenSpaceReflectionsResources? = None,
   screen_space_reflections? : Bool = false,
   msaa_sample_count? : Int = 1,
   pass_kind~ : Int,
   clear_enabled~ : Int,
   depth_clear_enabled? : Int = -1,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    window_surface_runtime_state_for_world(world) is Some(runtime_state) {
     backend.begin_pass_3d(
+      Some(runtime_state),
       target_id,
       target_layer,
       secondary_target_id,
@@ -1931,6 +1984,19 @@ pub fn begin_pass_3d(
       prepass_motion_vector_texture_id,
       prepass_deferred_texture_id,
       prepass_deferred_lighting_pass_id_texture_id,
+      globals_buffer,
+      ssao_gpu_resources,
+      atmosphere_gpu_resources,
+      clustered_decals_binding,
+      clustered_lights_binding,
+      contact_shadows_binding,
+      fog_binding,
+      visibility_ranges_binding,
+      shadow_samplers_binding,
+      skin_binding,
+      morph_binding,
+      light_probes_binding,
+      ssr_gpu_resources,
       screen_space_reflections,
       msaa_sample_count,
       pass_kind,

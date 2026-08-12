@@ -18,6 +18,32 @@ fn test_main_entity(id : Int) -> @render.MainEntity {
 }
 
 ///|
+test "render visibility: write system persists the source-owned GPU binding" {
+  let instance = @wgpu.Instance::create()
+  let adapter = instance.request_adapter_sync()
+  let device = adapter.request_device_sync(instance)
+  let render_device = @render.RenderDevice::from_wgpu(device)
+  let render_queue = render_device.queue()
+  let world = @ecs.World::new()
+  world.insert_resource(@render.render_device_resource_key, render_device)
+  world.insert_resource(@render.render_queue_resource_key, render_queue)
+  world.insert_resource(
+    ecs_key_render_visibility_ranges,
+    RenderVisibilityRanges::RenderVisibilityRanges(),
+  )
+
+  write_render_visibility_ranges_system(world)
+
+  let ranges = world.get_resource(ecs_key_render_visibility_ranges).unwrap()
+  debug_inspect(ranges.gpu_binding() is Some(_), content="true")
+
+  world.close()
+  device.release()
+  adapter.release()
+  instance.release()
+}
+
+///|
 test "render visibility: RenderVisibleEntitiesClass tracks added and removed CPU-cull pairs" {
   let class = RenderVisibleEntitiesClass::RenderVisibleEntitiesClass()
   let old_render = @core.Entity::new(10, 1)

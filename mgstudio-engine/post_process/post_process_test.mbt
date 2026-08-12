@@ -109,9 +109,9 @@ test "post_process registers Bevy root gaussian blur shader library" {
 test "post_process plugin owns Bloom Hdr required component" {
   let lifecycle_world_108_0 = @ecs.World::new()
   defer lifecycle_world_108_0.close()
-  let app = @app.App::new(lifecycle_world_108_0).add_plugins(
-    @post_process.PostProcessPlugin::PostProcessPlugin(),
-  )
+  let app = @app.App::new(lifecycle_world_108_0)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@post_process.PostProcessPlugin::PostProcessPlugin())
   let world = app.world()
   let entity = world.spawn()
   try! world.set_by_key(entity, @post_process.ecs_key_bloom, Bloom())

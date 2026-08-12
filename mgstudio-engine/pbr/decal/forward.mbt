@@ -165,9 +165,6 @@ let forward_decal_mesh_resource_key : @ecs.ResourceKey[ForwardDecalMesh] = @ecs.
 )
 
 ///|
-let forward_decal_required_components_registered : Ref[Bool] = Ref(false)
-
-///|
 impl @app.Resource for ForwardDecalMesh with fn resource() {
   forward_decal_mesh_resource_key
 }
@@ -199,15 +196,11 @@ fn build_forward_decal_mesh() -> @mesh.Mesh3dGeometry {
 
 ///|
 fn ensure_forward_decal_required_components_registered() -> Unit {
-  if forward_decal_required_components_registered.val {
-    return
-  }
   ignore(
-    @ecs.component_metadata_builder(ecs_key_forward_decal).require_with(
+    @ecs.component_metadata_builder(ecs_key_forward_decal).require_with_if_missing(
       @mesh.ecs_key_mesh3d, default_forward_decal_mesh3d,
     ),
   )
-  forward_decal_required_components_registered.val = true
 }
 
 ///|

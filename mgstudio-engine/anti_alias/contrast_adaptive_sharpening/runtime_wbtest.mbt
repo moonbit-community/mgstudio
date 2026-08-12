@@ -30,12 +30,12 @@ fn cas_test_spawn_camera(world : @ecs.World) -> @core.Entity {
 
 ///|
 test "anti_alias/cas: runtime state counts camera-only CAS components" {
-  cas_register_camera_component_key(cas_test_camera_key)
   let lifecycle_world_30_0 = @ecs.World::new()
   defer lifecycle_world_30_0.close()
   let app = @app.App::new(lifecycle_world_30_0).add_plugins(
     CasPlugin::CasPlugin(),
   )
+  cas_register_camera_component_key(app.world(), cas_test_camera_key)
   let camera_entity = cas_test_spawn_camera(app.world())
   let non_camera_entity = app.world().spawn_empty()
   try! app
@@ -65,4 +65,40 @@ test "anti_alias/cas: runtime state counts camera-only CAS components" {
     cas_node_enabled_for_entity(app.world(), non_camera_entity),
     content="false",
   )
+}
+
+///|
+test "anti_alias/cas: RenderWorld owns GPU state and common pipeline ids" {
+  let lifecycle_world = @ecs.World::new()
+  defer lifecycle_world.close()
+  let app = @app.App::new(lifecycle_world)
+    .add_plugins(@render.RenderPlugin::RenderPlugin())
+    .add_plugins(CasPlugin::CasPlugin())
+  let render_world = app.sub_app(RenderApp).world()
+  let resources = render_world
+    .get_resource(cas_gpu_resources_resource_key)
+    .unwrap()
+  let pipeline_cache = @render_resource.PipelineCache::new()
+  let plain = cas_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    false,
+  )
+  let plain_again = cas_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    false,
+  )
+  let denoise = cas_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    true,
+  )
+
+  inspect(plain.id() == plain_again.id(), content="true")
+  inspect(plain.id() != denoise.id(), content="true")
+  inspect(pipeline_cache.queued_pipeline_count(), content="2")
 }

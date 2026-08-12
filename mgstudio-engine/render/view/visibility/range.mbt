@@ -80,13 +80,21 @@ pub(all) struct RenderVisibilityEntityInfo {
 }
 
 ///|
+pub struct RenderVisibilityRangesState {
+  entity_count : Int
+  range_count : Int
+  buffer_dirty : Bool
+  gpu_buffer : @wgpu.Buffer?
+  gpu_capacity : UInt64
+  gpu_binding_size : UInt64
+}
+
+///|
 pub struct RenderVisibilityRanges {
   entities : @hashmap.HashMap[Int, RenderVisibilityEntityInfo]
   range_to_index : @hashmap.HashMap[String, Int]
   buffer : Array[@math.Vec4]
-  mut entity_count : Int
-  mut range_count : Int
-  mut buffer_dirty : Bool
+  state : Ref[RenderVisibilityRangesState]
 }
 
 ///|
@@ -95,9 +103,28 @@ pub fn RenderVisibilityRanges::RenderVisibilityRanges() -> RenderVisibilityRange
     entities: HashMap([]),
     range_to_index: HashMap([]),
     buffer: [],
-    entity_count: 0,
-    range_count: 0,
-    buffer_dirty: true,
+    state: Ref({
+      entity_count: 0,
+      range_count: 0,
+      buffer_dirty: true,
+      gpu_buffer: None,
+      gpu_capacity: 0UL,
+      gpu_binding_size: 0UL,
+    }),
+  }
+}
+
+///|
+fn RenderVisibilityRanges::release(self : RenderVisibilityRanges) -> Unit {
+  let state = self.state.val
+  if state.gpu_buffer is Some(buffer) {
+    buffer.release()
+  }
+  self.state.val = {
+    ..state,
+    gpu_buffer: None,
+    gpu_capacity: 0UL,
+    gpu_binding_size: 0UL,
   }
 }
 
@@ -106,9 +133,12 @@ pub fn RenderVisibilityRanges::clear(self : RenderVisibilityRanges) -> Unit {
   self.entities.clear()
   self.range_to_index.clear()
   self.buffer.clear()
-  self.entity_count = 0
-  self.range_count = 0
-  self.buffer_dirty = true
+  self.state.val = {
+    ..self.state.val,
+    entity_count: 0,
+    range_count: 0,
+    buffer_dirty: true,
+  }
 }
 
 ///|
@@ -125,8 +155,11 @@ pub fn RenderVisibilityRanges::insert(
   entity_id : Int,
   visibility_range : @root_visibility.VisibilityRange,
 ) -> Unit {
+  let state = self.state.val
+  let mut entity_count = state.entity_count
+  let mut range_count = state.range_count
   if self.entities.get(entity_id) is None {
-    self.entity_count = self.entity_count + 1
+    entity_count = entity_count + 1
   }
   let range_key = visibility_range_key(visibility_range)
   let buffer_index = match self.range_to_index.get(range_key) {
@@ -142,7 +175,7 @@ pub fn RenderVisibilityRanges::insert(
         ),
       )
       self.range_to_index.set(range_key, next_index)
-      self.range_count = self.range_count + 1
+      range_count = range_count + 1
       next_index
     }
   }
@@ -150,35 +183,40 @@ pub fn RenderVisibilityRanges::insert(
     buffer_index,
     is_abrupt: visibility_range.is_abrupt(),
   })
-  self.buffer_dirty = true
+  self.state.val = {
+    ..state,
+    entity_count,
+    range_count,
+    buffer_dirty: true,
+  }
 }
 
 ///|
 pub fn RenderVisibilityRanges::mark_flushed(
   self : RenderVisibilityRanges,
 ) -> Unit {
-  self.buffer_dirty = false
+  self.state.val = { ..self.state.val, buffer_dirty: false }
 }
 
 ///|
 pub fn RenderVisibilityRanges::entity_count(
   self : RenderVisibilityRanges,
 ) -> Int {
-  self.entity_count
+  self.state.val.entity_count
 }
 
 ///|
 pub fn RenderVisibilityRanges::range_count(
   self : RenderVisibilityRanges,
 ) -> Int {
-  self.range_count
+  self.state.val.range_count
 }
 
 ///|
 pub fn RenderVisibilityRanges::buffer_dirty(
   self : RenderVisibilityRanges,
 ) -> Bool {
-  self.buffer_dirty
+  self.state.val.buffer_dirty
 }
 
 ///|
@@ -246,18 +284,20 @@ fn extract_visibility_ranges_system(render_world : @ecs.World) -> Unit {
   try! query.view(fn(entity, visibility_range) {
     next_ranges.push((entity.id, visibility_range.value()))
   })
-  ranges.modify(fn(value) {
-    value.clear()
-    for entry in next_ranges {
-      value.insert(entry.0, entry.1)
-    }
-  })
+  let value = ranges.peek()
+  value.clear()
+  for entry in next_ranges {
+    value.insert(entry.0, entry.1)
+  }
+  ranges.set_changed()
 }
 
 ///|
 fn render_visibility_ranges_write(
   ranges : RenderVisibilityRanges,
   read_only_binding_type_uniform : Bool,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
 ) -> Unit {
   if !ranges.buffer_dirty() {
     return
@@ -275,7 +315,63 @@ fn render_visibility_ranges_write(
   } else if ranges.buffer.is_empty() {
     ranges.buffer.push(@math.Vec4::new(0.0F, 0.0F, 0.0F, 0.0F))
   }
-  ranges.mark_flushed()
+  let bytes : Array[Byte] = []
+  for range in ranges.buffer {
+    for value in [range.x, range.y, range.z, range.w] {
+      let bits = value.reinterpret_as_uint()
+      bytes.push((bits & 0xFFU).to_byte())
+      bytes.push(((bits >> 8) & 0xFFU).to_byte())
+      bytes.push(((bits >> 16) & 0xFFU).to_byte())
+      bytes.push(((bits >> 24) & 0xFFU).to_byte())
+    }
+  }
+  let upload = Bytes::from_array(bytes)
+  let required_size = if upload.length() == 0 {
+    16UL
+  } else {
+    upload.length().to_uint64()
+  }
+  let state = ranges.state.val
+  let gpu_buffer = match state.gpu_buffer {
+    Some(existing) if state.gpu_capacity >= required_size => existing
+    Some(existing) => {
+      existing.release()
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM |
+          @wgpu.BUFFER_USAGE_STORAGE |
+          @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("visibility ranges")
+      next
+    }
+    None => {
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM |
+          @wgpu.BUFFER_USAGE_STORAGE |
+          @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("visibility ranges")
+      next
+    }
+  }
+  queue.write_buffer(gpu_buffer, 0UL, upload)
+  ranges.state.val = {
+    ..state,
+    buffer_dirty: false,
+    gpu_buffer: Some(gpu_buffer),
+    gpu_capacity: if state.gpu_capacity >= required_size {
+      state.gpu_capacity
+    } else {
+      required_size
+    },
+    gpu_binding_size: required_size,
+  }
 }
 
 ///|
@@ -288,14 +384,41 @@ fn write_render_visibility_ranges_system(render_world : @ecs.World) -> Unit {
         "render visibility range: missing RenderVisibilityRanges resource in render world",
       )
   }
-  ranges.modify(fn(value) {
-    render_visibility_ranges_write(
-      value,
-      @render.host_gpu_read_only_binding_type_uniform(
+  let read_only_binding_type_uniform = match
+    render_world.get_resource(@render.render_device_resource_key) {
+    Some(render_device) =>
+      render_device.read_only_binding_type_is_uniform(
         VISIBILITY_RANGES_STORAGE_BUFFER_COUNT,
-      ),
-    )
-  })
+      )
+    None => false
+  }
+  guard render_world.get_resource(@render.render_device_resource_key)
+    is Some(render_device) else {
+    return
+  }
+  guard render_world.get_resource(@render.render_queue_resource_key)
+    is Some(render_queue) else {
+    return
+  }
+  render_visibility_ranges_write(
+    ranges.peek(),
+    read_only_binding_type_uniform,
+    render_device.wgpu_device(),
+    render_queue.wgpu_queue(),
+  )
+  ranges.set_changed()
+}
+
+///|
+pub fn RenderVisibilityRanges::gpu_binding(
+  self : RenderVisibilityRanges,
+) -> @render.GpuVisibilityRangesBinding? {
+  let state = self.state.val
+  guard state.gpu_buffer is Some(buffer) else { return None }
+  if state.gpu_binding_size == 0UL {
+    return None
+  }
+  Some(@render.new_gpu_visibility_ranges_binding(buffer, state.gpu_binding_size))
 }
 
 ///|
@@ -335,6 +458,7 @@ pub let ecs_key_render_visibility_ranges : @ecs.ResourceKey[
   RenderVisibilityRanges,
 ] = @ecs.register_resource(
   debug_name="render.view.visibility.render_visibility_ranges",
+  finalizer=fn(ranges : RenderVisibilityRanges) { ranges.release() },
 )
 
 ///|

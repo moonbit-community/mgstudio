@@ -14,12 +14,12 @@
 
 ///|
 // Bevy source: `bevy/crates/bevy_pbr/src/wireframe.rs::wireframe_3d`.
-fn GpuBackend::begin_wireframe_3d_pass(
-  self : GpuBackend,
-) -> Bool raise GpuBackendError {
-  guard self.frame is Some(frame) else { return false }
+fn RenderContext::begin_wireframe_3d_pass(
+  self : RenderContext,
+) -> Bool raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return false }
   guard frame.pass is None else { return false }
-  guard self.pass_state is Some(pass_state) else { return false }
+  guard self.active_pass_state() is Some(pass_state) else { return false }
   guard pass_state.is_3d else { return false }
   guard target_color_attachment(
       self,
@@ -87,15 +87,14 @@ fn GpuBackend::begin_wireframe_3d_pass(
   )
   pass.set_scissor_rect(sx, sy, sw, sh)
   frame.pass = Some(pass)
-  self.pass_has_depth = true
-  render_pass_timing_begin_active_pass(RENDER_PASS_PHASE_3D_MAIN)
+  render_pass_timing_begin_active_pass(self, RENDER_PASS_PHASE_3D_MAIN)
   @app.timeline_trace_emit_counter_int("wireframe_3d_tracked_passes", 1)
   true
 }
 
 ///|
-pub fn begin_wireframe_3d_pass() -> Bool {
-  guard ensure_backend() is Some(backend) else { return false }
+pub fn begin_wireframe_3d_pass(world : @ecs.World) -> Bool {
+  guard render_context_for_world(world) is Some(backend) else { return false }
   backend.begin_wireframe_3d_pass() catch {
     err => {
       debug_runtime_error("begin_wireframe_3d_pass", err)

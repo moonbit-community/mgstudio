@@ -601,10 +601,28 @@ fn pbr_material_test_image_context(
   format : @wgpu.TextureFormat,
 ) -> MaterialBindGroupContext {
   let images : @render.RenderAssets[@render_texture.GpuImage] = @render.RenderAssets::new()
-  images.insert(
-    handle.id(),
-    @render_texture.GpuImage::from_texture_id_and_format(handle.id(), format),
+  let descriptor = @render_texture.TextureCacheDescriptor::new(
+    width=1,
+    height=1,
+    format_raw=format.to_u32(),
+    usage_bits=@wgpu.TEXTURE_USAGE_TEXTURE_BINDING,
   )
+  images.insert(handle.id(), {
+    texture_id: handle.id(),
+    texture_descriptor: descriptor,
+    texture_view_descriptor: Some({
+      format: Some(format),
+      dimension_raw: @wgpu.TEXTURE_VIEW_DIMENSION_2D,
+      base_array_layer: 0,
+      array_layer_count: 1,
+      base_mip_level: 0,
+      mip_level_count: 1,
+    }),
+    had_data: false,
+    texture: None,
+    view: None,
+    sampler: None,
+  })
   MaterialBindGroupContext::from_images(images)
 }
 

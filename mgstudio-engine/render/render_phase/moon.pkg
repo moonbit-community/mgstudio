@@ -7,6 +7,7 @@ import {
   "moonbitlang/core/ref",
   "Milky2018/mgstudio/render/renderer",
   "Milky2018/mgstudio/render/sync_world" @render_sync_world,
+  "Milky2018/wgpu_mbt" @wgpu,
 }
 
 supported_targets = "native"

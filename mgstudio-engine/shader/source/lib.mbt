@@ -19,37 +19,79 @@ pub type ShaderSourceFile = @wgsl_common.WgslSourceFile
 let embedded_shader_source_paths : Array[String] = []
 
 ///|
-fn shader_source_collect_import_targets(
-  source : String,
-  out : Array[String],
-) -> Unit {
-  let metadata = @wgsl_common.get_preprocessor_metadata(source) catch {
-    _ => return
+let embedded_shader_source_generation : Ref[Int] = Ref(0)
+
+///|
+let embedded_shader_import_module_paths : @hashmap.HashMap[String, String] = HashMap([])
+
+///|
+let embedded_shader_source_import_paths : @hashmap.HashMap[String, String] = HashMap([])
+
+///|
+fn shader_source_import_directive_tail(line : String) -> String? {
+  let trimmed = line.trim().to_owned()
+  guard trimmed.has_prefix("#") else { return None }
+  let directive = trimmed[1:].trim().to_owned()
+  guard directive.has_prefix("import") else { return None }
+  if directive.length() == 6 {
+    return Some("")
   }
-  for import_binding in metadata.imports {
-    out.push(import_binding.definition.import_path)
+  guard @wgsl_lex.wgsl_regex_whitespace_width(directive, 6) > 0 else {
+    return None
   }
+  Some(directive[6:].trim().to_owned())
 }
 
 ///|
-fn shader_source_has_define_import_path(source : String) -> Bool {
-  @wgsl_common.wgsl_source_define_import_path(source) is Some(_)
-}
-
-///|
-fn embedded_shader_source_files_with_import_path() -> Array[ShaderSourceFile] {
-  let files : Array[ShaderSourceFile] = []
-  for file in embedded_shader_source_files() {
-    if shader_source_has_define_import_path(file.source) {
-      files.push(file)
+pub fn shader_source_import_targets(source : String) -> Array[String] {
+  let targets : Array[@wgsl_contract.WgslImportTarget] = []
+  let mut pending_spec = ""
+  let mut open_braces = 0
+  for raw_line in source.split("\n") {
+    let line = raw_line.to_owned()
+    if pending_spec != "" {
+      pending_spec = "\{pending_spec}\n\{line}"
+      open_braces = @wgsl_lex.raw_import_brace_balance_next(
+        open_braces,
+        line,
+      )
+      if open_braces == 0 {
+        @wgsl_resolver.collect_wgsl_import_targets(
+          pending_spec,
+          "",
+          targets,
+        )
+        pending_spec = ""
+      }
+      continue
+    }
+    match shader_source_import_directive_tail(line) {
+      Some(spec) => {
+        open_braces = @wgsl_lex.raw_import_brace_balance_next(0, spec)
+        if open_braces == 0 {
+          @wgsl_resolver.collect_wgsl_import_targets(spec, "", targets)
+        } else {
+          pending_spec = spec
+        }
+      }
+      None => ()
     }
   }
-  files
+  let paths : Array[String] = []
+  for target in targets {
+    if !paths.contains(target.raw_path) {
+      paths.push(target.raw_path)
+    }
+  }
+  paths
 }
 
 ///|
 pub fn clear_embedded_shader_sources() -> Unit {
   embedded_shader_source_paths.clear()
+  embedded_shader_import_module_paths.clear()
+  embedded_shader_source_import_paths.clear()
+  embedded_shader_source_generation.val = embedded_shader_source_generation.val + 1
 }
 
 ///|
@@ -60,6 +102,31 @@ pub fn load_embedded_shader_source(rel_path : String, source : String) -> Unit {
     normalized,
     @embedded_asset.asset_text_to_bytes(source),
   )
+  embedded_shader_source_generation.val = embedded_shader_source_generation.val + 1
+}
+
+///|
+pub fn load_embedded_shader_source_with_import_path(
+  rel_path : String,
+  source : String,
+  import_path : String,
+) -> Unit {
+  let normalized = @wgsl_common.normalize_shader_rel_path(rel_path)
+  match embedded_shader_source_import_paths.get(normalized) {
+    Some(previous_import_path) =>
+      if previous_import_path != import_path {
+        ignore(embedded_shader_import_module_paths.remove(previous_import_path))
+      }
+    None => ()
+  }
+  load_embedded_shader_source(normalized, source)
+  embedded_shader_source_import_paths.set(normalized, import_path)
+  embedded_shader_import_module_paths.set(import_path, normalized)
+}
+
+///|
+pub fn embedded_shader_sources_generation() -> Int {
+  embedded_shader_source_generation.val
 }
 
 ///|
@@ -185,8 +252,7 @@ fn shader_source_collect_dependency_paths(
   included_paths : Array[String],
   pending_paths : Array[String],
 ) -> Unit {
-  let targets : Array[String] = []
-  shader_source_collect_import_targets(importer_source, targets)
+  let targets = shader_source_import_targets(importer_source)
   for target in targets {
     match
       shader_source_resolve_file_import_target(
@@ -287,9 +353,5 @@ pub fn copy_embedded_shader_import_module_paths() -> @hashmap.HashMap[
   String,
   String,
 ] {
-  let registry = @wgsl_common.WgslSourceRegistry::default()
-  registry.register_source_files(
-    embedded_shader_source_files_with_import_path(),
-  )
-  HashMap(registry.copy_import_module_paths().to_array())
+  HashMap(embedded_shader_import_module_paths.to_array())
 }

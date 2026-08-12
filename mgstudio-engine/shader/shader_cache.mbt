@@ -217,7 +217,51 @@ fn[ShaderModule, RenderDevice] shader_cache_compiled_source(
 ) -> ShaderCacheSource raise ShaderCacheError {
   match shader.source {
     SpirV(data) => SpirV(data)
-    Wgsl(text) => Wgsl(text)
+    Wgsl(text) => {
+      for shader_import in shader.imports {
+        shader_cache_add_import_to_composer(cache, shader_import)
+      }
+      let defines : Map[String, Bool] = Map([])
+      let value_defines = @wgsl_common.bevy_wgsl_value_defines()
+      // Bevy supplies this only when `GpuArrayBuffer` selects its uniform
+      // fallback for the active RenderDevice. The composer profile value is a
+      // standalone test default and must not choose a runtime binding class.
+      value_defines.remove("PER_OBJECT_BUFFER_BATCH_SIZE")
+      for shader_def in shader_defs {
+        match shader_def {
+          Bool(name, value) => defines.set(name, value)
+          Int(name, value) => value_defines.set(name, Int(value))
+          UInt(name, value) => value_defines.set(name, UInt(value))
+          String(name, value) => value_defines.set(name, Raw(value))
+        }
+      }
+      for shader_def in shader.shader_defs {
+        match shader_def {
+          Bool(name, value) => defines.set(name, value)
+          Int(name, value) => value_defines.set(name, Int(value))
+          UInt(name, value) => value_defines.set(name, UInt(value))
+          String(name, value) => value_defines.set(name, Raw(value))
+        }
+      }
+      let options : @wgsl_common.WgslComposeOptions = {
+        defines,
+        value_defines,
+        redirects: [],
+        additional_imports: shader.additional_imports,
+        immediate_specializations: [],
+      }
+      let composed = try {
+        if shader.path == "" {
+          cache.composer.compose_wgsl_source(text, options)
+        } else {
+          cache.composer.register_source(shader.path, text)
+          cache.composer.compose_wgsl_runtime_valid(shader.path, options)
+        }
+      } catch {
+        err => raise ProcessShaderError(err.message())
+      }
+      Wgsl(composed)
+    }
     Glsl(_, _) =>
       raise ProcessShaderError("shader cache does not process glsl modules")
     Wesl(_) =>
@@ -235,6 +279,7 @@ fn[ShaderModule, RenderDevice] shader_cache_compiled_source(
                 features.set_feature(key, @wesl.Feature::from_bool(value))
               Int(_, _) => ()
               UInt(_, _) => ()
+              String(_, _) => ()
             }
           }
           let compiler_options = {
@@ -263,6 +308,54 @@ fn[ShaderModule, RenderDevice] shader_cache_compiled_source(
             "wesl shader must use an asset import path: \{module_path}",
           )
       }
+  }
+}
+
+///|
+fn[ShaderModule, RenderDevice] shader_cache_add_import_to_composer(
+  cache : ShaderCache[ShaderModule, RenderDevice],
+  shader_import : ShaderImport,
+) -> Unit raise ShaderCacheError {
+  let module_name = shader_import.module_name()
+  if cache.composer.contains_module(module_name) {
+    return
+  }
+  let import_asset_id = match cache.import_path_shaders.get(shader_import) {
+    Some(asset_id) => asset_id
+    None => raise ShaderImportNotYetAvailable
+  }
+  let imported_shader = match
+    cache.shaders.get(shader_cache_asset_key(import_asset_id)) {
+    Some(shader) => shader
+    None => raise ShaderImportNotYetAvailable
+  }
+  match imported_shader.source {
+    Wgsl(_) if imported_shader.path != "" =>
+      if cache.composer.registered_source(imported_shader.path) is Some(_) {
+        return
+      }
+    _ => ()
+  }
+  for dependency in imported_shader.imports {
+    shader_cache_add_import_to_composer(cache, dependency)
+  }
+  match imported_shader.source {
+    Wgsl(source) if imported_shader.path != "" =>
+      cache.composer.register_source(imported_shader.path, source)
+    _ => {
+      let descriptor = imported_shader.composable_module_descriptor()
+      ignore(
+        cache.composer.add_composable_module({
+          source: descriptor.source,
+          file_path: descriptor.file_path,
+          as_name: descriptor.as_name,
+          additional_imports: descriptor.additional_imports,
+          shader_defs: Map(descriptor.shader_defs.to_array()),
+        }) catch {
+          err => raise ProcessShaderError(err.message())
+        },
+      )
+    }
   }
 }
 
@@ -299,6 +392,13 @@ fn[ShaderModule, RenderDevice] shader_cache_clear(
       }
       None => ()
     }
+    match cache.shaders.get(shader_key) {
+      Some(shader) =>
+        cache.composer.remove_composable_module(
+          shader.import_path.module_name(),
+        )
+      None => ()
+    }
   }
   pipelines_to_queue
 }
@@ -329,6 +429,18 @@ pub fn[ShaderModule, RenderDevice] ShaderCache::contains_shader(
 }
 
 ///|
+fn shader_cache_import_paths(shader : Shader) -> Array[ShaderImport] {
+  let import_paths = [shader.import_path]
+  if shader.path != "" {
+    let asset_path = AssetPath(shader.path)
+    if !import_paths.contains(asset_path) {
+      import_paths.push(asset_path)
+    }
+  }
+  import_paths
+}
+
+///|
 pub fn[ShaderModule, RenderDevice] ShaderCache::set_shader(
   self : ShaderCache[ShaderModule, RenderDevice],
   asset_id : @asset.AssetId[Shader],
@@ -336,24 +448,24 @@ pub fn[ShaderModule, RenderDevice] ShaderCache::set_shader(
 ) -> Array[CachedPipelineId] {
   let shader_key = shader_cache_asset_key(asset_id)
   let pipelines_to_queue = shader_cache_clear(self, asset_id)
-  let import_path = shader.import_path
-  self.import_path_shaders.set(import_path, asset_id)
+  for import_path in shader_cache_import_paths(shader) {
+    self.import_path_shaders.set(import_path, asset_id)
+    match self.waiting_on_import.get(import_path) {
+      Some(waiting_shaders) => {
+        for waiting_shader in waiting_shaders {
+          let waiting_key = shader_cache_asset_key(waiting_shader)
+          let waiting_data = shader_cache_data_or_default(self, waiting_key)
+          waiting_data.resolve_import(import_path, shader_key)
+          self.data.set(waiting_key, waiting_data)
 
-  match self.waiting_on_import.get(import_path) {
-    Some(waiting_shaders) => {
-      for waiting_shader in waiting_shaders {
-        let waiting_key = shader_cache_asset_key(waiting_shader)
-        let waiting_data = shader_cache_data_or_default(self, waiting_key)
-        waiting_data.resolve_import(import_path, shader_key)
-        self.data.set(waiting_key, waiting_data)
-
-        let import_data = shader_cache_data_or_default(self, shader_key)
-        import_data.track_dependent(waiting_key)
-        self.data.set(shader_key, import_data)
+          let import_data = shader_cache_data_or_default(self, shader_key)
+          import_data.track_dependent(waiting_key)
+          self.data.set(shader_key, import_data)
+        }
+        ignore(self.waiting_on_import.remove(import_path))
       }
-      ignore(self.waiting_on_import.remove(import_path))
+      None => ()
     }
-    None => ()
   }
 
   for shader_import in shader.imports {
@@ -453,7 +565,9 @@ pub fn[ShaderModule, RenderDevice] ShaderCache::remove(
   let pipelines_to_queue = shader_cache_clear(self, asset_id)
   match self.shaders.get(shader_cache_asset_key(asset_id)) {
     Some(shader) => {
-      self.import_path_shaders.remove(shader.import_path)
+      for import_path in shader_cache_import_paths(shader) {
+        self.import_path_shaders.remove(import_path)
+      }
       if shader.source is Wesl(_) {
         match shader.import_path {
           AssetPath(path) =>

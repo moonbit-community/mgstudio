@@ -21,6 +21,7 @@ pub fn ui_render_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
 ///|
 fn ui_render_plugin_install(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   @render.with_render_app(app, fn(render_app) {
+    @render.init_ui_gpu_resources(render_app.world())
     let stage = @render.render_schedule_stage()
     @render.configure_base_render_sets(render_app)
     .add_systems(

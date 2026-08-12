@@ -35,7 +35,6 @@ fn wireframe_phase_test_frame_config() -> Render3dExecuteFrameConfig {
     gpu_instance_buffer_builder_enabled: false,
     prepass_enabled: false,
     deferred_lighting_enabled: false,
-    delta_seconds: 0.0F,
     default_opaque_renderer_method: Forward,
     point_light_shadow_map_size: 0,
   }
@@ -280,6 +279,7 @@ test "pbr: specialize wireframes keeps unloaded meshes in pending queues" {
   instances.insert(main_entity, 8)
 
   specialize_wireframe_phase_items(
+    @ecs.World::new(),
     view,
     visible,
     pending,
@@ -374,6 +374,7 @@ test "pbr: specialize wireframes caches thin pipelines by mesh layout and key" {
   let pipeline_cache = @render_resource.PipelineCache::new()
 
   specialize_wireframe_phase_items(
+    @ecs.World::new(),
     view,
     visible,
     pending,
@@ -458,6 +459,7 @@ test "pbr: specialize wireframes includes previous skin and morph flags per inst
   let pipeline_cache = @render_resource.PipelineCache::new()
 
   specialize_wireframe_phase_items(
+    @ecs.World::new(),
     view,
     visible,
     pending,
@@ -536,6 +538,7 @@ test "pbr: specialize wireframes derives dither and lightmap keys from render re
   let pipeline_cache = @render_resource.PipelineCache::new()
 
   specialize_wireframe_phase_items(
+    @ecs.World::new(),
     view,
     visible,
     pending,
@@ -597,6 +600,7 @@ test "pbr: specialize wireframes uses Bevy wide cache key with shared mesh pipel
 
   let pipeline_cache = @render_resource.PipelineCache::new()
   specialize_wireframe_phase_items(
+    @ecs.World::new(),
     view,
     visible,
     pending,

@@ -74,6 +74,8 @@ test "pbr render fog: prepare writes offsets and off mode for missing fog" {
 
   let (_, first_offset) = offsets[0]
   let (_, second_offset) = offsets[1]
+  inspect(first_offset.offset(), content="0")
+  inspect(second_offset.offset(), content="256")
   let first_fog = match meta.fog_at(first_offset.offset()) {
     Some(v) => v
     None => abort("missing first fog uniform")

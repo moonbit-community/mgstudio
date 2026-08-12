@@ -221,6 +221,34 @@ pub fn motion_blur_render_resources_for_view(
 }
 
 ///|
+pub fn draw_motion_blur_for_view(
+  render_world : @ecs.World,
+  view_entity : @core.Entity,
+  scene_texture_id : Int,
+  velocity_texture_id : Int,
+) -> Bool {
+  guard motion_blur_render_resources_for_view(render_world, view_entity)
+    is Some(resources) else {
+    return false
+  }
+  guard @render.active_tracked_render_pass(render_world) is Some(tracked_pass) else {
+    return false
+  }
+  @render.execute_motion_blur_pass(
+    tracked_pass,
+    scene_texture_id,
+    velocity_texture_id,
+    resources.pipeline,
+    resources.sampler,
+    resources.settings_buffer,
+    resources.settings_offset,
+    resources.globals_buffer,
+  ) catch {
+    _ => false
+  }
+}
+
+///|
 pub struct ViewMotionBlurUniformOffset {
   offset : UInt
 }

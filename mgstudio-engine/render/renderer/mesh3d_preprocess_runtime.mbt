@@ -20,48 +20,81 @@ fn mesh3d_preprocess_set_late_indirect_offset_immediate(
 }
 
 ///|
-pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
-  self : GpuBackend,
+fn RenderContext::clear_mesh3d_preprocess_visibility_bind_groups(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  state_index : Int,
+) -> Unit {
+  let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index]
+  for
+    bind_group in [
+      state.preprocess_main_indexed_bind_group,
+      state.preprocess_main_non_indexed_bind_group,
+      state.preprocess_early_indexed_bind_group,
+      state.preprocess_early_non_indexed_bind_group,
+      state.preprocess_late_indexed_bind_group,
+      state.preprocess_late_non_indexed_bind_group,
+    ] {
+    if bind_group is Some(value) {
+      self.retire_mesh3d_draw_bind_group(value)
+    }
+  }
+  state.preprocess_main_indexed_bind_group = None
+  state.preprocess_main_non_indexed_bind_group = None
+  state.preprocess_early_indexed_bind_group = None
+  state.preprocess_early_non_indexed_bind_group = None
+  state.preprocess_late_indexed_bind_group = None
+  state.preprocess_late_non_indexed_bind_group = None
+}
+
+///|
+pub fn RenderContext::upload_mesh3d_preprocess_camera_payload(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
   payload : HostMesh3dPreprocessCameraPayload,
+  visibility_ranges : GpuVisibilityRangesBinding,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
+  frame_count? : UInt = 0U,
 ) -> Unit {
   let state_index = mesh3d_preprocess_camera_upload_state_get_or_create(
-    self,
+    preprocess_resources,
     camera_key_hi,
     camera_key_lo,
     phase_id~,
   )
-  self.clear_mesh3d_preprocess_phase_draw_bind_groups(state_index)
-  let old_preprocess_view_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let old_previous_view_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
-  let old_mesh_input_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let old_previous_mesh_input_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let old_output_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let old_mesh_culling_data_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
-  let old_direct_work_item_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
-  let old_indexed_work_item_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
-  let old_non_indexed_work_item_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
-  let old_late_indexed_work_item_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
-  let old_late_non_indexed_work_item_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
-  let old_late_indexed_dispatch_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity
-  let old_late_non_indexed_dispatch_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity
-  let old_indexed_cpu_metadata_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
-  let old_indexed_gpu_metadata_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
-  let old_indexed_batch_set_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
-  let old_indexed_indirect_parameters_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
-  let old_non_indexed_cpu_metadata_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
-  let old_non_indexed_gpu_metadata_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
-  let old_non_indexed_batch_set_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
-  let old_non_indexed_indirect_parameters_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
+  self.clear_mesh3d_preprocess_phase_draw_bind_groups(
+    preprocess_resources, state_index,
+  )
+  let old_preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let old_previous_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  let old_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let old_previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let old_output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let old_mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let old_direct_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
+  let old_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
+  let old_non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
+  let old_late_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
+  let old_late_non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
+  let old_late_indexed_dispatch_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity
+  let old_late_non_indexed_dispatch_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity
+  let old_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  let old_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  let old_indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
+  let old_indexed_indirect_parameters_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
+  let old_non_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  let old_non_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  let old_non_indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
+  let old_non_indexed_indirect_parameters_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
   let (mesh_input_bytes, previous_mesh_input_bytes) = mesh3d_preprocess_mesh_inputs_bytes(
-    self.frame_count,
+    frame_count,
     payload.mesh_inputs,
   )
   let preprocess_view_bytes = mesh3d_preprocess_view_uniform_bytes(
     payload.view,
-    self.frame_count,
+    frame_count,
   )
   let previous_view_bytes = mesh3d_preprocess_previous_view_uniform_bytes(
     payload.previous_view,
@@ -72,134 +105,139 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   let late_dispatch_default_bytes = mesh3d_preprocess_late_dispatch_parameters_default_bytes()
   let (mesh_input_buffer, mesh_input_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity,
     mesh_input_bytes,
     "mgstudio_mesh3d_preprocess_mesh_inputs",
   )
   let (previous_mesh_input_buffer, previous_mesh_input_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity,
     previous_mesh_input_bytes,
     "mgstudio_mesh3d_preprocess_previous_mesh_inputs",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer = mesh_input_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity = mesh_input_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  = mesh_input_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  = mesh_input_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
   = previous_mesh_input_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
   = previous_mesh_input_capacity
   let output_required_size = payload.output_count.to_uint64() *
     MESH3D_PREPASS_MESH_BUFFER_SIZE
   let (output_buffer, output_capacity) = mesh3d_preprocess_ensure_storage_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].output_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].output_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity,
     output_required_size,
     "mgstudio_mesh3d_preprocess_output",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].output_buffer = output_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].output_capacity = output_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].output_count = payload.output_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  = output_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  = output_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_count
+  = payload.output_count
   let (preprocess_view_buffer, preprocess_view_capacity) = mesh3d_preprocess_upload_uniform_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity,
     preprocess_view_bytes,
     "mgstudio_mesh3d_preprocess_view",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
   = preprocess_view_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
   = preprocess_view_capacity
   let (previous_view_buffer, previous_view_capacity) = mesh3d_preprocess_upload_uniform_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity,
     previous_view_bytes,
     "mgstudio_mesh3d_preprocess_previous_view",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
   = previous_view_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
   = previous_view_capacity
   let (mesh_culling_data_buffer, mesh_culling_data_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity,
     mesh_culling_data_bytes,
     "mgstudio_mesh3d_preprocess_mesh_culling_data",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
   = mesh_culling_data_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
   = mesh_culling_data_capacity
   let direct_work_item_bytes = mesh3d_preprocess_work_items_bytes(
     payload.direct_work_items,
   )
   let (direct_work_item_buffer, direct_work_item_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity,
     direct_work_item_bytes,
     "mgstudio_mesh3d_preprocess_direct_work_items",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer
   = direct_work_item_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
   = direct_work_item_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_count
   = payload.direct_work_items.length()
   let indexed_work_item_bytes = mesh3d_preprocess_work_items_bytes(
     payload.indexed_work_items,
   )
   let (indexed_work_item_buffer, indexed_work_item_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity,
     indexed_work_item_bytes,
     "mgstudio_mesh3d_preprocess_indexed_work_items",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
   = indexed_work_item_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
   = indexed_work_item_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_count
   = payload.indexed_work_items.length()
   let non_indexed_work_item_bytes = mesh3d_preprocess_work_items_bytes(
     payload.non_indexed_work_items,
   )
   let (non_indexed_work_item_buffer, non_indexed_work_item_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity,
     non_indexed_work_item_bytes,
     "mgstudio_mesh3d_preprocess_non_indexed_work_items",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
   = non_indexed_work_item_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
   = non_indexed_work_item_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_count
   = payload.non_indexed_work_items.length()
   let late_indexed_work_item_bytes = mesh3d_preprocess_work_items_bytes(
     payload.late_indexed_work_items,
   )
   let (late_indexed_work_item_buffer, late_indexed_work_item_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity,
     late_indexed_work_item_bytes,
     "mgstudio_mesh3d_preprocess_late_indexed_work_items",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
   = late_indexed_work_item_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
   = late_indexed_work_item_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_count
   = payload.late_indexed_work_items.length()
-  if self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
     is None {
     let (buffer, capacity) = mesh3d_preprocess_ensure_storage_buffer(
       self,
@@ -208,9 +246,9 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
       8UL,
       "mgstudio_mesh3d_preprocess_late_indexed_work_items",
     )
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
     = buffer
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
     = capacity
   }
   let late_non_indexed_work_item_bytes = mesh3d_preprocess_work_items_bytes(
@@ -218,18 +256,18 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   )
   let (late_non_indexed_work_item_buffer, late_non_indexed_work_item_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity,
     late_non_indexed_work_item_bytes,
     "mgstudio_mesh3d_preprocess_late_non_indexed_work_items",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
   = late_non_indexed_work_item_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
   = late_non_indexed_work_item_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_count
   = payload.late_non_indexed_work_items.length()
-  if self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
     is None {
     let (buffer, capacity) = mesh3d_preprocess_ensure_storage_buffer(
       self,
@@ -238,9 +276,9 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
       8UL,
       "mgstudio_mesh3d_preprocess_late_non_indexed_work_items",
     )
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
     = buffer
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
     = capacity
   }
   let (
@@ -248,28 +286,28 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     late_indexed_dispatch_indirect_capacity,
   ) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity,
     late_dispatch_default_bytes,
     "mgstudio_mesh3d_preprocess_late_indexed_dispatch_indirect",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
   = late_indexed_dispatch_indirect_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_capacity
   = late_indexed_dispatch_indirect_capacity
   let (
     late_non_indexed_dispatch_indirect_buffer,
     late_non_indexed_dispatch_indirect_capacity,
   ) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity,
     late_dispatch_default_bytes,
     "mgstudio_mesh3d_preprocess_late_non_indexed_dispatch_indirect",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
   = late_non_indexed_dispatch_indirect_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_capacity
   = late_non_indexed_dispatch_indirect_capacity
 
   let indexed_cpu_metadata_bytes = mesh3d_preprocess_cpu_metadata_bytes(
@@ -284,14 +322,14 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (indexed_cpu_metadata_buffer, indexed_cpu_metadata_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity,
     indexed_cpu_metadata_bytes,
     "mgstudio_mesh3d_preprocess_indexed_cpu_metadata",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
   = indexed_cpu_metadata_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
   = indexed_cpu_metadata_capacity
   let indexed_gpu_metadata_bytes = mesh3d_preprocess_gpu_metadata_bytes(
     payload.indexed_gpu_metadata,
@@ -305,16 +343,16 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (indexed_gpu_metadata_buffer, indexed_gpu_metadata_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity,
     indexed_gpu_metadata_bytes,
     "mgstudio_mesh3d_preprocess_indexed_gpu_metadata",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
   = indexed_gpu_metadata_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
   = indexed_gpu_metadata_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_count
   = payload.indexed_gpu_metadata.length()
   let indexed_batch_set_bytes = mesh3d_preprocess_batch_set_bytes(
     payload.indexed_batch_sets,
@@ -326,16 +364,16 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (indexed_batch_set_buffer, indexed_batch_set_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity,
     indexed_batch_set_bytes,
     "mgstudio_mesh3d_preprocess_indexed_batch_sets",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
   = indexed_batch_set_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
   = indexed_batch_set_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_count
   = payload.indexed_batch_sets.length()
   let indexed_indirect_parameters_required_size = payload.indexed_gpu_metadata
     .length()
@@ -343,14 +381,14 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     MESH3D_PREPROCESS_INDEXED_INDIRECT_PARAMETERS_STRIDE_BYTES
   let (indexed_indirect_parameters_buffer, indexed_indirect_parameters_capacity) = mesh3d_preprocess_ensure_storage_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity,
     indexed_indirect_parameters_required_size,
     "mgstudio_mesh3d_preprocess_indexed_indirect_parameters",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer
   = indexed_indirect_parameters_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
   = indexed_indirect_parameters_capacity
 
   let non_indexed_cpu_metadata_bytes = mesh3d_preprocess_cpu_metadata_bytes(
@@ -365,14 +403,14 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (non_indexed_cpu_metadata_buffer, non_indexed_cpu_metadata_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity,
     non_indexed_cpu_metadata_bytes,
     "mgstudio_mesh3d_preprocess_non_indexed_cpu_metadata",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
   = non_indexed_cpu_metadata_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
   = non_indexed_cpu_metadata_capacity
   let non_indexed_gpu_metadata_bytes = mesh3d_preprocess_gpu_metadata_bytes(
     payload.non_indexed_gpu_metadata,
@@ -386,16 +424,16 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (non_indexed_gpu_metadata_buffer, non_indexed_gpu_metadata_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity,
     non_indexed_gpu_metadata_bytes,
     "mgstudio_mesh3d_preprocess_non_indexed_gpu_metadata",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
   = non_indexed_gpu_metadata_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
   = non_indexed_gpu_metadata_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_count
   = payload.non_indexed_gpu_metadata.length()
   let non_indexed_batch_set_bytes = mesh3d_preprocess_batch_set_bytes(
     payload.non_indexed_batch_sets,
@@ -409,16 +447,16 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   }
   let (non_indexed_batch_set_buffer, non_indexed_batch_set_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity,
     non_indexed_batch_set_bytes,
     "mgstudio_mesh3d_preprocess_non_indexed_batch_sets",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
   = non_indexed_batch_set_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
   = non_indexed_batch_set_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_count
   = payload.non_indexed_batch_sets.length()
   let non_indexed_indirect_parameters_required_size = payload.non_indexed_gpu_metadata
     .length()
@@ -429,14 +467,14 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     non_indexed_indirect_parameters_capacity,
   ) = mesh3d_preprocess_ensure_storage_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity,
     non_indexed_indirect_parameters_required_size,
     "mgstudio_mesh3d_preprocess_non_indexed_indirect_parameters",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer
   = non_indexed_indirect_parameters_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
   = non_indexed_indirect_parameters_capacity
 
   let dispatch_metadata_bytes = mesh3d_preprocess_dispatch_metadata_bytes(
@@ -444,20 +482,20 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   )
   let (dispatch_metadata_buffer, dispatch_metadata_capacity) = mesh3d_preprocess_upload_buffer(
     self,
-    self.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_buffer,
-    self.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_capacity,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_buffer,
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_capacity,
     dispatch_metadata_bytes,
     "mgstudio_mesh3d_preprocess_dispatch_metadata",
   )
-  self.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_buffer
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_buffer
   = dispatch_metadata_buffer
-  self.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_capacity
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].dispatch_metadata_capacity
   = dispatch_metadata_capacity
-  self.mesh3d_preprocess_camera_upload_states[state_index].direct_workgroup_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_workgroup_count
   = payload.dispatch_metadata.direct_workgroup_count
-  self.mesh3d_preprocess_camera_upload_states[state_index].indexed_workgroup_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_workgroup_count
   = payload.dispatch_metadata.indexed_workgroup_count
-  self.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_workgroup_count
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_workgroup_count
   = payload.dispatch_metadata.non_indexed_workgroup_count
   let requested_depth_pyramid_width = mesh3d_preprocess_previous_power_of_two(
     if payload.view.main_pass_viewport_width <= 1.0F {
@@ -476,7 +514,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
   let requested_depth_pyramid_mip_count = mesh3d_preprocess_depth_pyramid_mip_count(
     requested_depth_pyramid_width, requested_depth_pyramid_height,
   )
-  let current_state = self.mesh3d_preprocess_camera_upload_states[state_index]
+  let current_state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index]
   let depth_pyramid_needs_resize = current_state.depth_pyramid_texture is None ||
     current_state.depth_pyramid_width != requested_depth_pyramid_width ||
     current_state.depth_pyramid_height != requested_depth_pyramid_height ||
@@ -541,20 +579,20 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_direct_work_item_capacity != direct_work_item_capacity ||
     old_output_capacity != output_capacity
   if direct_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
     = None
   }
   let motion_vector_bind_group_dirty = old_output_capacity != output_capacity
   if motion_vector_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
     = None
-    self.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
     = -1
-    self.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
     = -1
-    self.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
     = -1
-    self.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
     = -1
   }
   let indexed_main_bind_group_dirty = old_preprocess_view_capacity !=
@@ -567,7 +605,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_indexed_gpu_metadata_capacity != indexed_gpu_metadata_capacity ||
     old_mesh_culling_data_capacity != mesh_culling_data_capacity
   if indexed_main_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
     = None
   }
   let non_indexed_main_bind_group_dirty = old_preprocess_view_capacity !=
@@ -580,7 +618,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_non_indexed_gpu_metadata_capacity != non_indexed_gpu_metadata_capacity ||
     old_mesh_culling_data_capacity != mesh_culling_data_capacity
   if non_indexed_main_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
     = None
   }
   let indexed_early_bind_group_dirty = depth_pyramid_needs_resize ||
@@ -597,7 +635,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_late_indexed_dispatch_capacity !=
     late_indexed_dispatch_indirect_capacity
   if indexed_early_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
     = None
   }
   let indexed_late_bind_group_dirty = depth_pyramid_needs_resize ||
@@ -613,7 +651,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_late_indexed_dispatch_capacity !=
     late_indexed_dispatch_indirect_capacity
   if indexed_late_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
     = None
   }
   let non_indexed_early_bind_group_dirty = depth_pyramid_needs_resize ||
@@ -631,7 +669,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_late_non_indexed_dispatch_capacity !=
     late_non_indexed_dispatch_indirect_capacity
   if non_indexed_early_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
     = None
   }
   let non_indexed_late_bind_group_dirty = depth_pyramid_needs_resize ||
@@ -648,19 +686,19 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_late_non_indexed_dispatch_capacity !=
     late_non_indexed_dispatch_indirect_capacity
   if non_indexed_late_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
     = None
   }
   let indexed_reset_bind_group_dirty = old_indexed_batch_set_capacity !=
     indexed_batch_set_capacity
   if indexed_reset_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
     = None
   }
   let non_indexed_reset_bind_group_dirty = old_non_indexed_batch_set_capacity !=
     non_indexed_batch_set_capacity
   if non_indexed_reset_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
     = None
   }
   let indexed_build_bind_group_dirty = old_mesh_input_capacity !=
@@ -671,7 +709,7 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_indexed_indirect_parameters_capacity !=
     indexed_indirect_parameters_capacity
   if indexed_build_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
     = None
   }
   let non_indexed_build_bind_group_dirty = old_mesh_input_capacity !=
@@ -682,54 +720,70 @@ pub fn GpuBackend::upload_mesh3d_preprocess_camera_payload(
     old_non_indexed_indirect_parameters_capacity !=
     non_indexed_indirect_parameters_capacity
   if non_indexed_build_bind_group_dirty {
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
     = None
   }
-  mesh3d_preprocess_main_direct_bind_group_get_or_create(self, state_index)
-  |> ignore
-  mesh3d_preprocess_main_indexed_bind_group_get_or_create(self, state_index)
-  |> ignore
-  mesh3d_preprocess_main_non_indexed_bind_group_get_or_create(self, state_index)
-  |> ignore
-  mesh3d_preprocess_early_indexed_bind_group_get_or_create(self, state_index)
-  |> ignore
-  mesh3d_preprocess_early_non_indexed_bind_group_get_or_create(
-    self, state_index,
+  self.clear_mesh3d_preprocess_visibility_bind_groups(
+    preprocess_resources, state_index,
+  )
+  mesh3d_preprocess_main_direct_bind_group_get_or_create(
+    self, preprocess_resources, state_index,
   )
   |> ignore
-  mesh3d_preprocess_late_indexed_bind_group_get_or_create(self, state_index)
+  mesh3d_preprocess_main_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
   |> ignore
-  mesh3d_preprocess_late_non_indexed_bind_group_get_or_create(self, state_index)
+  mesh3d_preprocess_main_non_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
+  |> ignore
+  mesh3d_preprocess_early_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
+  |> ignore
+  mesh3d_preprocess_early_non_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
+  |> ignore
+  mesh3d_preprocess_late_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
+  |> ignore
+  mesh3d_preprocess_late_non_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index, visibility_ranges,
+  )
   |> ignore
   mesh3d_build_indirect_reset_indexed_bind_group_get_or_create(
-    self, state_index,
+    self, preprocess_resources, state_index,
   )
   |> ignore
   mesh3d_build_indirect_reset_non_indexed_bind_group_get_or_create(
-    self, state_index,
+    self, preprocess_resources, state_index,
   )
   |> ignore
-  mesh3d_build_indirect_indexed_bind_group_get_or_create(self, state_index)
+  mesh3d_build_indirect_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index,
+  )
   |> ignore
-  mesh3d_build_indirect_non_indexed_bind_group_get_or_create(self, state_index)
+  mesh3d_build_indirect_non_indexed_bind_group_get_or_create(
+    self, preprocess_resources, state_index,
+  )
   |> ignore
 }
 
 ///|
-pub fn GpuBackend::preprocess_mesh3d(
-  self : GpuBackend,
+pub fn RenderContext::preprocess_mesh3d(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
   phase_kind : Int,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
-) -> Unit raise GpuBackendError {
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
-  guard self.frame is Some(frame) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
   guard mesh3d_preprocess_camera_upload_state_index(
-      self,
+      preprocess_resources,
       camera_key_hi,
       camera_key_lo,
       phase_id~,
@@ -737,8 +791,8 @@ pub fn GpuBackend::preprocess_mesh3d(
     is Some(state_index) else {
     return
   }
-  ensure_mesh3d_preprocess_indirect_resources(self)
-  let state = self.mesh3d_preprocess_camera_upload_states[state_index]
+  ensure_mesh3d_preprocess_indirect_resources(self, preprocess_resources)
+  let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index]
   if phase_kind == MESH3D_PREPROCESS_PHASE_EARLY_OCCLUSION ||
     phase_kind == MESH3D_PREPROCESS_PHASE_MAIN {
     if state.indexed_gpu_metadata_count > 0 &&
@@ -765,7 +819,8 @@ pub fn GpuBackend::preprocess_mesh3d(
   if phase_kind == MESH3D_PREPROCESS_PHASE_MAIN {
     if state.direct_workgroup_count > 0 &&
       state.direct_work_item_count > 0 &&
-      self.mesh3d_preprocess_direct_pipeline is Some(preprocess_direct_pipeline) &&
+      preprocess_resources.state.val.mesh3d_preprocess_direct_pipeline
+      is Some(preprocess_direct_pipeline) &&
       state.preprocess_main_direct_bind_group is Some(bind_group) {
       compute_pass.set_pipeline(preprocess_direct_pipeline)
       compute_pass.set_bind_group(0U, bind_group, [])
@@ -802,9 +857,9 @@ pub fn GpuBackend::preprocess_mesh3d(
   }
   if indexed_work_item_count > 0 && indexed_work_item_buffer is Some(_) {
     if phase_kind == MESH3D_PREPROCESS_PHASE_EARLY_OCCLUSION &&
-      self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
       is Some(bind_group) &&
-      self.mesh3d_preprocess_indirect_early_occlusion_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline
       is Some(preprocess_pipeline) {
       compute_pass.set_pipeline(preprocess_pipeline)
       mesh3d_preprocess_set_late_indirect_offset_immediate(compute_pass)
@@ -815,18 +870,19 @@ pub fn GpuBackend::preprocess_mesh3d(
         1U,
       )
     } else if phase_kind == MESH3D_PREPROCESS_PHASE_LATE_OCCLUSION &&
-      self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
       is Some(bind_group) &&
       state.late_indexed_dispatch_indirect_buffer is Some(late_dispatch_buffer) &&
-      self.mesh3d_preprocess_indirect_late_occlusion_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline
       is Some(preprocess_pipeline) {
       compute_pass.set_pipeline(preprocess_pipeline)
       mesh3d_preprocess_set_late_indirect_offset_immediate(compute_pass)
       compute_pass.set_bind_group(0U, bind_group, [])
       compute_pass.dispatch_workgroups_indirect(late_dispatch_buffer, 0UL)
     } else if phase_kind == MESH3D_PREPROCESS_PHASE_MAIN &&
-      self.mesh3d_preprocess_indirect_pipeline is Some(preprocess_pipeline) {
-      if self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline
+      is Some(preprocess_pipeline) {
+      if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
         is Some(bind_group) {
         compute_pass.set_pipeline(preprocess_pipeline)
         compute_pass.set_bind_group(0U, bind_group, [])
@@ -840,9 +896,9 @@ pub fn GpuBackend::preprocess_mesh3d(
   }
   if non_indexed_work_item_count > 0 && non_indexed_work_item_buffer is Some(_) {
     if phase_kind == MESH3D_PREPROCESS_PHASE_EARLY_OCCLUSION &&
-      self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
       is Some(bind_group) &&
-      self.mesh3d_preprocess_indirect_early_occlusion_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline
       is Some(preprocess_pipeline) {
       compute_pass.set_pipeline(preprocess_pipeline)
       mesh3d_preprocess_set_late_indirect_offset_immediate(compute_pass)
@@ -853,19 +909,20 @@ pub fn GpuBackend::preprocess_mesh3d(
         1U,
       )
     } else if phase_kind == MESH3D_PREPROCESS_PHASE_LATE_OCCLUSION &&
-      self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
       is Some(bind_group) &&
       state.late_non_indexed_dispatch_indirect_buffer
       is Some(late_dispatch_buffer) &&
-      self.mesh3d_preprocess_indirect_late_occlusion_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline
       is Some(preprocess_pipeline) {
       compute_pass.set_pipeline(preprocess_pipeline)
       mesh3d_preprocess_set_late_indirect_offset_immediate(compute_pass)
       compute_pass.set_bind_group(0U, bind_group, [])
       compute_pass.dispatch_workgroups_indirect(late_dispatch_buffer, 0UL)
     } else if phase_kind == MESH3D_PREPROCESS_PHASE_MAIN &&
-      self.mesh3d_preprocess_indirect_pipeline is Some(preprocess_pipeline) {
-      if self.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
+      preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline
+      is Some(preprocess_pipeline) {
+      if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
         is Some(bind_group) {
         compute_pass.set_pipeline(preprocess_pipeline)
         compute_pass.set_bind_group(0U, bind_group, [])
@@ -882,20 +939,17 @@ pub fn GpuBackend::preprocess_mesh3d(
 }
 
 ///|
-pub fn GpuBackend::build_mesh3d_indirect_parameters(
-  self : GpuBackend,
+pub fn RenderContext::build_mesh3d_indirect_parameters(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
   phase_kind : Int,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
-) -> Unit raise GpuBackendError {
-  if self.frame is None && self.active_surface_target_id < 0 {
-    activate_surface_frame_for_target(self, self.active_surface_target_id)
-    |> ignore
-  }
-  guard self.frame is Some(frame) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
   guard mesh3d_preprocess_camera_upload_state_index(
-      self,
+      preprocess_resources,
       camera_key_hi,
       camera_key_lo,
       phase_id~,
@@ -903,12 +957,13 @@ pub fn GpuBackend::build_mesh3d_indirect_parameters(
     is Some(state_index) else {
     return
   }
-  ensure_mesh3d_preprocess_indirect_resources(self)
-  let state = self.mesh3d_preprocess_camera_upload_states[state_index]
+  ensure_mesh3d_preprocess_indirect_resources(self, preprocess_resources)
+  let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index]
   let compute_pass = frame.encoder.begin_compute_pass()
   if state.indexed_batch_set_count > 0 &&
-    self.mesh3d_preprocess_reset_batch_sets_pipeline is Some(reset_pipeline) {
-    if self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline
+    is Some(reset_pipeline) {
+    if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
       is Some(bind_group) {
       compute_pass.set_pipeline(reset_pipeline)
       compute_pass.set_bind_group0(bind_group)
@@ -920,16 +975,16 @@ pub fn GpuBackend::build_mesh3d_indirect_parameters(
     }
   }
   if state.indexed_gpu_metadata_count > 0 &&
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
     is Some(bind_group) {
     let indexed_pipeline = if phase_kind == MESH3D_BUILD_INDIRECT_PHASE_EARLY {
-      self.mesh3d_preprocess_build_indexed_indirect_early_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_early_pipeline
     } else if phase_kind == MESH3D_BUILD_INDIRECT_PHASE_LATE {
-      self.mesh3d_preprocess_build_indexed_indirect_late_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_late_pipeline
     } else if phase_kind == MESH3D_BUILD_INDIRECT_PHASE_OCCLUSION_MAIN {
-      self.mesh3d_preprocess_build_indexed_indirect_main_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_main_pipeline
     } else {
-      self.mesh3d_preprocess_build_indexed_indirect_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline
     }
     guard indexed_pipeline is Some(indexed_pipeline) else {
       compute_pass.end()
@@ -945,8 +1000,9 @@ pub fn GpuBackend::build_mesh3d_indirect_parameters(
     compute_pass.dispatch_workgroups(workgroup_count, 1U, 1U)
   }
   if state.non_indexed_batch_set_count > 0 &&
-    self.mesh3d_preprocess_reset_batch_sets_pipeline is Some(reset_pipeline) {
-    if self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline
+    is Some(reset_pipeline) {
+    if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
       is Some(bind_group) {
       compute_pass.set_pipeline(reset_pipeline)
       compute_pass.set_bind_group0(bind_group)
@@ -958,17 +1014,17 @@ pub fn GpuBackend::build_mesh3d_indirect_parameters(
     }
   }
   if state.non_indexed_gpu_metadata_count > 0 &&
-    self.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
     is Some(bind_group) {
     let non_indexed_pipeline = if phase_kind ==
       MESH3D_BUILD_INDIRECT_PHASE_EARLY {
-      self.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline
     } else if phase_kind == MESH3D_BUILD_INDIRECT_PHASE_LATE {
-      self.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline
     } else if phase_kind == MESH3D_BUILD_INDIRECT_PHASE_OCCLUSION_MAIN {
-      self.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline
     } else {
-      self.mesh3d_preprocess_build_non_indexed_indirect_pipeline
+      preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline
     }
     guard non_indexed_pipeline is Some(non_indexed_pipeline) else {
       compute_pass.end()
@@ -995,45 +1051,49 @@ fn mesh3d_downsample_depth_mip_index_for_binding(binding : Int) -> Int {
 }
 
 ///|
-pub fn GpuBackend::downsample_mesh3d_depth_pyramid(
-  self : GpuBackend,
+pub fn RenderContext::downsample_mesh3d_depth_pyramid(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.depth_view is Some(depth_view) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
+  guard pass_state.view_depth_view is Some(depth_view) else { return }
   guard mesh3d_preprocess_camera_upload_state_index(
-      self, camera_key_hi, camera_key_lo,
+      preprocess_resources, camera_key_hi, camera_key_lo,
     )
     is Some(state_index) else {
     return
   }
-  ensure_mesh3d_preprocess_indirect_resources(self)
-  let state = self.mesh3d_preprocess_camera_upload_states[state_index]
+  ensure_mesh3d_preprocess_indirect_resources(self, preprocess_resources)
+  let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index]
   guard state.depth_pyramid_mip_count > 1 else { return }
-  guard self.mesh3d_preprocess_depth_pyramid_dummy_view is Some(dummy_view) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_view
+    is Some(dummy_view) else {
     return
   }
-  guard self.mesh3d_preprocess_depth_pyramid_sampler is Some(sampler) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_sampler
+    is Some(sampler) else {
     return
   }
-  let is_multisampled = self.depth_sample_count > 1
+  let is_multisampled = pass_state.msaa_sample_count > 1
   let downsample_bgl = if is_multisampled {
-    self.mesh3d_preprocess_downsample_depth_multisample_bgl
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_multisample_bgl
   } else {
-    self.mesh3d_preprocess_downsample_depth_bgl
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_bgl
   }
   guard downsample_bgl is Some(downsample_bgl) else { return }
   let first_pipeline = if is_multisampled {
-    self.mesh3d_preprocess_downsample_depth_first_multisample_pipeline
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_multisample_pipeline
   } else {
-    self.mesh3d_preprocess_downsample_depth_first_pipeline
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_pipeline
   }
   guard first_pipeline is Some(first_pipeline) else { return }
   let second_pipeline = if is_multisampled {
-    self.mesh3d_preprocess_downsample_depth_second_multisample_pipeline
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_second_multisample_pipeline
   } else {
-    self.mesh3d_preprocess_downsample_depth_second_pipeline
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_second_pipeline
   }
   guard second_pipeline is Some(second_pipeline) else { return }
   let mip_views = state.depth_pyramid_mips
@@ -1096,13 +1156,13 @@ pub fn GpuBackend::downsample_mesh3d_depth_pyramid(
 
 ///|
 fn mesh3d_preprocess_camera_upload_state(
-  backend : GpuBackend,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   key_hi : Int,
   key_lo : Int,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> GpuMesh3dPreprocessCameraUploadState? {
   guard mesh3d_preprocess_camera_upload_state_index(
-      backend,
+      preprocess_resources,
       key_hi,
       key_lo,
       phase_id~,
@@ -1110,102 +1170,113 @@ fn mesh3d_preprocess_camera_upload_state(
     is Some(state_index) else {
     return None
   }
-  Some(backend.mesh3d_preprocess_camera_upload_states[state_index])
+  Some(
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index],
+  )
 }
 
 ///|
 fn mesh3d_preprocess_motion_vector_mesh_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   state_index : Int,
   mesh_bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
   layout_mask : Int,
   morph_target_texture_id : Int,
 ) -> @wgpu.BindGroup? {
-  let cached_skin_revision = backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
-  let cached_morph_revision = backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
-  let cached_morph_target_texture_id = backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
-  let cached_layout_mask = backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
+  let cached_skin_revision = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
+  let cached_morph_revision = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
+  let cached_morph_target_texture_id = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
+  let cached_layout_mask = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    backend, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
     is Some(bind_group) {
-    if cached_skin_revision == backend.mesh3d_skin_revision &&
+    if cached_skin_revision == skin_revision &&
       cached_morph_revision == morph_revision &&
       cached_morph_target_texture_id == resolved_morph_target_texture_id &&
       cached_layout_mask == layout_mask {
       return Some(bind_group)
     }
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
   if output_capacity == 0UL {
     return None
   }
   guard create_mesh3d_motion_vector_mesh_bind_group(
-      backend, mesh_bgl, layout_descriptor, output_buffer, output_capacity, morph_target_texture_id,
-      0U, -1, -1, "mgstudio_motion_vector_preprocess_mesh_bg",
+      backend, skin_binding, morph_binding, mesh_bgl, layout_descriptor, output_buffer,
+      output_capacity, morph_target_texture_id, "mgstudio_motion_vector_preprocess_mesh_bg",
     )
     is Some(bind_group) else {
     return None
   }
-  backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group
   = Some(bind_group)
-  backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
-  = backend.mesh3d_skin_revision
-  backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_skin_revision
+  = skin_revision
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_revision
   = morph_revision
-  backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_morph_target_texture_id
   = resolved_morph_target_texture_id
-  backend.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].motion_vector_mesh_bind_group_layout_mask
   = layout_mask
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_main_direct_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_direct_bgl is Some(preprocess_direct_bgl) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_direct_bgl
+    is Some(preprocess_direct_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_buffer
     is Some(direct_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let direct_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let direct_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].direct_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
   if preprocess_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
     previous_mesh_input_capacity == 0UL ||
@@ -1240,66 +1311,66 @@ fn mesh3d_preprocess_main_direct_bind_group_get_or_create(
     preprocess_direct_bgl,
     label="mgstudio_mesh3d_preprocess_direct_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_direct_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_main_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_bgl is Some(preprocess_bgl) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_bgl
+    is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
     is Some(indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
     is Some(indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
     is Some(indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
-  let indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  let indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
   if preprocess_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
     previous_mesh_input_capacity == 0UL ||
@@ -1345,8 +1416,8 @@ fn mesh3d_preprocess_main_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     )
   if !ok {
     builder.free()
@@ -1357,66 +1428,66 @@ fn mesh3d_preprocess_main_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_indexed_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_main_non_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_bgl is Some(preprocess_bgl) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_bgl
+    is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
     is Some(non_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
     is Some(non_indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
     is Some(non_indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let non_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let non_indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
-  let non_indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let non_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  let non_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
   if preprocess_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
     previous_mesh_input_capacity == 0UL ||
@@ -1462,8 +1533,8 @@ fn mesh3d_preprocess_main_non_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     )
   if !ok {
     builder.free()
@@ -1474,85 +1545,84 @@ fn mesh3d_preprocess_main_non_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_non_indexed_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_main_non_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_early_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_early_occlusion_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_bgl
     is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
     is Some(previous_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_buffer
     is Some(indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
     is Some(indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
     is Some(indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
     is Some(depth_pyramid_all_mips_view) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
     is Some(late_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
     is Some(late_indexed_dispatch_buffer) else {
     return None
   }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let previous_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
-  let indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
-  let late_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let previous_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  let indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let late_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
   if preprocess_view_capacity == 0UL ||
     previous_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
@@ -1601,8 +1671,8 @@ fn mesh3d_preprocess_early_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     ) &&
     builder.add_texture_view(11U, depth_pyramid_all_mips_view) &&
     builder.add_buffer(
@@ -1624,80 +1694,79 @@ fn mesh3d_preprocess_early_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_indexed_early_occlusion_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_late_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_late_occlusion_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_bgl
     is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
     is Some(previous_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_buffer
     is Some(late_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
     is Some(indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
     is Some(indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
     is Some(depth_pyramid_all_mips_view) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_dispatch_indirect_buffer
     is Some(late_indexed_dispatch_buffer) else {
     return None
   }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let previous_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let late_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
-  let indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let previous_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let late_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  let indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
   if preprocess_view_capacity == 0UL ||
     previous_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
@@ -1745,8 +1814,8 @@ fn mesh3d_preprocess_late_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     ) &&
     builder.add_texture_view(11U, depth_pyramid_all_mips_view) &&
     builder.add_buffer(
@@ -1763,85 +1832,84 @@ fn mesh3d_preprocess_late_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_indexed_late_occlusion_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_early_non_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_early_occlusion_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_bgl
     is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
     is Some(previous_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_buffer
     is Some(non_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
     is Some(non_indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
     is Some(non_indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
     is Some(depth_pyramid_all_mips_view) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
     is Some(late_non_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
     is Some(late_non_indexed_dispatch_buffer) else {
     return None
   }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let previous_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let non_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let non_indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
-  let non_indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
-  let late_non_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let previous_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let non_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  let non_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let late_non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
   if preprocess_view_capacity == 0UL ||
     previous_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
@@ -1890,8 +1958,8 @@ fn mesh3d_preprocess_early_non_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     ) &&
     builder.add_texture_view(11U, depth_pyramid_all_mips_view) &&
     builder.add_buffer(
@@ -1913,80 +1981,79 @@ fn mesh3d_preprocess_early_non_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_non_indexed_early_occlusion_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_early_non_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_preprocess_late_non_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
+  visibility_ranges : GpuVisibilityRangesBinding,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_indirect_late_occlusion_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_bgl
     is Some(preprocess_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_buffer
     is Some(preprocess_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_buffer
     is Some(previous_view_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_buffer
     is Some(previous_mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_buffer
     is Some(late_non_indexed_work_item_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
     is Some(non_indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
     is Some(non_indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_buffer
     is Some(mesh_culling_data_buffer) else {
     return None
   }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
-    return None
-  }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].depth_pyramid_all_mips_view
     is Some(depth_pyramid_all_mips_view) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_dispatch_indirect_buffer
     is Some(late_non_indexed_dispatch_buffer) else {
     return None
   }
-  let preprocess_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
-  let previous_view_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let previous_mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
-  let late_non_indexed_work_item_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
-  let output_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
-  let non_indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
-  let non_indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
-  let mesh_culling_data_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
+  let preprocess_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_view_capacity
+  let previous_view_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_view_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let previous_mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].previous_mesh_input_capacity
+  let late_non_indexed_work_item_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].late_non_indexed_work_item_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let non_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  let non_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  let mesh_culling_data_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_culling_data_capacity
   if preprocess_view_capacity == 0UL ||
     previous_view_capacity == 0UL ||
     mesh_input_capacity == 0UL ||
@@ -2034,8 +2101,8 @@ fn mesh3d_preprocess_late_non_indexed_bind_group_get_or_create(
     ) &&
     builder.add_buffer(
       10U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     ) &&
     builder.add_texture_view(11U, depth_pyramid_all_mips_view) &&
     builder.add_buffer(
@@ -2052,28 +2119,30 @@ fn mesh3d_preprocess_late_non_indexed_bind_group_get_or_create(
     preprocess_bgl,
     label="mgstudio_mesh3d_preprocess_non_indexed_late_occlusion_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].preprocess_late_non_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_build_indirect_reset_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_reset_batch_sets_bgl is Some(reset_bgl) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_bgl
+    is Some(reset_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
     is Some(indexed_batch_set_buffer) else {
     return None
   }
-  let indexed_batch_set_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
+  let indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
   if indexed_batch_set_capacity == 0UL {
     return None
   }
@@ -2091,28 +2160,30 @@ fn mesh3d_build_indirect_reset_indexed_bind_group_get_or_create(
     reset_bgl,
     label="mgstudio_mesh3d_preprocess_reset_indexed_batch_sets_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_build_indirect_reset_non_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_reset_batch_sets_bgl is Some(reset_bgl) else {
+  guard preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_bgl
+    is Some(reset_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
     is Some(non_indexed_batch_set_buffer) else {
     return None
   }
-  let non_indexed_batch_set_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
+  let non_indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
   if non_indexed_batch_set_capacity == 0UL {
     return None
   }
@@ -2130,49 +2201,50 @@ fn mesh3d_build_indirect_reset_non_indexed_bind_group_get_or_create(
     reset_bgl,
     label="mgstudio_mesh3d_preprocess_reset_non_indexed_batch_sets_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_reset_non_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_build_indirect_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_build_indexed_indirect_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_bgl
     is Some(indexed_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_buffer
     is Some(indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_buffer
     is Some(indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_buffer
     is Some(indexed_batch_set_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_buffer
     is Some(indexed_indirect_parameters_buffer) else {
     return None
   }
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
-  let indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
-  let indexed_batch_set_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
-  let indexed_indirect_parameters_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_cpu_metadata_capacity
+  let indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_gpu_metadata_capacity
+  let indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_batch_set_capacity
+  let indexed_indirect_parameters_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].indexed_indirect_parameters_capacity
   if mesh_input_capacity == 0UL ||
     indexed_cpu_metadata_capacity == 0UL ||
     indexed_gpu_metadata_capacity == 0UL ||
@@ -2211,49 +2283,50 @@ fn mesh3d_build_indirect_indexed_bind_group_get_or_create(
     indexed_bgl,
     label="mgstudio_mesh3d_preprocess_build_indexed_indirect_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }
 
 ///|
 fn mesh3d_build_indirect_non_indexed_bind_group_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> @wgpu.BindGroup? {
-  if backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
     is Some(bind_group) {
     return Some(bind_group)
   }
-  guard backend.mesh3d_preprocess_build_non_indexed_indirect_bgl
+  guard preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_bgl
     is Some(non_indexed_bgl) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_buffer
     is Some(mesh_input_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_buffer
     is Some(non_indexed_cpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_buffer
     is Some(non_indexed_gpu_metadata_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_buffer
     is Some(non_indexed_batch_set_buffer) else {
     return None
   }
-  guard backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_buffer
     is Some(non_indexed_indirect_parameters_buffer) else {
     return None
   }
-  let mesh_input_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
-  let non_indexed_cpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
-  let non_indexed_gpu_metadata_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
-  let non_indexed_batch_set_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
-  let non_indexed_indirect_parameters_capacity = backend.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
+  let mesh_input_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].mesh_input_capacity
+  let non_indexed_cpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_cpu_metadata_capacity
+  let non_indexed_gpu_metadata_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_gpu_metadata_capacity
+  let non_indexed_batch_set_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_batch_set_capacity
+  let non_indexed_indirect_parameters_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].non_indexed_indirect_parameters_capacity
   if mesh_input_capacity == 0UL ||
     non_indexed_cpu_metadata_capacity == 0UL ||
     non_indexed_gpu_metadata_capacity == 0UL ||
@@ -2292,7 +2365,7 @@ fn mesh3d_build_indirect_non_indexed_bind_group_get_or_create(
     non_indexed_bgl,
     label="mgstudio_mesh3d_preprocess_build_non_indexed_indirect_bg",
   )
-  backend.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].build_indirect_non_indexed_bind_group
   = Some(bind_group)
   Some(bind_group)
 }

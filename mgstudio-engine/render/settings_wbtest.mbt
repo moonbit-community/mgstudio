@@ -392,16 +392,37 @@ test "render settings: descriptor registration observes pipeline cache waiting i
 }
 
 ///|
-test "render settings: compute pipeline descriptors are materialized when backend exists" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
+test "render settings: compute pipeline materialization uses render-world resources" {
+  @asset.register_embedded_asset_virtual_bytes(
+    "render/tests/pipeline_cache_compute.wgsl",
+    @asset.asset_text_to_bytes(
+      "@compute @workgroup_size(1) fn pipeline_cache_test_main() {}",
+    ),
+  )
+  let backend = @renderer.RenderContext::new()
+  let resources = RenderResources::from_backend(backend)
+  let observer = resources.instance().wgpu_instance().add_ref()
+  defer observer.release()
+  let main_world = @ecs.World::new()
+  let mut main_app = @app.App::new(main_world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@shader.ShaderPlugin::ShaderPlugin())
+    .finish()
+  defer main_app.shutdown() |> ignore
+  let main_world = main_app.world()
   let world = @ecs.World::new()
   defer world.close()
+  resources.unpack_into(main_world, world)
+  @render_sync_world.render_set_source_world(world, main_world)
+  observer.process_events()
+  let before = observer.generate_report()
+  let compute_pipelines_before = before.hub_compute_pipelines_num_kept_from_user()
+  before.release()
   let cache = @render_resource.PipelineCache::new()
   let pipeline_id = cache.queue_compute_pipeline(
     @render_resource.ComputePipelineDescriptor::ComputePipelineDescriptor()
-    .with_shader(Some("pbr/cluster/cluster_z_slice.wgsl"))
-    .with_entry_point(Some("z_slice_main")),
+    .with_shader(Some("render/tests/pipeline_cache_compute.wgsl"))
+    .with_entry_point(Some("pipeline_cache_test_main")),
   )
   world.insert_resource(pipeline_cache_resource_key, cache)
   process_pipeline_queue_system(world)
@@ -413,16 +434,123 @@ test "render settings: compute pipeline descriptors are materialized when backen
   )
   register_pipeline_cache_render_pipeline_descriptors(world)
   let cache = world.get_resource(pipeline_cache_resource_key).unwrap()
+  inspect(
+    cache.get_compute_pipeline_state(pipeline_id).is_err(),
+    content="true",
+  )
+  debug_inspect(cache.waiting_pipelines(), content="[0]")
+  main_app = main_app.update()
+  main_app = main_app.update()
+  process_pipeline_queue_system(world)
+  process_pipeline_queue_system(world)
+  register_pipeline_cache_render_pipeline_descriptors(world)
+  let cache = world.get_resource(pipeline_cache_resource_key).unwrap()
   let state = cache.get_compute_pipeline_state(pipeline_id)
-  let waiting = cache.waiting_pipelines()
-  let still_waiting = waiting.length() == 1 &&
-    waiting[0] == pipeline_id.id() &&
-    state.is_creating()
-  let retryable = waiting.length() == 1 &&
-    waiting[0] == pipeline_id.id() &&
-    (state.is_queued() || state.is_err())
-  let materialized = waiting.length() == 0 && state.is_ok()
-  debug_inspect(still_waiting || retryable || materialized, content="true")
+  inspect(state.is_ok(), content="true")
+  inspect(cache.waiting_pipelines().length(), content="0")
+  inspect(@renderer.render_context_for_world(world) is Some(_), content="true")
+  observer.process_events()
+  let with_pipeline = observer.generate_report()
+  inspect(
+    with_pipeline.hub_compute_pipelines_num_kept_from_user() ==
+    compute_pipelines_before + 1UL,
+    content="true",
+  )
+  with_pipeline.release()
+  inspect(world.drop_resource(pipeline_cache_resource_key), content="true")
+  ignore(
+    world.get_resource(render_device_resource_key).unwrap().poll(wait=true),
+  )
+  observer.process_events()
+  let after_release = observer.generate_report()
+  inspect(
+    after_release.hub_compute_pipelines_num_kept_from_user() ==
+    compute_pipelines_before,
+    content="true",
+  )
+  after_release.release()
+}
+
+///|
+test "render settings: invalid pipeline entry becomes a fatal cache error" {
+  @asset.register_embedded_asset_virtual_bytes(
+    "render/tests/pipeline_cache_invalid_entry.wgsl",
+    @asset.asset_text_to_bytes(
+      (
+        #|struct VertexOutput {
+        #|  @builtin(position) position: vec4<f32>,
+        #|}
+        #|
+        #|@vertex
+        #|fn actual_vertex() -> VertexOutput {
+        #|  var output: VertexOutput;
+        #|  output.position = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+        #|  return output;
+        #|}
+        #|
+        #|@fragment
+        #|fn fragment() -> @location(0) vec4<f32> {
+        #|  return vec4<f32>(1.0);
+        #|}
+        #|
+      ),
+    ),
+  )
+  let backend = @renderer.RenderContext::new()
+  let main_world = @ecs.World::new()
+  let mut main_app = @app.App::new(main_world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@shader.ShaderPlugin::ShaderPlugin())
+    .finish()
+  defer main_app.shutdown() |> ignore
+  let main_world = main_app.world()
+  let world = @ecs.World::new()
+  defer world.close()
+  RenderResources::from_backend(backend).unpack_into(main_world, world)
+  @render_sync_world.render_set_source_world(world, main_world)
+  let cache = @render_resource.PipelineCache::new()
+  let pipeline_id = cache.queue_render_pipeline(
+    @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor()
+    .with_vertex(
+      @render_resource.VertexState::new(
+        Some("render/tests/pipeline_cache_invalid_entry.wgsl"),
+        [],
+        Some("missing_vertex"),
+        [],
+      ),
+    )
+    .with_fragment(
+      Some(
+        @render_resource.FragmentState::new(
+          Some("render/tests/pipeline_cache_invalid_entry.wgsl"),
+          [],
+          Some("fragment"),
+          [
+            Some(
+              @render_resource.ColorTargetState::new(
+                @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+                @wgpu.COLOR_WRITE_MASK_ALL,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  )
+  world.insert_resource(pipeline_cache_resource_key, cache)
+  process_pipeline_queue_system(world)
+  register_pipeline_cache_render_pipeline_descriptors(world)
+  let cache = world.get_resource(pipeline_cache_resource_key).unwrap()
+  inspect(cache.get_render_pipeline_state(pipeline_id).is_err(), content="true")
+  debug_inspect(cache.waiting_pipelines(), content="[0]")
+  main_app = main_app.update()
+  main_app = main_app.update()
+  process_pipeline_queue_system(world)
+  process_pipeline_queue_system(world)
+  register_pipeline_cache_render_pipeline_descriptors(world)
+  let cache = world.get_resource(pipeline_cache_resource_key).unwrap()
+  inspect(cache.get_render_pipeline_state(pipeline_id).is_err(), content="true")
+  inspect(cache.waiting_pipelines().length(), content="0")
 }
 
 ///|
@@ -577,8 +705,6 @@ test "render plugin: installs render asset byte budget resources" {
 
 ///|
 test "render asset byte budget: extract updates limiter and cleanup resets writes" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
   let main_world = @ecs.World::new()
   defer main_world.close()
   main_world.insert_resource(
@@ -598,7 +724,7 @@ test "render asset byte budget: extract updates limiter and cleanup resets write
     content="false",
   )
   debug_inspect(
-    @renderer.render_context_backend_for_test() is None,
+    @renderer.render_context_for_world(render_world) is None,
     content="true",
   )
   extract_render_asset_bytes_per_frame(render_world)
@@ -705,8 +831,6 @@ test "render plugin: future resources unpack during plugin finish" {
 
 ///|
 test "render creation: automatic without backends does not initialize renderer" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
   let world = @ecs.World::new()
   defer world.close()
   let created = insert_future_render_resources(
@@ -719,15 +843,13 @@ test "render creation: automatic without backends does not initialize renderer" 
     content="false",
   )
   debug_inspect(
-    @renderer.render_context_backend_for_test() is None,
+    @renderer.render_context_for_world(world) is None,
     content="true",
   )
 }
 
 ///|
 test "render plugin: repeated app lifecycles recreate renderer resources" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
   let first_world = @ecs.World::new()
   let first_app = @app.App::new(first_world)
     .add_plugins(RenderPlugin::RenderPlugin())
@@ -737,11 +859,9 @@ test "render plugin: repeated app lifecycles recreate renderer resources" {
     first_render_world.resource(render_device_resource_key).is_present(),
     content="true",
   )
+  let first_backend = @renderer.render_context_for_world(first_render_world).unwrap()
   ignore(first_app.shutdown())
-  debug_inspect(
-    @renderer.render_context_backend_for_test() is None,
-    content="true",
-  )
+  debug_inspect(first_backend.is_shutdown(), content="true")
 
   let second_world = @ecs.World::new()
   let second_app = @app.App::new(second_world)
@@ -752,19 +872,15 @@ test "render plugin: repeated app lifecycles recreate renderer resources" {
     second_render_world.resource(render_device_resource_key).is_present(),
     content="true",
   )
+  let second_backend = @renderer.render_context_for_world(second_render_world).unwrap()
   ignore(second_app.shutdown())
-  debug_inspect(
-    @renderer.render_context_backend_for_test() is None,
-    content="true",
-  )
+  debug_inspect(second_backend.is_shutdown(), content="true")
 }
 
 ///|
 test "render resources: main world owner outlives render world" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
-  let backend = @renderer.GpuBackend::new()
-  @renderer.render_context_set_backend_for_test(Some(backend))
+  let backend = @renderer.RenderContext::new()
+  defer @renderer.shutdown_render_context(backend)
   let resources = RenderResources::from_backend(backend)
   let observer = resources.instance().wgpu_instance().add_ref()
   defer observer.release()
@@ -774,7 +890,7 @@ test "render resources: main world owner outlives render world" {
   defer render_world.close()
 
   resources.unpack_into(main_world, render_world)
-  @renderer.shutdown_render_context()
+  @renderer.shutdown_render_context(backend)
   observer.process_events()
   let with_both_worlds = observer.generate_report()
   let devices_with_both = with_both_worlds.hub_devices_num_kept_from_user()
@@ -811,10 +927,8 @@ test "render resources: main world owner outlives render world" {
 
 ///|
 test "render resources: render world owner outlives main world" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
-  let backend = @renderer.GpuBackend::new()
-  @renderer.render_context_set_backend_for_test(Some(backend))
+  let backend = @renderer.RenderContext::new()
+  defer @renderer.shutdown_render_context(backend)
   let resources = RenderResources::from_backend(backend)
   let observer = resources.instance().wgpu_instance().add_ref()
   defer observer.release()
@@ -824,7 +938,7 @@ test "render resources: render world owner outlives main world" {
   defer render_world.close()
 
   resources.unpack_into(main_world, render_world)
-  @renderer.shutdown_render_context()
+  @renderer.shutdown_render_context(backend)
   observer.process_events()
   let with_both_worlds = observer.generate_report()
   let devices_with_both = with_both_worlds.hub_devices_num_kept_from_user()
@@ -864,10 +978,8 @@ test "render resources: render world owner outlives main world" {
 
 ///|
 test "render resources: unfinished future releases native core handles" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
-  let backend = @renderer.GpuBackend::new()
-  @renderer.render_context_set_backend_for_test(Some(backend))
+  let backend = @renderer.RenderContext::new()
+  defer @renderer.shutdown_render_context(backend)
   let resources = RenderResources::from_backend(backend)
   let observer = resources.instance().wgpu_instance().add_ref()
   defer observer.release()
@@ -879,7 +991,7 @@ test "render resources: unfinished future releases native core handles" {
       world,
     ),
   )
-  @renderer.shutdown_render_context()
+  @renderer.shutdown_render_context(backend)
   observer.process_events()
   let with_future = observer.generate_report()
   let devices_with_future = with_future.hub_devices_num_kept_from_user()
@@ -928,7 +1040,7 @@ test "render plugin: initializes manual texture views in main and render worlds"
 
 ///|
 test "render recovery: reinitializing consumes future render resources before startup" {
-  let backend = @renderer.GpuBackend::new()
+  let backend = @renderer.RenderContext::new()
   let resources = RenderResources::from_backend(backend)
   let main_world = @ecs.World::new()
   defer main_world.close()
@@ -1011,7 +1123,7 @@ test "render error handler: ignore policy marks renderer ready" {
 
 ///|
 test "render error handler: recover policy creates future resources and restarts" {
-  let backend = @renderer.GpuBackend::new()
+  let backend = @renderer.RenderContext::new()
   let resources = RenderResources::from_backend(backend)
   let main_world = @ecs.World::new()
   defer main_world.close()
@@ -1077,8 +1189,6 @@ test "render error handler: recover policy creates future resources and restarts
 
 ///|
 test "render error handler: recover default creation enters reinitializing" {
-  @renderer.shutdown_render_context()
-  defer @renderer.shutdown_render_context()
   let main_world = @ecs.World::new()
   defer main_world.close()
   let render_world = @ecs.World::new()

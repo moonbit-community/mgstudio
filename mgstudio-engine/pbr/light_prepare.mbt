@@ -270,8 +270,9 @@ fn prepare_lights_global_clusterable_object_meta(
   render_device : @render.RenderDevice,
   render_queue : @render.RenderQueue,
 ) -> Unit {
-  match world.get_resource(GlobalClusterableObjectMeta::resource()) {
-    Some(global_clusterable_object_meta) => {
+  match world.get_resource_mut(GlobalClusterableObjectMeta::resource()) {
+    Some(meta_ref) => {
+      let global_clusterable_object_meta = meta_ref.peek()
       global_clusterable_object_meta.clear()
       let clusterable_lights = @pbr_render.render3d_collect_extracted_clusterable_point_lights(
         world,
@@ -289,6 +290,7 @@ fn prepare_lights_global_clusterable_object_meta(
       global_clusterable_object_meta.write_gpu_clustered_lights_buffer(
         render_device, render_queue,
       )
+      meta_ref.set_changed()
     }
     None => ()
   }

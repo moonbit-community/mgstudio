@@ -89,6 +89,74 @@ fn read_default_standard_material(
 }
 
 ///|
+test "pbr: default forward shaders compose from the loaded import closure" {
+  @render.register_embedded_wgsl_sources()
+  let lifecycle_world = @ecs.World::new()
+  let app = @app.App::new(lifecycle_world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@time.TimePlugin::TimePlugin())
+    .add_plugins(@shader.ShaderPlugin::ShaderPlugin())
+    .add_plugins(@render.RenderPlugin::RenderPlugin())
+    .add_plugins(@core_pipeline.CorePipelinePlugin::CorePipelinePlugin())
+    .add_plugins(PbrPlugin::PbrPlugin())
+    .finish()
+  defer app.shutdown() |> ignore
+
+  let mut mesh_source : String? = None
+  let mut fragment_source : String? = None
+  let shader_defs = [@shader.shader_def("VERTEX_OUTPUT_INSTANCE_INDEX")]
+  for _ in 0..<12 {
+    mesh_source = @shader.shader_runtime_compile_source(
+      app.world(),
+      "pbr/render/mesh.wgsl",
+      shader_defs,
+    ) catch {
+      err => abort(err.message())
+    }
+    fragment_source = @shader.shader_runtime_compile_source(
+      app.world(),
+      "pbr/render/pbr.wgsl",
+      shader_defs,
+    ) catch {
+      err => abort(err.message())
+    }
+    if mesh_source is Some(_) && fragment_source is Some(_) {
+      break
+    }
+    @asset.asset_system(app.world())
+  }
+
+  if mesh_source is None {
+    abort("mesh shader import closure did not become available")
+  }
+  if fragment_source is None {
+    abort("fragment shader import closure did not become available")
+  }
+}
+
+///|
+test "pbr: fragment shader keeps import metadata when conditional WGSL is unresolved" {
+  @render.register_embedded_wgsl_sources()
+  @pbr_render.register_embedded_wgsl_sources()
+  let source = @shader_source.embedded_shader_source(
+    "pbr/render/pbr_fragment.wgsl",
+  ).unwrap()
+  let shader = @shader.Shader::from_wgsl(source, "pbr/render/pbr_fragment.wgsl")
+  debug_inspect(
+    shader.import_path,
+    content="Custom(\"bevy_pbr::pbr_fragment\")",
+  )
+  debug_inspect(
+    shader.imports.contains(Custom("bevy_pbr::pbr_functions")),
+    content="true",
+  )
+  debug_inspect(
+    shader.imports.contains(Custom("bevy_pbr::mesh_view_bindings")),
+    content="true",
+  )
+}
+
+///|
 test "pbr: MeshRenderPlugin registers Bevy-shaped render system order" {
   let lifecycle_world_91_0 = @ecs.World::new()
   defer lifecycle_world_91_0.close()
@@ -462,8 +530,10 @@ fn prepare_clustered_decals_schedule_seed(world : @ecs.World) -> Unit {
     )
   })
   match world.get_resource_mut(ecs_key_global_clusterable_object_meta) {
-    Some(meta_ref) =>
-      meta_ref.modify(fn(meta) { meta.insert_entity_index(decal_entity, 99) })
+    Some(meta_ref) => {
+      meta_ref.peek().insert_entity_index(decal_entity, 99)
+      meta_ref.set_changed()
+    }
     None => ()
   }
   match world.get_resource(prepare_clustered_decals_schedule_probe_key) {
@@ -1047,6 +1117,37 @@ test "render3d: prepare_lights writes view uniform offsets for camera views" {
   debug_inspect(light_meta.view_gpu_lights_len(), content="2")
   debug_inspect(light_meta.view_gpu_lights_binding() is Some(_), content="true")
 
+  device.release()
+  adapter.release()
+  instance.release()
+}
+
+///|
+test "render3d: prepare_lights persists the source-owned clustered light buffer" {
+  let instance = @wgpu.Instance::create()
+  let adapter = instance.request_adapter_sync()
+  let device = adapter.request_device_sync(instance)
+  let render_device = @renderer.RenderDevice::from_wgpu(device)
+  let render_queue = render_device.queue()
+  let world = @ecs.World::new()
+  world.insert_resource(@render.render_device_resource_key, render_device)
+  world.insert_resource(@render.render_queue_resource_key, render_queue)
+  world.insert_resource(@pbr_render.LightMeta::resource(), LightMeta())
+  world.insert_resource(
+    GlobalClusterableObjectMeta::resource(),
+    GlobalClusterableObjectMeta::new(
+      @wgpu.BUFFER_BINDING_TYPE_READ_ONLY_STORAGE,
+    ),
+  )
+
+  prepare_lights(world)
+
+  let meta = world
+    .get_resource(GlobalClusterableObjectMeta::resource())
+    .unwrap()
+  debug_inspect(meta.gpu_clustered_lights_binding() is Some(_), content="true")
+
+  world.close()
   device.release()
   adapter.release()
   instance.release()
@@ -2110,9 +2211,6 @@ test "render3d: pbr plugin finish initializes global cluster settings" {
     CLUSTERED_FORWARD_STORAGE_BUFFER_COUNT,
   )
   let expected_gpu_clustering = false
-  let expected_clustered_decals = @render.host_gpu_mesh3d_binding_arrays_are_usable(
-    required_storage_textures_per_shader_stage=0U,
-  )
   let lifecycle_world_2062_0 = @ecs.World::new()
   defer lifecycle_world_2062_0.close()
   let app0 = @app.App::new(lifecycle_world_2062_0)
@@ -2130,6 +2228,10 @@ test "render3d: pbr plugin finish initializes global cluster settings" {
     }),
   )
   let app = app0.add_plugins(PbrPlugin::PbrPlugin()).finish()
+  let expected_clustered_decals = @render.mesh3d_binding_arrays_are_usable(
+    app.sub_app(RenderApp).world(),
+    required_storage_textures_per_shader_stage=0U,
+  )
   let settings = read_global_cluster_settings(app.world())
   if settings.supports_storage_buffers() != expected_supports_storage {
     abort(

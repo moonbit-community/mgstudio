@@ -31,7 +31,6 @@ priv struct Render3dPreparedCameraQueue {
 
 ///|
 priv struct Render3dQueuedFrame {
-  frame_config : Render3dExecuteFrameConfig
   cameras : Array[ExtractedCamera3d]
   meshes : Array[ExtractedMesh3d]
   prepared_camera_queues : Array[Render3dPreparedCameraQueue?]
@@ -130,7 +129,6 @@ fn render3d_execute_queue_state_mut_or_abort(
 ///|
 fn render3d_queue_store_frame(
   world : @ecs.World,
-  frame_config : Render3dExecuteFrameConfig,
   cameras : Array[ExtractedCamera3d],
   meshes : Array[ExtractedMesh3d],
   prepared_camera_queues : Array[Render3dPreparedCameraQueue?],
@@ -147,7 +145,6 @@ fn render3d_queue_store_frame(
   let state = render3d_execute_queue_state_mut_or_abort(world)
   state.modify(fn(value) {
     value.queued_frame = Some({
-      frame_config,
       cameras,
       meshes,
       prepared_camera_queues,

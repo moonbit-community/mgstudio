@@ -432,18 +432,21 @@ fn screenshot_request_capture(
         is Some(host_window) else {
         return 0
       }
-      let target_id = host_gpu_surface_target_id_for_window(host_window)
-      if target_id <= 0 {
+      let target_id = @render_view_window.surface_target_id_for_window(
+        world, host_window,
+      )
+      if target_id == 0 {
         match window_ref {
-          Primary => return screenshot_capture_surface_request()
+          Primary => return screenshot_capture_surface_request(world)
           Entity(_) => return 0
         }
       }
-      screenshot_capture_surface_target_request(target_id~)
+      screenshot_capture_surface_target_request(world, target_id~)
     }
-    Image(image) => screenshot_capture_texture_request(texture_id=image.id())
+    Image(image) =>
+      screenshot_capture_texture_request(world, texture_id=image.id())
     TextureView(texture_view) =>
-      screenshot_capture_texture_request(texture_id=texture_view.value())
+      screenshot_capture_texture_request(world, texture_id=texture_view.value())
   }
 }
 
@@ -512,7 +515,7 @@ fn screenshot_collect_capture_requests(world : @ecs.World) -> Unit {
     let capture_id = pending_capture.capture_id
     let entity = pending_capture.entity
     guard world.is_alive(entity) else { continue }
-    guard screenshot_take_capture_result(capture_id) is Some(capture) else {
+    guard screenshot_take_capture_result(world, capture_id) is Some(capture) else {
       remaining.push(pending_capture)
       continue
     }

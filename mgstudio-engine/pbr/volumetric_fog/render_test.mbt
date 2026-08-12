@@ -73,6 +73,44 @@ test "pbr volumetric fog: pipeline key mirrors Bevy shader defs and layout bits"
 }
 
 ///|
+test "pbr volumetric fog: source-owned pipeline cache keys the full hull layout" {
+  let view_key = @mesh_view_layout.mesh_view_layout_key_from_bits_truncate(0U)
+  let layout_a = @mesh.VertexBufferLayout::new(
+    array_stride=32,
+    step_mode=Vertex,
+    attributes=[
+      @mesh.VertexAttribute::new(offset=0, format=Float32x3, shader_location=0),
+    ],
+  )
+  let layout_b = @mesh.VertexBufferLayout::new(
+    array_stride=32,
+    step_mode=Vertex,
+    attributes=[
+      @mesh.VertexAttribute::new(offset=16, format=Float32x3, shader_location=0),
+    ],
+  )
+  let key_a = @volumetric_fog.VolumetricFogPipelineKey::VolumetricFogPipelineKey(
+    mesh_pipeline_view_key=view_key,
+    target_format=80U,
+    vertex_buffer_layout=layout_a,
+    has_density_texture=false,
+  )
+  let key_b = @volumetric_fog.VolumetricFogPipelineKey::VolumetricFogPipelineKey(
+    mesh_pipeline_view_key=view_key,
+    target_format=80U,
+    vertex_buffer_layout=layout_b,
+    has_density_texture=false,
+  )
+  let pipeline = @volumetric_fog.VolumetricFogPipeline::VolumetricFogPipeline()
+  let pipeline_cache = @render_resource.PipelineCache::new()
+  defer pipeline_cache.release()
+  inspect(pipeline.pipeline_id(pipeline_cache, key_a).id(), content="0")
+  inspect(pipeline.pipeline_id(pipeline_cache, key_a).id(), content="0")
+  inspect(pipeline.pipeline_id(pipeline_cache, key_b).id(), content="1")
+  inspect(pipeline_cache.queued_pipeline_count(), content="2")
+}
+
+///|
 test "pbr volumetric fog: bind group layout descriptors mirror Bevy variants" {
   let descriptors = @volumetric_fog.volumetric_fog_bind_group_layout_descriptors()
   inspect(descriptors.length(), content="4")

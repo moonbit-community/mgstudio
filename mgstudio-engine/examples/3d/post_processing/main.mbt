@@ -15,8 +15,7 @@
 ///|
 ///
 /// Parity note: `ChromaticAberration` and `Vignette` are wired on the camera
-/// in Bevy-compatible shape; current backend still applies them as an adapted
-/// pass approximation.
+/// and rendered by the source-owned post-processing stack in the RenderWorld.
 
 ///|
 const PI : Float = 3.141592653589793F

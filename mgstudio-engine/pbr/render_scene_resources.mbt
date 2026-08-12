@@ -170,14 +170,16 @@ fn render3d_prepass_targets_get_or_create(
       }
     }
   }
-  let depth_target_id = @render.host_gpu_create_depth_prepass_target(
+  let depth_target_id = @render.create_depth_prepass_target_for_world(
+    world,
     width~,
     height~,
     sample_count=safe_sample_count,
     usage_bits=depth_usage_bits,
   )
   let normal_target_id = if normal_prepass_enabled {
-    @render.host_gpu_create_normal_prepass_target_rgb10a2unorm(
+    @render.create_normal_prepass_target_rgb10a2unorm_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -186,7 +188,8 @@ fn render3d_prepass_targets_get_or_create(
     -1
   }
   let deferred_target_id = if deferred_prepass_enabled {
-    @render.host_gpu_create_deferred_prepass_target_rgba32uint(
+    @render.create_deferred_prepass_target_rgba32uint_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -195,7 +198,8 @@ fn render3d_prepass_targets_get_or_create(
     -1
   }
   let deferred_lighting_pass_id_target_id = if deferred_prepass_enabled {
-    @render.host_gpu_create_deferred_lighting_pass_id_target_r8uint(
+    @render.create_deferred_lighting_pass_id_target_r8uint_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -300,26 +304,30 @@ fn render3d_motion_blur_targets_get_or_create(
       }
     }
   }
-  let scene_target_id = @render.host_gpu_create_render_target_rgba16f(
+  let scene_target_id = @render.create_render_target_rgba16f_for_world(
+    world,
     width~,
     height~,
     nearest=false,
     sample_count=safe_sample_count,
   )
-  let velocity_target_id = @render.host_gpu_create_motion_vector_prepass_target_rg16f(
+  let velocity_target_id = @render.create_motion_vector_prepass_target_rg16f_for_world(
+    world,
     width~,
     height~,
     nearest=false,
     sample_count=safe_sample_count,
   )
-  let depth_target_id = @render.host_gpu_create_depth_prepass_target(
+  let depth_target_id = @render.create_depth_prepass_target_for_world(
+    world,
     width~,
     height~,
     sample_count=safe_sample_count,
     usage_bits=depth_usage_bits,
   )
   let normal_target_id = if normal_prepass_enabled {
-    @render.host_gpu_create_normal_prepass_target_rgb10a2unorm(
+    @render.create_normal_prepass_target_rgb10a2unorm_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -328,7 +336,8 @@ fn render3d_motion_blur_targets_get_or_create(
     -1
   }
   let deferred_target_id = if deferred_prepass_enabled {
-    @render.host_gpu_create_deferred_prepass_target_rgba32uint(
+    @render.create_deferred_prepass_target_rgba32uint_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -337,7 +346,8 @@ fn render3d_motion_blur_targets_get_or_create(
     -1
   }
   let deferred_lighting_pass_id_target_id = if deferred_prepass_enabled {
-    @render.host_gpu_create_deferred_lighting_pass_id_target_r8uint(
+    @render.create_deferred_lighting_pass_id_target_r8uint_for_world(
+      world,
       width~,
       height~,
       sample_count=safe_sample_count,
@@ -408,7 +418,8 @@ fn render3d_transmission_source_target_get_or_create(
       return item.source_target_id
     }
   }
-  let source_target_id = @render.host_gpu_create_transmission_source_texture_rgba16f(
+  let source_target_id = @render.create_transmission_source_texture_rgba16f_for_world(
+    world,
     width~,
     height~,
   )
@@ -451,7 +462,8 @@ fn render3d_postprocess_ping_target_get_or_create(
       return item.target_id
     }
   }
-  let target_id = @render.host_gpu_create_render_target_rgba16f(
+  let target_id = @render.create_render_target_rgba16f_for_world(
+    world,
     width~,
     height~,
     nearest=false,
@@ -478,13 +490,15 @@ fn render3d_postprocess_ping_target_get_or_create(
 
 ///|
 fn render3d_copy_texture_to_texture(
+  world : @ecs.World,
   source_texture_id : Int,
   target_texture_id : Int,
 ) -> Unit {
   if source_texture_id < 0 || target_texture_id < 0 {
     return
   }
-  @render.host_gpu_copy_texture_to_texture(
+  @render_texture.copy_texture_to_texture(
+    world,
     dst_texture_id=target_texture_id,
     dst_x=0,
     dst_y=0,
@@ -519,7 +533,6 @@ priv struct Render3dLightProbeEntry {
 
 ///|
 priv struct Render3dLightProbeState {
-  uniform_bytes : Bytes
   uniform_offset : UInt
   diffuse_texture_ids : Array[Int]
   specular_texture_ids : Array[Int]
@@ -574,8 +587,9 @@ fn render3d_push_view_light_probes_uniform(
 }
 
 ///|
-fn render3d_light_probe_binding_arrays_are_usable() -> Bool {
-  @render.host_gpu_mesh3d_binding_arrays_are_usable(
+fn render3d_light_probe_binding_arrays_are_usable(world : @ecs.World) -> Bool {
+  @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=(@pbr_light_probe.STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
     @pbr_light_probe.MAX_VIEW_LIGHT_PROBES).reinterpret_as_uint(),
     required_binding_array_sampler_elements_per_shader_stage=@pbr_render.RENDER3D_LIGHTMAPS_PER_SLAB.reinterpret_as_uint(),
@@ -584,41 +598,42 @@ fn render3d_light_probe_binding_arrays_are_usable() -> Bool {
 
 ///|
 fn render3d_loaded_image_texture_id(
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   image_handle : @asset.Handle[@asset.Image]?,
 ) -> Int? {
   match image_handle {
     Some(handle) => {
-      let texture_id = handle.id()
-      if texture_id >= 0 && @render.asset_is_texture_loaded(texture_id~) {
-        Some(texture_id)
-      } else {
-        None
+      let asset_id = handle.id()
+      guard asset_id >= 0 && image_assets.get(asset_id) is Some(gpu_image) else {
+        return None
       }
+      Some(gpu_image.texture_id())
     }
     None => None
   }
 }
 
 ///|
-fn render3d_texture_smallest_specular_mip_level(texture_id : Int) -> Int {
+fn render3d_texture_smallest_specular_mip_level(
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
+  texture_id : Int,
+) -> Int {
   if texture_id < 0 {
     return 0
   }
-  match @render_texture.GpuImage::from_texture_id(texture_id) {
-    Some(gpu_image) => {
+  for entry in image_assets.to_array() {
+    let gpu_image = entry.1
+    if gpu_image.texture_id() == texture_id {
       let mip_count = gpu_image.mip_level_count()
-      if mip_count <= 0 {
-        0
-      } else {
-        mip_count - 1
-      }
+      return if mip_count <= 0 { 0 } else { mip_count - 1 }
     }
-    None => 0
   }
+  0
 }
 
 ///|
 fn render3d_camera_environment_map_state(
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera : ExtractedCamera3d,
 ) -> Render3dEnvironmentMapState {
   let mut state = Render3dEnvironmentMapState::{
@@ -630,15 +645,21 @@ fn render3d_camera_environment_map_state(
     affects_lightmapped_mesh_diffuse: true,
   }
   if camera.payload.environment_map_light is Some(environment_map_light) {
-    if render3d_loaded_image_texture_id(environment_map_light.diffuse_map)
+    if render3d_loaded_image_texture_id(
+        image_assets,
+        environment_map_light.diffuse_map,
+      )
       is Some(diffuse_texture_id) &&
-      render3d_loaded_image_texture_id(environment_map_light.specular_map)
+      render3d_loaded_image_texture_id(
+        image_assets,
+        environment_map_light.specular_map,
+      )
       is Some(specular_texture_id) {
       state = {
         diffuse_texture_id,
         specular_texture_id,
         smallest_specular_mip_level: render3d_texture_smallest_specular_mip_level(
-          specular_texture_id,
+          image_assets, specular_texture_id,
         ),
         intensity: environment_map_light.intensity,
         rotation: environment_map_light.rotation,
@@ -669,7 +690,7 @@ fn render3d_camera_environment_map_state(
       diffuse_texture_id,
       specular_texture_id,
       smallest_specular_mip_level: render3d_texture_smallest_specular_mip_level(
-        specular_texture_id,
+        image_assets, specular_texture_id,
       ),
     }
   }
@@ -850,16 +871,23 @@ fn render3d_camera_visible_irradiance_volume_entities(
 ///|
 fn render3d_light_probe_entry(
   world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera_transform : @transform.Transform,
   entity : @core.Entity,
   light_probe : @light.LightProbe,
   environment_map_light : @light.EnvironmentMapLight,
 ) -> Render3dLightProbeEntry? {
-  guard render3d_loaded_image_texture_id(environment_map_light.diffuse_map)
+  guard render3d_loaded_image_texture_id(
+      image_assets,
+      environment_map_light.diffuse_map,
+    )
     is Some(diffuse_texture_id) else {
     return None
   }
-  guard render3d_loaded_image_texture_id(environment_map_light.specular_map)
+  guard render3d_loaded_image_texture_id(
+      image_assets,
+      environment_map_light.specular_map,
+    )
     is Some(specular_texture_id) else {
     return None
   }
@@ -911,12 +939,13 @@ fn render3d_irradiance_volume_flags(
 ///|
 fn render3d_irradiance_volume_entry(
   world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera_transform : @transform.Transform,
   entity : @core.Entity,
   light_probe : @light.LightProbe,
   irradiance_volume : @light.IrradianceVolume,
 ) -> Render3dLightProbeEntry? {
-  guard render3d_loaded_image_texture_id(irradiance_volume.voxels)
+  guard render3d_loaded_image_texture_id(image_assets, irradiance_volume.voxels)
     is Some(texture_id) else {
     return None
   }
@@ -988,6 +1017,7 @@ fn render3d_light_probe_push_entry(
 ///|
 fn render3d_camera_light_probe_state(
   world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera : ExtractedCamera3d,
   environment_map_state : Render3dEnvironmentMapState,
 ) -> Render3dLightProbeState {
@@ -1023,6 +1053,7 @@ fn render3d_camera_light_probe_state(
     match
       render3d_light_probe_entry(
         world,
+        image_assets,
         camera.payload.transform,
         entity,
         light_probe,
@@ -1050,6 +1081,7 @@ fn render3d_camera_light_probe_state(
     match
       render3d_irradiance_volume_entry(
         world,
+        image_assets,
         camera.payload.transform,
         entity,
         light_probe,
@@ -1145,7 +1177,7 @@ fn render3d_camera_light_probe_state(
   }
   if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
     println(
-      "[DEBUG-atmosphere-parity] light-probe view_cubemap_index=\{view_cubemap_index} smallest_mip=\{environment_map_state.smallest_specular_mip_level} intensity=\{environment_map_state.intensity} binding_arrays=\{render3d_light_probe_binding_arrays_are_usable()} diffuse_count=\{diffuse_texture_ids.length()} specular_count=\{specular_texture_ids.length()}",
+      "[DEBUG-atmosphere-parity] light-probe view_cubemap_index=\{view_cubemap_index} smallest_mip=\{environment_map_state.smallest_specular_mip_level} intensity=\{environment_map_state.intensity} binding_arrays=\{render3d_light_probe_binding_arrays_are_usable(world)} diffuse_count=\{diffuse_texture_ids.length()} specular_count=\{specular_texture_ids.length()}",
     )
     if diffuse_texture_ids.length() > 0 && specular_texture_ids.length() > 0 {
       println(
@@ -1159,7 +1191,9 @@ fn render3d_camera_light_probe_state(
     camera.entity.main_entity,
     uniform_bytes,
   )
-  let binding_arrays_are_usable = render3d_light_probe_binding_arrays_are_usable()
+  let binding_arrays_are_usable = render3d_light_probe_binding_arrays_are_usable(
+    world,
+  )
   let environment_map_entries = @pbr_light_probe.pbr_environment_map_texture_id_entries(
     diffuse_texture_ids,
     specular_texture_ids,
@@ -1175,7 +1209,6 @@ fn render3d_camera_light_probe_state(
     @pbr_light_probe.MAX_VIEW_LIGHT_PROBES,
   )
   {
-    uniform_bytes,
     uniform_offset,
     diffuse_texture_ids: environment_diffuse_texture_ids,
     specular_texture_ids: environment_specular_texture_ids,

@@ -13,8 +13,11 @@
 // limitations under the License.
 
 ///|
-pub fn GpuBackend::draw_mesh3d(
-  self : GpuBackend,
+pub fn RenderContext::draw_mesh3d(
+  self : RenderContext,
+  motion_resources : Mesh3dMotionVectorGpuResources,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  mesh3d_resources : Mesh3dGpuResources,
   mesh_id : Int,
   preprocess_camera_key_hi : Int,
   preprocess_camera_key_lo : Int,
@@ -98,6 +101,8 @@ pub fn GpuBackend::draw_mesh3d(
   material_flags : UInt,
   forward_decal_inv_depth_fade_factor : Float,
   material_pipeline_id : UInt64,
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor?,
+  material_render_pipeline : @wgpu.RenderPipeline?,
   material_bind_group_slot : Int,
   lightmap_exposure : Float,
   lightmap_texture_id : Int,
@@ -134,14 +139,29 @@ pub fn GpuBackend::draw_mesh3d(
   morph_targets_texture_id? : Int = -1,
   skinning_matrices? : Array[Float]? = None,
   immediate_bytes? : Bytes? = None,
+  wireframe_wide_gpu_resources? : GpuWireframe3dWideResources? = None,
   wireframe_wide_params_index? : Int = -1,
   wireframe_pulled_first_vertex? : Int = -1,
   wireframe_pulled_vertex_count? : Int = -1,
   wireframe_indirect_batch_set_count_offset? : Int = -1,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  if frame.motion_vector_resources is None {
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_used = 0
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_used = 0
+    frame.motion_vector_resources = Some(motion_resources)
+  }
+  if frame.mesh3d_resources is None {
+    mesh3d_resources.state.val.mesh3d_draw_slot_used = 0
+    mesh3d_resources.state.val.mesh3d_instance_draw_used = 0
+    mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_hi = -1
+    mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_lo = -1
+    mesh3d_resources.state.val.mesh3d_prepared_draw_pass_kind = -1
+    mesh3d_resources.state.val.mesh3d_prepared_draw_count = 0
+    frame.mesh3d_resources = Some(mesh3d_resources)
+  }
   guard frame.pass is Some(pass) else { return }
-  guard self.pass_state is Some(ps) else { return }
+  guard self.active_pass_state() is Some(ps) else { return }
   transmission_source_texture_id |> ignore
   transmission_blur_taps |> ignore
   transmission_steps |> ignore
@@ -179,28 +199,31 @@ pub fn GpuBackend::draw_mesh3d(
   if pass_kind == PASS_KIND_BASE_MOTION_VECTOR ||
     pass_kind == PASS_KIND_BASE_PREPASS {
     self.draw_mesh3d_motion_vector_pass(
-      pass, ps, mesh, preprocess_camera_key_hi, preprocess_camera_key_lo, preprocess_phase_id,
-      draw_storage_index, indirect_kind, indirect_parameters_index, x, y, z, rotation_x,
-      rotation_y, rotation_z, rotation_w, scale_x, scale_y, scale_z, previous_x,
-      previous_y, previous_z, previous_rotation_x, previous_rotation_y, previous_rotation_z,
-      previous_rotation_w, previous_scale_x, previous_scale_y, previous_scale_z,
-      world_from_local, previous_world_from_local, skinning_key_hi, skinning_key_lo,
-      morph_weights_index, previous_morph_weights_index, morph_targets_texture_id,
-      color_r, color_g, color_b, color_a, texture_id, uv_transform_a, uv_transform_b,
-      uv_transform_c, uv_transform_d, uv_transform_tx, uv_transform_ty, emissive_r,
-      emissive_g, emissive_b, emissive_exposure_weight, metallic, roughness, reflectance,
-      attenuation_color_r, attenuation_color_g, attenuation_color_b, attenuation_distance,
-      clearcoat, clearcoat_perceptual_roughness, parallax_depth_scale, max_parallax_layer_count,
-      max_relief_mapping_search_steps, anisotropy_strength, anisotropy_rotation,
-      specular_tint_r, specular_tint_g, specular_tint_b, diffuse_transmission, specular_transmission,
-      thickness, ior, alpha_cutoff, material_flags, lightmap_exposure, deferred_lighting_pass_id,
-      cull_mode, material_pipeline_id, transparent, material_extension_bind_group_data,
+      motion_resources, preprocess_resources, mesh3d_resources, pass, ps, mesh, preprocess_camera_key_hi,
+      preprocess_camera_key_lo, preprocess_phase_id, draw_storage_index, indirect_kind,
+      indirect_parameters_index, x, y, z, rotation_x, rotation_y, rotation_z, rotation_w,
+      scale_x, scale_y, scale_z, previous_x, previous_y, previous_z, previous_rotation_x,
+      previous_rotation_y, previous_rotation_z, previous_rotation_w, previous_scale_x,
+      previous_scale_y, previous_scale_z, world_from_local, previous_world_from_local,
+      skinning_key_hi, skinning_key_lo, morph_weights_index, previous_morph_weights_index,
+      morph_targets_texture_id, color_r, color_g, color_b, color_a, texture_id, uv_transform_a,
+      uv_transform_b, uv_transform_c, uv_transform_d, uv_transform_tx, uv_transform_ty,
+      emissive_r, emissive_g, emissive_b, emissive_exposure_weight, metallic, roughness,
+      reflectance, attenuation_color_r, attenuation_color_g, attenuation_color_b,
+      attenuation_distance, clearcoat, clearcoat_perceptual_roughness, parallax_depth_scale,
+      max_parallax_layer_count, max_relief_mapping_search_steps, anisotropy_strength,
+      anisotropy_rotation, specular_tint_r, specular_tint_g, specular_tint_b, diffuse_transmission,
+      specular_transmission, thickness, ior, alpha_cutoff, material_flags, lightmap_exposure,
+      deferred_lighting_pass_id, material_pipeline_id, material_pipeline_descriptor,
+      material_render_pipeline, transparent, material_extension_bind_group_data,
     )
     return
   }
   if pass_kind == PASS_KIND_BASE_POINT_SHADOW ||
     pass_kind == PASS_KIND_BASE_DIRECTIONAL_SHADOW {
     self.draw_mesh3d_shadow_depth_pass(
+      preprocess_resources,
+      mesh3d_resources,
       pass,
       ps,
       mesh,
@@ -265,40 +288,42 @@ pub fn GpuBackend::draw_mesh3d(
       lightmap_exposure,
       deferred_lighting_pass_id,
       mesh_flags,
-      cull_mode,
       skinning_key_hi,
       skinning_key_lo,
       morph_weights_index,
       previous_morph_weights_index,
       morph_targets_texture_id,
       material_pipeline_id,
+      material_pipeline_descriptor,
+      material_render_pipeline,
       material_extension_bind_group_data,
     )
     return
   }
   self.draw_mesh3d_main_pass(
-    pass, ps, mesh, pass_kind, preprocess_camera_key_hi, preprocess_camera_key_lo,
-    preprocess_phase_id, draw_storage_index, indirect_kind, indirect_parameters_index,
-    indirect_draw_count, instance_vertex_buffer_id, x, y, z, rotation_x, rotation_y,
-    rotation_z, rotation_w, scale_x, scale_y, scale_z, world_from_local, color_r,
-    color_g, color_b, color_a, texture_id, uv_transform_a, uv_transform_b, uv_transform_c,
-    uv_transform_d, uv_transform_tx, uv_transform_ty, uv_transform_mode, normal_texture_id,
-    emissive_texture_id, metallic_roughness_texture_id, occlusion_texture_id, depth_texture_id,
-    emissive_r, emissive_g, emissive_b, emissive_exposure_weight, metallic, roughness,
-    reflectance, parallax_depth_scale, max_parallax_layer_count, max_relief_mapping_search_steps,
-    anisotropy_texture_id, anisotropy_strength, anisotropy_rotation, specular_texture_id,
-    specular_tint_texture_id, clearcoat_texture_id, clearcoat_roughness_texture_id,
-    clearcoat_normal_texture_id, specular_tint_r, specular_tint_g, specular_tint_b,
-    diffuse_transmission, specular_transmission, thickness, ior, attenuation_color_r,
-    attenuation_color_g, attenuation_color_b, attenuation_distance, clearcoat, clearcoat_perceptual_roughness,
-    alpha_cutoff, material_flags, forward_decal_inv_depth_fade_factor, lightmap_exposure,
-    lightmap_texture_id, material_bind_group_slot, lightmap_slab_index, lightmap_slot_index,
-    lightmap_slab_texture_ids, lightmap_uv_min_x, lightmap_uv_min_y, lightmap_uv_max_x,
-    lightmap_uv_max_y, deferred_lighting_pass_id, point_shadow_enabled, point_shadow_depth_bias,
-    mesh_flags, cull_mode, vertex_shader_path, fragment_shader_path, skinning_key_hi,
-    skinning_key_lo, morph_weights_index, previous_morph_weights_index, morph_targets_texture_id,
-    material_pipeline_id, transparent, material_extension_bind_group_data, immediate_bytes,
-    wireframe_wide_params_index, wireframe_pulled_first_vertex, wireframe_pulled_vertex_count,
-    wireframe_indirect_batch_set_count_offset,
+    preprocess_resources, mesh3d_resources, pass, ps, mesh, pass_kind, preprocess_camera_key_hi,
+    preprocess_camera_key_lo, preprocess_phase_id, draw_storage_index, indirect_kind,
+    indirect_parameters_index, indirect_draw_count, instance_vertex_buffer_id, x,
+    y, z, rotation_x, rotation_y, rotation_z, rotation_w, scale_x, scale_y, scale_z,
+    world_from_local, color_r, color_g, color_b, color_a, texture_id, uv_transform_a,
+    uv_transform_b, uv_transform_c, uv_transform_d, uv_transform_tx, uv_transform_ty,
+    uv_transform_mode, normal_texture_id, emissive_texture_id, metallic_roughness_texture_id,
+    occlusion_texture_id, depth_texture_id, emissive_r, emissive_g, emissive_b, emissive_exposure_weight,
+    metallic, roughness, reflectance, parallax_depth_scale, max_parallax_layer_count,
+    max_relief_mapping_search_steps, anisotropy_texture_id, anisotropy_strength,
+    anisotropy_rotation, specular_texture_id, specular_tint_texture_id, clearcoat_texture_id,
+    clearcoat_roughness_texture_id, clearcoat_normal_texture_id, specular_tint_r,
+    specular_tint_g, specular_tint_b, diffuse_transmission, specular_transmission,
+    thickness, ior, attenuation_color_r, attenuation_color_g, attenuation_color_b,
+    attenuation_distance, clearcoat, clearcoat_perceptual_roughness, alpha_cutoff,
+    material_flags, forward_decal_inv_depth_fade_factor, lightmap_exposure, lightmap_texture_id,
+    material_bind_group_slot, lightmap_slab_index, lightmap_slot_index, lightmap_slab_texture_ids,
+    lightmap_uv_min_x, lightmap_uv_min_y, lightmap_uv_max_x, lightmap_uv_max_y, deferred_lighting_pass_id,
+    point_shadow_enabled, point_shadow_depth_bias, mesh_flags, cull_mode, vertex_shader_path,
+    fragment_shader_path, skinning_key_hi, skinning_key_lo, morph_weights_index,
+    previous_morph_weights_index, morph_targets_texture_id, material_pipeline_id,
+    material_pipeline_descriptor, material_render_pipeline, transparent, material_extension_bind_group_data,
+    immediate_bytes, wireframe_wide_gpu_resources, wireframe_wide_params_index, wireframe_pulled_first_vertex,
+    wireframe_pulled_vertex_count, wireframe_indirect_batch_set_count_offset,
   )
 }

@@ -77,6 +77,33 @@ pub struct DownsamplingConfig {
 }
 
 ///|
+priv struct EnvironmentMapGenerationGpuResources {
+  generator : @render.GpuLightProbeEnvironmentGenerator
+  mut intermediate : @render.GpuLightProbeIntermediateTexture?
+}
+
+///|
+fn EnvironmentMapGenerationGpuResources::release(
+  self : EnvironmentMapGenerationGpuResources,
+) -> Unit {
+  if self.intermediate is Some(intermediate) {
+    intermediate.release()
+    self.intermediate = None
+  }
+  self.generator.release()
+}
+
+///|
+let environment_map_generation_gpu_resources_key : @ecs.ResourceKey[
+  EnvironmentMapGenerationGpuResources,
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::light_probe::EnvironmentMapGenerationGpuResources",
+  finalizer=fn(resources : EnvironmentMapGenerationGpuResources) {
+    resources.release()
+  },
+)
+
+///|
 pub fn DownsamplingConfig::DownsamplingConfig() -> DownsamplingConfig {
   { combine_bind_group: false }
 }
@@ -147,6 +174,65 @@ fn pbr_generated_environment_map_compute_mip_count(size : Int) -> Int {
     count = count + 1
   }
   count
+}
+
+///|
+pub fn execute_environment_map_light_generation(
+  world : @ecs.World,
+  source_texture_id~ : Int,
+  source_base_size~ : Int,
+  diffuse_texture_id~ : Int,
+  specular_texture_id~ : Int,
+  blue_noise_texture_id~ : Int,
+) -> Unit {
+  if world.get_resource(environment_map_generation_gpu_resources_key) is None {
+    guard @render.create_light_probe_environment_generator(world)
+      is Some(generator) else {
+      return
+    }
+    world.insert_resource(environment_map_generation_gpu_resources_key, {
+      generator,
+      intermediate: None,
+    })
+  }
+  guard world.get_resource(environment_map_generation_gpu_resources_key)
+    is Some(resources) else {
+    return
+  }
+  let mip_count = pbr_generated_environment_map_compute_mip_count(
+    source_base_size,
+  )
+  let intermediate_matches = resources.intermediate
+    .map(fn(intermediate) {
+      intermediate.matches(source_texture_id, source_base_size, mip_count)
+    })
+    .unwrap_or(false)
+  if !intermediate_matches {
+    guard @render.create_light_probe_intermediate_texture(
+        world,
+        source_texture_id~,
+        base_size=source_base_size,
+        mip_count~,
+      )
+      is Some(intermediate) else {
+      return
+    }
+    let previous = resources.intermediate
+    resources.intermediate = Some(intermediate)
+    if previous is Some(old) {
+      old.release()
+    }
+  }
+  guard resources.intermediate is Some(intermediate) else { return }
+  @render.execute_environment_map_light_generation(
+    world,
+    resources.generator,
+    intermediate,
+    source_texture_id~,
+    diffuse_texture_id~,
+    specular_texture_id~,
+    blue_noise_texture_id~,
+  )
 }
 
 ///|

@@ -55,8 +55,6 @@ pub struct GpuClusteredLight {
 pub(all) struct GpuClusteredLights {
   data : Array[GpuClusteredLight]
   is_storage_buffer : Bool
-  mut gpu_buffer : @wgpu.Buffer?
-  mut gpu_capacity : UInt64
 }
 
 ///|
@@ -81,9 +79,9 @@ pub fn GpuClusteredLights::from_binding_type(
   binding_type : UInt,
 ) -> GpuClusteredLights {
   if binding_type == @wgpu.BUFFER_BINDING_TYPE_READ_ONLY_STORAGE {
-    { data: [], is_storage_buffer: true, gpu_buffer: None, gpu_capacity: 0UL }
+    { data: [], is_storage_buffer: true }
   } else {
-    { data: [], is_storage_buffer: false, gpu_buffer: None, gpu_capacity: 0UL }
+    { data: [], is_storage_buffer: false }
   }
 }
 
@@ -120,16 +118,6 @@ pub fn GpuClusteredLights::add(
 ///|
 pub fn GpuClusteredLights::is_storage_buffer(self : GpuClusteredLights) -> Bool {
   self.is_storage_buffer
-}
-
-///|
-pub fn GpuClusteredLights::binding(self : GpuClusteredLights) -> @wgpu.Buffer? {
-  self.gpu_buffer
-}
-
-///|
-pub fn GpuClusteredLights::gpu_capacity(self : GpuClusteredLights) -> UInt64 {
-  self.gpu_capacity
 }
 
 ///|
@@ -189,42 +177,15 @@ fn pbr_gpu_clustered_lights_bytes(lights : Array[GpuClusteredLight]) -> Bytes {
 }
 
 ///|
-pub fn GpuClusteredLights::write_buffer(
-  self : GpuClusteredLights,
-  render_device : @renderer.RenderDevice,
-  render_queue : @renderer.RenderQueue,
-) -> Unit {
-  if self.is_storage_buffer {
-    if self.data.length() == 0 {
-      self.data.push(GpuClusteredLight())
-    }
-  } else {
-    while self.data.length() < MAX_UNIFORM_BUFFER_CLUSTERABLE_OBJECTS {
-      self.data.push(GpuClusteredLight())
-    }
-  }
-  let bytes = pbr_gpu_clustered_lights_bytes(self.data)
-  let usage = if self.is_storage_buffer {
-    @wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST
-  } else {
-    @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST
-  }
-  let (buffer, capacity) = pbr_gpu_clustering_write_buffer(
-    render_device,
-    render_queue,
-    self.gpu_buffer,
-    self.gpu_capacity,
-    bytes,
-    "clustered lights buffer",
-    usage_bits=usage,
-  )
-  self.gpu_buffer = Some(buffer)
-  self.gpu_capacity = capacity
+pub struct ClusteredLightsGpuState {
+  buffer : @wgpu.Buffer?
+  capacity : UInt64
 }
 
 ///|
-pub(all) struct GlobalClusterableObjectMeta {
+pub struct GlobalClusterableObjectMeta {
   gpu_clustered_lights : GpuClusteredLights
+  gpu_state : Ref[ClusteredLightsGpuState]
   entity_to_index : Map[UInt64, Int]
 }
 
@@ -233,6 +194,7 @@ pub let ecs_key_global_clusterable_object_meta : @ecs.ResourceKey[
   GlobalClusterableObjectMeta,
 ] = @ecs.register_resource(
   debug_name="mgstudio_pbr::GlobalClusterableObjectMeta",
+  finalizer=fn(meta : GlobalClusterableObjectMeta) { meta.release() },
 )
 
 ///|
@@ -246,7 +208,17 @@ pub fn GlobalClusterableObjectMeta::new(
 ) -> GlobalClusterableObjectMeta {
   {
     gpu_clustered_lights: GpuClusteredLights::from_binding_type(binding_type),
+    gpu_state: Ref({ buffer: None, capacity: 0UL }),
     entity_to_index: Map([]),
+  }
+}
+
+///|
+fn GlobalClusterableObjectMeta::release(
+  self : GlobalClusterableObjectMeta,
+) -> Unit {
+  if self.gpu_state.val.buffer is Some(buffer) {
+    buffer.release()
   }
 }
 
@@ -317,21 +289,46 @@ pub fn GlobalClusterableObjectMeta::write_gpu_clustered_lights_buffer(
   render_device : @renderer.RenderDevice,
   render_queue : @renderer.RenderQueue,
 ) -> Unit {
-  self.gpu_clustered_lights.write_buffer(render_device, render_queue)
+  if self.gpu_clustered_lights.is_storage_buffer {
+    if self.gpu_clustered_lights.data.length() == 0 {
+      self.gpu_clustered_lights.data.push(GpuClusteredLight())
+    }
+  } else {
+    while self.gpu_clustered_lights.data.length() <
+          MAX_UNIFORM_BUFFER_CLUSTERABLE_OBJECTS {
+      self.gpu_clustered_lights.data.push(GpuClusteredLight())
+    }
+  }
+  let usage = if self.gpu_clustered_lights.is_storage_buffer {
+    @wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST
+  } else {
+    @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST
+  }
+  let current = self.gpu_state.val
+  let (buffer, capacity) = pbr_gpu_clustering_write_buffer(
+    render_device,
+    render_queue,
+    current.buffer,
+    current.capacity,
+    pbr_gpu_clustered_lights_bytes(self.gpu_clustered_lights.data),
+    "clustered lights buffer",
+    usage_bits=usage,
+  )
+  self.gpu_state.val = { buffer: Some(buffer), capacity }
 }
 
 ///|
 pub fn GlobalClusterableObjectMeta::gpu_clustered_lights_binding(
   self : GlobalClusterableObjectMeta,
 ) -> @wgpu.Buffer? {
-  self.gpu_clustered_lights.binding()
+  self.gpu_state.val.buffer
 }
 
 ///|
 pub fn GlobalClusterableObjectMeta::gpu_clustered_lights_gpu_capacity(
   self : GlobalClusterableObjectMeta,
 ) -> UInt64 {
-  self.gpu_clustered_lights.gpu_capacity()
+  self.gpu_state.val.capacity
 }
 
 ///|
@@ -457,7 +454,8 @@ pub fn pbr_make_global_cluster_settings_from_render_world(
   let supports_storage_buffers = render_device.supports_read_only_storage_buffer_binding(
     CLUSTERED_FORWARD_STORAGE_BUFFER_COUNT,
   )
-  let clustered_decals_are_usable = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let clustered_decals_are_usable = @render.mesh3d_binding_arrays_are_usable(
+    render_world,
     required_storage_textures_per_shader_stage=0U,
   )
   // The current native host renderer consumes render-world `ViewClusterBindings`
@@ -711,6 +709,7 @@ pub struct ViewClusterBindings {
 ///|
 pub let ecs_key_view_cluster_bindings : @ecs.ComponentKey[ViewClusterBindings] = @ecs.register_component(
   debug_name="mgstudio_pbr::ViewClusterBindings",
+  finalizer=fn(bindings : ViewClusterBindings) { bindings.release() },
 )
 
 ///|
@@ -757,6 +756,20 @@ pub fn ViewClusterBindings::ViewClusterBindings() -> ViewClusterBindings {
     cluster_offsets_and_counts_gpu_buffer: None,
     cluster_offsets_and_counts_gpu_capacity: 0UL,
   }
+}
+
+///|
+fn ViewClusterBindings::release(self : ViewClusterBindings) -> Unit {
+  if self.clusterable_object_index_lists_gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.clusterable_object_index_lists_gpu_buffer = None
+  }
+  if self.cluster_offsets_and_counts_gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.cluster_offsets_and_counts_gpu_buffer = None
+  }
+  self.clusterable_object_index_lists_gpu_capacity = 0UL
+  self.cluster_offsets_and_counts_gpu_capacity = 0UL
 }
 
 ///|

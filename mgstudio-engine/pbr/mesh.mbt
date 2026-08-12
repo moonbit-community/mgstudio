@@ -494,6 +494,7 @@ fn render3d_morph_target_texture_components(
 
 ///|
 fn render3d_morph_target_texture_id(
+  world : @ecs.World,
   mesh_runtime_state_value : @pbr_render.Render3dMeshRuntimeState,
   source_mesh_handle : @asset.Handle[@mesh.Mesh],
 ) -> Int {
@@ -503,7 +504,7 @@ fn render3d_morph_target_texture_id(
   }
   match
     mesh_runtime_state_value.morph_target_texture_cache.get(mesh_handle_id) {
-    Some(texture_id) if texture_id > 0 => texture_id
+    Some(target) if target.id > 0 => target.id
     _ => {
       guard @sprite.render_mesh_asset_get(source_mesh_handle)
         is Some(source_mesh) else {
@@ -514,17 +515,43 @@ fn render3d_morph_target_texture_id(
         is Some((width, height, depth, components)) else {
         return -1
       }
-      let texture_id = @render.host_gpu_create_mesh3d_morph_target_buffer(
-        width~,
-        height~,
-        depth~,
-        components~,
-      )
-      if texture_id > 0 {
-        mesh_runtime_state_value.morph_target_texture_cache.set(
-          mesh_handle_id, texture_id,
-        )
+      ignore(depth)
+      guard world.get_resource(@render.RenderDevice::resource())
+        is Some(render_device) else {
+        return -1
       }
+      guard world.get_resource(@render.RenderQueue::resource())
+        is Some(render_queue) else {
+        return -1
+      }
+      let bytes : Array[Byte] = []
+      for component in components {
+        let word = component.reinterpret_as_uint()
+        bytes.push((word & 0xFFU).to_byte())
+        bytes.push(((word >> 8) & 0xFFU).to_byte())
+        bytes.push(((word >> 16) & 0xFFU).to_byte())
+        bytes.push(((word >> 24) & 0xFFU).to_byte())
+      }
+      let packed = Bytes::from_array(bytes)
+      let byte_size = packed.length().to_uint64()
+      let buffer = render_device
+        .wgpu_device()
+        .create_buffer(
+          size=byte_size,
+          usage=@wgpu.BufferUsage::from_u64(
+            @wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST,
+          ),
+        )
+      buffer.set_label("mesh morph targets")
+      render_queue.wgpu_queue().write_buffer(buffer, 0UL, packed)
+      let texture_id = mesh_runtime_state_value.allocate_morph_target_id()
+      mesh_runtime_state_value.morph_target_texture_cache.set(mesh_handle_id, {
+        id: texture_id,
+        buffer,
+        byte_size,
+        vertex_count: width,
+        weight_count: height,
+      })
       texture_id
     }
   }
@@ -562,6 +589,7 @@ pub fn render3d_extract_morphs(
       render3d_morph_entity_key(entity),
       uniform_offset,
     )
+    morph_indices_value.track_current_entity(entity) |> ignore
   })
   for update in morph_weight_updates {
     let (entity, morph_weights) = update
@@ -571,19 +599,70 @@ pub fn render3d_extract_morphs(
       morph_weights,
     )
   }
+  morph_indices_value.sweep_descriptor_indices()
 }
 
 ///|
 pub fn render3d_prepare_morphs(
+  render_world : @ecs.World,
   source_world : @ecs.World,
   morph_indices_value : @pbr_render.MorphIndices,
   morph_uniforms_value : @pbr_render.MorphUniforms,
 ) -> Unit {
   source_world |> ignore
   morph_indices_value |> ignore
-  @render.host_gpu_prepare_mesh3d_morph_bindings(
-    morph_weights=morph_uniforms_value.current_buffer,
+  guard render_world.get_resource(@render.RenderDevice::resource())
+    is Some(render_device) else {
+    return
+  }
+  guard render_world.get_resource(@render.RenderQueue::resource())
+    is Some(render_queue) else {
+    return
+  }
+  let mesh_runtime_state = @pbr_render.render3d_mesh_runtime_state_mut_or_abort(
+    render_world,
   )
+  mesh_runtime_state.modify(fn(mesh_state) {
+    for entity in morph_indices_value.current_entities() {
+      let entity_key = render3d_morph_entity_key(entity)
+      guard morph_indices_value.current.get(entity_key)
+        is Some(current_byte_offset) else {
+        continue
+      }
+      guard morph_indices_value.descriptor_index_for_key(entity_key)
+        is Some(descriptor_index) else {
+        continue
+      }
+      guard (try! source_world.get_by_key(
+          entity,
+          @mesh.MorphTargetMesh::component(),
+        ))
+        is Some(morph_target_mesh) else {
+        continue
+      }
+      let target_id = render3d_morph_target_texture_id(
+        render_world,
+        mesh_state,
+        morph_target_mesh.source_mesh(),
+      )
+      guard mesh_state.morph_target_by_id(target_id) is Some(target) else {
+        continue
+      }
+      let previous_byte_offset = match
+        morph_indices_value.prev.get(entity_key) {
+        Some(offset) => offset / 4U
+        None => 0xFFFF_FFFFU
+      }
+      morph_uniforms_value.set_descriptor(descriptor_index, {
+        current_weights_offset: current_byte_offset / 4U,
+        previous_weights_offset: previous_byte_offset,
+        targets_offset: 0U,
+        vertex_count: target.vertex_count.reinterpret_as_uint(),
+        weight_count: target.weight_count.reinterpret_as_uint(),
+      })
+    }
+  })
+  morph_uniforms_value.prepare_gpu_buffers(render_device, render_queue)
 }
 
 ///|
@@ -593,7 +672,9 @@ pub fn render3d_sync_and_apply_deformed_meshes(world : @ecs.World) -> Unit {
   morph_indices.modify(fn(morph_indices_value) {
     morph_uniforms.modify(fn(morph_uniforms_value) {
       render3d_extract_morphs(world, morph_indices_value, morph_uniforms_value)
-      render3d_prepare_morphs(world, morph_indices_value, morph_uniforms_value)
+      render3d_prepare_morphs(
+        world, world, morph_indices_value, morph_uniforms_value,
+      )
     })
   })
 }

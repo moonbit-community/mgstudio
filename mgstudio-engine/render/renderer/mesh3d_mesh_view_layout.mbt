@@ -32,10 +32,8 @@ fn mesh3d_default_mesh_view_layout_key(
 }
 
 ///|
-fn mesh3d_clustered_decals_are_usable() -> Bool {
-  mesh3d_binding_arrays_are_usable(
-    required_storage_textures_per_shader_stage=0U,
-  )
+fn mesh3d_clustered_decals_are_usable(backend : RenderContext) -> Bool {
+  mesh3d_binding_arrays_are_usable_for_backend(backend, 0U, 0U)
 }
 
 ///|
@@ -60,24 +58,41 @@ fn mesh3d_dfg_lut_feature_enabled() -> Bool {
 }
 
 ///|
-fn mesh3d_light_probe_binding_arrays_are_usable() -> Bool {
+fn mesh3d_light_probe_binding_arrays_are_usable(
+  backend : RenderContext,
+) -> Bool {
   // Bevy source: `bevy/crates/bevy_pbr/src/light_probe/mod.rs::binding_arrays_are_usable`.
-  mesh3d_binding_arrays_are_usable(
-    required_storage_textures_per_shader_stage=MESH3D_STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
-      MESH3D_MAX_VIEW_LIGHT_PROBES,
+  mesh3d_binding_arrays_are_usable_for_backend(
+    backend,
+    MESH3D_STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
+    MESH3D_MAX_VIEW_LIGHT_PROBES,
+    0U,
   )
 }
 
 ///|
 fn mesh3d_default_mesh_view_layout(
+  backend? : RenderContext? = None,
   tonemap_in_shader? : Bool = false,
-  clustered_decals_usable? : Bool = mesh3d_clustered_decals_are_usable(),
+  clustered_decals_usable? : Bool = false,
 ) -> @mesh_view_layout.MeshPipelineViewLayout {
+  let multiple_light_probes_in_array = match backend {
+    Some(value) => mesh3d_light_probe_binding_arrays_are_usable(value)
+    None => false
+  }
+  let clustered_decals_usable = if clustered_decals_usable {
+    true
+  } else {
+    match backend {
+      Some(value) => mesh3d_clustered_decals_are_usable(value)
+      None => false
+    }
+  }
   @mesh_view_layout.render3d_mesh_pipeline_view_layout(
     true,
     true,
     mesh3d_default_mesh_view_layout_key(tonemap_in_shader~),
-    multiple_light_probes_in_array=mesh3d_light_probe_binding_arrays_are_usable(),
+    multiple_light_probes_in_array~,
     clustered_decals_usable~,
     irradiance_volumes_usable=false,
     oit_supported=false,

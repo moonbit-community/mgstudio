@@ -137,11 +137,15 @@ pub impl @ecs.Component for ViewFogUniformOffset with fn component() {
 ///|
 pub struct FogMeta {
   gpu_fogs : Array[GpuFog]
+  mut alignment : Int
+  mut gpu_buffer : @wgpu.Buffer?
+  mut gpu_capacity : UInt64
 }
 
 ///|
 let fog_meta_resource_key : @ecs.ResourceKey[FogMeta] = @ecs.register_resource(
   debug_name="mgstudio.pbr.render.FogMeta",
+  finalizer=fn(meta : FogMeta) { meta.release() },
 )
 
 ///|
@@ -190,7 +194,38 @@ pub fn fog_plugin_install_with(
 
 ///|
 pub fn FogMeta::FogMeta() -> FogMeta {
-  { gpu_fogs: [] }
+  { gpu_fogs: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL }
+}
+
+///|
+fn FogMeta::release(self : FogMeta) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
+}
+
+///|
+fn fog_meta_aligned_size(size : Int, alignment : Int) -> Int {
+  if alignment <= 1 {
+    return size
+  }
+  (size + alignment - 1) / alignment * alignment
+}
+
+///|
+pub fn FogMeta::set_alignment(self : FogMeta, alignment : UInt) -> Unit {
+  self.alignment = if alignment == 0U {
+    1
+  } else {
+    alignment.reinterpret_as_int()
+  }
+}
+
+///|
+pub fn FogMeta::stride(self : FogMeta) -> Int {
+  fog_meta_aligned_size(64, self.alignment)
 }
 
 ///|
@@ -200,7 +235,7 @@ pub fn FogMeta::clear(self : FogMeta) -> Unit {
 
 ///|
 pub fn FogMeta::push(self : FogMeta, fog : GpuFog) -> UInt {
-  let offset = self.gpu_fogs.length().reinterpret_as_uint()
+  let offset = (self.gpu_fogs.length() * self.stride()).reinterpret_as_uint()
   self.gpu_fogs.push(fog)
   offset
 }
@@ -212,12 +247,118 @@ pub fn FogMeta::len(self : FogMeta) -> Int {
 
 ///|
 pub fn FogMeta::fog_at(self : FogMeta, offset : UInt) -> GpuFog? {
-  let index = offset.reinterpret_as_int()
+  let byte_offset = offset.reinterpret_as_int()
+  let stride = self.stride()
+  if byte_offset < 0 || byte_offset % stride != 0 {
+    return None
+  }
+  let index = byte_offset / stride
   if index < 0 || index >= self.gpu_fogs.length() {
     None
   } else {
     Some(self.gpu_fogs[index])
   }
+}
+
+///|
+fn fog_meta_push_u32_le(out : Array[Byte], value : UInt) -> Unit {
+  out.push((value & 0xFFU).to_byte())
+  out.push(((value >> 8) & 0xFFU).to_byte())
+  out.push(((value >> 16) & 0xFFU).to_byte())
+  out.push(((value >> 24) & 0xFFU).to_byte())
+}
+
+///|
+fn fog_meta_push_f32_le(out : Array[Byte], value : Float) -> Unit {
+  fog_meta_push_u32_le(out, value.reinterpret_as_uint())
+}
+
+///|
+fn FogMeta::gpu_bytes(self : FogMeta) -> Bytes {
+  let bytes : Array[Byte] = []
+  let stride = self.stride()
+  for fog in self.gpu_fogs {
+    fog_meta_push_f32_le(bytes, fog.base_color.x)
+    fog_meta_push_f32_le(bytes, fog.base_color.y)
+    fog_meta_push_f32_le(bytes, fog.base_color.z)
+    fog_meta_push_f32_le(bytes, fog.base_color.w)
+    fog_meta_push_f32_le(bytes, fog.directional_light_color.x)
+    fog_meta_push_f32_le(bytes, fog.directional_light_color.y)
+    fog_meta_push_f32_le(bytes, fog.directional_light_color.z)
+    fog_meta_push_f32_le(bytes, fog.directional_light_color.w)
+    fog_meta_push_f32_le(bytes, fog.be.x)
+    fog_meta_push_f32_le(bytes, fog.be.y)
+    fog_meta_push_f32_le(bytes, fog.be.z)
+    fog_meta_push_f32_le(bytes, fog.directional_light_exponent)
+    fog_meta_push_f32_le(bytes, fog.bi.x)
+    fog_meta_push_f32_le(bytes, fog.bi.y)
+    fog_meta_push_f32_le(bytes, fog.bi.z)
+    fog_meta_push_u32_le(bytes, fog.mode)
+    for _ in 64..<stride {
+      bytes.push(0)
+    }
+  }
+  Bytes::from_array(bytes)
+}
+
+///|
+pub fn FogMeta::write_buffer(
+  self : FogMeta,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
+) -> Unit {
+  let bytes = self.gpu_bytes()
+  let required_size = if bytes.length() == 0 {
+    64UL
+  } else {
+    bytes.length().to_uint64()
+  }
+  let buffer = match self.gpu_buffer {
+    Some(existing) if self.gpu_capacity >= required_size => existing
+    Some(existing) => {
+      existing.release()
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("fog uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+    None => {
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("fog uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+  }
+  if bytes.length() > 0 {
+    queue.write_buffer(buffer, 0UL, bytes)
+  }
+  self.gpu_buffer = Some(buffer)
+}
+
+///|
+pub fn fog_gpu_binding_for_view(
+  world : @ecs.World,
+  view_entity : @core.Entity,
+) -> @render_gpu.GpuFogBinding? {
+  guard (try! world.get_by_key(view_entity, ViewFogUniformOffset::component()))
+    is Some(offset) else {
+    return None
+  }
+  guard world.get_resource(FogMeta::resource()) is Some(meta) else {
+    return None
+  }
+  guard meta.gpu_buffer is Some(buffer) else { return None }
+  Some(@render_gpu.new_gpu_fog_binding(buffer, offset.offset()))
 }
 
 ///|

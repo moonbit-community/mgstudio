@@ -26,14 +26,14 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     "ui_render/ui_texture_slice.wgsl",
     @asset.asset_text_to_bytes(ui_texture_slice_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
-    "ui_render/ui_vertex_output.wgsl", ui_vertex_output_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "ui_render/ui_vertex_output.wgsl", ui_vertex_output_wgsl_source, "bevy_ui::ui_vertex_output",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "ui_render/ui_vertex_output.wgsl",
     @asset.asset_text_to_bytes(ui_vertex_output_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
-    "ui_render/ui.wgsl", ui_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "ui_render/ui.wgsl", ui_wgsl_source, "bevy_ui::ui_node",
   )
 }

@@ -139,26 +139,33 @@ fn render3d_reset_volumetric_fog_uniform_buffer(world : @ecs.World) -> Unit {
 
 ///|
 fn render3d_upload_volumetric_fog_uniform_buffer(world : @ecs.World) -> Unit {
-  match
-    world.get_resource(
-      @pbr_volumetric_fog.VolumetricFogUniformBuffer::resource(),
-    ) {
-    Some(buffer) =>
-      @render.host_gpu_prepare_mesh3d_volumetric_fog_uniforms(
-        volumetric_fog_uniform_bytes=buffer.bytes(),
-      )
-    None => ()
+  guard world.get_resource(@render.render_device_resource_key)
+    is Some(render_device) else {
+    return
   }
+  guard world.get_resource(@render.render_queue_resource_key)
+    is Some(render_queue) else {
+    return
+  }
+  guard world.get_resource(
+      @pbr_volumetric_fog.VolumetricFogUniformBuffer::resource(),
+    )
+    is Some(buffer) else {
+    return
+  }
+  buffer.write_buffer(render_device, render_queue)
 }
 
 ///|
 fn render3d_volumetric_fog_pipeline_key(
+  world : @ecs.World,
   target_id : Int,
   hull_mesh_id : Int,
   mesh_pipeline_view_key : @mesh_view_layout.MeshPipelineViewLayoutKey,
   has_density_texture : Bool,
 ) -> @pbr_volumetric_fog.VolumetricFogPipelineKey? {
-  guard @render.host_gpu_mesh3d_volumetric_fog_pipeline_key_inputs(
+  guard @render.mesh3d_volumetric_fog_pipeline_key_inputs(
+      world,
       target_id~,
       hull_mesh_id~,
     )
@@ -177,27 +184,23 @@ fn render3d_volumetric_fog_pipeline_key(
 
 ///|
 fn render3d_prepare_volumetric_fog_pipeline_id(
+  world : @ecs.World,
   pipeline : @pbr_volumetric_fog.VolumetricFogPipeline,
   key : @pbr_volumetric_fog.VolumetricFogPipelineKey,
-  msaa_sample_count : Int,
-) -> Int? {
-  @render.host_gpu_prepare_mesh3d_volumetric_fog_pipeline(
-    target_format=key.target_format(),
-    msaa_sample_count~,
-    has_density_texture=key.has_density_texture(),
-    mesh_pipeline_view_key_bits=key.mesh_pipeline_view_key().bits(),
-    vertex_buffer_layout=key.vertex_buffer_layout(),
-    descriptor=pipeline.specialize(key),
-  )
+) -> @render_resource.CachedRenderPipelineId? {
+  guard world.get_resource(@render.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return None
+  }
+  Some(pipeline.pipeline_id(pipeline_cache, key))
 }
 
 ///|
 fn render3d_trace_volumetric_fog_pipeline_variant(
   key : @pbr_volumetric_fog.VolumetricFogPipelineKey,
-  pipeline_id : Int,
+  pipeline_id : @render_resource.CachedRenderPipelineId,
   msaa_sample_count : Int,
 ) -> Unit {
-  guard pipeline_id > 0 else { return }
   let variant = if key.has_density_texture() {
     "textured"
   } else {
@@ -205,7 +208,7 @@ fn render3d_trace_volumetric_fog_pipeline_variant(
   }
   @app.timeline_trace_emit_counter_int(
     "render_3d_volumetric_fog_pipeline_" + variant,
-    1,
+    pipeline_id.id().to_int() + 1,
   )
   let bind_group_layout_key = key.bind_group_layout_key()
   @app.timeline_trace_emit_counter_int(
@@ -280,6 +283,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
   let textureless_pipeline_id = if needs_textureless {
     match
       render3d_volumetric_fog_pipeline_key(
+        render_world,
         target_id,
         prepared.plane_mesh_id,
         mesh_pipeline_view_key,
@@ -287,7 +291,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
       ) {
       Some(key) => {
         let pipeline_id = render3d_prepare_volumetric_fog_pipeline_id(
-          pipeline, key, msaa_sample_count,
+          render_world, pipeline, key,
         )
         match pipeline_id {
           Some(id) =>
@@ -306,6 +310,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
   let textured_pipeline_id = if needs_textured {
     match
       render3d_volumetric_fog_pipeline_key(
+        render_world,
         target_id,
         prepared.plane_mesh_id,
         mesh_pipeline_view_key,
@@ -313,7 +318,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
       ) {
       Some(key) => {
         let pipeline_id = render3d_prepare_volumetric_fog_pipeline_id(
-          pipeline, key, msaa_sample_count,
+          render_world, pipeline, key,
         )
         match pipeline_id {
           Some(id) =>
@@ -333,7 +338,7 @@ fn render3d_prepare_volumetric_fog_pipelines(
     (Some(textureless), Some(textured)) => {
       if @env.get_env_var("MGSTUDIO_ATMOSPHERE_PARITY_DEBUG") is Some(_) {
         println(
-          "[DEBUG-atmosphere-parity] fog-pipelines textureless=\{textureless} textured=\{textured}",
+          "[DEBUG-atmosphere-parity] fog-pipelines textureless=\{textureless.id()} textured=\{textured.id()}",
         )
       }
       Some(@pbr_volumetric_fog.ViewVolumetricFogPipelines::{
@@ -398,10 +403,12 @@ fn render3d_prepare_volumetric_fog_hull_meshes(
   ).modify(fn(mesh_runtime_state) {
     (
       @pbr_render.render3d_upload_mesh_handle_cached(
+        render_world,
         mesh_runtime_state,
         fog_assets.plane_mesh(),
       ),
       @pbr_render.render3d_upload_mesh_handle_cached(
+        render_world,
         mesh_runtime_state,
         fog_assets.cube_mesh(),
       ),
@@ -476,6 +483,25 @@ fn render3d_draw_volumetric_fog(
     }
     return
   }
+  guard world.get_resource(
+      @pbr_volumetric_fog.VolumetricFogUniformBuffer::resource(),
+    )
+    is Some(uniform_buffer) &&
+    uniform_buffer.gpu_binding() is Some(uniform_binding) else {
+    return
+  }
+  guard world.get_resource(@render.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return
+  }
+  guard pipeline_cache.get_render_pipeline(pipelines.textureless)
+    is Some(textureless_pipeline) else {
+    return
+  }
+  guard pipeline_cache.get_render_pipeline(pipelines.textured)
+    is Some(textured_pipeline) else {
+    return
+  }
   let volumes : Array[@render.HostMesh3dVolumetricFogVolume] = []
   for volume in view_fog.volumes() {
     volumes.push(
@@ -503,15 +529,17 @@ fn render3d_draw_volumetric_fog(
       1,
     )
   }
-  @render.host_gpu_draw_mesh3d_volumetric_fog(
+  @render.draw_mesh3d_volumetric_fog(
+    world,
+    uniform_binding~,
+    textureless_pipeline~,
+    textured_pipeline~,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     point_shadow_texture_id=shadow_bindings.point.texture_id,
     directional_shadow_texture_id=shadow_bindings.directional.texture_id,
     plane_mesh_id=prepared.plane_mesh_id,
     cube_mesh_id=prepared.cube_mesh_id,
-    textureless_pipeline_id=pipelines.textureless,
-    textured_pipeline_id=pipelines.textured,
     atmosphere~,
     volumes~,
   )
@@ -529,7 +557,7 @@ fn render3d_execute_camera_volumetric_fog_pass(
   render3d_draw_volumetric_fog(
     world, view_entity, prepared, shadow_bindings, camera_entity, atmosphere,
   )
-  @render.host_gpu_end_pass()
+  @render_phase.end_pass(world)
   @app.timeline_trace_emit_counter_int(
     "render_3d_volumetric_fog_views",
     prepared.view_count,

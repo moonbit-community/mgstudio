@@ -126,6 +126,15 @@ pub fn GlobalsBuffer::GlobalsBuffer() -> GlobalsBuffer {
 }
 
 ///|
+fn GlobalsBuffer::release(self : GlobalsBuffer) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
+}
+
+///|
 pub fn GlobalsBuffer::value(self : GlobalsBuffer) -> GlobalsUniform {
   self.value
 }
@@ -190,6 +199,7 @@ pub fn GlobalsBuffer::gpu_capacity(self : GlobalsBuffer) -> UInt64 {
 ///|
 pub let globals_buffer_resource_key : @ecs.ResourceKey[GlobalsBuffer] = @ecs.register_resource(
   debug_name="mgstudio_render::GlobalsBuffer",
+  finalizer=fn(buffer : GlobalsBuffer) { buffer.release() },
 )
 
 ///|
@@ -207,8 +217,10 @@ pub fn init_globals_buffer(render_world : @ecs.World) -> Unit {
 
 ///|
 fn globals_frame_count_from_world(world : @ecs.World) -> UInt {
-  ignore(world)
-  @renderer.frame_count()
+  match world.get_resource(@frame_count.FrameCount::resource()) {
+    Some(frame_count) => frame_count.value().reinterpret_as_uint()
+    None => 0U
+  }
 }
 
 ///|

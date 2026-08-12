@@ -65,6 +65,11 @@ pub fn RenderPipeline::into_inner(
 }
 
 ///|
+pub fn RenderPipeline::release(self : RenderPipeline) -> Unit {
+  self.value.release()
+}
+
+///|
 pub fn ComputePipeline::new(value : @wgpu.ComputePipeline) -> ComputePipeline {
   { id: next_compute_pipeline_id(), value }
 }
@@ -102,4 +107,9 @@ pub fn ComputePipeline::into_inner(
   self : ComputePipeline,
 ) -> @wgpu.ComputePipeline {
   self.value
+}
+
+///|
+pub fn ComputePipeline::release(self : ComputePipeline) -> Unit {
+  self.value.release()
 }

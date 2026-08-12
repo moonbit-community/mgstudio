@@ -303,6 +303,7 @@ fn draw_mesh_instanced(
     ),
   )
   @pbr_render.render3d_draw_mesh_instanced(
+    world,
     mesh_id~,
     pipeline=item.pipeline(),
     instance_vertex_buffer_id=instance_buffer.buffer_id,
@@ -443,7 +444,8 @@ fn prepare_instance_buffers(world : @ecs.World) -> Unit {
   })
   for entry in prepared {
     let (entity, bytes, length) = entry
-    @render.host_gpu_prepare_mesh3d_instance_vertex_buffer(
+    @render.prepare_mesh3d_instance_vertex_buffer(
+      world,
       buffer_id=INSTANCE_VERTEX_BUFFER_ID,
       bytes~,
       length~,

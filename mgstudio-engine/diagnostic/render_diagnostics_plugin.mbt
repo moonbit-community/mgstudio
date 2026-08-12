@@ -414,16 +414,20 @@ fn render_diagnostics_record_snapshot(
 fn render_diagnostics_collect_snapshot(
   world : @ecs.World,
 ) -> RenderDiagnosticsMeasurements {
-  let gpu_snapshot = @render.render_diagnostics_snapshot()
+  let gpu_snapshot = @render.render_diagnostics_snapshot(world)
   {
     prepared_cameras_2d: Some(
-      @sprite_render.render2d_diagnostic_prepared_camera_count(),
+      @sprite_render.render2d_diagnostic_prepared_camera_count(world),
     ),
     queued_draw_items_2d: Some(
-      @sprite_render.render2d_diagnostic_queued_draw_item_count(),
+      @sprite_render.render2d_diagnostic_queued_draw_item_count(world),
     ),
-    queue_cpu_ms_2d: Some(@sprite_render.render2d_diagnostic_queue_cpu_ms()),
-    execute_cpu_ms_2d: Some(@sprite_render.render2d_diagnostic_execute_cpu_ms()),
+    queue_cpu_ms_2d: Some(
+      @sprite_render.render2d_diagnostic_queue_cpu_ms(world),
+    ),
+    execute_cpu_ms_2d: Some(
+      @sprite_render.render2d_diagnostic_execute_cpu_ms(world),
+    ),
     prepared_cameras_3d: Some(
       @pbr.render3d_diagnostic_prepared_camera_count(world),
     ),

@@ -40,17 +40,6 @@ fn mesh3d_topology_from_kind(kind : Int) -> UInt {
 }
 
 ///|
-fn mesh3d_topology_suffix(topology : UInt) -> String {
-  if topology == MESH3D_TOPOLOGY_LINE_LIST {
-    "line_list"
-  } else if topology == MESH3D_TOPOLOGY_LINE_STRIP {
-    "line_strip"
-  } else {
-    "triangle_list"
-  }
-}
-
-///|
 const PASS_KIND_BASE_MASK : Int = 255
 
 ///|
@@ -83,9 +72,6 @@ const PASS_KIND_BASE_DIRECTIONAL_SHADOW : Int = 3
 
 ///|
 const PASS_KIND_BASE_PREPASS : Int = 4
-
-///|
-const MESH3D_CULL_MODE_MASK : Int = 3
 
 ///|
 const MESH3D_DRAW_FLAG_DECAL : Int = 1 << 8
@@ -135,31 +121,4 @@ fn mesh3d_draw_is_fog(cull_mode : Int) -> Bool {
 ///|
 fn mesh3d_draw_is_postprocess_proxy(cull_mode : Int) -> Bool {
   (cull_mode & MESH3D_DRAW_FLAG_POSTPROCESS_PROXY) != 0
-}
-
-///|
-fn mesh3d_cull_mode_sanitize(cull_mode : Int) -> Int {
-  match cull_mode & MESH3D_CULL_MODE_MASK {
-    1 => 1
-    2 => 2
-    _ => 0
-  }
-}
-
-///|
-fn mesh3d_cull_mode_wgpu(cull_mode : Int) -> UInt {
-  match mesh3d_cull_mode_sanitize(cull_mode) {
-    1 => @wgpu.CULL_MODE_FRONT
-    2 => @wgpu.CULL_MODE_BACK
-    _ => @wgpu.CULL_MODE_NONE
-  }
-}
-
-///|
-fn mesh3d_cull_mode_suffix(cull_mode : Int) -> String {
-  match mesh3d_cull_mode_sanitize(cull_mode) {
-    1 => "front"
-    2 => "back"
-    _ => "none"
-  }
 }

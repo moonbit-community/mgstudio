@@ -9,10 +9,12 @@ import {
   "Milky2018/mgstudio/camera/viewport" @camera_viewport,
   "Milky2018/mgstudio/transform",
   "Milky2018/mgstudio/core",
+  "Milky2018/mgstudio/diagnostic/frame_count",
   "Milky2018/mgstudio/embedded_asset",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
   "Milky2018/mgstudio/mesh",
+  "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/time",
   "Milky2018/mgstudio/visibility",
   "Milky2018/mgstudio/window",
@@ -29,10 +31,12 @@ import {
   "Milky2018/mgstudio/render/view" @render_view,
   "Milky2018/mgstudio/render/view/window" @render_view_window,
   "Milky2018/wgpu_mbt" @wgpu,
+  "Milky2018/wgpu_mbt/c" @wgpu_c,
   "moonbitlang/core/float",
   "moonbitlang/core/json",
   "moonbitlang/core/ref",
   "Milky2018/mgstudio/shader/source" @shader_source,
+  "Milky2018/mgstudio/shader",
 }
 
 supported_targets = "native"

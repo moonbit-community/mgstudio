@@ -639,11 +639,6 @@ fn prepare_mip_generator_pipelines(world : @ecs.World) -> Unit {
     Some(value) => value
     None => return
   }
-  for _, phase in jobs.phases {
-    for image_asset_id in phase.image_asset_ids {
-      @render.prepare_gpu_image_render_asset(world, image_asset_id)
-    }
-  }
   let gpu_images_key : @ecs.ResourceKey[
     @render.RenderAssets[@render_texture.GpuImage],
   ] = @render.RenderAssets::resource()

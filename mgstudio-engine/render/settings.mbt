@@ -99,6 +99,7 @@ pub fn WgpuSettings::with_force_fallback_adapter(
 
 ///|
 pub struct RenderResources {
+  backend : @renderer.RenderContext?
   device : @renderer.RenderDevice
   queue : @renderer.RenderQueue
   adapter_info : @renderer.RenderAdapterInfo
@@ -114,20 +115,21 @@ pub fn RenderResources::new(
   render_adapter : @renderer.RenderAdapter,
   instance : @renderer.RenderInstance,
 ) -> RenderResources {
-  { device, queue, adapter_info, render_adapter, instance }
+  { backend: None, device, queue, adapter_info, render_adapter, instance }
 }
 
 ///|
 pub fn RenderResources::from_backend(
-  backend : @renderer.GpuBackend,
+  backend : @renderer.RenderContext,
 ) -> RenderResources {
-  RenderResources::new(
-    @renderer.RenderDevice::from_backend(backend).clone_ref(),
-    @renderer.RenderQueue::from_backend(backend).clone_ref(),
-    @renderer.RenderAdapterInfo::from_backend(backend),
-    @renderer.RenderAdapter::from_backend(backend).clone_ref(),
-    @renderer.RenderInstance::from_backend(backend).clone_ref(),
-  )
+  {
+    backend: Some(backend),
+    device: @renderer.RenderDevice::from_backend(backend).clone_ref(),
+    queue: @renderer.RenderQueue::from_backend(backend).clone_ref(),
+    adapter_info: @renderer.RenderAdapterInfo::from_backend(backend),
+    render_adapter: @renderer.RenderAdapter::from_backend(backend).clone_ref(),
+    instance: @renderer.RenderInstance::from_backend(backend).clone_ref(),
+  }
 }
 
 ///|
@@ -136,6 +138,9 @@ fn RenderResources::release(self : RenderResources) -> Unit {
   self.device.wgpu_device().release()
   self.render_adapter.wgpu_adapter().release()
   self.instance.wgpu_instance().release()
+  if self.backend is Some(backend) {
+    @renderer.shutdown_render_context(backend)
+  }
 }
 
 ///|
@@ -213,12 +218,7 @@ fn insert_future_render_resources(
   main_world : @ecs.World,
 ) -> Bool {
   let future_resources : FutureRenderResources = { resources: None }
-  let asset_server = main_world.get_resource(@asset.AssetServer::resource())
-  let assets_base = match asset_server {
-    Some(asset_server) => asset_server.asset_root_path()
-    None => @asset.file_asset_root_path("assets")
-  }
-  if render_creation.create_render(future_resources, assets_base) {
+  if render_creation.create_render(future_resources) {
     main_world.insert_resource(
       future_render_resources_resource_key, future_resources,
     )
@@ -251,14 +251,10 @@ fn take_future_render_resources(main_world : @ecs.World) -> RenderResources? {
 }
 
 ///|
-pub let render_device_resource_key : @ecs.ResourceKey[@renderer.RenderDevice] = @ecs.register_resource(
-  debug_name="mgstudio_render::RenderDevice",
-)
+pub let render_device_resource_key : @ecs.ResourceKey[@renderer.RenderDevice] = @renderer.render_device_resource_key
 
 ///|
-pub let render_queue_resource_key : @ecs.ResourceKey[@renderer.RenderQueue] = @ecs.register_resource(
-  debug_name="mgstudio_render::RenderQueue",
-)
+pub let render_queue_resource_key : @ecs.ResourceKey[@renderer.RenderQueue] = @renderer.render_queue_resource_key
 
 ///|
 pub let render_adapter_info_resource_key : @ecs.ResourceKey[
@@ -323,7 +319,11 @@ let render_resource_ownership_resource_key : @ecs.ResourceKey[
 ///|
 pub let pipeline_cache_resource_key : @ecs.ResourceKey[
   @render_resource.PipelineCache,
-] = @ecs.register_resource(debug_name="mgstudio_render::PipelineCache")
+] = @ecs.register_resource(debug_name="mgstudio_render::PipelineCache", finalizer=fn(
+  cache : @render_resource.PipelineCache,
+) {
+  cache.release()
+})
 
 ///|
 pub let pending_command_buffers_resource_key : @ecs.ResourceKey[
@@ -374,7 +374,6 @@ pub fn flush_pending_command_buffers(world : @ecs.World) -> Unit {
   let render_device = world.get_resource(render_device_resource_key)
   let render_instance = world.get_resource(render_instance_resource_key)
   pending.submit(queue, render_device~, render_instance~)
-  @renderer.release_frame_retired_resources()
 }
 
 ///|
@@ -383,17 +382,38 @@ pub fn prepare_active_frame_submissions(world : @ecs.World) -> Unit {
     Some(value) => value
     None => return
   }
-  @renderer.prepare_active_frame_submissions(pending)
+  let screenshot_to_screen_pipelines = match
+    world.get_resource(pipeline_cache_resource_key) {
+    Some(cache) =>
+      @render_view_window.prepared_screenshot_to_screen_pipelines(world, cache)
+    None => []
+  }
+  @renderer.prepare_active_frame_submissions_for_world(
+    world, pending, screenshot_to_screen_pipelines,
+  )
 }
 
 ///|
-pub fn present_active_frames(_world : @ecs.World) -> Unit {
-  @renderer.present_active_frames()
+pub fn present_active_frames(world : @ecs.World) -> Unit {
+  @renderer.present_active_frames_for_world(world)
 }
 
 ///|
-pub fn prepare_window_surfaces(_world : @ecs.World) -> Unit {
-  @renderer.prepare_initial_surface_frames()
+pub fn prepare_window_surfaces(world : @ecs.World) -> Unit {
+  if world.get_resource(@render_view_window.extracted_windows_resource_key)
+    is Some(windows) &&
+    world.get_resource(@render_view_window.window_surfaces_resource_key)
+    is Some(surfaces) {
+    @render_view_window.create_surfaces(world, windows, surfaces)
+  }
+  if world.get_resource(pipeline_cache_resource_key) is Some(cache) {
+    @render_view_window.prepare_screenshot_to_screen_pipelines(
+      world,
+      cache,
+      @renderer.configured_surface_format_raws_for_world(world),
+    )
+  }
+  @renderer.prepare_initial_surface_frames_for_world(world)
 }
 
 ///|
@@ -405,10 +425,70 @@ fn process_pipeline_queue_system(world : @ecs.World) -> Unit {
 }
 
 ///|
+fn pipeline_cache_shader_defs(
+  values : Array[@render_resource.ShaderDefVal],
+) -> Array[@shader.ShaderDefVal] {
+  let result : Array[@shader.ShaderDefVal] = []
+  for value in values {
+    result.push(
+      match value {
+        Flag(name) => Bool(name, true)
+        Bool(name, enabled) => Bool(name, enabled)
+        Int(name, number) => Int(name, number)
+        UInt(name, number) => UInt(name, number)
+        String(name, text) => String(name, text)
+      },
+    )
+  }
+  result
+}
+
+///|
+fn pipeline_cache_compile_shader(
+  source_world : @ecs.World,
+  path : String?,
+  handle : @asset.Handle[@shader.Shader]?,
+  shader_defs : Array[@render_resource.ShaderDefVal],
+) -> String raise @renderer.RenderContextError {
+  guard path is Some(shader_path) else {
+    raise ShaderNotReady("pipeline shader path is not configured")
+  }
+  let defs = pipeline_cache_shader_defs(shader_defs)
+  let compiled = match handle {
+    Some(shader_handle) =>
+      @shader.shader_runtime_compile_handle(
+        source_world, shader_handle, shader_path, defs,
+      ) catch {
+        err => raise ShaderNotReady(err.message())
+      }
+    None =>
+      @shader.shader_runtime_compile_source(source_world, shader_path, defs) catch {
+        err => raise ShaderNotReady(err.message())
+      }
+  }
+  match compiled {
+    Some(source) => source
+    None =>
+      raise ShaderNotReady("pipeline shader is not loaded: \{shader_path}")
+  }
+}
+
+///|
 fn register_pipeline_cache_render_pipeline_descriptors(
   world : @ecs.World,
 ) -> Unit {
   guard world.get_resource(pipeline_cache_resource_key) is Some(cache) else {
+    return
+  }
+  guard world.get_resource(render_device_resource_key) is Some(render_device) else {
+    return
+  }
+  guard world.get_resource(render_instance_resource_key)
+    is Some(render_instance) else {
+    return
+  }
+  let source_world = render_source_world(world)
+  guard source_world.get_resource(@asset.AssetServer::resource()) is Some(_) else {
     return
   }
   let pipelines = cache.pipelines()
@@ -422,29 +502,36 @@ fn register_pipeline_cache_render_pipeline_descriptors(
       continue
     }
     match cached_pipeline.descriptor() {
-      RenderPipelineDescriptor(descriptor) => {
-        @renderer.register_mesh3d_material_pipeline_descriptor(
-          material_pipeline_id=pipeline_id,
-          descriptor~,
-        )
+      RenderPipelineDescriptor(descriptor) =>
         try {
+          let vertex = descriptor.vertex()
+          let vertex_shader_source = pipeline_cache_compile_shader(
+            source_world,
+            vertex.shader(),
+            vertex.shader_handle(),
+            vertex.shader_defs(),
+          )
+          let fragment_shader_source = match descriptor.fragment() {
+            Some(fragment) =>
+              Some(
+                pipeline_cache_compile_shader(
+                  source_world,
+                  fragment.shader(),
+                  fragment.shader_handle(),
+                  fragment.shader_defs(),
+                ),
+              )
+            None => None
+          }
           let cached_id = @render_resource.CachedRenderPipelineId::new(
             pipeline_id,
           )
-          match
-            @renderer.materialize_pipeline_cache_render_pipeline_descriptor(
-              descriptor,
-            ) {
-            Some(pipeline) => {
-              @renderer.register_mesh3d_material_render_pipeline(
-                material_pipeline_id=pipeline_id,
-                pipeline~,
-              )
-              cache.mark_render_pipeline_ready(cached_id, pipeline) catch {
-                _ => ()
-              }
-            }
-            None => ()
+          let pipeline = @renderer.materialize_pipeline_cache_render_pipeline_descriptor(
+            render_device, render_instance, vertex_shader_source, fragment_shader_source,
+            descriptor,
+          )
+          cache.mark_render_pipeline_ready(cached_id, pipeline) catch {
+            _ => ()
           }
         } catch {
           ShaderNotReady(message) =>
@@ -463,21 +550,22 @@ fn register_pipeline_cache_render_pipeline_descriptors(
             }
           }
         }
-      }
       ComputePipelineDescriptor(descriptor) =>
         try {
+          let shader_source = pipeline_cache_compile_shader(
+            source_world,
+            descriptor.shader(),
+            None,
+            descriptor.shader_defs(),
+          )
           let cached_id = @render_resource.CachedComputePipelineId::new(
             pipeline_id,
           )
-          match
-            @renderer.materialize_pipeline_cache_compute_pipeline_descriptor(
-              descriptor,
-            ) {
-            Some(pipeline) =>
-              cache.mark_compute_pipeline_ready(cached_id, pipeline) catch {
-                _ => ()
-              }
-            None => ()
+          let pipeline = @renderer.materialize_pipeline_cache_compute_pipeline_descriptor(
+            render_device, shader_source, descriptor,
+          )
+          cache.mark_compute_pipeline_ready(cached_id, pipeline) catch {
+            _ => ()
           }
         } catch {
           ShaderNotReady(message) =>
@@ -503,6 +591,11 @@ pub fn RenderResources::unpack_into(
   main_world : @ecs.World,
   render_world : @ecs.World,
 ) -> Unit {
+  if self.backend is Some(backend) {
+    @renderer.install_render_context_resources(
+      main_world, render_world, backend,
+    )
+  }
   let main_device = self.device.clone_ref()
   let main_queue = self.queue.clone_ref()
   let main_render_adapter = self.render_adapter.clone_ref()
@@ -516,6 +609,12 @@ pub fn RenderResources::unpack_into(
     ),
   )
   main_world.insert_resource(render_device_resource_key, main_device)
+  main_world.insert_resource(
+    @asset.CompressedImageFormats::resource(),
+    @asset.CompressedImageFormats::new(
+      main_device.compressed_image_formats_mask(),
+    ),
+  )
   main_world.insert_resource(render_queue_resource_key, main_queue)
   main_world.insert_resource(
     render_adapter_info_resource_key,
@@ -538,6 +637,12 @@ pub fn RenderResources::unpack_into(
     @render_resource.PipelineCache::new(),
   )
   render_world.insert_resource(render_device_resource_key, self.device)
+  render_world.insert_resource(
+    @asset.CompressedImageFormats::resource(),
+    @asset.CompressedImageFormats::new(
+      self.device.compressed_image_formats_mask(),
+    ),
+  )
   render_world.insert_resource(render_queue_resource_key, self.queue)
   render_world.insert_resource(render_adapter_resource_key, self.render_adapter)
   render_world.insert_resource(
@@ -585,21 +690,23 @@ pub fn RenderCreation::automatic(settings : WgpuSettings) -> RenderCreation {
 fn RenderCreation::create_render(
   self : RenderCreation,
   future_resources : FutureRenderResources,
-  assets_base : String,
 ) -> Bool {
   match self {
     Manual(resources) => future_resources.resources = Some(resources)
     Automatic(settings) => {
       guard settings.backends is Some(_) else { return false }
-      guard @renderer.initialize_renderer(assets_base) is Some(resources) else {
+      guard @renderer.initialize_renderer() is Some(resources) else {
         return false
       }
-      let (device, queue, adapter_info, render_adapter, instance) = resources
-      future_resources.resources = Some(
-        RenderResources::new(
-          device, queue, adapter_info, render_adapter, instance,
-        ),
-      )
+      let (backend, device, queue, adapter_info, render_adapter, instance) = resources
+      future_resources.resources = Some({
+        backend: Some(backend),
+        device,
+        queue,
+        adapter_info,
+        render_adapter,
+        instance,
+      })
     }
   }
   true
@@ -608,31 +715,4 @@ fn RenderCreation::create_render(
 ///|
 pub fn RenderCreation::default() -> RenderCreation {
   Automatic(WgpuSettings())
-}
-
-///|
-pub fn host_gpu_set_mesh3d_gpu_instance_builder_enabled(enabled : Bool) -> Unit {
-  @renderer.set_mesh3d_gpu_instance_builder_enabled(enabled)
-}
-
-///|
-pub fn host_gpu_mesh3d_indirect_first_instance_supported() -> Bool {
-  @renderer.mesh3d_indirect_first_instance_supported()
-}
-
-///|
-pub fn host_gpu_mesh3d_gpu_culling_supported() -> Bool {
-  @renderer.mesh3d_gpu_culling_supported()
-}
-
-///|
-pub fn host_gpu_mesh3d_preprocess_disabled() -> Bool {
-  @renderer.mesh3d_preprocess_disabled()
-}
-
-///|
-pub fn host_gpu_read_only_binding_type_uniform(
-  required_storage_buffers : Int,
-) -> Bool {
-  @renderer.read_only_binding_type_uniform(required_storage_buffers)
 }

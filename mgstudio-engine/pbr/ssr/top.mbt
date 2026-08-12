@@ -82,6 +82,99 @@ let ecs_key_ssr_plugin_state : @ecs.ResourceKey[
 )
 
 ///|
+priv struct ScreenSpaceReflectionsGpuResources {
+  resources : @render.GpuScreenSpaceReflectionsResources
+}
+
+///|
+fn ScreenSpaceReflectionsGpuResources::release(
+  self : ScreenSpaceReflectionsGpuResources,
+) -> Unit {
+  self.resources.release()
+}
+
+///|
+let screen_space_reflections_gpu_resources_key : @ecs.ResourceKey[
+  ScreenSpaceReflectionsGpuResources,
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::ssr::ScreenSpaceReflectionsGpuResources",
+  finalizer=fn(resources : ScreenSpaceReflectionsGpuResources) {
+    resources.release()
+  },
+)
+
+///|
+fn screen_space_reflections_gpu_resources_or_init(
+  world : @ecs.World,
+) -> ScreenSpaceReflectionsGpuResources? {
+  if world.get_resource(screen_space_reflections_gpu_resources_key) is None {
+    world.insert_resource(screen_space_reflections_gpu_resources_key, {
+      resources: @render.new_gpu_screen_space_reflections_resources(),
+    })
+  }
+  world.get_resource(screen_space_reflections_gpu_resources_key)
+}
+
+///|
+pub fn prepare_screen_space_reflections_settings(
+  world : @ecs.World,
+  min_perceptual_roughness_start~ : Float,
+  min_perceptual_roughness_end~ : Float,
+  max_perceptual_roughness_start~ : Float,
+  max_perceptual_roughness_end~ : Float,
+  edge_fadeout_start~ : Float,
+  edge_fadeout_end~ : Float,
+  thickness~ : Float,
+  linear_steps~ : Int,
+  linear_march_exponent~ : Float,
+  bisection_steps~ : Int,
+  use_secant~ : Bool,
+) -> @render.GpuScreenSpaceReflectionsResources? {
+  guard screen_space_reflections_gpu_resources_or_init(world) is Some(resources) else {
+    return None
+  }
+  @render.prepare_mesh3d_screen_space_reflections_settings(
+    world,
+    resources.resources,
+    min_perceptual_roughness_start~,
+    min_perceptual_roughness_end~,
+    max_perceptual_roughness_start~,
+    max_perceptual_roughness_end~,
+    edge_fadeout_start~,
+    edge_fadeout_end~,
+    thickness~,
+    linear_steps~,
+    linear_march_exponent~,
+    bisection_steps~,
+    use_secant~,
+  )
+  Some(resources.resources)
+}
+
+///|
+pub fn draw_screen_space_reflections(
+  world : @ecs.World,
+  camera_key_hi~ : Int,
+  camera_key_lo~ : Int,
+  source_texture_id~ : Int,
+  ping_target_id~ : Int,
+  atmosphere~ : Bool,
+) -> Unit {
+  guard screen_space_reflections_gpu_resources_or_init(world) is Some(resources) else {
+    return
+  }
+  @render.draw_mesh3d_screen_space_reflections(
+    world,
+    resources.resources,
+    camera_key_hi~,
+    camera_key_lo~,
+    source_texture_id~,
+    ping_target_id~,
+    atmosphere~,
+  )
+}
+
+///|
 pub impl @app.Resource for ScreenSpaceReflectionsPluginState with fn resource() {
   ecs_key_ssr_plugin_state
 }

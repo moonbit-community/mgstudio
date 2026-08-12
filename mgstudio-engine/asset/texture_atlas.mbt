@@ -399,33 +399,13 @@ pub fn asset_set_texture_sampler(
   texture : Handle[Image],
   sampler : ImageSampler,
 ) -> Unit {
-  let (
-    address_mode_u,
-    address_mode_v,
-    address_mode_w,
-    mag_filter,
-    min_filter,
-    mipmap_filter,
-    lod_min_clamp,
-    lod_max_clamp,
-    compare,
-    anisotropy_clamp,
-    border_color,
-  ) = @image.image_sampler_runtime_args(sampler, false)
-  host_asset_set_texture_sampler(
-    texture_id=texture.id(),
-    address_mode_u~,
-    address_mode_v~,
-    address_mode_w~,
-    mag_filter~,
-    min_filter~,
-    mipmap_filter~,
-    lod_min_clamp~,
-    lod_max_clamp~,
-    compare~,
-    anisotropy_clamp~,
-    border_color~,
-  )
+  let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+  ignore(images_ref.modify(fn(images) {
+    if images.get_mut(texture) is Some(image) {
+      image.set_sampler(sampler)
+    }
+    images
+  }))
 }
 
 ///|

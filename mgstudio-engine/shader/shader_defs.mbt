@@ -35,6 +35,7 @@ pub(all) enum ShaderDefVal {
   Bool(String, Bool)
   Int(String, Int)
   UInt(String, UInt)
+  String(String, String)
 } derive(Eq, Hash, Debug)
 
 ///|
@@ -48,6 +49,7 @@ pub fn ShaderDefVal::name(self : ShaderDefVal) -> String {
     Bool(name, _) => name
     Int(name, _) => name
     UInt(name, _) => name
+    String(name, _) => name
   }
 }
 
@@ -57,5 +59,6 @@ pub fn ShaderDefVal::value_as_string(self : ShaderDefVal) -> String {
     Bool(_, value) => value.to_string()
     Int(_, value) => value.to_string()
     UInt(_, value) => value.to_string()
+    String(_, value) => value
   }
 }

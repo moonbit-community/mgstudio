@@ -15,9 +15,37 @@
 // Bevy-aligned `pbr/render/mesh` container.
 
 ///|
+pub(all) struct Render3dMorphTargetBuffer {
+  id : Int
+  buffer : @wgpu.Buffer
+  byte_size : UInt64
+  vertex_count : Int
+  weight_count : Int
+}
+
+///|
+fn Render3dMorphTargetBuffer::release(self : Render3dMorphTargetBuffer) -> Unit {
+  self.buffer.release()
+}
+
+///|
+pub fn Render3dMorphTargetBuffer::gpu_binding(
+  self : Render3dMorphTargetBuffer,
+) -> @render_gpu.GpuMorphTargetBinding {
+  @render_gpu.new_gpu_morph_target_binding(
+    self.id,
+    self.buffer,
+    self.byte_size,
+    self.vertex_count,
+    self.weight_count,
+  )
+}
+
+///|
 pub struct Render3dMeshRuntimeState {
   mesh_upload_cache : Map[Int, Int]
-  morph_target_texture_cache : Map[Int, Int]
+  morph_target_texture_cache : Map[Int, Render3dMorphTargetBuffer]
+  mut next_morph_target_id : Int
   mesh_vertex_buffer_layouts : @mesh.MeshVertexBufferLayouts
   binding_arrays_are_usable : Bool
   clustered_decals_are_usable : Bool
@@ -30,11 +58,10 @@ pub fn Render3dMeshRuntimeState::new() -> Render3dMeshRuntimeState {
   {
     mesh_upload_cache: Map([]),
     morph_target_texture_cache: Map([]),
+    next_morph_target_id: 1,
     mesh_vertex_buffer_layouts: MeshVertexBufferLayouts(),
     binding_arrays_are_usable: false,
-    clustered_decals_are_usable: @render_gpu.host_gpu_mesh3d_binding_arrays_are_usable(
-      required_storage_textures_per_shader_stage=0U,
-    ),
+    clustered_decals_are_usable: false,
     specialized_material_pipelines: @material.SpecializedMeshPipelines::new(),
     specialized_prepass_material_pipelines: @material.SpecializedMeshPipelines::new(),
   }
@@ -62,11 +89,70 @@ pub fn Render3dMeshRuntimeState::with_pipeline_capabilities(
 ///|
 pub let render3d_mesh_runtime_state_key : @ecs.ResourceKey[
   Render3dMeshRuntimeState,
-] = @ecs.register_resource(debug_name="mgstudio_pbr::Render3dMeshRuntimeState")
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::Render3dMeshRuntimeState",
+  finalizer=fn(state : Render3dMeshRuntimeState) { state.release() },
+)
 
 ///|
 pub impl @app.Resource for Render3dMeshRuntimeState with fn resource() {
   render3d_mesh_runtime_state_key
+}
+
+///|
+fn Render3dMeshRuntimeState::release(self : Render3dMeshRuntimeState) -> Unit {
+  for entry in self.morph_target_texture_cache.iter() {
+    let (_, target) = entry
+    target.release()
+  }
+  self.morph_target_texture_cache.clear()
+}
+
+///|
+pub fn Render3dMeshRuntimeState::morph_target_bindings(
+  self : Render3dMeshRuntimeState,
+) -> Array[@render_gpu.GpuMorphTargetBinding] {
+  let bindings : Array[@render_gpu.GpuMorphTargetBinding] = []
+  for entry in self.morph_target_texture_cache.iter() {
+    let (_, target) = entry
+    bindings.push(target.gpu_binding())
+  }
+  bindings
+}
+
+///|
+pub fn Render3dMeshRuntimeState::allocate_morph_target_id(
+  self : Render3dMeshRuntimeState,
+) -> Int {
+  let id = self.next_morph_target_id
+  self.next_morph_target_id += 1
+  id
+}
+
+///|
+pub fn Render3dMeshRuntimeState::morph_target_by_id(
+  self : Render3dMeshRuntimeState,
+  id : Int,
+) -> Render3dMorphTargetBuffer? {
+  for entry in self.morph_target_texture_cache.iter() {
+    let (_, target) = entry
+    if target.id == id {
+      return Some(target)
+    }
+  }
+  None
+}
+
+///|
+fn Render3dMeshRuntimeState::remove_morph_target(
+  self : Render3dMeshRuntimeState,
+  mesh_handle_id : Int,
+) -> Unit {
+  let target = self.morph_target_texture_cache.get(mesh_handle_id)
+  self.morph_target_texture_cache.remove(mesh_handle_id)
+  if target is Some(value) {
+    value.release()
+  }
 }
 
 ///|
@@ -92,6 +178,7 @@ pub fn render3d_mesh_runtime_state_mut_or_abort(
 
 ///|
 pub fn render3d_upload_mesh_handle_cached(
+  world : @ecs.World,
   mesh_runtime_state_value : Render3dMeshRuntimeState,
   mesh_handle : @asset.Handle[@mesh.Mesh],
 ) -> Int {
@@ -101,11 +188,11 @@ pub fn render3d_upload_mesh_handle_cached(
   }
   match mesh_runtime_state_value.mesh_upload_cache.get(mesh_handle_id) {
     Some(mesh_id) =>
-      if mesh_id > 0 && @render_gpu.host_gpu_mesh_info(mesh_id) is Some(_) {
+      if mesh_id > 0 && @render_gpu.mesh_info(world, mesh_id) is Some(_) {
         mesh_id
       } else {
         let uploaded_mesh_id = @sprite_render.render2d_upload_mesh_handle(
-          mesh_handle,
+          world, mesh_handle,
         )
         mesh_runtime_state_value.mesh_upload_cache.set(
           mesh_handle_id, uploaded_mesh_id,
@@ -114,7 +201,7 @@ pub fn render3d_upload_mesh_handle_cached(
       }
     None => {
       let uploaded_mesh_id = @sprite_render.render2d_upload_mesh_handle(
-        mesh_handle,
+        world, mesh_handle,
       )
       mesh_runtime_state_value.mesh_upload_cache.set(
         mesh_handle_id, uploaded_mesh_id,
@@ -126,6 +213,7 @@ pub fn render3d_upload_mesh_handle_cached(
 
 ///|
 pub fn render3d_mesh_upload_cache_has_valid(
+  world : @ecs.World,
   mesh_runtime_state_value : Render3dMeshRuntimeState,
   mesh_handle : @asset.Handle[@mesh.Mesh],
 ) -> Bool {
@@ -135,13 +223,14 @@ pub fn render3d_mesh_upload_cache_has_valid(
   }
   match mesh_runtime_state_value.mesh_upload_cache.get(mesh_handle_id) {
     Some(mesh_id) =>
-      mesh_id > 0 && @render_gpu.host_gpu_mesh_info(mesh_id) is Some(_)
+      mesh_id > 0 && @render_gpu.mesh_info(world, mesh_id) is Some(_)
     None => false
   }
 }
 
 ///|
 pub fn render3d_uploaded_mesh_id(
+  world : @ecs.World,
   mesh_runtime_state_value : Render3dMeshRuntimeState,
   mesh_asset_id : Int,
 ) -> Int? {
@@ -150,7 +239,7 @@ pub fn render3d_uploaded_mesh_id(
   }
   match mesh_runtime_state_value.mesh_upload_cache.get(mesh_asset_id) {
     Some(mesh_id) =>
-      if mesh_id > 0 && @render_gpu.host_gpu_mesh_info(mesh_id) is Some(_) {
+      if mesh_id > 0 && @render_gpu.mesh_info(world, mesh_id) is Some(_) {
         Some(mesh_id)
       } else {
         None
@@ -193,6 +282,7 @@ fn render3d_mesh_handle_alive(mesh_handle_id : Int) -> Bool {
 
 ///|
 pub fn render3d_sweep_mesh_runtime_caches(
+  world : @ecs.World,
   mesh_runtime_state_value : Render3dMeshRuntimeState,
 ) -> Unit {
   let stale_upload_cache_keys : Array[Int] = []
@@ -200,7 +290,9 @@ pub fn render3d_sweep_mesh_runtime_caches(
     let (mesh_handle_id, _mesh_id) = entry
     if !render3d_mesh_handle_alive(mesh_handle_id) {
       stale_upload_cache_keys.push(mesh_handle_id)
-      ignore(@sprite.render2d_delete_uploaded_mesh_handle_id(mesh_handle_id))
+      ignore(
+        @sprite.render2d_delete_uploaded_mesh_handle_id(world, mesh_handle_id),
+      )
     }
   }
   for mesh_handle_id in stale_upload_cache_keys {
@@ -214,7 +306,7 @@ pub fn render3d_sweep_mesh_runtime_caches(
     }
   }
   for mesh_handle_id in stale_morph_target_texture_keys {
-    mesh_runtime_state_value.morph_target_texture_cache.remove(mesh_handle_id)
+    mesh_runtime_state_value.remove_morph_target(mesh_handle_id)
   }
 }
 
@@ -637,10 +729,10 @@ pub fn render3d_build_mesh_gpu_draw_payload(
 
 ///|
 pub fn render3d_host_main_pass_draw_entry(
+  world : @ecs.World,
   payload : MeshGpuDrawPayload3d,
 ) -> @render_gpu.HostMesh3dMainPassDrawEntry {
-  let first_vertex_index = match
-    @render_gpu.host_gpu_mesh_info(payload.mesh_id) {
+  let first_vertex_index = match @render_gpu.mesh_info(world, payload.mesh_id) {
     Some(mesh_info) => mesh_info.vertex_start().reinterpret_as_uint()
     None => 0U
   }
@@ -733,9 +825,13 @@ pub fn render3d_host_main_pass_draw_entry(
 }
 
 ///|
-pub fn render3d_draw_mesh_gpu_payload(payload : MeshGpuDrawPayload3d) -> Unit {
+pub fn render3d_draw_mesh_gpu_payload(
+  world : @ecs.World,
+  payload : MeshGpuDrawPayload3d,
+) -> Unit {
   @app.timeline_trace_emit_counter_int("render_3d_draw_mesh_commands", 1)
-  @render_gpu.host_gpu_draw_mesh3d(
+  @render_gpu.draw_mesh3d(
+    world,
     mesh_id=payload.mesh_id,
     preprocess_camera_key_hi=payload.preprocess_camera_key_hi,
     preprocess_camera_key_lo=payload.preprocess_camera_key_lo,
@@ -862,6 +958,7 @@ pub fn render3d_draw_mesh_gpu_payload(payload : MeshGpuDrawPayload3d) -> Unit {
 // shader does not declare a material bind group, so only view, mesh, pipeline,
 // mesh allocation, and instance-buffer inputs affect this draw.
 pub fn render3d_draw_mesh_instanced(
+  world : @ecs.World,
   mesh_id~ : Int,
   pipeline~ : @material.CachedRenderPipelineId,
   instance_vertex_buffer_id~ : Int,
@@ -874,13 +971,15 @@ pub fn render3d_draw_mesh_instanced(
   immediate_bytes? : Bytes? = None,
   indirect_kind? : Int = 0,
   indirect_parameters_index? : Int = -1,
+  wireframe_wide_gpu_resources? : @render_gpu.GpuWireframe3dWideResources? = None,
   wireframe_wide_params_index? : Int = -1,
   wireframe_pulled_first_vertex? : Int = -1,
   wireframe_pulled_vertex_count? : Int = -1,
   wireframe_indirect_batch_set_count_offset? : Int = -1,
 ) -> Unit {
   let affine = render3d_affine3_transpose_values(world_from_local)
-  @render_gpu.host_gpu_draw_mesh3d(
+  @render_gpu.draw_mesh3d(
+    world,
     mesh_id~,
     preprocess_camera_key_hi~,
     preprocess_camera_key_lo~,
@@ -961,6 +1060,7 @@ pub fn render3d_draw_mesh_instanced(
     mesh_flags=0U,
     cull_mode=0,
     immediate_bytes~,
+    wireframe_wide_gpu_resources~,
     wireframe_wide_params_index~,
     wireframe_pulled_first_vertex~,
     wireframe_pulled_vertex_count~,

@@ -297,13 +297,6 @@ fn configured_window() -> @window.Window {
 }
 
 ///|
-fn clustered_decals_are_usable() -> Bool {
-  @render.host_gpu_mesh3d_binding_arrays_are_usable(
-    required_storage_textures_per_shader_stage=0U,
-  )
-}
-
-///|
 fn spawn_cube(
   commands : @app.Commands,
   meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
@@ -496,10 +489,7 @@ fn setup(
   meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
   materials : @app.ResMut[@asset.Assets[@pbr.StandardMaterial]],
 ) -> Unit {
-  if !clustered_decals_are_usable() {
-    ignore(app_exit.write(@app.AppExit::error()))
-    return
-  }
+  ignore(app_exit)
   let asset_server = asset_server.get()
   spawn_cube(commands, meshes, materials)
   spawn_camera(commands)

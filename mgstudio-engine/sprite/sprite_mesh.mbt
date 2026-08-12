@@ -159,9 +159,9 @@ pub fn SpriteMesh::compute_pixel_space_point(
   images : @asset.Assets[@asset.Image],
   texture_atlases : @asset.Assets[@asset.TextureAtlasLayout],
 ) -> SpritePixelSpacePoint {
-  images |> ignore
   sprite_compute_pixel_space_point(
     self.image,
+    images,
     self.texture_atlas,
     self.rect,
     self.custom_size,
@@ -277,7 +277,7 @@ pub fn uploaded_mesh_base_radius(mesh_id : Int) -> Float {
 }
 
 ///|
-fn mesh_upload_cache_sync_with_asset_events() -> Unit {
+fn mesh_upload_cache_sync_with_asset_events(world : @ecs.World) -> Unit {
   let events = mesh_assets_mut_or_abort().modify(fn(assets) {
     assets.drain_events()
   })
@@ -286,11 +286,11 @@ fn mesh_upload_cache_sync_with_asset_events() -> Unit {
       Modified(handle) =>
         if mesh_upload_cache.get(handle.id()) is Some(mesh_id) {
           mesh_id |> ignore
-          ignore(render2d_delete_uploaded_mesh_handle_id(handle.id()))
+          ignore(render2d_delete_uploaded_mesh_handle_id(world, handle.id()))
         }
       Removed(handle) =>
         if mesh_upload_cache.get(handle.id()) is Some(_) {
-          ignore(render2d_delete_uploaded_mesh_handle_id(handle.id()))
+          ignore(render2d_delete_uploaded_mesh_handle_id(world, handle.id()))
         }
       _ => ()
     }
@@ -298,12 +298,15 @@ fn mesh_upload_cache_sync_with_asset_events() -> Unit {
 }
 
 ///|
-pub fn render2d_delete_uploaded_mesh_handle_id(mesh_handle_id : Int) -> Bool {
+pub fn render2d_delete_uploaded_mesh_handle_id(
+  world : @ecs.World,
+  mesh_handle_id : Int,
+) -> Bool {
   match mesh_upload_cache.get(mesh_handle_id) {
     Some(mesh_id) => {
       mesh_upload_cache.remove(mesh_handle_id)
       mesh_upload_radius_cache.remove(mesh_id)
-      @render.host_gpu_delete_mesh(mesh_id~)
+      @render.delete_mesh(world, mesh_id~)
     }
     None => false
   }
@@ -346,7 +349,10 @@ pub fn render_mesh_asset_set(
 }
 
 ///|
-fn render2d_upload_typed_mesh2d(mesh : @mesh.Mesh) -> Int {
+fn render2d_upload_typed_mesh2d(
+  world : @ecs.World,
+  mesh : @mesh.Mesh,
+) -> Int {
   let layouts = @mesh.MeshVertexBufferLayouts::MeshVertexBufferLayouts()
   let mesh_vertex_layout = mesh.get_mesh_vertex_buffer_layout(layouts).layout()
   let indices = match mesh.indices() {
@@ -357,7 +363,8 @@ fn render2d_upload_typed_mesh2d(mesh : @mesh.Mesh) -> Int {
     Some(topology) => topology.to_int()
     None => 0
   }
-  @render.host_gpu_create_mesh2d_vertex_buffer(
+  @render.create_mesh2d_vertex_buffer(
+    world,
     vertex_bytes=mesh.create_packed_vertex_buffer_data(),
     vertex_count=mesh.count_vertices(),
     indices~,
@@ -367,8 +374,11 @@ fn render2d_upload_typed_mesh2d(mesh : @mesh.Mesh) -> Int {
 }
 
 ///|
-pub fn render2d_upload_mesh_handle(mesh : @asset.Handle[@mesh.Mesh]) -> Int {
-  mesh_upload_cache_sync_with_asset_events()
+pub fn render2d_upload_mesh_handle(
+  world : @ecs.World,
+  mesh : @asset.Handle[@mesh.Mesh],
+) -> Int {
+  mesh_upload_cache_sync_with_asset_events(world)
   let mesh_handle_id = mesh.id()
   if mesh_upload_cache.get(mesh_handle_id) is Some(mesh_id) {
     return mesh_id
@@ -379,11 +389,11 @@ pub fn render2d_upload_mesh_handle(mesh : @asset.Handle[@mesh.Mesh]) -> Int {
       match mesh_asset.geometry {
         Geometry2d(geometry2d) => {
           uploaded_mesh_radius = mesh2d_geometry_base_radius(geometry2d)
-          render2d_upload_typed_mesh2d(mesh_asset)
+          render2d_upload_typed_mesh2d(world, mesh_asset)
         }
         Geometry3d(geometry3d) => {
           uploaded_mesh_radius = mesh3d_geometry_base_radius(geometry3d)
-          render2d_upload_typed_mesh2d(mesh_asset)
+          render2d_upload_typed_mesh2d(world, mesh_asset)
         }
       }
     None => {

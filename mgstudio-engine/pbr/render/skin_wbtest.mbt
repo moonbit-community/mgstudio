@@ -370,7 +370,7 @@ test "pbr render skin: dirty joint extraction updates only mapped skins" {
 }
 
 ///|
-test "pbr render skin: dirty joint extraction uses tick metadata without changed messages" {
+test "pbr render skin: dirty joint extraction follows tick metadata" {
   let world = @ecs.World::new()
   defer world.close()
   let handle = skin_test_insert_inverse_bindposes_assets(world, [
@@ -392,14 +392,14 @@ test "pbr render skin: dirty joint extraction uses tick metadata without changed
   skin_test_set_ticks(world, 1, 2)
   skin_test_extract_skin_bindings(world, skin_uniforms, world_transform_cache)
 
-  let changed_messages = world
+  let changed_entities = world
     .changed_components(
       @transform.ecs_key_global_transform,
       @core.SystemTicks::new(1, 2),
     )
     .read()
   let rows = skin_uniforms.peek().current_staging_buffer
-  debug_inspect(changed_messages.contains(joint), content="false")
+  debug_inspect(changed_entities.contains(joint), content="true")
   debug_inspect(rows[3] == 6.0F, content="true")
 }
 

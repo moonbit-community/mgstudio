@@ -92,9 +92,7 @@ pub fn frame_time_diagnostics_plugin_with(
   if app_.contains_resource(frame_time_diagnostics_plugin_marker_key) {
     return app_
   }
-  if !app_.contains_resource(frame_count_plugin_marker_key) {
-    app_ = frame_count_plugin(app_)
-  }
+  app_ = frame_count_plugin(app_)
   register_diagnostic(
     register_diagnostic(
       register_diagnostic(

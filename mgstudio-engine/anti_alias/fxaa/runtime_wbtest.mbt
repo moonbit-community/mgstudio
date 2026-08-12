@@ -73,3 +73,42 @@ test "anti_alias/fxaa: node requires camera component and enabled=true" {
   |> ignore)
   debug_inspect(fxaa_node_enabled(world, camera_entity), content="true")
 }
+
+///|
+test "anti_alias/fxaa: RenderWorld owns GPU state and common pipeline ids" {
+  let lifecycle_world = @ecs.World::new()
+  defer lifecycle_world.close()
+  let app = @app.App::new(lifecycle_world)
+    .add_plugins(@render.RenderPlugin::RenderPlugin())
+    .add_plugins(FxaaPlugin::FxaaPlugin())
+  let render_world = app.sub_app(RenderApp).world()
+  let resources = render_world
+    .get_resource(fxaa_gpu_resources_resource_key)
+    .unwrap()
+  let pipeline_cache = @render_resource.PipelineCache::new()
+  let high = fxaa_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    High,
+    High,
+  )
+  let high_again = fxaa_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    High,
+    High,
+  )
+  let ultra = fxaa_pipeline_id(
+    resources,
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    Ultra,
+    High,
+  )
+
+  inspect(high.id() == high_again.id(), content="true")
+  inspect(high.id() != ultra.id(), content="true")
+  inspect(pipeline_cache.queued_pipeline_count(), content="2")
+}

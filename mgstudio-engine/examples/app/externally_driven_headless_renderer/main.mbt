@@ -30,7 +30,9 @@ impl @app.Resource for CaptureState with fn resource() {
 
 ///|
 fn setup(world : @ecs.World) -> Unit {
-  let target = @sprite_render.render2d_create_render_target_ecs(500, 500, false)
+  let target = @sprite_render.render2d_create_render_target_ecs(
+    world, 500, 500, false,
+  )
   if world.get_resource_mut(capture_state_resource_key) is Some(state) {
     state.modify(fn(value) { value.target = Some(target) })
   }
@@ -117,15 +119,21 @@ fn externally_driven_runner_builder(
       Some(handle) => handle
       None => return
     }
-    let surface = @render.host_gpu_create_surface(raw_handle)
+    let surface = @render_view_window.create_surface_for_world(
+      app.world(), raw_handle,
+    )
     let width = @window.host_window_get_width(window)
     let height = @window.host_window_get_height(window)
-    @render.host_gpu_configure_surface(surface~, width~, height~)
+    @render_view_window.configure_surface_for_world(
+      app.world(), surface~, width~, height~,
+    )
 
     let mut runtime_app = app.run_startup()
     for _ in 0..<120 {
       @window.window_poll_host_events(runtime_app.world())
-      ignore(@render.host_gpu_begin_frame(surface))
+      ignore(
+        @render_view_window.begin_frame_for_world(runtime_app.world(), surface),
+      )
       runtime_app = runtime_app.update()
       if runtime_app.should_exit() is Some(_) {
         break

@@ -114,7 +114,12 @@ fn setup_scene(world : @ecs.World) -> Unit {
   )
   |> ignore)
 
-  if @render.host_gpu_mesh3d_preprocess_disabled() {
+  let gpu_preprocess_disabled = match
+    @env.get_env_var("MGSTUDIO_RENDER3D_DISABLE_GPU_PREPROCESS") {
+    Some(flag) => flag == "1"
+    None => false
+  }
+  if gpu_preprocess_disabled {
     spawn_ui_label(world, UI_TEXT_PRIMARY, None, text_font)
     return
   }

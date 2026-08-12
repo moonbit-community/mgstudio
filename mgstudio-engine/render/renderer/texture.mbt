@@ -86,21 +86,32 @@ fn texture_usage_bits_to_wgpu(usage_bits : Int) -> UInt64 {
 }
 
 ///|
-fn find_texture(backend : GpuBackend, id : Int) -> GpuTextureInfo? {
-  for t in backend.textures {
+fn find_texture(backend : RenderContext, id : Int) -> GpuTextureInfo? {
+  for t in backend.texture_resources.state.val.textures {
     if t.id == id {
       return Some(t)
     }
   }
-  None
+  find_render_asset_texture(backend, id)
+}
+
+///|
+fn find_render_asset_texture(
+  backend : RenderContext,
+  id : Int,
+) -> GpuTextureInfo? {
+  match backend.gpu_image_lookup {
+    Some(lookup) => lookup.get(id)
+    None => None
+  }
 }
 
 ///|
 fn find_prepass_depth_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   id : Int,
 ) -> GpuPrepassDepthTextureInfo? {
-  for t in backend.prepass_depth_textures {
+  for t in backend.texture_resources.state.val.prepass_depth_textures {
     if t.id == id {
       ignore(t.texture)
       return Some(t)
@@ -110,19 +121,22 @@ fn find_prepass_depth_texture(
 }
 
 ///|
-pub fn asset_texture_info(texture_id~ : Int) -> GpuTextureInfo? {
-  guard ensure_backend() is Some(backend) else { return None }
-  find_texture(backend, texture_id)
+pub fn asset_texture_info(
+  world : @ecs.World,
+  texture_id~ : Int,
+) -> GpuTextureInfo? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  find_render_asset_texture(backend, texture_id)
 }
 
 ///|
 fn create_cached_texture_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   sampler : @wgpu.Sampler,
   view : @wgpu.TextureView,
-) -> @wgpu.BindGroup raise GpuBackendError {
-  ensure_sprite_resources(backend)
-  guard backend.sprite_texture_bgl is Some(layout) else {
+) -> @wgpu.BindGroup raise RenderContextError {
+  ensure_sprite_texture_layout(backend)
+  guard backend.texture_resources.state.val.sprite_texture_bgl is Some(layout) else {
     fatal("wgpu: sprite texture bind group layout is None")
   }
   let builder = @wgpu.BindGroupBuilder::new(max_entries=2UL)
@@ -140,14 +154,34 @@ fn create_cached_texture_bind_group(
 }
 
 ///|
+fn texture_bind_group_for_draw(
+  backend : RenderContext,
+  texture : GpuTextureInfo,
+) -> @wgpu.BindGroup? raise RenderContextError {
+  match texture.bind_group {
+    Some(bind_group) => Some(bind_group)
+    None => {
+      guard backend.active_frame() is Some(frame) else { return None }
+      let bind_group = create_cached_texture_bind_group(
+        backend,
+        texture.sampler,
+        texture.view,
+      )
+      frame.transient_bind_groups.push(bind_group)
+      Some(bind_group)
+    }
+  }
+}
+
+///|
 fn ensure_default_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
   let id = -1
   if find_texture(backend, id) is Some(t) {
     t
   } else {
-    ensure_sprite_resources(backend)
+    ensure_sprite_texture_layout(backend)
     let w = 128U
     let h = 128U
     let usage_bits = @wgpu.TEXTURE_USAGE_TEXTURE_BINDING |
@@ -179,23 +213,25 @@ fn ensure_default_texture(
       sampler,
       bind_group: Some(bg),
     }
-    backend.textures.push(info)
-    mesh3d_material_cache_clear(backend)
+    backend.texture_resources.state.val.textures.push(info)
     info
   }
 }
 
 ///|
 fn ensure_normal_map_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.normal_map_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.normal_map_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.normal_map_fallback_texture_id >= 0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.normal_map_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
   }
-  ensure_sprite_resources(backend)
+  ensure_sprite_texture_layout(backend)
   let tex = backend.device.create_texture_rgba8_2d_with_usage(
     1U,
     1U,
@@ -236,23 +272,26 @@ fn ensure_normal_map_fallback_texture(
     sampler,
     bind_group: Some(bg),
   }
-  backend.normal_map_fallback_texture_id = info.id
-  backend.textures.push(info)
-  mesh3d_material_cache_clear(backend)
+  backend.texture_resources.state.val.normal_map_fallback_texture_id = info.id
+  backend.texture_resources.state.val.textures.push(info)
   info
 }
 
 ///|
 fn ensure_environment_map_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.environment_map_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.environment_map_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.environment_map_fallback_texture_id >=
+    0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.environment_map_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
   }
-  ensure_sprite_resources(backend)
+  ensure_sprite_texture_layout(backend)
   let default_texture = ensure_default_texture(backend)
   let id = alloc_id(backend)
   let tex = backend.device.create_texture_u32(
@@ -346,18 +385,21 @@ fn ensure_environment_map_fallback_texture(
     sampler: default_texture.sampler,
     bind_group: default_texture.bind_group,
   }
-  backend.environment_map_fallback_texture_id = id
-  backend.textures.push(info)
-  mesh3d_material_cache_clear(backend)
+  backend.texture_resources.state.val.environment_map_fallback_texture_id = id
+  backend.texture_resources.state.val.textures.push(info)
   info
 }
 
 ///|
 fn ensure_irradiance_volume_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.irradiance_volume_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.irradiance_volume_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.irradiance_volume_fallback_texture_id >=
+    0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.irradiance_volume_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
@@ -379,32 +421,35 @@ fn ensure_irradiance_volume_fallback_texture(
   guard find_texture(backend, id) is Some(texture) else {
     fatal("wgpu: failed to create irradiance volume fallback texture")
   }
-  backend.irradiance_volume_fallback_texture_id = id
+  backend.texture_resources.state.val.irradiance_volume_fallback_texture_id = id
   texture
 }
 
 ///|
 fn resolve_draw_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   id : Int,
-) -> GpuTextureInfo? raise GpuBackendError {
+) -> GpuTextureInfo? raise RenderContextError {
   if id < 0 {
     Some(ensure_default_texture(backend))
   } else {
-    find_texture(backend, id)
+    match find_render_asset_texture(backend, id) {
+      Some(texture) => Some(texture)
+      None => find_texture(backend, id)
+    }
   }
 }
 
 ///|
-pub fn GpuBackend::create_texture_rgba8(
-  self : GpuBackend,
+pub fn RenderContext::create_texture_rgba8(
+  self : RenderContext,
   width : Int,
   height : Int,
   pixels_rgba8 : Bytes,
   nearest : Bool,
   usage_bits? : Int = IMAGE_USAGE_DEFAULT_SAMPLED_BITS,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let id = alloc_id(self)
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
@@ -445,14 +490,13 @@ pub fn GpuBackend::create_texture_rgba8(
     sampler,
     bind_group: Some(bg),
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_texture_stacked_2d_with_format(
-  self : GpuBackend,
+pub fn RenderContext::create_texture_stacked_2d_with_format(
+  self : RenderContext,
   width : Int,
   height_per_slice : Int,
   slice_count : Int,
@@ -461,8 +505,8 @@ pub fn GpuBackend::create_texture_stacked_2d_with_format(
   nearest : Bool,
   usage_bits? : Int = IMAGE_USAGE_DEFAULT_SAMPLED_BITS,
   label? : String? = None,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   if levels.length() == 0 {
     fatal("wgpu: no mip levels provided for texture upload")
   }
@@ -613,22 +657,21 @@ pub fn GpuBackend::create_texture_stacked_2d_with_format(
     sampler,
     bind_group: Some(bg),
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_texture_3d_with_format(
-  self : GpuBackend,
+pub fn RenderContext::create_texture_3d_with_format(
+  self : RenderContext,
   width : Int,
   height : Int,
   depth : Int,
   format : @wgpu.TextureFormat,
   levels : Array[Bytes],
   label? : String? = None,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   if levels.length() == 0 {
     fatal("wgpu: no mip levels provided for 3D texture upload")
   }
@@ -769,13 +812,15 @@ pub fn GpuBackend::create_texture_3d_with_format(
     sampler: default_texture.sampler,
     bind_group: default_texture.bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::texture_width(self : GpuBackend, texture_id : Int) -> Int {
+pub fn RenderContext::texture_width(
+  self : RenderContext,
+  texture_id : Int,
+) -> Int {
   match find_texture(self, texture_id) {
     Some(t) => t.width
     None => 0
@@ -783,7 +828,10 @@ pub fn GpuBackend::texture_width(self : GpuBackend, texture_id : Int) -> Int {
 }
 
 ///|
-pub fn GpuBackend::texture_height(self : GpuBackend, texture_id : Int) -> Int {
+pub fn RenderContext::texture_height(
+  self : RenderContext,
+  texture_id : Int,
+) -> Int {
   match find_texture(self, texture_id) {
     Some(t) => t.height
     None => 0
@@ -795,8 +843,8 @@ pub fn GpuBackend::texture_height(self : GpuBackend, texture_id : Int) -> Int {
 ///
 /// Note: WGPU requires `bytes_per_row` to be 256-byte aligned, so we may need to
 /// pad each row before calling `Queue::write_texture_ptr`.
-pub fn GpuBackend::write_texture_region_rgba8(
-  self : GpuBackend,
+pub fn RenderContext::write_texture_region_rgba8(
+  self : RenderContext,
   texture_id : Int,
   x : Int,
   y : Int,
@@ -887,8 +935,8 @@ pub fn GpuBackend::write_texture_region_rgba8(
 }
 
 ///|
-pub fn GpuBackend::write_texture_region_rgba8_mip(
-  self : GpuBackend,
+pub fn RenderContext::write_texture_region_rgba8_mip(
+  self : RenderContext,
   texture_id : Int,
   x : Int,
   y : Int,
@@ -992,14 +1040,13 @@ pub fn GpuBackend::write_texture_region_rgba8_mip(
         extent,
         data_size=upload_size.to_uint64(),
       )
-      mesh3d_material_cache_clear(self)
     }
   }
 }
 
 ///|
-pub fn GpuBackend::copy_texture_to_texture(
-  self : GpuBackend,
+pub fn RenderContext::copy_texture_to_texture(
+  self : RenderContext,
   dst_texture_id : Int,
   dst_x : Int,
   dst_y : Int,
@@ -1054,14 +1101,14 @@ pub fn GpuBackend::copy_texture_to_texture(
 }
 
 ///|
-pub fn GpuBackend::frame_copy_texture_to_texture(
-  self : GpuBackend,
+pub fn RenderContext::frame_copy_texture_to_texture(
+  self : RenderContext,
   dst_texture_id : Int,
   dst_x : Int,
   dst_y : Int,
   src_texture_id : Int,
 ) -> Unit {
-  guard self.frame is Some(frame) else { return }
+  guard self.active_frame() is Some(frame) else { return }
   guard find_texture(self, src_texture_id) is Some(src) else { return }
   guard find_texture(self, dst_texture_id) is Some(dst) else { return }
   let origin_x = if dst_x < 0 { 0 } else { dst_x }
@@ -1106,79 +1153,16 @@ pub fn GpuBackend::frame_copy_texture_to_texture(
 }
 
 ///|
-pub fn GpuBackend::create_texture_mip_view(
-  self : GpuBackend,
-  texture_id : Int,
-  mip_level : Int,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
-  guard find_texture(self, texture_id) is Some(source) else { return -1 }
-  if mip_level < 0 || mip_level >= source.mip_level_count {
-    return -1
-  }
-  let absolute_mip = source.base_mip_level + mip_level
-  let width = {
-    let shifted = source.width >> mip_level
-    if shifted <= 0 {
-      1
-    } else {
-      shifted
-    }
-  }
-  let height = {
-    let shifted = source.height >> mip_level
-    if shifted <= 0 {
-      1
-    } else {
-      shifted
-    }
-  }
-  let view = source.texture.create_view_u32(
-    source.format,
-    @wgpu.TEXTURE_VIEW_DIMENSION_2D,
-    texture_view_aspect_for_format(source.format),
-    0U,
-    1U,
-    absolute_mip.reinterpret_as_uint(),
-    1U,
-  )
-  let bind_group = create_cached_texture_bind_group(self, source.sampler, view)
-  source.texture.add_ref_raw()
-  source.sampler.add_ref_raw()
-  let id = alloc_id(self)
-  let info = GpuTextureInfo::{
-    id,
-    width,
-    height,
-    mip_level_count: 1,
-    base_mip_level: absolute_mip,
-    format: source.format,
-    texture: source.texture,
-    view,
-    sample_view: None,
-    msaa_texture: None,
-    msaa_view: None,
-    sample_count: 1,
-    layer_views: [],
-    sampler: source.sampler,
-    bind_group: Some(bind_group),
-  }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
-  id
-}
-
-///|
-pub fn GpuBackend::is_texture_loaded(
-  self : GpuBackend,
+pub fn RenderContext::is_texture_loaded(
+  self : RenderContext,
   texture_id : Int,
 ) -> Bool {
   find_texture(self, texture_id) is Some(_)
 }
 
 ///|
-pub fn GpuBackend::supported_compressed_image_formats_mask(
-  self : GpuBackend,
+pub fn RenderContext::supported_compressed_image_formats_mask(
+  self : RenderContext,
 ) -> Int {
   let mut gpu_feature_mask = 0
   if self.device.supported_features_contains_u32(
@@ -1203,74 +1187,12 @@ pub fn GpuBackend::supported_compressed_image_formats_mask(
 }
 
 ///|
-pub fn GpuBackend::set_texture_sampler(
-  self : GpuBackend,
-  texture_id : Int,
-  address_mode_u : Int,
-  address_mode_v : Int,
-  address_mode_w : Int,
-  mag_filter : Int,
-  min_filter : Int,
-  mipmap_filter : Int,
-  lod_min_clamp : Float,
-  lod_max_clamp : Float,
-  compare : Int,
-  anisotropy_clamp : Int,
-  border_color : Int,
-) -> Unit raise GpuBackendError {
-  if self.sprite_bgl_tex is None {
-    ensure_sprite_resources(self)
-  }
-  let count = self.textures.length()
-  for i in 0..<count {
-    let info = self.textures[i]
-    if info.id == texture_id {
-      let sampler = gpu_sampler_get_or_create(
-        self, address_mode_u, address_mode_v, address_mode_w, mag_filter, min_filter,
-        mipmap_filter, lod_min_clamp, lod_max_clamp, compare, anisotropy_clamp, border_color,
-      )
-      sampler.add_ref_raw()
-      let bind_group = if info.texture.dimension_u32().raw ==
-        @wgpu.TEXTURE_DIMENSION_2D &&
-        info.texture.sample_count_u32() == 1U {
-        Some(create_cached_texture_bind_group(self, sampler, info.view))
-      } else {
-        None
-      }
-      if info.bind_group is Some(old_bind_group) {
-        old_bind_group.release()
-      }
-      info.sampler.release()
-      self.textures[i] = {
-        id: info.id,
-        width: info.width,
-        height: info.height,
-        mip_level_count: info.mip_level_count,
-        base_mip_level: info.base_mip_level,
-        format: info.format,
-        texture: info.texture,
-        view: info.view,
-        sample_view: info.sample_view,
-        msaa_texture: info.msaa_texture,
-        msaa_view: info.msaa_view,
-        sample_count: info.sample_count,
-        layer_views: info.layer_views,
-        sampler,
-        bind_group,
-      }
-      mesh3d_material_cache_clear(self)
-      break
-    }
-  }
-}
-
-///|
-pub fn GpuBackend::create_render_target(
-  self : GpuBackend,
+pub fn RenderContext::create_render_target(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_render_target_with_format(
     width,
     height,
@@ -1280,13 +1202,13 @@ pub fn GpuBackend::create_render_target(
 }
 
 ///|
-pub fn GpuBackend::create_render_target_rgba16f(
-  self : GpuBackend,
+pub fn RenderContext::create_render_target_rgba16f(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_render_target_with_format(
     width,
     height,
@@ -1297,13 +1219,13 @@ pub fn GpuBackend::create_render_target_rgba16f(
 }
 
 ///|
-pub fn GpuBackend::create_render_target_rg16f(
-  self : GpuBackend,
+pub fn RenderContext::create_render_target_rg16f(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_render_target_with_format(
     width,
     height,
@@ -1314,12 +1236,12 @@ pub fn GpuBackend::create_render_target_rg16f(
 }
 
 ///|
-pub fn GpuBackend::create_transmission_source_texture_rgba16f(
-  self : GpuBackend,
+pub fn RenderContext::create_transmission_source_texture_rgba16f(
+  self : RenderContext,
   width : Int,
   height : Int,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let id = alloc_id(self)
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
@@ -1366,20 +1288,19 @@ pub fn GpuBackend::create_transmission_source_texture_rgba16f(
     sampler,
     bind_group: Some(bind_group),
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_motion_vector_prepass_target_rg16f(
-  self : GpuBackend,
+pub fn RenderContext::create_motion_vector_prepass_target_rg16f(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let id = alloc_id(self)
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
@@ -1437,19 +1358,18 @@ pub fn GpuBackend::create_motion_vector_prepass_target_rg16f(
     sampler,
     bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_normal_prepass_target_rgb10a2unorm(
-  self : GpuBackend,
+pub fn RenderContext::create_normal_prepass_target_rgb10a2unorm(
+  self : RenderContext,
   width : Int,
   height : Int,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let id = alloc_id(self)
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
@@ -1503,20 +1423,19 @@ pub fn GpuBackend::create_normal_prepass_target_rgb10a2unorm(
     sampler,
     bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-fn GpuBackend::create_prepass_color_target(
-  self : GpuBackend,
+fn RenderContext::create_prepass_color_target(
+  self : RenderContext,
   width : Int,
   height : Int,
   format : @wgpu.TextureFormat,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let id = alloc_id(self)
   let w = if width <= 0 { 1U } else { width.reinterpret_as_uint() }
   let h = if height <= 0 { 1U } else { height.reinterpret_as_uint() }
@@ -1565,18 +1484,17 @@ fn GpuBackend::create_prepass_color_target(
     sampler,
     bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_deferred_prepass_target_rgba32uint(
-  self : GpuBackend,
+pub fn RenderContext::create_deferred_prepass_target_rgba32uint(
+  self : RenderContext,
   width : Int,
   height : Int,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_prepass_color_target(
     width,
     height,
@@ -1586,12 +1504,12 @@ pub fn GpuBackend::create_deferred_prepass_target_rgba32uint(
 }
 
 ///|
-pub fn GpuBackend::create_deferred_lighting_pass_id_target_r8uint(
-  self : GpuBackend,
+pub fn RenderContext::create_deferred_lighting_pass_id_target_r8uint(
+  self : RenderContext,
   width : Int,
   height : Int,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_prepass_color_target(
     width,
     height,
@@ -1601,8 +1519,8 @@ pub fn GpuBackend::create_deferred_lighting_pass_id_target_r8uint(
 }
 
 ///|
-pub fn GpuBackend::create_depth_prepass_target(
-  self : GpuBackend,
+pub fn RenderContext::create_depth_prepass_target(
+  self : RenderContext,
   width : Int,
   height : Int,
   sample_count? : Int = 1,
@@ -1640,7 +1558,7 @@ pub fn GpuBackend::create_depth_prepass_target(
     0U,
     1U,
   )
-  self.prepass_depth_textures.push({
+  self.texture_resources.state.val.prepass_depth_textures.push({
     id,
     width: w.reinterpret_as_int(),
     height: h.reinterpret_as_int(),
@@ -1648,17 +1566,16 @@ pub fn GpuBackend::create_depth_prepass_target(
     texture: tex,
     view,
   })
-  mesh3d_material_cache_clear(self)
   id
 }
 
 ///|
-pub fn GpuBackend::create_point_light_shadow_target(
-  self : GpuBackend,
+pub fn RenderContext::create_point_light_shadow_target(
+  self : RenderContext,
   size : Int,
   cubes? : Int = 1,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let default_texture = ensure_default_texture(self)
   let id = alloc_id(self)
   let safe_size = if size <= 0 { 1U } else { size.reinterpret_as_uint() }
@@ -1730,18 +1647,17 @@ pub fn GpuBackend::create_point_light_shadow_target(
     sampler: default_texture.sampler,
     bind_group: default_texture.bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_directional_light_shadow_target(
-  self : GpuBackend,
+pub fn RenderContext::create_directional_light_shadow_target(
+  self : RenderContext,
   size : Int,
   layers : Int,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let default_texture = ensure_default_texture(self)
   let id = alloc_id(self)
   let safe_size = if size <= 0 { 1U } else { size.reinterpret_as_uint() }
@@ -1802,14 +1718,13 @@ pub fn GpuBackend::create_directional_light_shadow_target(
     sampler: default_texture.sampler,
     bind_group: default_texture.bind_group,
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_texture_cube_with_format(
-  self : GpuBackend,
+pub fn RenderContext::create_texture_cube_with_format(
+  self : RenderContext,
   width : Int,
   height : Int,
   format : @wgpu.TextureFormat,
@@ -1818,8 +1733,8 @@ pub fn GpuBackend::create_texture_cube_with_format(
   usage_bits? : Int = IMAGE_USAGE_DEFAULT_SAMPLED_BITS,
   label? : String? = None,
   replace_texture_id? : Int = -2147483648,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   if levels.length() == 0 {
     fatal("wgpu: no mip levels provided for cube texture upload")
   }
@@ -1989,34 +1904,33 @@ pub fn GpuBackend::create_texture_cube_with_format(
   }
   if replacing {
     let kept : Array[GpuTextureInfo] = []
-    for texture in self.textures {
+    for texture in self.texture_resources.state.val.textures {
       if texture.id != id {
         kept.push(texture)
       } else {
         texture.release_owned()
       }
     }
-    self.textures.clear()
+    self.texture_resources.state.val.textures.clear()
     for texture in kept {
-      self.textures.push(texture)
+      self.texture_resources.state.val.textures.push(texture)
     }
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-pub fn GpuBackend::create_render_target_with_formats(
-  self : GpuBackend,
+pub fn RenderContext::create_render_target_with_formats(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
   format : @wgpu.TextureFormat,
   sample_format : @wgpu.TextureFormat?,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
-  ensure_sprite_resources(self)
+) -> Int raise RenderContextError {
+  ensure_sprite_texture_layout(self)
   let format_raw = format.to_u32()
   let sample_format_raw = sample_format.map(fn(format) { format.to_u32() })
   let id = alloc_id(self)
@@ -2120,20 +2034,19 @@ pub fn GpuBackend::create_render_target_with_formats(
     sampler,
     bind_group: Some(bind_group),
   }
-  self.textures.push(info)
-  mesh3d_material_cache_clear(self)
+  self.texture_resources.state.val.textures.push(info)
   id
 }
 
 ///|
-fn GpuBackend::create_render_target_with_format(
-  self : GpuBackend,
+fn RenderContext::create_render_target_with_format(
+  self : RenderContext,
   width : Int,
   height : Int,
   nearest : Bool,
   format : @wgpu.TextureFormat,
   sample_count? : Int = 1,
-) -> Int raise GpuBackendError {
+) -> Int raise RenderContextError {
   self.create_render_target_with_formats(
     width,
     height,
@@ -2146,19 +2059,19 @@ fn GpuBackend::create_render_target_with_format(
 
 ///|
 fn target_view(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   target_layer : Int,
 ) -> @wgpu.TextureView? {
   if target_id < 0 {
-    if backend.active_surface_target_id != target_id {
+    guard backend.active_surface_target_id() is Some(active_target_id) else {
       return None
     }
-    match backend.frame {
-      Some(frame) => {
-        mark_frame_needs_present_for_target(target_id)
-        Some(frame.surface_view)
-      }
+    if active_target_id != target_id {
+      return None
+    }
+    match backend.active_frame() {
+      Some(frame) => Some(frame.surface_view)
       None => None
     }
   } else {
@@ -2176,7 +2089,7 @@ fn target_view(
 
 ///|
 fn ensure_surface_msaa_color_view_for_target(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   sample_count : Int,
 ) -> @wgpu.TextureView? {
@@ -2191,20 +2104,23 @@ fn ensure_surface_msaa_color_view_for_target(
   let height = if raw_h <= 0 { 1 } else { raw_h }
   let safe_sample_count = if sample_count <= 1 { 1 } else { sample_count }
   guard safe_sample_count > 1 else { return None }
-  if backend.surface_msaa_target_id == target_id &&
-    backend.surface_msaa_width == width &&
-    backend.surface_msaa_height == height &&
-    backend.surface_msaa_sample_count == safe_sample_count &&
-    backend.surface_msaa_format is Some(cached_format) &&
+  guard surface_state_index_by_target_id(backend, target_id) is Some(index) else {
+    return None
+  }
+  let surface = backend.surface_resources.state.val.surfaces[index]
+  if surface.msaa_width == width &&
+    surface.msaa_height == height &&
+    surface.msaa_sample_count == safe_sample_count &&
+    surface.msaa_format is Some(cached_format) &&
     cached_format.raw == format.raw {
-    if backend.surface_msaa_view is Some(view) {
+    if surface.msaa_view is Some(view) {
       return Some(view)
     }
   }
-  if backend.surface_msaa_view is Some(old_view) {
+  if surface.msaa_view is Some(old_view) {
     old_view.release()
   }
-  if backend.surface_msaa_texture is Some(old_tex) {
+  if surface.msaa_texture is Some(old_tex) {
     old_tex.release()
   }
   let msaa_texture = backend.device.create_texture_u32(
@@ -2217,19 +2133,18 @@ fn ensure_surface_msaa_color_view_for_target(
     sample_count=safe_sample_count.reinterpret_as_uint(),
   )
   let msaa_view = msaa_texture.create_view()
-  backend.surface_msaa_texture = Some(msaa_texture)
-  backend.surface_msaa_view = Some(msaa_view)
-  backend.surface_msaa_target_id = target_id
-  backend.surface_msaa_width = width
-  backend.surface_msaa_height = height
-  backend.surface_msaa_sample_count = safe_sample_count
-  backend.surface_msaa_format = Some(format)
+  surface.msaa_texture = Some(msaa_texture)
+  surface.msaa_view = Some(msaa_view)
+  surface.msaa_width = width
+  surface.msaa_height = height
+  surface.msaa_sample_count = safe_sample_count
+  surface.msaa_format = Some(format)
   Some(msaa_view)
 }
 
 ///|
 fn target_color_attachment(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   target_layer : Int,
   sample_count : Int,
@@ -2263,8 +2178,8 @@ fn target_color_attachment(
 }
 
 ///|
-fn current_pass_color_format(backend : GpuBackend) -> @wgpu.TextureFormat? {
-  match backend.pass_state {
+fn current_pass_color_format(backend : RenderContext) -> @wgpu.TextureFormat? {
+  match backend.active_pass_state() {
     Some(pass_state) =>
       if pass_kind_base_kind(pass_state.pass_kind) ==
         PASS_KIND_BASE_POINT_SHADOW {
@@ -2282,7 +2197,10 @@ fn current_pass_color_format(backend : GpuBackend) -> @wgpu.TextureFormat? {
 }
 
 ///|
-fn target_size_for_pass(backend : GpuBackend, target_id : Int) -> (Int, Int)? {
+fn target_size_for_pass(
+  backend : RenderContext,
+  target_id : Int,
+) -> (Int, Int)? {
   if target_id < 0 {
     surface_target_size(backend, target_id)
   } else {
@@ -2299,7 +2217,7 @@ fn target_size_for_pass(backend : GpuBackend, target_id : Int) -> (Int, Int)? {
 
 ///|
 fn clamp_scissor_to_target(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   x : UInt,
   y : UInt,
@@ -2338,7 +2256,7 @@ fn clamp_scissor_to_target(
 
 ///|
 fn ensure_depth_view_for_target(
-  backend : GpuBackend,
+  backend : RenderContext,
   target_id : Int,
   sample_count : Int,
 ) -> @wgpu.TextureView? {
@@ -2348,19 +2266,16 @@ fn ensure_depth_view_for_target(
   let width = if raw_w <= 0 { 1 } else { raw_w }
   let height = if raw_h <= 0 { 1 } else { raw_h }
   let safe_sample_count = if sample_count <= 1 { 1 } else { sample_count }
-  if backend.depth_target_id == target_id &&
-    backend.depth_width == width &&
-    backend.depth_height == height &&
-    backend.depth_sample_count == safe_sample_count {
-    if backend.depth_view is Some(view) {
-      return Some(view)
-    }
+  guard backend.active_surface_state() is Some(surface) else { return None }
+  if surface.depth_attachments.get(target_id) is Some(attachment) &&
+    attachment.width == width &&
+    attachment.height == height &&
+    attachment.sample_count == safe_sample_count {
+    return Some(attachment.view)
   }
-  if backend.depth_view is Some(old_view) {
-    old_view.release()
-  }
-  if backend.depth_texture is Some(old_tex) {
-    old_tex.release()
+  if surface.depth_attachments.get(target_id) is Some(old) {
+    old.view.release()
+    old.texture.release()
   }
   let depth_tex = backend.device.create_texture_u32(
     width.reinterpret_as_uint(),
@@ -2376,33 +2291,38 @@ fn ensure_depth_view_for_target(
     sample_count=safe_sample_count.reinterpret_as_uint(),
   )
   let depth_view = depth_tex.create_view()
-  backend.depth_texture = Some(depth_tex)
-  backend.depth_view = Some(depth_view)
-  backend.depth_target_id = target_id
-  backend.depth_width = width
-  backend.depth_height = height
-  backend.depth_sample_count = safe_sample_count
+  surface.depth_attachments.set(target_id, {
+    width,
+    height,
+    sample_count: safe_sample_count,
+    texture: depth_tex,
+    view: depth_view,
+  })
   Some(depth_view)
 }
 
 ///|
 fn frame_copy_view_depth_to_prepass_depth(
-  backend : GpuBackend,
+  backend : RenderContext,
+  view_depth_texture_id : Int,
   prepass_depth_texture_id : Int,
 ) -> Unit {
-  guard backend.frame is Some(frame) else { return }
-  guard backend.depth_texture is Some(view_depth_texture) else { return }
+  guard backend.active_frame() is Some(frame) else { return }
+  guard backend.active_surface_state() is Some(surface) else { return }
+  guard surface.depth_attachments.get(view_depth_texture_id) is Some(view_depth) else {
+    return
+  }
   guard find_prepass_depth_texture(backend, prepass_depth_texture_id)
     is Some(prepass_depth_texture) else {
     return
   }
-  if backend.depth_width != prepass_depth_texture.width ||
-    backend.depth_height != prepass_depth_texture.height ||
-    backend.depth_sample_count != prepass_depth_texture.sample_count {
+  if view_depth.width != prepass_depth_texture.width ||
+    view_depth.height != prepass_depth_texture.height ||
+    view_depth.sample_count != prepass_depth_texture.sample_count {
     return
   }
   let src_info = @wgpu_c.texel_copy_texture_info_new(
-    view_depth_texture.raw_handle(),
+    view_depth.texture.raw_handle(),
     0U,
     0U,
     0U,
@@ -2438,11 +2358,12 @@ fn mip_dim(base : Int, level : Int) -> Int {
 
 ///|
 pub fn create_render_target(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_render_target(width, height, nearest)
     } catch {
@@ -2454,12 +2375,13 @@ pub fn create_render_target(
 
 ///|
 pub fn create_render_target_rgba16f(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_render_target_rgba16f(
         width,
@@ -2475,13 +2397,28 @@ pub fn create_render_target_rgba16f(
 }
 
 ///|
-pub fn create_render_target_rg16f(
+pub fn create_render_target_rgba16f_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_render_target_rgba16f(width, height, nearest, sample_count~) catch {
+    _ => 0
+  }
+}
+
+///|
+pub fn create_render_target_rg16f(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  nearest~ : Bool,
+  sample_count? : Int = 1,
+) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_render_target_rg16f(
         width,
@@ -2498,10 +2435,11 @@ pub fn create_render_target_rg16f(
 
 ///|
 pub fn create_transmission_source_texture_rgba16f(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_transmission_source_texture_rgba16f(width, height)
     } catch {
@@ -2512,13 +2450,26 @@ pub fn create_transmission_source_texture_rgba16f(
 }
 
 ///|
+pub fn create_transmission_source_texture_rgba16f_for_world(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+) -> Int {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_transmission_source_texture_rgba16f(width, height) catch {
+    _ => 0
+  }
+}
+
+///|
 pub fn create_motion_vector_prepass_target_rg16f(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_motion_vector_prepass_target_rg16f(
         width,
@@ -2534,12 +2485,32 @@ pub fn create_motion_vector_prepass_target_rg16f(
 }
 
 ///|
+pub fn create_motion_vector_prepass_target_rg16f_for_world(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  nearest~ : Bool,
+  sample_count? : Int = 1,
+) -> Int {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_motion_vector_prepass_target_rg16f(
+    width,
+    height,
+    nearest,
+    sample_count~,
+  ) catch {
+    _ => 0
+  }
+}
+
+///|
 pub fn create_normal_prepass_target_rgb10a2unorm(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_normal_prepass_target_rgb10a2unorm(
         width,
@@ -2554,12 +2525,30 @@ pub fn create_normal_prepass_target_rgb10a2unorm(
 }
 
 ///|
-pub fn create_deferred_prepass_target_rgba32uint(
+pub fn create_normal_prepass_target_rgb10a2unorm_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_normal_prepass_target_rgb10a2unorm(
+    width,
+    height,
+    sample_count~,
+  ) catch {
+    _ => 0
+  }
+}
+
+///|
+pub fn create_deferred_prepass_target_rgba32uint(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  sample_count? : Int = 1,
+) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_deferred_prepass_target_rgba32uint(
         width,
@@ -2574,12 +2563,30 @@ pub fn create_deferred_prepass_target_rgba32uint(
 }
 
 ///|
-pub fn create_deferred_lighting_pass_id_target_r8uint(
+pub fn create_deferred_prepass_target_rgba32uint_for_world(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_deferred_prepass_target_rgba32uint(
+    width,
+    height,
+    sample_count~,
+  ) catch {
+    _ => 0
+  }
+}
+
+///|
+pub fn create_deferred_lighting_pass_id_target_r8uint(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  sample_count? : Int = 1,
+) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_deferred_lighting_pass_id_target_r8uint(
         width,
@@ -2594,13 +2601,31 @@ pub fn create_deferred_lighting_pass_id_target_r8uint(
 }
 
 ///|
+pub fn create_deferred_lighting_pass_id_target_r8uint_for_world(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  sample_count? : Int = 1,
+) -> Int {
+  guard render_context_for_world(world) is Some(backend) else { return 0 }
+  backend.create_deferred_lighting_pass_id_target_r8uint(
+    width,
+    height,
+    sample_count~,
+  ) catch {
+    _ => 0
+  }
+}
+
+///|
 pub fn create_depth_prepass_target(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   sample_count? : Int = 1,
   usage_bits~ : Int,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     return backend.create_depth_prepass_target(
       width,
       height,
@@ -2612,7 +2637,20 @@ pub fn create_depth_prepass_target(
 }
 
 ///|
+pub fn create_depth_prepass_target_for_world(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  sample_count? : Int = 1,
+  usage_bits~ : Int,
+) -> Int {
+  guard render_context_for_world(world) is Some(backend) else { return -1 }
+  backend.create_depth_prepass_target(width, height, sample_count~, usage_bits)
+}
+
+///|
 pub fn create_render_target_with_formats(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   nearest~ : Bool,
@@ -2620,7 +2658,7 @@ pub fn create_render_target_with_formats(
   sample_format~ : @wgpu.TextureFormat?,
   sample_count? : Int = 1,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_render_target_with_formats(
         width,
@@ -2638,8 +2676,12 @@ pub fn create_render_target_with_formats(
 }
 
 ///|
-pub fn create_point_light_shadow_target(size~ : Int, cubes? : Int = 1) -> Int {
-  if ensure_backend() is Some(backend) {
+pub fn create_point_light_shadow_target(
+  world : @ecs.World,
+  size~ : Int,
+  cubes? : Int = 1,
+) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_point_light_shadow_target(size, cubes~)
     } catch {
@@ -2651,10 +2693,11 @@ pub fn create_point_light_shadow_target(size~ : Int, cubes? : Int = 1) -> Int {
 
 ///|
 pub fn create_directional_light_shadow_target(
+  world : @ecs.World,
   size~ : Int,
   layers~ : Int,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_directional_light_shadow_target(size, layers)
     } catch {
@@ -2666,6 +2709,7 @@ pub fn create_directional_light_shadow_target(
 
 ///|
 pub fn asset_create_texture_empty(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   mip_level_count~ : Int,
@@ -2675,7 +2719,7 @@ pub fn asset_create_texture_empty(
   let safe_width = if width <= 0 { 1 } else { width }
   let safe_height = if height <= 0 { 1 } else { height }
   let safe_mips = if mip_level_count <= 0 { 1 } else { mip_level_count }
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       if safe_mips == 1 {
         let bytes = Bytes::makei(safe_width * safe_height * 4, _ => {
@@ -2715,6 +2759,7 @@ pub fn asset_create_texture_empty(
 
 ///|
 pub fn asset_create_texture_3d_with_format(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   depth~ : Int,
@@ -2725,7 +2770,7 @@ pub fn asset_create_texture_3d_with_format(
   let safe_width = if width <= 0 { 1 } else { width }
   let safe_height = if height <= 0 { 1 } else { height }
   let safe_depth = if depth <= 0 { 1 } else { depth }
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       let levels = [pixels]
       return backend.create_texture_3d_with_format(
@@ -2745,6 +2790,7 @@ pub fn asset_create_texture_3d_with_format(
 
 ///|
 pub fn asset_create_texture_stacked_2d_with_format(
+  world : @ecs.World,
   width~ : Int,
   height_per_slice~ : Int,
   slice_count~ : Int,
@@ -2761,7 +2807,7 @@ pub fn asset_create_texture_stacked_2d_with_format(
     height_per_slice
   }
   let safe_slice_count = if slice_count <= 0 { 1 } else { slice_count }
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_texture_stacked_2d_with_format(
         safe_width,
@@ -2782,6 +2828,7 @@ pub fn asset_create_texture_stacked_2d_with_format(
 
 ///|
 pub fn asset_create_texture_cube_with_format(
+  world : @ecs.World,
   width~ : Int,
   height~ : Int,
   format~ : @wgpu.TextureFormat,
@@ -2792,7 +2839,7 @@ pub fn asset_create_texture_cube_with_format(
 ) -> Int {
   let safe_width = if width <= 0 { 1 } else { width }
   let safe_height = if height <= 0 { 1 } else { height }
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_texture_cube_with_format(
         safe_width,
@@ -2812,6 +2859,7 @@ pub fn asset_create_texture_cube_with_format(
 
 ///|
 pub fn asset_replace_texture_cube_with_format(
+  world : @ecs.World,
   texture_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -2825,7 +2873,7 @@ pub fn asset_replace_texture_cube_with_format(
   if texture_id < 0 {
     return false
   }
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     try {
       return backend.create_texture_cube_with_format(
           safe_width,
@@ -2846,6 +2894,7 @@ pub fn asset_replace_texture_cube_with_format(
 
 ///|
 pub fn asset_write_texture_region_rgba8(
+  world : @ecs.World,
   texture_id~ : Int,
   x~ : Int,
   y~ : Int,
@@ -2853,7 +2902,7 @@ pub fn asset_write_texture_region_rgba8(
   height~ : Int,
   pixels_rgba8~ : Bytes,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.write_texture_region_rgba8(
       texture_id, x, y, width, height, pixels_rgba8,
     )
@@ -2862,6 +2911,7 @@ pub fn asset_write_texture_region_rgba8(
 
 ///|
 pub fn asset_write_texture_region_rgba8_mip(
+  world : @ecs.World,
   texture_id~ : Int,
   x~ : Int,
   y~ : Int,
@@ -2870,7 +2920,7 @@ pub fn asset_write_texture_region_rgba8_mip(
   mip_level~ : Int,
   pixels_rgba8~ : Bytes,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.write_texture_region_rgba8_mip(
       texture_id, x, y, width, height, mip_level, pixels_rgba8,
     )
@@ -2878,23 +2928,8 @@ pub fn asset_write_texture_region_rgba8_mip(
 }
 
 ///|
-pub fn asset_create_texture_mip_view(
-  texture_id~ : Int,
-  mip_level~ : Int,
-) -> Int {
-  if ensure_backend() is Some(backend) {
-    try {
-      return backend.create_texture_mip_view(texture_id, mip_level)
-    } catch {
-      _ => ()
-    }
-  }
-  0
-}
-
-///|
-pub fn asset_texture_width(texture_id~ : Int) -> Int {
-  if ensure_backend() is Some(backend) {
+pub fn asset_texture_width(world : @ecs.World, texture_id~ : Int) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     backend.texture_width(texture_id)
   } else {
     0
@@ -2902,8 +2937,8 @@ pub fn asset_texture_width(texture_id~ : Int) -> Int {
 }
 
 ///|
-pub fn asset_texture_height(texture_id~ : Int) -> Int {
-  if ensure_backend() is Some(backend) {
+pub fn asset_texture_height(world : @ecs.World, texture_id~ : Int) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     backend.texture_height(texture_id)
   } else {
     0
@@ -2911,8 +2946,8 @@ pub fn asset_texture_height(texture_id~ : Int) -> Int {
 }
 
 ///|
-pub fn asset_is_texture_loaded(texture_id~ : Int) -> Bool {
-  if ensure_backend() is Some(backend) {
+pub fn asset_is_texture_loaded(world : @ecs.World, texture_id~ : Int) -> Bool {
+  if render_context_for_world(world) is Some(backend) {
     backend.is_texture_loaded(texture_id)
   } else {
     false
@@ -2920,8 +2955,8 @@ pub fn asset_is_texture_loaded(texture_id~ : Int) -> Bool {
 }
 
 ///|
-pub fn asset_supported_compressed_image_formats() -> Int {
-  if ensure_backend() is Some(backend) {
+pub fn asset_supported_compressed_image_formats(world : @ecs.World) -> Int {
+  if render_context_for_world(world) is Some(backend) {
     backend.supported_compressed_image_formats_mask()
   } else {
     0
@@ -2930,12 +2965,13 @@ pub fn asset_supported_compressed_image_formats() -> Int {
 
 ///|
 pub fn asset_copy_texture_to_texture(
+  world : @ecs.World,
   dst_texture_id~ : Int,
   dst_x~ : Int,
   dst_y~ : Int,
   src_texture_id~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.copy_texture_to_texture(
       dst_texture_id, dst_x, dst_y, src_texture_id,
     )
@@ -2944,47 +2980,15 @@ pub fn asset_copy_texture_to_texture(
 
 ///|
 pub fn frame_copy_texture_to_texture(
+  world : @ecs.World,
   dst_texture_id~ : Int,
   dst_x~ : Int,
   dst_y~ : Int,
   src_texture_id~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.frame_copy_texture_to_texture(
       dst_texture_id, dst_x, dst_y, src_texture_id,
     )
-  }
-}
-
-///|
-pub fn asset_set_texture_sampler(
-  texture_id~ : Int,
-  address_mode_u~ : Int,
-  address_mode_v~ : Int,
-  address_mode_w~ : Int,
-  mag_filter~ : Int,
-  min_filter~ : Int,
-  mipmap_filter~ : Int,
-  lod_min_clamp~ : Float,
-  lod_max_clamp~ : Float,
-  compare~ : Int,
-  anisotropy_clamp~ : Int,
-  border_color~ : Int,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.set_texture_sampler(
-      texture_id, address_mode_u, address_mode_v, address_mode_w, mag_filter, min_filter,
-      mipmap_filter, lod_min_clamp, lod_max_clamp, compare, anisotropy_clamp, border_color,
-    ) catch {
-      err => {
-        let error_message = match err {
-          Fatal(message) => message
-          ShaderNotReady(message) => message
-        }
-        abort(
-          "wgpu: failed to set texture sampler for texture \{texture_id.to_string()}: \{error_message}",
-        )
-      }
-    }
   }
 }

@@ -69,17 +69,44 @@ fn GpuSsaoPipelines::release(self : GpuSsaoPipelines) -> Unit {
 }
 
 ///|
-fn GpuBackend::release_mesh3d_ssao_pipeline_cache(self : GpuBackend) -> Unit {
-  for entry in self.mesh3d_ssao_pipeline_cache {
+pub fn GpuScreenSpaceAmbientOcclusionResources::new() -> GpuScreenSpaceAmbientOcclusionResources {
+  {
+    resources: None,
+    pipelines: None,
+    pipeline_cache: [],
+    pending_pipeline: None,
+  }
+}
+
+///|
+fn GpuScreenSpaceAmbientOcclusionResources::release_pipeline_cache(
+  self : GpuScreenSpaceAmbientOcclusionResources,
+) -> Unit {
+  for entry in self.pipeline_cache {
     entry.pipeline.release()
   }
-  self.mesh3d_ssao_pipeline_cache.clear()
-  self.mesh3d_ssao_pending_pipeline = None
+  self.pipeline_cache.clear()
+  self.pending_pipeline = None
+}
+
+///|
+pub fn GpuScreenSpaceAmbientOcclusionResources::release(
+  self : GpuScreenSpaceAmbientOcclusionResources,
+) -> Unit {
+  if self.resources is Some(resources) {
+    resources.release()
+    self.resources = None
+  }
+  self.release_pipeline_cache()
+  if self.pipelines is Some(pipelines) {
+    pipelines.release()
+    self.pipelines = None
+  }
 }
 
 ///|
 fn ssao_create_texture_2d(
-  backend : GpuBackend,
+  backend : RenderContext,
   width : Int,
   height : Int,
   mip_level_count : UInt,
@@ -136,7 +163,7 @@ fn ssao_create_texture_mip_views(
 
 ///|
 fn ssao_create_thickness_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   constant_object_thickness : Float,
 ) -> @wgpu.Buffer {
   let buffer = backend.device.create_buffer(
@@ -208,7 +235,7 @@ fn ssao_hilbert_index_lut_bytes() -> Bytes {
 
 ///|
 fn ssao_create_hilbert_index_lut(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> (@wgpu.Texture, @wgpu.TextureView) {
   let texture = backend.device.create_texture_u32(
     SSAO_HILBERT_WIDTH.reinterpret_as_uint(),
@@ -285,8 +312,8 @@ fn ssao_value_defines(
 
 ///|
 fn ssao_create_common_bind_group_layout(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=3UL)
   let ok = builder.add_sampler(
@@ -305,9 +332,9 @@ fn ssao_create_common_bind_group_layout(
 
 ///|
 fn ssao_create_preprocess_depth_bind_group_layout(
-  backend : GpuBackend,
+  backend : RenderContext,
   depth_format : @wgpu.TextureFormat,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=6UL)
   let mut ok = builder.add_texture(
@@ -338,9 +365,9 @@ fn ssao_create_preprocess_depth_bind_group_layout(
 
 ///|
 fn ssao_create_ssao_bind_group_layout(
-  backend : GpuBackend,
+  backend : RenderContext,
   depth_format : @wgpu.TextureFormat,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=7UL)
   let ok = builder.add_texture(
@@ -386,9 +413,9 @@ fn ssao_create_ssao_bind_group_layout(
 
 ///|
 fn ssao_create_spatial_denoise_bind_group_layout(
-  backend : GpuBackend,
+  backend : RenderContext,
   depth_format : @wgpu.TextureFormat,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=3UL)
   let ok = builder.add_texture(
@@ -422,20 +449,15 @@ fn ssao_create_spatial_denoise_bind_group_layout(
 
 ///|
 fn ssao_create_compute_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
   shader_path : String,
   entry_point : String,
   label : String,
   defines : @hashmap.HashMap[String, Bool],
   value_defines : @hashmap.HashMap[String, @wgsl_common.ShaderDefValue],
-) -> @wgpu.ComputePipeline raise GpuBackendError {
-  let source = load_wgsl_preprocessed(
-    backend.assets_base,
-    shader_path,
-    defines,
-    value_defines,
-  )
+) -> @wgpu.ComputePipeline raise RenderContextError {
+  let source = load_wgsl_preprocessed("", shader_path, defines, value_defines)
   let shader = backend.device.create_shader_module_wgsl(source)
   let pipeline = backend.device.create_compute_pipeline_with_layout_entry(
     layout, shader, entry_point,
@@ -457,10 +479,11 @@ fn ssao_depth_format_uses_r16float(depth_format : @wgpu.TextureFormat) -> Bool {
 
 ///|
 fn ensure_mesh3d_ssao_pipelines(
-  backend : GpuBackend,
+  backend : RenderContext,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   depth_format : @wgpu.TextureFormat,
-) -> Unit raise GpuBackendError {
-  if backend.mesh3d_ssao_pipelines is Some(pipelines) &&
+) -> Unit raise RenderContextError {
+  if gpu_resources.pipelines is Some(pipelines) &&
     pipelines.depth_format == depth_format {
     ssao_pipelines_keepalive(pipelines)
     return
@@ -546,9 +569,9 @@ fn ensure_mesh3d_ssao_pipelines(
     linear_clamp_sampler: backend.device.create_sampler_linear_clamp(),
     depth_format,
   }
-  let previous = backend.mesh3d_ssao_pipelines
-  backend.release_mesh3d_ssao_pipeline_cache()
-  backend.mesh3d_ssao_pipelines = Some(replacement)
+  let previous = gpu_resources.pipelines
+  gpu_resources.release_pipeline_cache()
+  gpu_resources.pipelines = Some(replacement)
   pending_pipelines.clear()
   pending_pipeline_layouts.clear()
   pending_bgls.clear()
@@ -575,13 +598,13 @@ fn ssao_sample_counts(
 
 ///|
 fn mesh3d_ssao_pipeline_cache_find(
-  backend : GpuBackend,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   quality_level : Int,
   slice_count : Int,
   samples_per_slice_side : Int,
   temporal_jitter : Bool,
 ) -> @wgpu.ComputePipeline? {
-  for entry in backend.mesh3d_ssao_pipeline_cache {
+  for entry in gpu_resources.pipeline_cache {
     if entry.quality_level == quality_level &&
       entry.slice_count == slice_count &&
       entry.samples_per_slice_side == samples_per_slice_side &&
@@ -594,18 +617,19 @@ fn mesh3d_ssao_pipeline_cache_find(
 
 ///|
 fn ensure_mesh3d_ssao_pipeline_for_key(
-  backend : GpuBackend,
+  backend : RenderContext,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   quality_level : Int,
   custom_slice_count : Int,
   custom_samples_per_slice_side : Int,
   temporal_jitter : Bool,
-) -> @wgpu.ComputePipeline? raise GpuBackendError {
-  guard backend.mesh3d_ssao_pipelines is Some(pipelines) else { return None }
+) -> @wgpu.ComputePipeline? raise RenderContextError {
+  guard gpu_resources.pipelines is Some(pipelines) else { return None }
   let (slice_count, samples_per_slice_side) = ssao_sample_counts(
     quality_level, custom_slice_count, custom_samples_per_slice_side,
   )
   if mesh3d_ssao_pipeline_cache_find(
-      backend, quality_level, slice_count, samples_per_slice_side, temporal_jitter,
+      gpu_resources, quality_level, slice_count, samples_per_slice_side, temporal_jitter,
     )
     is Some(pipeline) {
     return Some(pipeline)
@@ -625,7 +649,7 @@ fn ensure_mesh3d_ssao_pipeline_for_key(
     defines,
     ssao_value_defines(slice_count, samples_per_slice_side),
   )
-  backend.mesh3d_ssao_pipeline_cache.push({
+  gpu_resources.pipeline_cache.push({
     quality_level,
     slice_count,
     samples_per_slice_side,
@@ -646,7 +670,7 @@ fn ssao_dispatch_group_count(value : Int, divisor : Int) -> UInt {
 
 ///|
 fn mesh3d_ssao_create_common_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipelines : GpuSsaoPipelines,
   view_buffer : @wgpu.Buffer,
 ) -> @wgpu.BindGroup? {
@@ -669,7 +693,7 @@ fn mesh3d_ssao_create_common_bind_group(
 
 ///|
 fn mesh3d_ssao_create_preprocess_depth_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipelines : GpuSsaoPipelines,
   resources : GpuSsaoResources,
   input_depth_view : @wgpu.TextureView,
@@ -699,12 +723,13 @@ fn mesh3d_ssao_create_preprocess_depth_bind_group(
 
 ///|
 fn mesh3d_ssao_create_ssao_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipelines : GpuSsaoPipelines,
   resources : GpuSsaoResources,
   normal_view : @wgpu.TextureView,
 ) -> @wgpu.BindGroup? {
-  guard backend.mesh3d_globals_buf is Some(globals_buf) else { return None }
+  guard backend.active_pass_state() is Some(pass_state) else { return None }
+  guard pass_state.globals_buffer is Some(globals_buf) else { return None }
   let builder = @wgpu.BindGroupBuilder::new(max_entries=7UL)
   let ok = builder.add_texture_view(0U, resources.preprocessed_depth_view) &&
     builder.add_texture_view(1U, normal_view) &&
@@ -728,7 +753,7 @@ fn mesh3d_ssao_create_ssao_bind_group(
 
 ///|
 fn mesh3d_ssao_create_spatial_denoise_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   pipelines : GpuSsaoPipelines,
   resources : GpuSsaoResources,
 ) -> @wgpu.BindGroup? {
@@ -751,8 +776,9 @@ fn mesh3d_ssao_create_spatial_denoise_bind_group(
 
 ///|
 fn mesh3d_dispatch_ssao_for_pass(
-  backend : GpuBackend,
+  backend : RenderContext,
   pass_state : GpuPassState,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   ssao_pipeline : @wgpu.ComputePipeline,
 ) -> Unit {
   if pass_kind_base_kind(pass_state.pass_kind) != 0 ||
@@ -761,9 +787,9 @@ fn mesh3d_dispatch_ssao_for_pass(
     pass_state.msaa_sample_count > 1 {
     return
   }
-  guard backend.mesh3d_ssao_resources is Some(resources) else { return }
-  guard backend.mesh3d_ssao_pipelines is Some(pipelines) else { return }
-  guard backend.frame is Some(frame) else { return }
+  guard gpu_resources.resources is Some(resources) else { return }
+  guard gpu_resources.pipelines is Some(pipelines) else { return }
+  guard backend.active_frame() is Some(frame) else { return }
   guard find_prepass_depth_texture(backend, pass_state.prepass_depth_texture_id)
     is Some(prepass_depth_texture) else {
     return
@@ -856,43 +882,49 @@ fn mesh3d_dispatch_ssao_for_pass(
 
 ///|
 fn mesh3d_dispatch_pending_ssao_for_pass(
-  backend : GpuBackend,
+  backend : RenderContext,
   pass_state : GpuPassState,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
 ) -> Unit {
-  guard backend.mesh3d_ssao_pending_pipeline is Some(pipeline) else { return }
-  backend.mesh3d_ssao_pending_pipeline = None
-  mesh3d_dispatch_ssao_for_pass(backend, pass_state, pipeline)
+  guard gpu_resources.pending_pipeline is Some(pipeline) else { return }
+  gpu_resources.pending_pipeline = None
+  mesh3d_dispatch_ssao_for_pass(backend, pass_state, gpu_resources, pipeline)
 }
 
 ///|
-pub fn GpuBackend::prepare_mesh3d_ssao_resources(
-  self : GpuBackend,
+pub fn RenderContext::prepare_mesh3d_ssao_resources(
+  self : RenderContext,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   width : Int,
   height : Int,
   constant_object_thickness : Float,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let depth_format = tf(@wgpu.TEXTURE_FORMAT_R32_FLOAT)
-  ensure_mesh3d_ssao_pipelines(self, depth_format)
+  ensure_mesh3d_ssao_pipelines(self, gpu_resources, depth_format)
   self.replace_mesh3d_ssao_resources(
-    width, height, depth_format, constant_object_thickness,
+    gpu_resources, width, height, depth_format, constant_object_thickness,
   )
 }
 
 ///|
-fn GpuBackend::replace_mesh3d_ssao_resources(
-  self : GpuBackend,
+fn RenderContext::replace_mesh3d_ssao_resources(
+  self : RenderContext,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   width : Int,
   height : Int,
   depth_format : @wgpu.TextureFormat,
   constant_object_thickness : Float,
 ) -> Unit {
-  if self.mesh3d_ssao_resources is Some(resources) &&
+  if gpu_resources.resources is Some(resources) &&
     ssao_resource_shape_matches(
       resources, width, height, depth_format, constant_object_thickness,
     ) {
     return
   }
-  let next_revision = self.mesh3d_ssao_resource_revision + 1
+  let next_revision = match gpu_resources.resources {
+    Some(resources) => resources.revision + 1
+    None => 1
+  }
   let (preprocessed_depth_texture, preprocessed_depth_view) = ssao_create_texture_2d(
     self, width, height, 5U, depth_format, "mgstudio_ssao_preprocessed_depth_texture",
   )
@@ -936,30 +968,30 @@ fn GpuBackend::replace_mesh3d_ssao_resources(
     constant_object_thickness,
     revision: next_revision,
   }
-  let previous = self.mesh3d_ssao_resources
-  self.mesh3d_ssao_resources = Some(replacement)
-  self.mesh3d_ssao_resource_revision = next_revision
+  let previous = gpu_resources.resources
+  gpu_resources.resources = Some(replacement)
   if previous is Some(resources) {
     resources.release()
   }
-  mesh3d_material_cache_clear(self)
 }
 
 ///|
-pub fn GpuBackend::prepare_mesh3d_ssao_pipeline(
-  self : GpuBackend,
+pub fn RenderContext::prepare_mesh3d_ssao_pipeline(
+  self : RenderContext,
+  gpu_resources : GpuScreenSpaceAmbientOcclusionResources,
   quality_level : Int,
   custom_slice_count : Int,
   custom_samples_per_slice_side : Int,
   temporal_jitter : Bool,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let depth_format = tf(@wgpu.TEXTURE_FORMAT_R32_FLOAT)
-  ensure_mesh3d_ssao_pipelines(self, depth_format)
+  ensure_mesh3d_ssao_pipelines(self, gpu_resources, depth_format)
   match
     ensure_mesh3d_ssao_pipeline_for_key(
-      self, quality_level, custom_slice_count, custom_samples_per_slice_side, temporal_jitter,
+      self, gpu_resources, quality_level, custom_slice_count, custom_samples_per_slice_side,
+      temporal_jitter,
     ) {
-    Some(pipeline) => self.mesh3d_ssao_pending_pipeline = Some(pipeline)
+    Some(pipeline) => gpu_resources.pending_pipeline = Some(pipeline)
     None => ()
   }
 }

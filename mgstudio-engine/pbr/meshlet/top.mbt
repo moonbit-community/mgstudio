@@ -101,12 +101,18 @@ pub fn meshlet_required_wgpu_features() -> UInt64 {
 
 ///|
 pub fn meshlet_missing_wgpu_features() -> UInt64 {
-  @renderer.meshlet_missing_rust_features_u64()
+  // No RenderDevice exists in the main-world plugin constructor. Keep the
+  // required mask as the conservative unavailable-state report; RenderStartup
+  // records the exact device-specific mask below.
+  meshlet_required_wgpu_features()
 }
 
 ///|
 pub fn meshlet_runtime_available() -> Bool {
-  @renderer.meshlet_required_features_supported()
+  // The visibility buffer requires r64uint atomic storage textures. The
+  // pinned wgpu_mbt API cannot create that resource shape (ISS-492), so the
+  // source-owned meshlet runtime remains explicitly unavailable.
+  false
 }
 
 ///|
@@ -144,8 +150,10 @@ fn check_meshlet_features_system(world : @ecs.World) -> Unit {
   if meshlet_runtime_available() {
     return
   }
-  let missing_features = @renderer.meshlet_missing_rust_features_u64()
-  let missing_subgroup_barrier = @renderer.meshlet_missing_native_subgroup_barrier()
+  let missing_features = @renderer.meshlet_missing_rust_features_u64(world)
+  let missing_subgroup_barrier = @renderer.meshlet_missing_native_subgroup_barrier(
+    world,
+  )
   let missing_r64 = @renderer.meshlet_missing_native_r64uint_storage_texture_api()
   @app.log_error(
     "MeshletPlugin can't be used: the GPU or backend lacks support for required features (missing_feature_bits=\{missing_features}, subgroup_barrier_missing=\{missing_subgroup_barrier}, r64uint_storage_texture_api_missing=\{missing_r64}). Meshlet content will not render. The r64uint storage-texture C API is a pinned wgpu-native/wgpu_mbt gap (ISS-492).",
@@ -407,8 +415,8 @@ fn meshlet_prepare_resources_system(world : @ecs.World) -> Unit {
   }
   match world.get_resource(ecs_key_meshlet_resource_manager) {
     Some(manager) => {
-      prepare_meshlet_per_frame_resources(manager, instance_count)
-      manager.clear_stale_prepared_view_resources(view_entities)
+      prepare_meshlet_per_frame_resources(world, manager, instance_count)
+      manager.clear_stale_prepared_view_resources(world, view_entities)
       for view_entity in view_entities {
         let (view_width, view_height) = match
           (try! source_world.get_by_key(
@@ -433,6 +441,7 @@ fn meshlet_prepare_resources_system(world : @ecs.World) -> Unit {
               ),
             )
             @renderer.prepare_meshlet_view_instance_visibility_buffer(
+              world,
               view_entity_bits=view_entity.to_bits(),
               instance_visibility=instance_manager.view_instance_visibility_bytes(
                 view_entity,
@@ -443,6 +452,7 @@ fn meshlet_prepare_resources_system(world : @ecs.World) -> Unit {
         }
         ignore(
           prepare_meshlet_view_resources_for_view(
+            world,
             manager,
             view_entity,
             instance_count,
@@ -495,7 +505,7 @@ fn meshlet_queue_material_meshes_system(world : @ecs.World) -> Unit {
       if instance_manager.instance_count() > 0 {
         ignore(
           upload_meshlet_mesh_manager_to_renderer(
-            mesh_manager, instance_manager,
+            world, mesh_manager, instance_manager,
           ),
         )
       }
@@ -965,23 +975,31 @@ fn meshlet_visibility_buffer_raster_system(world : @ecs.World) -> Unit {
   if instance_count > 0 && meshlet_runtime_available() {
     match world.get_resource(ecs_key_meshlet_resource_manager) {
       Some(manager) => {
-        ignore(manager.execute_prepared_clear_visibility_buffers())
-        ignore(manager.execute_prepared_first_instance_culls())
-        ignore(manager.execute_prepared_first_bvh_culls())
-        ignore(manager.execute_prepared_first_meshlet_culls())
-        ignore(manager.execute_prepared_visibility_buffer_software_raster())
-        ignore(manager.execute_prepared_visibility_buffer_hardware_raster())
-        ignore(manager.execute_prepared_fill_counts())
-        ignore(manager.execute_prepared_downsample_depth())
-        ignore(manager.execute_prepared_second_instance_culls())
-        ignore(manager.execute_prepared_second_bvh_culls())
-        ignore(manager.execute_prepared_second_meshlet_culls())
-        ignore(manager.execute_prepared_visibility_buffer_software_raster())
-        ignore(manager.execute_prepared_visibility_buffer_hardware_raster())
-        ignore(manager.execute_prepared_fill_counts())
-        ignore(manager.execute_prepared_resolve_depth())
-        ignore(manager.execute_prepared_resolve_material_depth())
-        ignore(manager.execute_prepared_downsample_depth())
+        ignore(manager.execute_prepared_clear_visibility_buffers(world))
+        ignore(manager.execute_prepared_first_instance_culls(world))
+        ignore(manager.execute_prepared_first_bvh_culls(world))
+        ignore(manager.execute_prepared_first_meshlet_culls(world))
+        ignore(
+          manager.execute_prepared_visibility_buffer_software_raster(world),
+        )
+        ignore(
+          manager.execute_prepared_visibility_buffer_hardware_raster(world),
+        )
+        ignore(manager.execute_prepared_fill_counts(world))
+        ignore(manager.execute_prepared_downsample_depth(world))
+        ignore(manager.execute_prepared_second_instance_culls(world))
+        ignore(manager.execute_prepared_second_bvh_culls(world))
+        ignore(manager.execute_prepared_second_meshlet_culls(world))
+        ignore(
+          manager.execute_prepared_visibility_buffer_software_raster(world),
+        )
+        ignore(
+          manager.execute_prepared_visibility_buffer_hardware_raster(world),
+        )
+        ignore(manager.execute_prepared_fill_counts(world))
+        ignore(manager.execute_prepared_resolve_depth(world))
+        ignore(manager.execute_prepared_resolve_material_depth(world))
+        ignore(manager.execute_prepared_downsample_depth(world))
       }
       None => ()
     }
@@ -1257,8 +1275,11 @@ fn meshlet_minf(left : Float, right : Float) -> Float {
 
 ///|
 fn meshlet_host_material_shade_draw_entry(
+  world : @ecs.World,
   material_id : Int,
   material_pipeline_id : UInt64,
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor,
+  material_render_pipeline : @wgpu.RenderPipeline,
   material : @material.StandardMaterial,
 ) -> @renderer.HostMeshletMaterialShadeDrawEntry {
   let texture_id = meshlet_texture_id(material.base_color_texture)
@@ -1363,12 +1384,15 @@ fn meshlet_host_material_shade_draw_entry(
   @renderer.host_meshlet_material_shade_draw_entry(
     material_id~,
     material_pipeline_id~,
-    draw_entry=@pbr_render.render3d_host_main_pass_draw_entry(payload),
+    material_pipeline_descriptor~,
+    material_render_pipeline~,
+    draw_entry=@pbr_render.render3d_host_main_pass_draw_entry(world, payload),
   )
 }
 
 ///|
 fn meshlet_main_opaque_material_shade_draws(
+  world : @ecs.World,
   materials : MeshletViewMaterialsMainOpaquePass,
   instance_manager : InstanceManager,
   standard_material_assets : @asset.Assets[@material.StandardMaterial]?,
@@ -1433,14 +1457,24 @@ fn meshlet_main_opaque_material_shade_draws(
       }
     }
     let pipeline_id = draw_call.material_pipeline_id.to_uint64()
-    @renderer.register_mesh3d_material_pipeline_descriptor(
-      material_pipeline_id=pipeline_id,
-      descriptor~,
+    guard world.get_resource(@render.pipeline_cache_resource_key)
+      is Some(pipeline_cache) else {
+      continue
+    }
+    let cached_pipeline_id = @render_resource.CachedRenderPipelineId::new(
+      pipeline_id,
     )
+    guard pipeline_cache.get_render_pipeline(cached_pipeline_id)
+      is Some(material_render_pipeline) else {
+      continue
+    }
     draws.push(
       meshlet_host_material_shade_draw_entry(
+        world,
         draw_call.material_id,
         pipeline_id,
+        descriptor,
+        material_render_pipeline.into_inner(),
         material,
       ),
     )
@@ -1529,13 +1563,14 @@ fn meshlet_main_opaque_pass_system(world : @ecs.World) -> Unit {
             resource_manager, view_entity,
           )
           let draws = meshlet_main_opaque_material_shade_draws(
-            materials, instance_manager, standard_material_assets, default_opaque_renderer_method,
+            world, materials, instance_manager, standard_material_assets, default_opaque_renderer_method,
             has_material_depth, has_material_shade_bind_group,
           )
           draw_count = draw_count + draws.length()
           if draws.length() > 0 {
             ignore(
               @renderer.execute_meshlet_main_opaque_material_shade(
+                world,
                 view_entity_bits=view_entity.to_bits(),
                 draws~,
               ),
@@ -1763,9 +1798,9 @@ pub fn MeshletPluginState::from_plugin(
       meshlet_runtime_available(),
     ),
     missing_required_features: meshlet_missing_wgpu_features(),
-    missing_native_subgroup_barrier: @renderer.meshlet_missing_native_subgroup_barrier(),
+    missing_native_subgroup_barrier: true,
     missing_native_r64uint_storage_texture_api: @renderer.meshlet_missing_native_r64uint_storage_texture_api(),
-    missing_native_immediates: @renderer.meshlet_missing_native_immediates(),
+    missing_native_immediates: true,
     adapter_supports_mesh_shader: @renderer.meshlet_adapter_supports_mesh_shader(),
   }
 }

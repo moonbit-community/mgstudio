@@ -29,7 +29,7 @@
 // text instances, so the UI half is co-located here until that split lands.
 
 ///|
-priv struct Text2dRenderRuntimeState {
+pub struct Text2dRenderResources {
   mut diagnostic_render_cpu_ms : Float
   mut diagnostic_render_visible_text_count : Int
   mut diagnostic_render_culled_text_count : Int
@@ -51,17 +51,77 @@ priv struct Text2dRenderRuntimeState {
 }
 
 ///|
-let text2d_render_runtime_state : Text2dRenderRuntimeState = {
-  diagnostic_render_cpu_ms: 0.0F,
-  diagnostic_render_visible_text_count: 0,
-  diagnostic_render_culled_text_count: 0,
-  diagnostic_render_submitted_item_count: 0,
-  overlay_sprites_cache: [],
-  overlay_sprite_slices_batches_cache: [],
-  prepared_scene_overlay_sprites: [],
-  prepared_ui_overlay_sprites: [],
-  prepared_scene_overlay_sprite_slices_batches: [],
-  prepared_ui_overlay_sprite_slices_batches: [],
+fn text2d_render_resources_default() -> Text2dRenderResources {
+  {
+    diagnostic_render_cpu_ms: 0.0F,
+    diagnostic_render_visible_text_count: 0,
+    diagnostic_render_culled_text_count: 0,
+    diagnostic_render_submitted_item_count: 0,
+    overlay_sprites_cache: [],
+    overlay_sprite_slices_batches_cache: [],
+    prepared_scene_overlay_sprites: [],
+    prepared_ui_overlay_sprites: [],
+    prepared_scene_overlay_sprite_slices_batches: [],
+    prepared_ui_overlay_sprite_slices_batches: [],
+  }
+}
+
+///|
+let text2d_render_resources_key : @ecs.ResourceKey[Text2dRenderResources] = @ecs.register_resource(
+  debug_name="mgstudio_sprite_render::text2d::Text2dRenderResources",
+)
+
+///|
+pub fn Text2dRenderResources::resource() -> @ecs.ResourceKey[
+  Text2dRenderResources,
+] {
+  text2d_render_resources_key
+}
+
+///|
+pub impl @app.Resource for Text2dRenderResources with fn resource() {
+  Text2dRenderResources::resource()
+}
+
+///|
+pub fn Text2dRenderResources::render_cpu_ms(
+  self : Text2dRenderResources,
+) -> Float {
+  self.diagnostic_render_cpu_ms
+}
+
+///|
+pub fn Text2dRenderResources::visible_text_count(
+  self : Text2dRenderResources,
+) -> Int {
+  self.diagnostic_render_visible_text_count
+}
+
+///|
+pub fn Text2dRenderResources::culled_text_count(
+  self : Text2dRenderResources,
+) -> Int {
+  self.diagnostic_render_culled_text_count
+}
+
+///|
+pub fn Text2dRenderResources::submitted_item_count(
+  self : Text2dRenderResources,
+) -> Int {
+  self.diagnostic_render_submitted_item_count
+}
+
+///|
+fn text2d_render_resources_for_world(
+  world : @ecs.World,
+) -> Text2dRenderResources {
+  if world.get_resource(text2d_render_resources_key) is None {
+    world.insert_resource(
+      text2d_render_resources_key,
+      text2d_render_resources_default(),
+    )
+  }
+  world.get_resource(text2d_render_resources_key).unwrap()
 }
 
 ///|
@@ -576,12 +636,13 @@ fn text_append_overlay_sprite_slice_batch(
 
 ///|
 pub fn text_render_system(world : @ecs.World) -> Unit {
+  let resources = text2d_render_resources_for_world(world)
   let render_start = @time.host_time_now()
   @text.text_debug_clear_frame()
   let debug_capture_enabled = @text.text_debug_capture_enabled()
-  let overlay_sprites = text2d_render_runtime_state.overlay_sprites_cache
+  let overlay_sprites = resources.overlay_sprites_cache
   overlay_sprites.clear()
-  let overlay_sprite_slices_batches = text2d_render_runtime_state.overlay_sprite_slices_batches_cache
+  let overlay_sprite_slices_batches = resources.overlay_sprite_slices_batches_cache
   overlay_sprite_slices_batches.clear()
   let white_texture = @asset.asset_white_texture()
   let scene_cull_context = @sprite_render.render2d_primary_scene_cull_context(
@@ -1061,17 +1122,17 @@ pub fn text_render_system(world : @ecs.World) -> Unit {
       None => scene_overlay_sprite_slices_batches.push(batch)
     }
   }
-  text2d_render_runtime_state.prepared_scene_overlay_sprites = scene_overlay_sprites
-  text2d_render_runtime_state.prepared_ui_overlay_sprites = ui_overlay_sprites
-  text2d_render_runtime_state.prepared_scene_overlay_sprite_slices_batches = scene_overlay_sprite_slices_batches
-  text2d_render_runtime_state.prepared_ui_overlay_sprite_slices_batches = ui_overlay_sprite_slices_batches
-  text2d_render_runtime_state.diagnostic_render_visible_text_count = visible_text_count
-  text2d_render_runtime_state.diagnostic_render_culled_text_count = culled_text_count
-  text2d_render_runtime_state.diagnostic_render_submitted_item_count = scene_overlay_sprites.length() +
+  resources.prepared_scene_overlay_sprites = scene_overlay_sprites
+  resources.prepared_ui_overlay_sprites = ui_overlay_sprites
+  resources.prepared_scene_overlay_sprite_slices_batches = scene_overlay_sprite_slices_batches
+  resources.prepared_ui_overlay_sprite_slices_batches = ui_overlay_sprite_slices_batches
+  resources.diagnostic_render_visible_text_count = visible_text_count
+  resources.diagnostic_render_culled_text_count = culled_text_count
+  resources.diagnostic_render_submitted_item_count = scene_overlay_sprites.length() +
     ui_overlay_sprites.length() +
     scene_overlay_sprite_slices_batches.length() +
     ui_overlay_sprite_slices_batches.length()
-  text2d_render_runtime_state.diagnostic_render_cpu_ms = (
+  resources.diagnostic_render_cpu_ms = (
       @time.host_time_now() - render_start
     ) *
     1000.0F
@@ -1079,8 +1140,9 @@ pub fn text_render_system(world : @ecs.World) -> Unit {
 
 ///|
 pub fn text_render_transparent_2d_queue_system(world : @ecs.World) -> Unit {
-  let scene_overlay_sprites = text2d_render_runtime_state.prepared_scene_overlay_sprites
-  let scene_overlay_sprite_slices_batches = text2d_render_runtime_state.prepared_scene_overlay_sprite_slices_batches
+  let resources = text2d_render_resources_for_world(world)
+  let scene_overlay_sprites = resources.prepared_scene_overlay_sprites
+  let scene_overlay_sprite_slices_batches = resources.prepared_scene_overlay_sprite_slices_batches
   if scene_overlay_sprites.length() > 0 {
     @sprite_render.render2d_push_sprite_uv_scissor_batch(
       world, scene_overlay_sprites,
@@ -1091,14 +1153,15 @@ pub fn text_render_transparent_2d_queue_system(world : @ecs.World) -> Unit {
       world, scene_overlay_sprite_slices_batches,
     )
   }
-  text2d_render_runtime_state.prepared_scene_overlay_sprites = []
-  text2d_render_runtime_state.prepared_scene_overlay_sprite_slices_batches = []
+  resources.prepared_scene_overlay_sprites = []
+  resources.prepared_scene_overlay_sprite_slices_batches = []
 }
 
 ///|
 pub fn text_render_transparent_ui_queue_system(world : @ecs.World) -> Unit {
-  let ui_overlay_sprites = text2d_render_runtime_state.prepared_ui_overlay_sprites
-  let ui_overlay_sprite_slices_batches = text2d_render_runtime_state.prepared_ui_overlay_sprite_slices_batches
+  let resources = text2d_render_resources_for_world(world)
+  let ui_overlay_sprites = resources.prepared_ui_overlay_sprites
+  let ui_overlay_sprite_slices_batches = resources.prepared_ui_overlay_sprite_slices_batches
   if ui_overlay_sprites.length() > 0 {
     @sprite_render.render2d_push_sprite_uv_scissor_batch(
       world, ui_overlay_sprites,
@@ -1109,28 +1172,28 @@ pub fn text_render_transparent_ui_queue_system(world : @ecs.World) -> Unit {
       world, ui_overlay_sprite_slices_batches,
     )
   }
-  text2d_render_runtime_state.prepared_ui_overlay_sprites = []
-  text2d_render_runtime_state.prepared_ui_overlay_sprite_slices_batches = []
+  resources.prepared_ui_overlay_sprites = []
+  resources.prepared_ui_overlay_sprite_slices_batches = []
 }
 
 ///|
-pub fn text_diagnostic_render_cpu_ms() -> Float {
-  text2d_render_runtime_state.diagnostic_render_cpu_ms
+pub fn text_diagnostic_render_cpu_ms(world : @ecs.World) -> Float {
+  text2d_render_resources_for_world(world).diagnostic_render_cpu_ms
 }
 
 ///|
-pub fn text_diagnostic_render_visible_text_count() -> Int {
-  text2d_render_runtime_state.diagnostic_render_visible_text_count
+pub fn text_diagnostic_render_visible_text_count(world : @ecs.World) -> Int {
+  text2d_render_resources_for_world(world).diagnostic_render_visible_text_count
 }
 
 ///|
-pub fn text_diagnostic_render_culled_text_count() -> Int {
-  text2d_render_runtime_state.diagnostic_render_culled_text_count
+pub fn text_diagnostic_render_culled_text_count(world : @ecs.World) -> Int {
+  text2d_render_resources_for_world(world).diagnostic_render_culled_text_count
 }
 
 ///|
-pub fn text_diagnostic_render_submitted_item_count() -> Int {
-  text2d_render_runtime_state.diagnostic_render_submitted_item_count
+pub fn text_diagnostic_render_submitted_item_count(world : @ecs.World) -> Int {
+  text2d_render_resources_for_world(world).diagnostic_render_submitted_item_count
 }
 
 ///|
@@ -1175,7 +1238,9 @@ pub fn text2d_render_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] 
       after=[text_set_render_transparent_2d],
       before=[@sprite_render.render2d_set_queue],
     )
+  let resources = text2d_render_resources_for_world(next.world())
   @render.with_render_app(next, fn(render_app) {
+    render_app.world().insert_resource(text2d_render_resources_key, resources)
     let stage = @render.render_schedule_stage()
     @render.configure_base_render_sets(render_app)
     .add_systems(

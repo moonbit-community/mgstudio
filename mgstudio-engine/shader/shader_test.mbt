@@ -40,6 +40,17 @@ test "shader: from_wgsl_with_defs preserves shader defs" {
 }
 
 ///|
+test "shader: ordinary WGSL remains owned by its asset path" {
+  let shader = @shader.Shader::from_wgsl(
+    "const COLOR: vec4<f32> = vec4<f32>(1.0);\n", "shaders/custom_material_import.wgsl",
+  )
+  debug_inspect(
+    shader.import_path,
+    content="AssetPath(\"shaders/custom_material_import.wgsl\")",
+  )
+}
+
+///|
 test "shader: from_wesl rewrites import path to Bevy asset module path" {
   let shader = @shader.Shader::from_wesl(
     "import super::util::make_polka_dots;\nfn fragment() -> f32 { return make_polka_dots(); }\n",

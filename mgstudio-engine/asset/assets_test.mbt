@@ -49,6 +49,15 @@ pub impl AssetLoadGuard for CountingLoadGuard with fn release(self) {
 }
 
 ///|
+fn world_contains_image(world : @ecs.World, handle : Handle[Image]) -> Bool {
+  let key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
+  match world.get_resource(key) {
+    Some(images) => images.contains(handle)
+    None => false
+  }
+}
+
+///|
 test "assets: insert/get/set/remove and events" {
   let assets : Assets[StoreTestAsset] = Assets::new()
   debug_inspect(assets.is_empty(), content="true")
@@ -173,6 +182,11 @@ test "asset plugin initializes world-owned asset resources" {
     is Some(_),
     content="true",
   )
+  let images : Assets[Image] = world.get_resource(assets_resource_key()).unwrap()
+  let white = images.get(asset_white_texture()).unwrap().pixels
+  let transparent = images.get(asset_transparent_texture()).unwrap().pixels
+  debug_inspect(white[3].to_int(), content="255")
+  debug_inspect(transparent[3].to_int(), content="0")
 }
 
 ///|
@@ -192,7 +206,10 @@ test "asset system stores loaded folders in Assets<LoadedFolder> resource" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
   let asset_server = match world.get_resource(asset_server_resource_key) {
@@ -810,7 +827,10 @@ test "asset server load without registered loader emits typed/untyped AssetLoadF
   MissingLoaderAsset::{  } |> ignore
   let world = @ecs.World::new()
   defer world.close()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   let missing_assets : Assets[MissingLoaderAsset] = Assets::new()
   world.insert_resource(assets_resource_key(), missing_assets)
@@ -1144,7 +1164,10 @@ test "asset system forwards image load completion to ECS messages" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
 
@@ -1152,7 +1175,9 @@ test "asset system forwards image load completion to ECS messages" {
     Some(server) => server
     None => abort("expected AssetServer resource")
   }
-  let image = asset_server.load_image("branding/bevy_logo_dark_big.png")
+  let image = asset_with_world(world, fn() {
+    asset_server.load_image("branding/bevy_logo_dark_big.png")
+  })
   debug_inspect(asset_server.load_state(image) == Loading, content="true")
   debug_inspect(
     asset_server.dependency_load_state(image) == Loading,
@@ -1172,12 +1197,12 @@ test "asset system forwards image load completion to ECS messages" {
 
   for _ in 0..<120 {
     asset_with_world(world, fn() { asset_system(world) })
-    if host_asset_is_texture_loaded(image.id()) {
+    if world_contains_image(world, image) {
       break
     }
   }
 
-  debug_inspect(host_asset_is_texture_loaded(image.id()), content="true")
+  debug_inspect(world_contains_image(world, image), content="true")
   debug_inspect(
     match world.get_resource(image_assets_key) {
       Some(images) =>
@@ -1239,7 +1264,10 @@ test "asset system preserves image loader settings in stored image assets" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
 
@@ -1247,17 +1275,19 @@ test "asset system preserves image loader settings in stored image assets" {
     Some(server) => server
     None => abort("expected AssetServer resource")
   }
-  let image = asset_server.load_with_settings(
-    "textures/fantasy_ui_borders/panel-border-010-repeated.png",
-    fn(settings) {
-      settings.is_srgb = false
-      settings.array_layout = Some(RowCount(3))
-    },
-  )
+  let image = asset_with_world(world, fn() {
+    asset_server.load_with_settings(
+      "textures/fantasy_ui_borders/panel-border-010-repeated.png",
+      fn(settings) {
+        settings.is_srgb = false
+        settings.array_layout = Some(RowCount(3))
+      },
+    )
+  })
 
   for _ in 0..<120 {
     asset_with_world(world, fn() { asset_system(world) })
-    if host_asset_is_texture_loaded(image.id()) {
+    if world_contains_image(world, image) {
       break
     }
   }
@@ -1292,7 +1322,10 @@ test "asset system preserves texture bytes srgb setting" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
 
@@ -1300,18 +1333,22 @@ test "asset system preserves texture bytes srgb setting" {
     Some(server) => server
     None => abort("expected AssetServer resource")
   }
-  let blob = asset_server.load_bytes(
-    "textures/fantasy_ui_borders/panel-border-010-repeated.png",
-  )
+  let blob = asset_with_world(world, fn() {
+    asset_server.load_bytes(
+      "textures/fantasy_ui_borders/panel-border-010-repeated.png",
+    )
+  })
   let bytes = match asset_blob_read_bytes(blob) {
     Some(value) => value
     None => Bytes::new(0)
   }
-  let image = asset_server.load_texture_bytes(bytes, false, is_srgb=false)
+  let image = asset_with_world(world, fn() {
+    asset_server.load_texture_bytes(bytes, false, is_srgb=false)
+  })
 
   for _ in 0..<120 {
     asset_with_world(world, fn() { asset_system(world) })
-    if host_asset_is_texture_loaded(image.id()) {
+    if world_contains_image(world, image) {
       break
     }
   }
@@ -1336,7 +1373,10 @@ test "asset system releases load_acquire guard after asset becomes ready" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
 
@@ -1438,11 +1478,14 @@ test "asset server reuses the first handle for repeated image loads" {
 }
 
 ///|
-test "asset system skips MAIN_WORLD image asset sync when asset usage is render-only" {
+test "asset system stages render-only images for RenderAsset extraction" {
   let world = @ecs.World::new()
   defer world.close()
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(loaded_folder_assets_resource_key, Assets::new())
   world.insert_resource(image_assets_key, Assets::new())
 
@@ -1450,23 +1493,23 @@ test "asset system skips MAIN_WORLD image asset sync when asset usage is render-
     Some(server) => server
     None => abort("expected AssetServer resource")
   }
-  let image = asset_server.load_with_settings("branding/bevy_bird_dark.png", fn(
-    settings,
-  ) {
-    settings.asset_usage = RenderAssetUsages::render_world()
+  let image = asset_with_world(world, fn() {
+    asset_server.load_with_settings("branding/bevy_bird_dark.png", fn(settings) {
+      settings.asset_usage = RenderAssetUsages::render_world()
+    })
   })
 
   for _ in 0..<120 {
     asset_with_world(world, fn() { asset_system(world) })
-    if host_asset_is_texture_loaded(image.id()) {
+    if asset_server.load_state(image) == Loaded {
       break
     }
   }
 
-  debug_inspect(host_asset_is_texture_loaded(image.id()), content="true")
+  debug_inspect(asset_server.load_state(image) == Loaded, content="true")
   debug_inspect(
     match world.get_resource(image_assets_key) {
-      Some(images) => images.get(image) is None
+      Some(images) => images.get(image) is Some(_)
       None => false
     },
     content="true",
@@ -1495,14 +1538,18 @@ test "asset server loads embedded image assets from in-memory source" {
 
   for _ in 0..<120 {
     asset_with_world(app.world(), fn() { asset_system(app.world()) })
-    if host_asset_is_texture_loaded(handle.id()) {
+    if world_contains_image(app.world(), handle) {
       break
     }
   }
 
-  debug_inspect(host_asset_is_texture_loaded(handle.id()), content="true")
-  debug_inspect(asset_texture_width(handle), content="128")
-  debug_inspect(asset_texture_height(handle), content="96")
+  debug_inspect(world_contains_image(app.world(), handle), content="true")
+  let image = match app.world().get_resource(assets_resource_key()) {
+    Some(images) => images.get(handle).unwrap()
+    None => abort("missing image assets resource")
+  }
+  debug_inspect(image.width(), content="128")
+  debug_inspect(image.height(), content="96")
 }
 
 ///|
@@ -1526,13 +1573,17 @@ test "web asset reader fetches remote PNG bytes" {
   let handle = asset_server.load_image(url)
   for _ in 0..<240 {
     asset_with_world(app.world(), fn() { asset_system(app.world()) })
-    if host_asset_is_texture_loaded(handle.id()) {
+    if world_contains_image(app.world(), handle) {
       break
     }
   }
-  debug_inspect(host_asset_is_texture_loaded(handle.id()), content="true")
-  debug_inspect(asset_texture_width(handle) > 1, content="true")
-  debug_inspect(asset_texture_height(handle) > 1, content="true")
+  debug_inspect(world_contains_image(app.world(), handle), content="true")
+  let image = match app.world().get_resource(assets_resource_key()) {
+    Some(images) => images.get(handle).unwrap()
+    None => abort("missing image assets resource")
+  }
+  debug_inspect(image.width() > 1, content="true")
+  debug_inspect(image.height() > 1, content="true")
 }
 
 ///|
@@ -1570,7 +1621,10 @@ test "Assets<Image>::get_mut exposes in-place mutation and emits a modified even
   let world = @ecs.World::new()
   defer world.close()
   let key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(key, Assets::new())
 
   let handle = asset_with_world(world, fn() {
@@ -1677,7 +1731,10 @@ test "Assets<Image>::add creates a target texture image asset" {
   let world = @ecs.World::new()
   defer world.close()
   let key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(key, Assets::new())
 
   let result = asset_with_world(world, fn() {
@@ -1720,7 +1777,10 @@ test "Assets<Image>::add preserves explicit storage texture usage" {
   let world = @ecs.World::new()
   defer world.close()
   let key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
-  world.insert_resource(asset_server_resource_key, AssetServer::new())
+  world.insert_resource(
+    asset_server_resource_key,
+    asset_with_world(world, fn() { AssetServer::new() }),
+  )
   world.insert_resource(key, Assets::new())
 
   let result = asset_with_world(world, fn() {

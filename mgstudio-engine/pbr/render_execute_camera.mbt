@@ -217,17 +217,22 @@ fn render3d_execute_camera(
   world : @ecs.World,
   extracted_camera : ExtractedCamera3d,
   meshes : Array[ExtractedMesh3d],
-  delta_seconds : Float,
   cleared_targets_this_frame : Array[Int],
   prepared_camera_queue : Render3dPreparedCameraQueue,
   execution_plan : Render3dCameraExecutionPlan,
 ) -> Unit {
   let camera_entity = extracted_camera.entity.main_entity
   let camera = extracted_camera.payload
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  guard world.get_resource(image_assets_key) is Some(image_assets) else {
+    return
+  }
   let prepared_queue = prepared_camera_queue
-  @render.host_gpu_set_active_surface_target(camera.target_id)
+  @render_view_window.set_active_surface_target(world, camera.target_id)
   render3d_dispatch_camera_preprocess_early(
-    camera_entity, camera, prepared_queue,
+    world, camera_entity, camera, prepared_queue,
   )
   let viewport_state = prepared_queue.viewport_state
   let viewport_x = viewport_state.viewport_x
@@ -243,7 +248,7 @@ fn render3d_execute_camera(
   let camera_pass_projection = prepared_queue.camera_pass_projection
   let pass_lighting = execution_plan.pass_lighting
   let environment_map_state = render3d_camera_environment_map_state(
-    extracted_camera,
+    image_assets, extracted_camera,
   )
   let pass_config = execution_plan.pass_config
   let camera_deferred_enabled = pass_config.camera_deferred_enabled
@@ -322,7 +327,7 @@ fn render3d_execute_camera(
   prepass_deferred_lighting_pass_id_target_id = prepass_result.deferred_lighting_pass_id_texture_id
   if render3d_camera_queue_runs_late_prepass(camera, prepared_queue) {
     render3d_dispatch_camera_preprocess_late(
-      camera_entity, camera, prepared_queue,
+      world, camera_entity, camera, prepared_queue,
     )
     let late_prepass_result = render3d_execute_camera_prepass(
       world,
@@ -367,7 +372,8 @@ fn render3d_execute_camera(
   // submit before any pass executes, so two cameras writing the same slots
   // would leave every pass reading the last camera's matrices (ISS-479). The
   // shadow phase already offsets by its reserved base; the main pass must too.
-  let reserved_draw_storage_base = @render.host_gpu_reserve_mesh3d_draw_storage(
+  let reserved_draw_storage_base = @render.reserve_mesh3d_draw_storage(
+    world,
     count=render3d_main_view_phase_item_count_or_abort(world, camera_entity),
   )
   let draw_storage_base = if reserved_draw_storage_base < 0 {
@@ -421,11 +427,11 @@ fn render3d_execute_camera(
     RENDER3D_CAMERA_MAIN_PASS_TRACE,
   )
   render3d_dispatch_camera_preprocess_main(
-    camera_entity, camera, prepared_queue,
+    world, camera_entity, camera, prepared_queue,
   )
   let source_world = @render.render_source_world(world)
   let light_probe_state = render3d_camera_light_probe_state(
-    source_world, extracted_camera, environment_map_state,
+    source_world, image_assets, extracted_camera, environment_map_state,
   )
   let volumetric_fog_prepare = render3d_prepare_camera_volumetric_fog_state(
     world, source_world, extracted_camera, camera, camera_pass_projection, scene_target_id,
@@ -609,7 +615,6 @@ fn render3d_execute_camera(
     viewport_depth_min,
     viewport_depth_max,
     clear_enabled,
-    delta_seconds,
     cleared_targets_this_frame,
   )
   @app.timeline_trace_end_span(

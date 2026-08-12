@@ -74,20 +74,6 @@ fn u32le_write_into_fixed(
 }
 
 ///|
-fn f32le_write_into_fixed(
-  bytes : FixedArray[Byte],
-  byte_offset : Int,
-  value : Float,
-) -> Unit {
-  u32le_write_into_fixed(bytes, byte_offset, f32_bits(value))
-}
-
-///|
-fn normalize_shader_rel_path(rel : String) -> String {
-  @shader_compile.normalize_shader_rel_path(rel)
-}
-
-///|
 fn ensure_renderer_shader_sources_registered() -> Unit {
   @shader_compile.ensure_startup_shader_sources_once(fn() {
     register_embedded_wgsl_sources()
@@ -97,7 +83,7 @@ fn ensure_renderer_shader_sources_registered() -> Unit {
 ///|
 fn[T] raise_shader_compile_error(
   err : @shader_compile.ShaderCompileError,
-) -> T raise GpuBackendError {
+) -> T raise RenderContextError {
   match err {
     MissingRegisteredSource(_)
     | MissingPreparedSourceDefs(_)
@@ -115,16 +101,6 @@ pub fn clear_registered_wgsl_source_registry() -> Unit {
 ///|
 pub fn register_wgsl_source(rel_path : String, source : String) -> Unit {
   @shader_compile.register_shader_source(rel_path, source)
-}
-
-///|
-fn registered_wgsl_source_required(
-  rel_path : String,
-) -> String raise GpuBackendError {
-  ensure_renderer_shader_sources_registered()
-  @shader_compile.registered_shader_source_required(rel_path) catch {
-    err => raise_shader_compile_error(err)
-  }
 }
 
 ///|
@@ -153,25 +129,12 @@ fn wgsl_def_int(value : Int) -> @wgsl_common.ShaderDefValue {
 }
 
 ///|
-fn mesh2d_pipeline_value_defines() -> @hashmap.HashMap[
-  String,
-  @wgsl_common.ShaderDefValue,
-] {
-  let value_defines = default_wgsl_value_defines()
-  value_defines.set(
-    "PER_OBJECT_BUFFER_BATCH_SIZE",
-    wgsl_def_int(MESH2D_PER_OBJECT_BUFFER_BATCH_SIZE),
-  )
-  value_defines
-}
-
-///|
 fn preprocess_wgsl_source(
   assets_base : String,
   source : String,
   defines : @hashmap.HashMap[String, Bool],
   value_defines : @hashmap.HashMap[String, @wgsl_common.ShaderDefValue],
-) -> String raise GpuBackendError {
+) -> String raise RenderContextError {
   ensure_renderer_shader_sources_registered()
   @shader_compile.ShaderCompileRequest::for_source(
     assets_base, source, defines, value_defines,
@@ -186,7 +149,7 @@ fn load_wgsl_preprocessed(
   rel : String,
   defines : @hashmap.HashMap[String, Bool],
   value_defines : @hashmap.HashMap[String, @wgsl_common.ShaderDefValue],
-) -> String raise GpuBackendError {
+) -> String raise RenderContextError {
   ensure_renderer_shader_sources_registered()
   @shader_compile.ShaderCompileRequest::for_path(
     assets_base, rel, defines, value_defines,
@@ -197,17 +160,16 @@ fn load_wgsl_preprocessed(
 
 ///|
 fn load_wgsl_from_assets_required(
-  backend : GpuBackend,
   rel : String,
-) -> String raise GpuBackendError {
-  load_wgsl_from_assets_base_required(backend.assets_base, rel)
+) -> String raise RenderContextError {
+  load_wgsl_from_assets_base_required("", rel)
 }
 
 ///|
 fn load_wgsl_from_assets_base_required(
   assets_base : String,
   rel : String,
-) -> String raise GpuBackendError {
+) -> String raise RenderContextError {
   load_wgsl_preprocessed(
     assets_base,
     rel,

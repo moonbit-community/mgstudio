@@ -1335,6 +1335,7 @@ fn specialize_wireframes_system(world : @ecs.World) -> Unit {
       retained_view_entity,
     )
     specialize_wireframe_phase_items(
+      world,
       retained_view_entity,
       render_visible_mesh_entities,
       view_pending_wireframe_queues,
@@ -1542,12 +1543,14 @@ fn prepare_wireframe_wide_bind_groups_system(world : @ecs.World) -> Unit {
   let gpu_mesh_ids : Array[Int] = []
   for mesh_asset_id in wide_bind_groups.mesh_asset_ids_in_param_order() {
     gpu_mesh_ids.push(
-      @pbr_render.render3d_uploaded_mesh_id(mesh_runtime_state, mesh_asset_id).unwrap_or(
-        -1,
-      ),
+      @pbr_render.render3d_uploaded_mesh_id(
+        world, mesh_runtime_state, mesh_asset_id,
+      ).unwrap_or(-1),
     )
   }
-  if !@render.host_gpu_prepare_wireframe_3d_wide_bind_groups(
+  if !@render.prepare_wireframe_3d_wide_bind_groups(
+      world,
+      wide_bind_groups.gpu_resources(),
       gpu_mesh_ids,
       wide_bind_groups.params_words(),
     ) {
@@ -1678,6 +1681,15 @@ const WIREFRAME_3D_PREPROCESS_PHASE_ID : String = "mgstudio_pbr::Wireframe3d"
 fn prepare_wireframe_3d_preprocess_payloads_system(world : @ecs.World) -> Unit {
   guard render3d_queue_frame_snapshot(world) is Some(frame) else { return }
   guard world.get_resource(
+      @render_visibility.RenderVisibilityRanges::resource(),
+    )
+    is Some(visibility_ranges) else {
+    return
+  }
+  guard visibility_ranges.gpu_binding() is Some(visibility_ranges_binding) else {
+    return
+  }
+  guard world.get_resource(
       RenderMeshInstanceGpuBatchedInstanceBuffers::resource(),
     )
     is Some(batched_instance_buffers) else {
@@ -1721,7 +1733,8 @@ fn prepare_wireframe_3d_preprocess_payloads_system(world : @ecs.World) -> Unit {
       phase_indirect_parameters_buffers,
       output_count=phase_instance_buffers.buffers.data_buffer.len(),
     )
-    @render.host_gpu_upload_mesh3d_preprocess_camera_payload(
+    @render.upload_mesh3d_preprocess_camera_payload(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
       payload=render3d_host_preprocess_camera_payload(
@@ -1734,6 +1747,7 @@ fn prepare_wireframe_3d_preprocess_payloads_system(world : @ecs.World) -> Unit {
         prepared_queue.viewport_state.viewport_height,
         prepared_queue.camera_exposure_value,
       ),
+      visibility_ranges=visibility_ranges_binding,
       phase_id=WIREFRAME_3D_PREPROCESS_PHASE_ID,
     )
   })
@@ -1769,13 +1783,15 @@ fn wireframe_3d_dispatch_phase_preprocess(
     is Some(work_item_buffers) else {
     return false
   }
-  @render.host_gpu_preprocess_mesh3d(
+  @render.preprocess_mesh3d(
+    world,
     camera_key_hi=retained_view_entity.id,
     camera_key_lo=retained_view_entity.generation,
     phase_id=WIREFRAME_3D_PREPROCESS_PHASE_ID,
   )
   if !work_item_buffers.is_direct() {
-    @render.host_gpu_build_mesh3d_indirect_parameters(
+    @render.build_mesh3d_indirect_parameters(
+      world,
       camera_key_hi=retained_view_entity.id,
       camera_key_lo=retained_view_entity.generation,
       phase_id=WIREFRAME_3D_PREPROCESS_PHASE_ID,
@@ -1807,6 +1823,7 @@ fn wireframe_3d_execute_thin_command(
     return false
   }
   guard @pbr_render.render3d_uploaded_mesh_id(
+      world,
       mesh_runtime_state,
       mesh_instance.mesh_asset_id(),
     )
@@ -1825,6 +1842,7 @@ fn wireframe_3d_execute_thin_command(
     GpuBuilding(_) => batch_range.start()
   }
   @pbr_render.render3d_draw_mesh_instanced(
+    world,
     mesh_id~,
     pipeline=plan.pipeline(),
     instance_vertex_buffer_id=-1,
@@ -1846,6 +1864,7 @@ fn wireframe_3d_execute_wide_command(
   retained_view_entity : @core.Entity,
   render_mesh_instances : RenderMeshInstances,
   pipeline_cache : @render_resource.PipelineCache,
+  gpu_resources : @render.GpuWireframe3dWideResources,
 ) -> Bool {
   guard plan.kind() == Wide else { return false }
   guard plan.wide_immediates() is Some(immediates) else { return false }
@@ -1865,6 +1884,7 @@ fn wireframe_3d_execute_wide_command(
     return false
   }
   guard @pbr_render.render3d_uploaded_mesh_id(
+      world,
       mesh_runtime_state,
       mesh_instance.mesh_asset_id(),
     )
@@ -1885,6 +1905,7 @@ fn wireframe_3d_execute_wide_command(
   match (plan.wide_direct_range(), plan.wide_indirect_plan()) {
     (Some(direct_range), None) => {
       @pbr_render.render3d_draw_mesh_instanced(
+        world,
         mesh_id~,
         pipeline=plan.pipeline(),
         instance_vertex_buffer_id=-1,
@@ -1895,6 +1916,7 @@ fn wireframe_3d_execute_wide_command(
         draw_storage_index~,
         draw_count=batch_range.count(),
         immediate_bytes=Some(immediates.bytes()),
+        wireframe_wide_gpu_resources=Some(gpu_resources),
         wireframe_wide_params_index=params_index,
         wireframe_pulled_first_vertex=direct_range.first_vertex(),
         wireframe_pulled_vertex_count=direct_range.vertex_end() -
@@ -1908,6 +1930,7 @@ fn wireframe_3d_execute_wide_command(
         return false
       }
       @pbr_render.render3d_draw_mesh_instanced(
+        world,
         mesh_id~,
         pipeline=plan.pipeline(),
         instance_vertex_buffer_id=-1,
@@ -1921,6 +1944,7 @@ fn wireframe_3d_execute_wide_command(
         indirect_kind=MESH3D_DRAW_INDIRECT_KIND_NON_INDEXED,
         indirect_parameters_index=offset /
           WIREFRAME_INDIRECT_PARAMETERS_NON_INDEXED_SIZE_BYTES,
+        wireframe_wide_gpu_resources=Some(gpu_resources),
         wireframe_wide_params_index=params_index,
         wireframe_indirect_batch_set_count_offset=indirect_plan
           .batch_set_count_offset()
@@ -2031,7 +2055,7 @@ fn wireframe_3d_render_node_system(world : @ecs.World) -> Unit {
   let mut pending_or_skipped_thin_commands = 0
   let mut executed_wide_commands = 0
   let mut pending_wide_commands = 0
-  if @render.host_gpu_begin_wireframe_3d_pass() {
+  if @render.begin_wireframe_3d_pass(world) {
     let phase = phases.phase(retained_view_entity).unwrap()
     for item in phase.items() {
       let decision = Some(
@@ -2054,7 +2078,12 @@ fn wireframe_3d_render_node_system(world : @ecs.World) -> Unit {
                 1
             }
           } else if wireframe_3d_execute_wide_command(
-              world, command, retained_view_entity, render_mesh_instances, pipeline_cache,
+              world,
+              command,
+              retained_view_entity,
+              render_mesh_instances,
+              pipeline_cache,
+              wide_bind_groups.gpu_resources(),
             ) {
             executed_wide_commands = executed_wide_commands + 1
           } else {
@@ -2063,7 +2092,7 @@ fn wireframe_3d_render_node_system(world : @ecs.World) -> Unit {
         Some(Skipped) | None => ()
       }
     }
-    @render.host_gpu_end_active_pass_preserving_state()
+    @render_phase.end_active_pass_preserving_state(world)
   }
   @app.timeline_trace_emit_counter_int(
     "wireframe_3d_render_node_command_plans",

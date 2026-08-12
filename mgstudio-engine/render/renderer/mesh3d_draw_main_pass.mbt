@@ -13,8 +13,10 @@
 // limitations under the License.
 
 ///|
-pub fn GpuBackend::draw_mesh3d_main_pass(
-  self : GpuBackend,
+pub fn RenderContext::draw_mesh3d_main_pass(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  mesh3d_resources : Mesh3dGpuResources,
   pass : @wgpu.RenderPass,
   ps : GpuPassState,
   mesh : GpuMeshInfo,
@@ -112,34 +114,34 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   previous_morph_weights_index : Int,
   morph_targets_texture_id : Int,
   material_pipeline_id : UInt64,
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor?,
+  material_render_pipeline : @wgpu.RenderPipeline?,
   transparent : Bool,
   material_extension_bind_group_data : @render_resource.MaterialBindGroupResolvedData,
   immediate_bytes : Bytes?,
+  wireframe_wide_gpu_resources : GpuWireframe3dWideResources?,
   wireframe_wide_params_index : Int,
   wireframe_pulled_first_vertex : Int,
   wireframe_pulled_vertex_count : Int,
   wireframe_indirect_batch_set_count_offset : Int,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let lightmapped = lightmap_texture_id >= 0
   vertex_shader_path |> ignore
   fragment_shader_path |> ignore
   transparent |> ignore
   cull_mode |> ignore
-  let pipeline = mesh3d_material_render_pipeline_for_draw(
-    self, material_pipeline_id,
-  )
-  guard pipeline is Some(pipeline) else { return }
-  let material_descriptor = mesh3d_material_pipeline_descriptor_find(
-    self, material_pipeline_id,
-  )
+  guard material_render_pipeline is Some(pipeline) else { return }
   let material_layout_entry = mesh3d_material_pipeline_layout_get_or_create(
     self,
+    mesh3d_resources,
     material_pipeline_id,
-    material_descriptor,
+    material_pipeline_descriptor,
     default_lightmapped=lightmapped,
   )
   let instance_vertex_buffer = if instance_vertex_buffer_id >= 0 {
-    guard self.mesh3d_instance_vertex_buffer(instance_vertex_buffer_id)
+    guard self.mesh3d_instance_vertex_buffer(
+        mesh3d_resources, instance_vertex_buffer_id,
+      )
       is Some(buffer) else {
       return
     }
@@ -158,12 +160,15 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   let mut draw_bind_group : @wgpu.BindGroup? = None
   let mut draw_write_offset = 0UL
   let mut draw_index = 0U
-  let mut morph_descriptor_index = 0U
+  let morph_descriptor_index = gpu_morph_descriptor_index(
+    ps.morph_binding,
+    morph_weights_index,
+  )
   let phase_state_index = if preprocess_phase_id !=
     MESH3D_PREPROCESS_MAIN_PHASE_ID &&
     draw_storage_index >= 0 {
     mesh3d_preprocess_camera_upload_state_index(
-      self,
+      preprocess_resources,
       preprocess_camera_key_hi,
       preprocess_camera_key_lo,
       phase_id=preprocess_phase_id,
@@ -171,13 +176,12 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   } else {
     None
   }
-  if draw_storage_index >= 0 ||
-    self.mesh3d_gpu_instance_builder_enabled ||
-    use_indirect {
+  if draw_storage_index >= 0 || use_indirect {
     let desired_draw_index = if draw_storage_index >= 0 {
       draw_storage_index
     } else {
-      self.mesh3d_instance_draw_used / MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
+      mesh3d_resources.state.val.mesh3d_instance_draw_used /
+      MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
     }
     let draw_count = if indirect_draw_count <= 0 {
       1
@@ -193,10 +197,13 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
     let phase_draw_binding = match phase_state_index {
       Some(state_index) => {
         if desired_draw_index + draw_count >
-          self.mesh3d_preprocess_camera_upload_states[state_index].output_count {
+          preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_count {
           return
         }
         self.mesh3d_preprocess_phase_draw_bind_group_get_or_create(
+          preprocess_resources,
+          ps.skin_binding,
+          ps.morph_binding,
           state_index,
           material_pipeline_id,
           material_layout_entry.draw_bind_group_layout,
@@ -205,13 +212,13 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
           lightmap_slab_index,
           lightmap_slab_texture_ids,
           morph_targets_texture_id,
-          desired_draw_index.reinterpret_as_uint(),
-          morph_weights_index,
-          previous_morph_weights_index,
         )
       }
       None =>
         self.ensure_mesh3d_instance_draw_binding_with_layout(
+          mesh3d_resources,
+          ps.skin_binding,
+          ps.morph_binding,
           material_pipeline_id,
           material_layout_entry.draw_bind_group_layout,
           material_layout_entry.draw_bind_group_layout_descriptor,
@@ -220,27 +227,26 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
           lightmap_slab_index,
           lightmap_slab_texture_ids,
           morph_targets_texture_id,
-          desired_draw_index.reinterpret_as_uint(),
-          morph_weights_index,
-          previous_morph_weights_index,
         )
     }
     guard phase_draw_binding is Some((instance_draw_buf, instance_draw_bg)) else {
       return
     }
     draw_index = desired_draw_index.reinterpret_as_uint()
-    morph_descriptor_index = desired_draw_index.reinterpret_as_uint()
     draw_buffer = Some(instance_draw_buf)
     draw_bind_group = Some(instance_draw_bg)
     draw_write_offset = desired_draw_index.to_uint64() *
       MESH3D_DRAW_STORAGE_STRIDE_BYTES
     if phase_state_index is None &&
-      self.mesh3d_instance_draw_used < next_used_int {
-      self.mesh3d_instance_draw_used = next_used_int
+      mesh3d_resources.state.val.mesh3d_instance_draw_used < next_used_int {
+      mesh3d_resources.state.val.mesh3d_instance_draw_used = next_used_int
     }
   } else {
-    let mesh3d_draw_slot_index = self.mesh3d_draw_slot_used
+    let mesh3d_draw_slot_index = mesh3d_resources.state.val.mesh3d_draw_slot_used
     guard self.ensure_mesh3d_draw_slot_with_layout(
+        mesh3d_resources,
+        ps.skin_binding,
+        ps.morph_binding,
         mesh3d_draw_slot_index,
         material_pipeline_id,
         material_layout_entry.draw_bind_group_layout,
@@ -249,19 +255,16 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
         lightmap_slab_index,
         lightmap_slab_texture_ids,
         morph_targets_texture_id,
-        mesh3d_draw_slot_index.reinterpret_as_uint(),
-        morph_weights_index,
-        previous_morph_weights_index,
       )
       is Some(draw_slot) else {
       return
     }
-    self.mesh3d_draw_slot_used = mesh3d_draw_slot_index + 1
+    mesh3d_resources.state.val.mesh3d_draw_slot_used = mesh3d_draw_slot_index +
+      1
     draw_buffer = Some(draw_slot.buffer)
     draw_bind_group = Some(draw_slot.bind_group)
     draw_write_offset = 0UL
     draw_index = 0U
-    morph_descriptor_index = mesh3d_draw_slot_index.reinterpret_as_uint()
   }
   let resolved_base_texture_id = if texture_id < 0 { -1 } else { texture_id }
   let resolved_normal_texture_id = if normal_texture_id < 0 {
@@ -476,10 +479,12 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   let draw_preuploaded = phase_state_index is Some(_) ||
     (
       draw_storage_index >= 0 &&
-      self.mesh3d_prepared_draw_pass_kind == ps.pass_kind &&
-      self.mesh3d_prepared_draw_camera_key_hi == preprocess_camera_key_hi &&
-      self.mesh3d_prepared_draw_camera_key_lo == preprocess_camera_key_lo &&
-      draw_storage_index < self.mesh3d_prepared_draw_count
+      mesh3d_resources.state.val.mesh3d_prepared_draw_pass_kind == ps.pass_kind &&
+      mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_hi ==
+      preprocess_camera_key_hi &&
+      mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_lo ==
+      preprocess_camera_key_lo &&
+      draw_storage_index < mesh3d_resources.state.val.mesh3d_prepared_draw_count
     )
   if !use_indirect &&
     draw_storage_index >= 0 &&
@@ -552,8 +557,9 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   }
   let (view_bg, view_offsets, binding_arrays_bg) = mesh3d_frame_view_bg_cache_get_or_create(
     self,
+    mesh3d_resources,
     material_pipeline_id,
-    material_descriptor,
+    material_pipeline_descriptor,
     ps.tonemap_in_shader,
     pass_uniforms,
     ps.light_probes_uniform_offset,
@@ -577,15 +583,16 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   let wireframe_wide = wireframe_wide_params_index >= 0
   let material_bg = if wireframe_wide {
     None
-  } else if material_descriptor is Some(_) &&
-    mesh3d_descriptor_material_layout(material_descriptor) is None {
+  } else if material_pipeline_descriptor is Some(_) &&
+    mesh3d_descriptor_material_layout(material_pipeline_descriptor) is None {
     None
   } else {
     Some(
       mesh3d_material_cache_get_or_create(
         self,
+        mesh3d_resources,
         material_pipeline_id,
-        material_descriptor,
+        material_pipeline_descriptor,
         base_texture,
         normal_texture,
         emissive_texture,
@@ -627,10 +634,9 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
     ),
   )
   if wireframe_wide {
-    guard self.wireframe_3d_wide_bind_group(mesh) is Some(bind_group) else {
-      return
-    }
-    guard self.wireframe_3d_wide_dynamic_offset(wireframe_wide_params_index)
+    guard wireframe_wide_gpu_resources is Some(resources) else { return }
+    guard resources.bind_group(mesh) is Some(bind_group) else { return }
+    guard resources.dynamic_offset(wireframe_wide_params_index)
       is Some(dynamic_offset) else {
       return
     }
@@ -657,7 +663,7 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
     }
     None => indirect_draw_count.reinterpret_as_uint()
   }
-  render_diagnostics_record_mesh3d_executed_draw()
+  render_diagnostics_record_mesh3d_executed_draw(self)
   if wireframe_wide &&
     wireframe_pulled_first_vertex >= 0 &&
     wireframe_pulled_vertex_count > 0 {
@@ -671,7 +677,7 @@ pub fn GpuBackend::draw_mesh3d_main_pass(
   }
   if use_indirect &&
     mesh3d_preprocess_camera_upload_state(
-      self,
+      preprocess_resources,
       preprocess_camera_key_hi,
       preprocess_camera_key_lo,
       phase_id=preprocess_phase_id,

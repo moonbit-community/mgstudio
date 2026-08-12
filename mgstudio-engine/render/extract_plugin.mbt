@@ -111,12 +111,14 @@ fn render_plugin_install_with(
     next.modify_sub_app(RenderApp, fn(render_sub_app) {
       render_sub_app
       .world()
-      .add_shutdown_hook(fn(_world) { @renderer.shutdown_render_context() })
+      .add_shutdown_hook(fn(world) {
+        release_gpu_image_render_assets_resource(world)
+        @renderer.shutdown_render_context_world(world)
+      })
       render_sub_app
     }),
   )
   let asset_server = next.world().get_resource(@asset.AssetServer::resource())
-  @render_texture.register_asset_texture_backend()
   ignore(insert_future_render_resources(plugin.render_creation(), next.world()))
   ignore(
     next.modify_sub_app(RenderApp, fn(render_sub_app) {
@@ -193,10 +195,8 @@ fn render_plugin_install_with(
       )
       .add_systems(
         render_schedule_stage(),
-        @app.system(sync_mesh_allocator_resource_from_backend_system)
-        .named(
-          "mgstudio_render::mesh::sync_mesh_allocator_resource_from_backend",
-        )
+        @app.system(prepare_gpu_image_render_assets_system)
+        .named("mgstudio_render::prepare_gpu_image_render_assets")
         .in_set(render_system_set_prepare_assets),
       )
       .add_systems(
@@ -312,18 +312,6 @@ fn render_plugin_finish_with(
     }),
   )
   next
-}
-
-///|
-fn sync_mesh_allocator_resource_from_backend_system(world : @ecs.World) -> Unit {
-  match host_gpu_mesh_allocator_snapshot() {
-    Some(allocator) =>
-      if allocator.slab_count() > 0 ||
-        world.get_resource(@render_mesh.MeshAllocator::resource()) is None {
-        world.insert_resource(@render_mesh.MeshAllocator::resource(), allocator)
-      }
-    None => ()
-  }
 }
 
 ///|

@@ -13,14 +13,14 @@
 // limitations under the License.
 
 ///|
-pub fn GpuBackend::set_scissor(
-  self : GpuBackend,
+pub fn RenderContext::set_scissor(
+  self : RenderContext,
   x : Int,
   y : Int,
   width : Int,
   height : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
   guard frame.pass is Some(pass) else { return }
   flush_mesh2d_batches(self)
   flush_ui_shadow_batches(self)
@@ -31,7 +31,7 @@ pub fn GpuBackend::set_scissor(
   let sy = if y < 0 { 0U } else { y.reinterpret_as_uint() }
   let sw = if width < 0 { 0U } else { width.reinterpret_as_uint() }
   let sh = if height < 0 { 0U } else { height.reinterpret_as_uint() }
-  let target_id = match self.pass_state {
+  let target_id = match self.active_pass_state() {
     Some(ps) => ps.target_id
     None => -1
   }
@@ -42,12 +42,12 @@ pub fn GpuBackend::set_scissor(
 }
 
 ///|
-pub fn GpuBackend::clear_scissor(
-  self : GpuBackend,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
+pub fn RenderContext::clear_scissor(
+  self : RenderContext,
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
   guard frame.pass is Some(pass) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   flush_mesh2d_batches(self)
   flush_ui_shadow_batches(self)
   flush_ui_slice_batches(self)
@@ -65,16 +65,18 @@ pub fn GpuBackend::clear_scissor(
 }
 
 ///|
-pub fn GpuBackend::end_pass(self : GpuBackend) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  let ended_pass_state = self.pass_state
+pub fn RenderContext::end_pass(
+  self : RenderContext,
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  let ended_pass_state = self.active_pass_state()
   if frame.pass is Some(pass) {
     flush_mesh2d_batches(self)
     flush_ui_shadow_batches(self)
     flush_ui_slice_batches(self)
     flush_ui_batches(self)
     flush_sprite_batches(self)
-    render_pass_timing_end_active_pass()
+    render_pass_timing_end_active_pass(self)
     pass.end()
     pass.release()
     frame.pass = None
@@ -87,26 +89,32 @@ pub fn GpuBackend::end_pass(self : GpuBackend) -> Unit raise GpuBackendError {
           base_kind == PASS_KIND_BASE_MOTION_VECTOR {
           frame_copy_view_depth_to_prepass_depth(
             self,
+            pass_state.view_depth_texture_id,
             pass_state.prepass_depth_texture_id,
           )
         }
       }
     None => ()
   }
-  self.pass_state = None
-  self.pass_has_depth = false
+  self.set_active_pass_state(None)
 }
 
 ///|
-pub fn GpuBackend::end_active_pass_preserving_state(
-  self : GpuBackend,
-) -> Unit raise GpuBackendError {
+pub fn RenderContext::end_active_pass_preserving_state(
+  self : RenderContext,
+) -> Unit raise RenderContextError {
   mesh3d_end_active_pass_preserving_state(self)
 }
 
 ///|
-pub fn set_scissor(x~ : Int, y~ : Int, width~ : Int, height~ : Int) -> Unit {
-  if ensure_backend() is Some(backend) {
+pub fn set_scissor(
+  world : @ecs.World,
+  x~ : Int,
+  y~ : Int,
+  width~ : Int,
+  height~ : Int,
+) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
     backend.set_scissor(x, y, width, height) catch {
       _ => ()
     }
@@ -114,8 +122,8 @@ pub fn set_scissor(x~ : Int, y~ : Int, width~ : Int, height~ : Int) -> Unit {
 }
 
 ///|
-pub fn clear_scissor() -> Unit {
-  if ensure_backend() is Some(backend) {
+pub fn clear_scissor(world : @ecs.World) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
     backend.clear_scissor() catch {
       _ => ()
     }
@@ -123,17 +131,17 @@ pub fn clear_scissor() -> Unit {
 }
 
 ///|
-pub fn end_pass() -> Unit {
-  if ensure_backend() is Some(backend) {
+pub fn end_pass_for_world(world : @ecs.World) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
     backend.end_pass() catch {
-      err => debug_runtime_error("end_pass", err)
+      err => debug_runtime_error("end_pass_for_world", err)
     }
   }
 }
 
 ///|
-pub fn end_active_pass_preserving_state() -> Unit {
-  if ensure_backend() is Some(backend) {
+pub fn end_active_pass_preserving_state(world : @ecs.World) -> Unit {
+  if render_context_for_world(world) is Some(backend) {
     backend.end_active_pass_preserving_state() catch {
       err => debug_runtime_error("end_active_pass_preserving_state", err)
     }

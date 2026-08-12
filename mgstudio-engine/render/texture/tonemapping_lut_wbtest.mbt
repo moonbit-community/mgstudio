@@ -13,64 +13,66 @@
 // limitations under the License.
 
 ///|
-test "render/texture: bevy tonemapping ktx2 assets upload as 3d textures" {
-  register_asset_texture_backend()
-  let lifecycle_world_15_0 = @ecs.World::new()
-  defer lifecycle_world_15_0.close()
-  let handle : @asset.Handle[@asset.Image] = @asset.asset_with_world(
-    lifecycle_world_15_0,
-    fn() {
-      @asset.AssetServer::new().load(
-        "textures/tonemapping/AgX-default_contrast.ktx2",
-      )
-    },
-  )
-  let is_3d = match GpuImage::from_texture_id(handle.id()) {
-    Some(image) =>
-      match image.texture() {
-        Some(texture) =>
-          texture.dimension_u32().raw == @wgpu.TEXTURE_DIMENSION_3D
-        None => false
-      }
-    None => false
-  }
-  debug_inspect(is_3d, content="true")
+fn load_render_texture_test_image(
+  app : @app.App[@ecs.World],
+  path : String,
+) -> (@app.App[@ecs.World], @asset.Handle[@asset.Image]) {
+  let world = app.world()
+  let handle : @asset.Handle[@asset.Image] = @asset.asset_with_world(world, fn() {
+    world.get_resource(@asset.AssetServer::resource()).unwrap().load(path)
+  })
+  let app = app.update().update()
+  (app, handle)
 }
 
 ///|
-test "render/texture: bevy fog volume density asset reaches volumetric fog textured branch" {
-  let backend = @renderer.GpuBackend::new(assets_base="assets")
-  @renderer.render_context_set_backend_for_test(Some(backend))
-  register_asset_texture_backend()
-  let lifecycle_world_38_0 = @ecs.World::new()
-  defer lifecycle_world_38_0.close()
-  let handle : @asset.Handle[@asset.Image] = @asset.asset_with_world(
-    lifecycle_world_38_0,
-    fn() { @asset.AssetServer::new().load("volumes/bunny.ktx2") },
+test "render/texture: Bevy tonemapping KTX2 stays CPU-owned as a 3D image" {
+  let world = @ecs.World::new()
+  let app = @app.App::new(world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .finish()
+  let (app, handle) = load_render_texture_test_image(
+    app, "textures/tonemapping/AgX-default_contrast.ktx2",
   )
-  let texture_id = handle.id()
-  debug_inspect(texture_id > 0, content="true")
-  let image = GpuImage::from_texture_id(texture_id).unwrap()
-  debug_inspect(image.width(), content="64")
-  debug_inspect(image.height(), content="64")
-  debug_inspect(
-    image
-    .format()
-    .map(fn(format) { format.to_u32() == @wgpu.TEXTURE_FORMAT_R32_FLOAT }),
-    content="Some(true)",
-  )
-  debug_inspect(
-    image
-    .texture()
-    .map(fn(texture) {
-      texture.dimension_u32().raw == @wgpu.TEXTURE_DIMENSION_3D
-    }),
-    content="Some(true)",
-  )
-  debug_inspect(image.view() is Some(_), content="true")
-  debug_inspect(
-    GpuImage::from_texture_id(texture_id) is Some(_),
+  defer app.shutdown() |> ignore
+  let images_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  let image = app.world().get_resource(images_key).unwrap().get(handle).unwrap()
+  inspect(
+    image.texture_dimension_raw() == @wgpu.TEXTURE_DIMENSION_3D,
     content="true",
   )
-  @renderer.render_context_set_backend_for_test(None)
+  inspect(image.depth_or_array_layers() > 1, content="true")
+  inspect(image.mip_data() is Some(_), content="true")
+  inspect(
+    @renderer.render_context_for_world(app.world()) is None,
+    content="true",
+  )
+}
+
+///|
+test "render/texture: Bevy fog volume KTX2 preserves its GPU descriptor" {
+  let world = @ecs.World::new()
+  let app = @app.App::new(world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .finish()
+  let (app, handle) = load_render_texture_test_image(app, "volumes/bunny.ktx2")
+  defer app.shutdown() |> ignore
+  let images_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  let image = app.world().get_resource(images_key).unwrap().get(handle).unwrap()
+  inspect(image.width(), content="64")
+  inspect(image.height(), content="64")
+  inspect(
+    image.texture_format_raw() == @wgpu.TEXTURE_FORMAT_R32_FLOAT,
+    content="true",
+  )
+  inspect(
+    image.texture_dimension_raw() == @wgpu.TEXTURE_DIMENSION_3D,
+    content="true",
+  )
+  inspect(image.depth_or_array_layers(), content="64")
+  inspect(image.mip_data() is Some(_), content="true")
+  inspect(
+    @renderer.render_context_for_world(app.world()) is None,
+    content="true",
+  )
 }

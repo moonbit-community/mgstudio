@@ -31,7 +31,9 @@ impl @app.Resource for CaptureState with fn resource() {
 
 ///|
 fn setup(world : @ecs.World) -> Unit {
-  let target = @sprite_render.render2d_create_render_target_ecs(500, 500, false)
+  let target = @sprite_render.render2d_create_render_target_ecs(
+    world, 500, 500, false,
+  )
   if world.get_resource_mut(capture_state_resource_key) is Some(state) {
     state.modify(fn(value) { value.target = Some(target) })
   }

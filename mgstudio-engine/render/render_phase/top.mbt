@@ -38,30 +38,24 @@ let ecs_key_render_pass_trace_runtime_state : @ecs.ResourceKey[
 )
 
 ///|
-let render_pass_trace_fallback_state : RenderPassTraceRuntimeState = render_pass_trace_runtime_state_default()
-
-///|
-fn render_pass_trace_runtime_state() -> RenderPassTraceRuntimeState {
-  match @app.current_world() {
-    Some(world) => {
-      if world.get_resource(ecs_key_render_pass_trace_runtime_state) is None {
-        world.insert_resource(
-          ecs_key_render_pass_trace_runtime_state,
-          render_pass_trace_runtime_state_default(),
-        )
-      }
-      match world.get_resource(ecs_key_render_pass_trace_runtime_state) {
-        Some(state) => state
-        None => render_pass_trace_fallback_state
-      }
-    }
-    None => render_pass_trace_fallback_state
+fn render_pass_trace_runtime_state_for_world(
+  world : @ecs.World,
+) -> RenderPassTraceRuntimeState {
+  if world.get_resource(ecs_key_render_pass_trace_runtime_state) is None {
+    world.insert_resource(
+      ecs_key_render_pass_trace_runtime_state,
+      render_pass_trace_runtime_state_default(),
+    )
+  }
+  match world.get_resource(ecs_key_render_pass_trace_runtime_state) {
+    Some(state) => state
+    None => abort("render pass trace state was not inserted")
   }
 }
 
 ///|
-pub fn render_pass_trace_end_active_span() -> Unit {
-  let state = render_pass_trace_runtime_state()
+fn render_pass_trace_end_active_span_for_world(world : @ecs.World) -> Unit {
+  let state = render_pass_trace_runtime_state_for_world(world)
   if state.active_span is Some(active_pass) {
     @app.timeline_trace_end_span(
       RenderPass,
@@ -73,17 +67,23 @@ pub fn render_pass_trace_end_active_span() -> Unit {
 }
 
 ///|
-pub fn render_pass_trace_begin_span(name : String) -> Unit {
-  let state = render_pass_trace_runtime_state()
-  render_pass_trace_end_active_span()
+fn render_pass_trace_begin_span_for_world(
+  world : @ecs.World,
+  name : String,
+) -> Unit {
+  render_pass_trace_end_active_span_for_world(world)
   let ts_us = @app.timeline_trace_begin_span(RenderPass, name)
   if ts_us >= 0L {
-    state.active_span = Some({ name, ts_us })
+    render_pass_trace_runtime_state_for_world(world).active_span = Some({
+      name,
+      ts_us,
+    })
   }
 }
 
 ///|
-pub fn host_gpu_begin_pass(
+pub fn begin_pass(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -103,8 +103,9 @@ pub fn host_gpu_begin_pass(
   viewport_depth_max~ : Float,
   clear_enabled~ : Int,
 ) -> Unit {
-  render_pass_trace_begin_span("pass_2d")
-  @renderer.begin_pass(
+  render_pass_trace_begin_span_for_world(world, "pass_2d")
+  @renderer.begin_pass_for_world(
+    world,
     target_id~,
     width~,
     height~,
@@ -127,7 +128,8 @@ pub fn host_gpu_begin_pass(
 }
 
 ///|
-pub fn host_gpu_begin_pass_with_depth(
+pub fn begin_pass_for_world(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -147,8 +149,55 @@ pub fn host_gpu_begin_pass_with_depth(
   viewport_depth_max~ : Float,
   clear_enabled~ : Int,
 ) -> Unit {
-  render_pass_trace_begin_span("pass_2d_depth")
+  render_pass_trace_begin_span_for_world(world, "pass_2d")
+  @renderer.begin_pass_for_world(
+    world,
+    target_id~,
+    width~,
+    height~,
+    clear_r~,
+    clear_g~,
+    clear_b~,
+    clear_a~,
+    camera_x~,
+    camera_y~,
+    camera_rotation~,
+    camera_scale~,
+    viewport_x~,
+    viewport_y~,
+    viewport_width~,
+    viewport_height~,
+    viewport_depth_min~,
+    viewport_depth_max~,
+    clear_enabled~,
+  )
+}
+
+///|
+pub fn begin_pass_with_depth(
+  world : @ecs.World,
+  target_id~ : Int,
+  width~ : Int,
+  height~ : Int,
+  clear_r~ : Float,
+  clear_g~ : Float,
+  clear_b~ : Float,
+  clear_a~ : Float,
+  camera_x~ : Float,
+  camera_y~ : Float,
+  camera_rotation~ : Float,
+  camera_scale~ : Float,
+  viewport_x~ : Int,
+  viewport_y~ : Int,
+  viewport_width~ : Int,
+  viewport_height~ : Int,
+  viewport_depth_min~ : Float,
+  viewport_depth_max~ : Float,
+  clear_enabled~ : Int,
+) -> Unit {
+  render_pass_trace_begin_span_for_world(world, "pass_2d_depth")
   @renderer.begin_pass_with_depth(
+    world,
     target_id~,
     width~,
     height~,
@@ -171,7 +220,8 @@ pub fn host_gpu_begin_pass_with_depth(
 }
 
 ///|
-pub fn host_gpu_begin_pass_3d(
+pub fn begin_pass_3d(
+  world : @ecs.World,
   target_id~ : Int,
   target_layer? : Int = -1,
   secondary_target_id? : Int = -1,
@@ -310,14 +360,28 @@ pub fn host_gpu_begin_pass_3d(
   prepass_motion_vector_texture_id? : Int = -1,
   prepass_deferred_texture_id? : Int = -1,
   prepass_deferred_lighting_pass_id_texture_id? : Int = -1,
+  globals_buffer? : @wgpu.Buffer? = None,
+  ssao_gpu_resources? : @renderer.GpuScreenSpaceAmbientOcclusionResources? = None,
+  atmosphere_gpu_resources? : @renderer.GpuAtmosphereResources? = None,
+  clustered_decals_binding? : @renderer.GpuClusteredDecalsBinding? = None,
+  clustered_lights_binding? : @renderer.GpuClusteredLightsBinding? = None,
+  contact_shadows_binding? : @renderer.GpuContactShadowsBinding? = None,
+  fog_binding? : @renderer.GpuFogBinding? = None,
+  visibility_ranges_binding? : @renderer.GpuVisibilityRangesBinding? = None,
+  shadow_samplers_binding? : @renderer.GpuShadowSamplersBinding? = None,
+  skin_binding? : @renderer.GpuSkinBinding? = None,
+  morph_binding? : @renderer.GpuMorphBinding? = None,
+  light_probes_binding? : @renderer.GpuLightProbesBinding? = None,
+  ssr_gpu_resources? : @renderer.GpuScreenSpaceReflectionsResources? = None,
   screen_space_reflections? : Bool = false,
   msaa_sample_count? : Int = 1,
   pass_kind~ : Int,
   clear_enabled~ : Int,
   depth_clear_enabled? : Int = -1,
 ) -> Unit {
-  render_pass_trace_begin_span("pass_3d(kind=\{pass_kind})")
+  render_pass_trace_begin_span_for_world(world, "pass_3d(kind=\{pass_kind})")
   @renderer.begin_pass_3d(
+    world,
     target_id~,
     target_layer~,
     secondary_target_id~,
@@ -456,6 +520,19 @@ pub fn host_gpu_begin_pass_3d(
     prepass_motion_vector_texture_id~,
     prepass_deferred_texture_id~,
     prepass_deferred_lighting_pass_id_texture_id~,
+    globals_buffer~,
+    ssao_gpu_resources~,
+    atmosphere_gpu_resources~,
+    clustered_decals_binding~,
+    clustered_lights_binding~,
+    contact_shadows_binding~,
+    fog_binding~,
+    visibility_ranges_binding~,
+    shadow_samplers_binding~,
+    skin_binding~,
+    morph_binding~,
+    light_probes_binding~,
+    ssr_gpu_resources~,
     screen_space_reflections~,
     msaa_sample_count~,
     pass_kind~,
@@ -465,13 +542,19 @@ pub fn host_gpu_begin_pass_3d(
 }
 
 ///|
-pub fn host_gpu_end_pass() -> Unit {
-  @renderer.end_pass()
-  render_pass_trace_end_active_span()
+pub fn end_pass(world : @ecs.World) -> Unit {
+  @renderer.end_pass_for_world(world)
+  render_pass_trace_end_active_span_for_world(world)
 }
 
 ///|
-pub fn host_gpu_end_active_pass_preserving_state() -> Unit {
-  @renderer.end_active_pass_preserving_state()
-  render_pass_trace_end_active_span()
+pub fn end_pass_for_world(world : @ecs.World) -> Unit {
+  @renderer.end_pass_for_world(world)
+  render_pass_trace_end_active_span_for_world(world)
+}
+
+///|
+pub fn end_active_pass_preserving_state(world : @ecs.World) -> Unit {
+  @renderer.end_active_pass_preserving_state(world)
+  render_pass_trace_end_active_span_for_world(world)
 }

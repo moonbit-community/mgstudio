@@ -16,45 +16,14 @@
 // Bevy source: `bevy/crates/bevy_render/src/render_resource/pipeline_cache.rs`.
 
 ///|
-fn pipeline_cache_shader_bool_defines(
-  shader_defs : Array[@render_resource.ShaderDefVal],
-) -> @hashmap.HashMap[String, Bool] {
-  let defines : @hashmap.HashMap[String, Bool] = HashMap([])
-  for shader_def in shader_defs {
-    match shader_def {
-      Flag(name) => defines.set(name, true)
-      Bool(name, value) => defines.set(name, value)
-      Int(_, _) | UInt(_, _) | String(_, _) => ()
-    }
-  }
-  defines
-}
-
-///|
-fn pipeline_cache_shader_value_defines(
-  shader_defs : Array[@render_resource.ShaderDefVal],
-) -> @hashmap.HashMap[String, @wgsl_common.ShaderDefValue] {
-  let value_defines = default_wgsl_value_defines()
-  for shader_def in shader_defs {
-    match shader_def {
-      Int(name, value) => value_defines.set(name, Int(value))
-      UInt(name, value) => value_defines.set(name, UInt(value))
-      String(name, value) => value_defines.set(name, Raw(value))
-      Bool(_, _) | Flag(_) => ()
-    }
-  }
-  value_defines
-}
-
-///|
 fn create_bind_group_layout_from_render_resource_descriptor(
-  backend : GpuBackend,
+  device : @wgpu.Device,
   descriptor : @render_resource.BindGroupLayoutDescriptor,
   label_prefix : String,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let entries = descriptor.entries()
   if entries.length() == 0 {
-    return backend.device.create_bind_group_layout_empty()
+    return device.create_bind_group_layout_empty()
   }
   let builder = @wgpu.BindGroupLayoutBuilder::new(
     max_entries=mesh3d_bind_group_layout_descriptor_capacity(descriptor),
@@ -68,69 +37,70 @@ fn create_bind_group_layout_from_render_resource_descriptor(
       )
     }
   }
-  builder.finish(backend.device, label="\{label_prefix}_\{descriptor.label()}")
+  builder.finish(device, label="\{label_prefix}_\{descriptor.label()}")
 }
 
 ///|
-fn GpuBackend::create_pipeline_cache_compute_layout(
-  self : GpuBackend,
+fn create_pipeline_cache_compute_layout(
+  device : @wgpu.Device,
   descriptor : @render_resource.ComputePipelineDescriptor,
-) -> @wgpu.PipelineLayout raise GpuBackendError {
+) -> (@wgpu.PipelineLayout, Array[@wgpu.BindGroupLayout]) raise RenderContextError {
   let bind_group_layouts : Array[@wgpu.BindGroupLayout] = []
   let layout_descriptors = descriptor.layout()
   for index in 0..<layout_descriptors.length() {
     let layout_descriptor = layout_descriptors[index]
     let layout = create_bind_group_layout_from_render_resource_descriptor(
-      self,
+      device,
       layout_descriptor,
       "mgstudio_pipeline_cache_compute_bgl_\{index}",
     )
     bind_group_layouts.push(layout)
   }
   let layout = if descriptor.immediate_size > 0U {
-    self.device.create_pipeline_layout_with_immediates(bind_group_layouts, [
+    device.create_pipeline_layout_with_immediates(bind_group_layouts, [
       (ss(@wgpu.SHADER_STAGE_COMPUTE), 0U, descriptor.immediate_size),
     ])
   } else {
-    self.device.create_pipeline_layout_many(bind_group_layouts)
+    device.create_pipeline_layout_many(bind_group_layouts)
   }
   match descriptor.label() {
     Some(label) => layout.set_label("\{label} layout")
     None => layout.set_label("mgstudio_pipeline_cache_compute_layout")
   }
-  layout
+  (layout, bind_group_layouts)
 }
 
 ///|
-fn GpuBackend::create_pipeline_cache_compute_pipeline(
-  self : GpuBackend,
+fn create_pipeline_cache_compute_pipeline(
+  render_device : RenderDevice,
+  shader_source : String,
   descriptor : @render_resource.ComputePipelineDescriptor,
-) -> @render_resource.ComputePipeline raise GpuBackendError {
+) -> @render_resource.ComputePipeline raise RenderContextError {
+  let device = render_device.wgpu_device()
   let shader_path = match descriptor.shader() {
     Some(path) => path
     None =>
       raise ShaderNotReady("compute pipeline shader path is not configured")
   }
-  let shader_defs = descriptor.shader_defs()
-  let source = load_wgsl_preprocessed(
-    self.assets_base,
-    shader_path,
-    pipeline_cache_shader_bool_defines(shader_defs),
-    pipeline_cache_shader_value_defines(shader_defs),
-  )
-  let shader = self.device.create_shader_module_wgsl(source)
-  let layout = self.create_pipeline_cache_compute_layout(descriptor) catch {
+  let shader = device.create_shader_module_wgsl(shader_source)
+  let (layout, owned_bind_group_layouts) = create_pipeline_cache_compute_layout(
+    device, descriptor,
+  ) catch {
     err => {
       shader.release()
       raise err
     }
   }
   let entry = descriptor.entry_point().unwrap_or("main")
-  let pipeline = self.device.create_compute_pipeline_with_layout_entry(
+  let pipeline = device.create_compute_pipeline_with_layout_entry(
     layout, shader, entry,
   ) catch {
     err => {
       shader.release()
+      layout.release()
+      for bind_group_layout in owned_bind_group_layouts {
+        bind_group_layout.release()
+      }
       fatal(
         "wgpu: failed to create pipeline-cache compute pipeline \{shader_path}:\{entry}: \{err.message()}",
       )
@@ -141,30 +111,41 @@ fn GpuBackend::create_pipeline_cache_compute_pipeline(
     None => pipeline.set_label("mgstudio_pipeline_cache_compute_pipeline")
   }
   shader.release()
+  layout.release()
+  for bind_group_layout in owned_bind_group_layouts {
+    bind_group_layout.release()
+  }
   @render_resource.ComputePipeline::from_wgpu(pipeline)
 }
 
 ///|
-fn GpuBackend::create_pipeline_cache_render_layout(
-  self : GpuBackend,
+fn create_pipeline_cache_render_layout(
+  device : @wgpu.Device,
   descriptor : @render_resource.RenderPipelineDescriptor,
-) -> @wgpu.PipelineLayout? raise GpuBackendError {
+) -> (@wgpu.PipelineLayout?, Array[@wgpu.BindGroupLayout]) raise RenderContextError {
   let layout_descriptors = descriptor.layout()
-  if layout_descriptors.length() == 0 && descriptor.immediate_size == 0U {
-    return None
+  let (bind_group_layouts, owned_bind_group_layouts) = match
+    descriptor.native_layout() {
+    Some(layouts) => (layouts, [])
+    None => {
+      let layouts : Array[@wgpu.BindGroupLayout] = []
+      for index in 0..<layout_descriptors.length() {
+        let layout_descriptor = layout_descriptors[index]
+        let layout = create_bind_group_layout_from_render_resource_descriptor(
+          device,
+          layout_descriptor,
+          "mgstudio_pipeline_cache_render_bgl_\{index}",
+        )
+        layouts.push(layout)
+      }
+      (layouts, layouts)
+    }
   }
-  let bind_group_layouts : Array[@wgpu.BindGroupLayout] = []
-  for index in 0..<layout_descriptors.length() {
-    let layout_descriptor = layout_descriptors[index]
-    let layout = create_bind_group_layout_from_render_resource_descriptor(
-      self,
-      layout_descriptor,
-      "mgstudio_pipeline_cache_render_bgl_\{index}",
-    )
-    bind_group_layouts.push(layout)
+  if bind_group_layouts.length() == 0 && descriptor.immediate_size == 0U {
+    return (None, owned_bind_group_layouts)
   }
   let layout = if descriptor.immediate_size > 0U {
-    self.device.create_pipeline_layout_with_immediates(bind_group_layouts, [
+    device.create_pipeline_layout_with_immediates(bind_group_layouts, [
       (
         ss(@wgpu.SHADER_STAGE_VERTEX | @wgpu.SHADER_STAGE_FRAGMENT),
         0U,
@@ -172,13 +153,13 @@ fn GpuBackend::create_pipeline_cache_render_layout(
       ),
     ])
   } else {
-    self.device.create_pipeline_layout_many(bind_group_layouts)
+    device.create_pipeline_layout_many(bind_group_layouts)
   }
   match descriptor.label() {
     Some(label) => layout.set_label("\{label} layout")
     None => layout.set_label("mgstudio_pipeline_cache_render_layout")
   }
-  Some(layout)
+  (Some(layout), owned_bind_group_layouts)
 }
 
 ///|
@@ -287,7 +268,7 @@ fn pipeline_cache_apply_blend_state(
 fn pipeline_cache_apply_primitive_state(
   builder : @wgpu.RenderPipelineDescBuilder,
   primitive : @render_resource.PrimitiveState,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   if primitive.front_face != @wgpu.FRONT_FACE_CCW {
     fatal("wgpu: render pipeline cache cannot yet express non-CCW front_face")
   }
@@ -318,7 +299,7 @@ fn pipeline_cache_apply_primitive_state(
 fn pipeline_cache_apply_depth_stencil_state(
   builder : @wgpu.RenderPipelineDescBuilder,
   depth_stencil : @render_resource.DepthStencilState?,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   match depth_stencil {
     None => ()
     Some(depth) =>
@@ -340,7 +321,7 @@ fn pipeline_cache_apply_depth_stencil_state(
 fn pipeline_cache_apply_multisample_state(
   builder : @wgpu.RenderPipelineDescBuilder,
   multisample : @render_resource.MultisampleState,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let mask = if multisample.mask == 0xffffffffffffffffUL {
     0xffffffffU
   } else if multisample.mask > 0xffffffffUL {
@@ -359,10 +340,14 @@ fn pipeline_cache_apply_multisample_state(
 }
 
 ///|
-fn GpuBackend::create_pipeline_cache_render_pipeline(
-  self : GpuBackend,
+fn create_pipeline_cache_render_pipeline(
+  render_device : RenderDevice,
+  render_instance : RenderInstance,
+  vertex_shader_source : String,
+  fragment_shader_source : String?,
   descriptor : @render_resource.RenderPipelineDescriptor,
-) -> @render_resource.RenderPipeline raise GpuBackendError {
+) -> @render_resource.RenderPipeline raise RenderContextError {
+  let device = render_device.wgpu_device()
   let vertex = descriptor.vertex()
   let vertex_shader_path = match vertex.shader {
     Some(path) => path
@@ -371,25 +356,42 @@ fn GpuBackend::create_pipeline_cache_render_pipeline(
         "render pipeline vertex shader path is not configured",
       )
   }
-  let vertex_source = load_wgsl_preprocessed(
-    self.assets_base,
-    vertex_shader_path,
-    pipeline_cache_shader_bool_defines(vertex.shader_defs),
-    pipeline_cache_shader_value_defines(vertex.shader_defs),
+  device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
+  let vertex_shader = device.create_shader_module_wgsl(vertex_shader_source)
+  let vertex_shader_result = device.pop_error_scope_sync_result(
+    render_instance.wgpu_instance(),
   )
-  let vertex_shader = self.device.create_shader_module_wgsl(vertex_source)
+  if vertex_shader_result.error_type != @wgpu.ERROR_TYPE_NO_ERROR {
+    let message = mesh3d_error_scope_message(
+      vertex_shader_result, "wgpu: failed to create pipeline-cache vertex shader module",
+    )
+    vertex_shader.release()
+    raise Fatal(message)
+  }
   let fragment = descriptor.fragment()
   let fragment_shader : @wgpu.ShaderModule? = match fragment {
     Some(fragment_state) =>
       match fragment_state.shader() {
         Some(fragment_shader_path) => {
-          let fragment_source = load_wgsl_preprocessed(
-            self.assets_base,
-            fragment_shader_path,
-            pipeline_cache_shader_bool_defines(fragment_state.shader_defs()),
-            pipeline_cache_shader_value_defines(fragment_state.shader_defs()),
+          guard fragment_shader_source is Some(source) else {
+            raise ShaderNotReady(
+              "render pipeline fragment shader is not ready: \{fragment_shader_path}",
+            )
+          }
+          device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
+          let shader = device.create_shader_module_wgsl(source)
+          let shader_result = device.pop_error_scope_sync_result(
+            render_instance.wgpu_instance(),
           )
-          Some(self.device.create_shader_module_wgsl(fragment_source))
+          if shader_result.error_type != @wgpu.ERROR_TYPE_NO_ERROR {
+            let message = mesh3d_error_scope_message(
+              shader_result, "wgpu: failed to create pipeline-cache fragment shader module",
+            )
+            shader.release()
+            vertex_shader.release()
+            raise Fatal(message)
+          }
+          Some(shader)
         }
         None =>
           raise ShaderNotReady(
@@ -398,7 +400,9 @@ fn GpuBackend::create_pipeline_cache_render_pipeline(
       }
     None => None
   }
-  let layout = self.create_pipeline_cache_render_layout(descriptor) catch {
+  let (layout, owned_bind_group_layouts) = create_pipeline_cache_render_layout(
+    device, descriptor,
+  ) catch {
     err => {
       vertex_shader.release()
       match fragment_shader {
@@ -433,13 +437,32 @@ fn GpuBackend::create_pipeline_cache_render_pipeline(
     pipeline_cache_apply_multisample_state(builder, descriptor.multisample)
     pipeline_cache_apply_vertex_buffer_layouts(builder, vertex.buffers)
     pipeline_cache_apply_blend_state(builder, fragment)
-    builder.create_pipeline(self.device)
+    device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
+    let pipeline = builder.create_pipeline(device)
+    let pipeline_result = device.pop_error_scope_sync_result(
+      render_instance.wgpu_instance(),
+    )
+    if pipeline_result.error_type != @wgpu.ERROR_TYPE_NO_ERROR {
+      let message = mesh3d_error_scope_message(
+        pipeline_result, "wgpu: failed to create pipeline-cache render pipeline",
+      )
+      pipeline.release()
+      raise Fatal(message)
+    }
+    pipeline
   } catch {
     err => {
       vertex_shader.release()
       match fragment_shader {
         Some(shader) => shader.release()
         None => ()
+      }
+      match layout {
+        Some(pipeline_layout) => pipeline_layout.release()
+        None => ()
+      }
+      for bind_group_layout in owned_bind_group_layouts {
+        bind_group_layout.release()
       }
       fatal(
         "wgpu: failed to create pipeline-cache render pipeline \{vertex_shader_path}: \{Repr(err).to_string()}",
@@ -455,21 +478,37 @@ fn GpuBackend::create_pipeline_cache_render_pipeline(
     Some(shader) => shader.release()
     None => ()
   }
+  match layout {
+    Some(pipeline_layout) => pipeline_layout.release()
+    None => ()
+  }
+  for bind_group_layout in owned_bind_group_layouts {
+    bind_group_layout.release()
+  }
   @render_resource.RenderPipeline::from_wgpu(pipeline)
 }
 
 ///|
 pub fn materialize_pipeline_cache_render_pipeline_descriptor(
+  render_device : RenderDevice,
+  render_instance : RenderInstance,
+  vertex_shader_source : String,
+  fragment_shader_source : String?,
   descriptor : @render_resource.RenderPipelineDescriptor,
-) -> @render_resource.RenderPipeline? raise GpuBackendError {
-  guard ensure_backend() is Some(backend) else { return None }
-  Some(backend.create_pipeline_cache_render_pipeline(descriptor))
+) -> @render_resource.RenderPipeline raise RenderContextError {
+  create_pipeline_cache_render_pipeline(
+    render_device, render_instance, vertex_shader_source, fragment_shader_source,
+    descriptor,
+  )
 }
 
 ///|
 pub fn materialize_pipeline_cache_compute_pipeline_descriptor(
+  render_device : RenderDevice,
+  shader_source : String,
   descriptor : @render_resource.ComputePipelineDescriptor,
-) -> @render_resource.ComputePipeline? raise GpuBackendError {
-  guard ensure_backend() is Some(backend) else { return None }
-  Some(backend.create_pipeline_cache_compute_pipeline(descriptor))
+) -> @render_resource.ComputePipeline raise RenderContextError {
+  create_pipeline_cache_compute_pipeline(
+    render_device, shader_source, descriptor,
+  )
 }

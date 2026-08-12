@@ -19,7 +19,7 @@ pub fn shader_register_wgsl_runtime_source(
 ) -> Unit {
   let sources = @shader.shader_runtime_load_wgsl_sources(world, path)
   for source in sources {
-    @renderer.host_gpu_register_wgsl_source(source.0, source.1)
+    @renderer.register_wgsl_source(source.0, source.1)
   }
 }
 
@@ -30,7 +30,7 @@ pub fn shader_register_wesl_runtime_source(
   shader_defs : Array[@shader.ShaderDefVal],
 ) -> Unit raise @shader.ShaderCacheError {
   match @shader.shader_runtime_compile_wesl_source(world, path, shader_defs) {
-    Some(compiled) => @renderer.host_gpu_register_wgsl_source(path, compiled)
+    Some(compiled) => @renderer.register_wgsl_source(path, compiled)
     None => ()
   }
 }

@@ -34,6 +34,60 @@ pub const DEFERRED_LIGHTING_LAYOUT_GROUP_2_LABEL : String = "deferred_lighting_l
 pub const DEFERRED_LIGHTING_SHADER_PATH : String = "pbr/deferred/deferred_lighting.wgsl"
 
 ///|
+priv struct DeferredLightingGpuResources {
+  resources : @render.GpuDeferredLightingResources
+}
+
+///|
+fn DeferredLightingGpuResources::release(
+  self : DeferredLightingGpuResources,
+) -> Unit {
+  self.resources.release()
+}
+
+///|
+let deferred_lighting_gpu_resources_key : @ecs.ResourceKey[
+  DeferredLightingGpuResources,
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::deferred::DeferredLightingGpuResources",
+  finalizer=fn(resources : DeferredLightingGpuResources) {
+    resources.release()
+  },
+)
+
+///|
+pub fn draw_deferred_lighting(
+  world : @ecs.World,
+  camera_key_hi~ : Int,
+  camera_key_lo~ : Int,
+  screen_space_ambient_occlusion~ : Bool,
+  screen_space_reflections~ : Bool,
+  distance_fog~ : Bool,
+  atmosphere~ : Bool,
+) -> Unit {
+  if world.get_resource(deferred_lighting_gpu_resources_key) is None {
+    world.insert_resource(
+      deferred_lighting_gpu_resources_key,
+      { resources: @render.new_gpu_deferred_lighting_resources(), },
+    )
+  }
+  guard world.get_resource(deferred_lighting_gpu_resources_key)
+    is Some(resources) else {
+    return
+  }
+  @render.draw_mesh3d_deferred_lighting(
+    world,
+    resources.resources,
+    camera_key_hi~,
+    camera_key_lo~,
+    screen_space_ambient_occlusion~,
+    screen_space_reflections~,
+    distance_fog~,
+    atmosphere~,
+  )
+}
+
+///|
 pub const DEFERRED_PREPASS_EARLY_LABEL : String = @core_deferred.DEFERRED_PREPASS_EARLY_LABEL
 
 ///|

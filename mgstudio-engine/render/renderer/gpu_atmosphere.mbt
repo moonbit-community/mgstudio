@@ -23,7 +23,7 @@ fn atmosphere_safe_extent(value : Int) -> UInt {
 
 ///|
 fn atmosphere_create_lut_texture_2d(
-  backend : GpuBackend,
+  backend : RenderContext,
   width : Int,
   height : Int,
   label : String,
@@ -55,7 +55,7 @@ fn atmosphere_create_lut_texture_2d(
 
 ///|
 fn atmosphere_create_lut_texture_3d(
-  backend : GpuBackend,
+  backend : RenderContext,
   width : Int,
   height : Int,
   depth : Int,
@@ -111,7 +111,7 @@ fn atmosphere_resource_shape_matches(
 }
 
 ///|
-fn GpuAtmosphereResources::release(self : GpuAtmosphereResources) -> Unit {
+pub fn GpuAtmosphereResources::release(self : GpuAtmosphereResources) -> Unit {
   if self.render_sky_msaa_pipeline is Some(pipeline) {
     pipeline.release()
     self.render_sky_msaa_pipeline = None
@@ -151,8 +151,8 @@ fn GpuAtmosphereResources::release(self : GpuAtmosphereResources) -> Unit {
 
 ///|
 fn atmosphere_create_transmittance_lut_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=6UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -189,8 +189,8 @@ fn atmosphere_create_transmittance_lut_bgl(
 
 ///|
 fn atmosphere_create_multiscattering_lut_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=8UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -234,8 +234,8 @@ fn atmosphere_create_multiscattering_lut_bgl(
 
 ///|
 fn atmosphere_create_sky_view_lut_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=12UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -288,8 +288,8 @@ fn atmosphere_create_sky_view_lut_bgl(
 
 ///|
 fn atmosphere_create_aerial_view_lut_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=11UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -341,8 +341,8 @@ fn atmosphere_create_aerial_view_lut_bgl(
 
 ///|
 fn atmosphere_create_environment_bgl(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=11UL)
   let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -394,9 +394,9 @@ fn atmosphere_create_environment_bgl(
 
 ///|
 fn atmosphere_create_render_sky_bgl(
-  backend : GpuBackend,
+  backend : RenderContext,
   multisampled : Bool,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let fragment = ss(@wgpu.SHADER_STAGE_FRAGMENT)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=14UL)
   let ok = builder.add_buffer(0U, fragment, @wgpu.BUFFER_BINDING_TYPE_UNIFORM) &&
@@ -461,11 +461,11 @@ fn atmosphere_create_render_sky_bgl(
 
 ///|
 fn atmosphere_create_transmittance_lut_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/transmittance_lut.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -486,11 +486,11 @@ fn atmosphere_create_transmittance_lut_pipeline(
 
 ///|
 fn atmosphere_create_multiscattering_lut_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/multiscattering_lut.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -511,11 +511,11 @@ fn atmosphere_create_multiscattering_lut_pipeline(
 
 ///|
 fn atmosphere_create_sky_view_lut_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/sky_view_lut.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -536,11 +536,11 @@ fn atmosphere_create_sky_view_lut_pipeline(
 
 ///|
 fn atmosphere_create_aerial_view_lut_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/aerial_view_lut.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -561,11 +561,11 @@ fn atmosphere_create_aerial_view_lut_pipeline(
 
 ///|
 fn atmosphere_create_environment_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/environment.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -586,13 +586,13 @@ fn atmosphere_create_environment_pipeline(
 
 ///|
 fn atmosphere_create_render_sky_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.PipelineLayout,
   color_format : @wgpu.TextureFormat,
   msaa_sample_count : Int,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
+) -> @wgpu.RenderPipeline raise RenderContextError {
   let vertex_source = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "core_pipeline/fullscreen_vertex_shader/fullscreen.wgsl",
     HashMap([]),
     default_wgsl_value_defines(),
@@ -602,7 +602,7 @@ fn atmosphere_create_render_sky_pipeline(
     shader_defs.set("MULTISAMPLED", true)
   }
   let fragment_source = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/atmosphere/render_sky.wgsl",
     shader_defs,
     default_wgsl_value_defines(),
@@ -683,8 +683,9 @@ fn atmosphere_create_render_sky_pipeline(
 }
 
 ///|
-fn GpuBackend::mesh3d_prepare_atmosphere_resources(
-  self : GpuBackend,
+fn RenderContext::mesh3d_prepare_atmosphere_resources(
+  self : RenderContext,
+  current : GpuAtmosphereResources?,
   atmosphere_uniform_bytes~ : Bytes,
   atmosphere_transform_bytes~ : Bytes,
   atmosphere_settings_bytes~ : Bytes,
@@ -697,7 +698,7 @@ fn GpuBackend::mesh3d_prepare_atmosphere_resources(
   aerial_view_width~ : Int,
   aerial_view_height~ : Int,
   aerial_view_depth~ : Int,
-) -> Unit raise GpuBackendError {
+) -> GpuAtmosphereResources? raise RenderContextError {
   let safe_transmittance_width = if transmittance_width <= 0 {
     1
   } else {
@@ -739,7 +740,8 @@ fn GpuBackend::mesh3d_prepare_atmosphere_resources(
   } else {
     aerial_view_depth
   }
-  let needs_recreate = match self.mesh3d_atmosphere_resources {
+  let mut current = current
+  let needs_recreate = match current {
     Some(resources) =>
       !atmosphere_resource_shape_matches(
         resources, safe_transmittance_width, safe_transmittance_height, safe_multiscattering_width,
@@ -856,7 +858,10 @@ fn GpuBackend::mesh3d_prepare_atmosphere_resources(
     render_sky_msaa_pipeline_layout.set_label(
       "mgstudio_atmosphere_render_sky_msaa_pipeline_layout",
     )
-    let next_revision = self.mesh3d_atmosphere_resource_revision + 1
+    let next_revision = match current {
+      Some(resources) => resources.revision + 1
+      None => 1
+    }
     let replacement = GpuAtmosphereResources::{
       transmittance_texture,
       transmittance_view,
@@ -902,14 +907,13 @@ fn GpuBackend::mesh3d_prepare_atmosphere_resources(
       aerial_view_depth: safe_aerial_view_depth,
       revision: next_revision,
     }
-    let previous = self.mesh3d_atmosphere_resources
-    self.mesh3d_atmosphere_resources = Some(replacement)
-    self.mesh3d_atmosphere_resource_revision = next_revision
+    let previous = current
+    current = Some(replacement)
     if previous is Some(resources) {
       resources.release()
     }
   }
-  guard self.mesh3d_atmosphere_resources is Some(resources) else { return }
+  guard current is Some(resources) else { return None }
   self.queue.write_buffer(
     resources.atmosphere_buffer,
     0UL,
@@ -925,6 +929,7 @@ fn GpuBackend::mesh3d_prepare_atmosphere_resources(
     0UL,
     atmosphere_settings_bytes,
   )
+  Some(resources)
 }
 
 ///|
@@ -943,15 +948,15 @@ fn atmosphere_environment_dispatch_group_count_8(value : Int) -> UInt {
 }
 
 ///|
-fn GpuBackend::mesh3d_dispatch_atmosphere_luts(
-  self : GpuBackend,
+fn RenderContext::mesh3d_dispatch_atmosphere_luts(
+  self : RenderContext,
+  atmosphere : GpuAtmosphereResources,
+  medium : GpuScatteringMediumResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
-  guard self.mesh3d_atmosphere_resources is Some(atmosphere) else { return }
-  guard self.mesh3d_scattering_medium_resources is Some(medium) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   guard mesh3d_pass_uniform_state_get_or_create(
       self,
       pass_state,
@@ -1188,17 +1193,17 @@ fn GpuBackend::mesh3d_dispatch_atmosphere_luts(
 }
 
 ///|
-fn GpuBackend::mesh3d_dispatch_atmosphere_environment(
-  self : GpuBackend,
+fn RenderContext::mesh3d_dispatch_atmosphere_environment(
+  self : RenderContext,
+  atmosphere : GpuAtmosphereResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
   environment_texture_id : Int,
   environment_width : Int,
   environment_height : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
-  guard self.mesh3d_atmosphere_resources is Some(atmosphere) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   guard find_texture(self, environment_texture_id) is Some(environment_texture) else {
     return
   }
@@ -1292,10 +1297,10 @@ fn GpuBackend::mesh3d_dispatch_atmosphere_environment(
 
 ///|
 fn atmosphere_render_sky_pipeline_for_sample_count(
-  backend : GpuBackend,
+  backend : RenderContext,
   resources : GpuAtmosphereResources,
   sample_count : Int,
-) -> (@wgpu.BindGroupLayout, @wgpu.RenderPipeline) raise GpuBackendError {
+) -> (@wgpu.BindGroupLayout, @wgpu.RenderPipeline) raise RenderContextError {
   if sample_count <= 1 {
     return (resources.render_sky_bgl, resources.render_sky_pipeline)
   }
@@ -1321,15 +1326,15 @@ fn atmosphere_render_sky_pipeline_for_sample_count(
 }
 
 ///|
-fn GpuBackend::mesh3d_draw_atmosphere_sky(
-  self : GpuBackend,
+fn RenderContext::mesh3d_draw_atmosphere_sky(
+  self : RenderContext,
+  atmosphere : GpuAtmosphereResources,
+  medium : GpuScatteringMediumResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
-  guard self.mesh3d_atmosphere_resources is Some(atmosphere) else { return }
-  guard self.mesh3d_scattering_medium_resources is Some(medium) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   guard target_color_attachment(
       self,
       pass_state.target_id,
@@ -1339,7 +1344,7 @@ fn GpuBackend::mesh3d_draw_atmosphere_sky(
     is Some((color_view, color_resolve_view)) else {
     return
   }
-  guard self.depth_view is Some(depth_view) else { return }
+  guard pass_state.view_depth_view is Some(depth_view) else { return }
   guard mesh3d_pass_uniform_state_get_or_create(
       self,
       pass_state,
@@ -1468,6 +1473,8 @@ fn GpuBackend::mesh3d_draw_atmosphere_sky(
 
 ///|
 pub fn prepare_mesh3d_atmosphere_resources(
+  world : @ecs.World,
+  current : GpuAtmosphereResources?,
   atmosphere_uniform_bytes~ : Bytes,
   atmosphere_transform_bytes~ : Bytes,
   atmosphere_settings_bytes~ : Bytes,
@@ -1480,9 +1487,10 @@ pub fn prepare_mesh3d_atmosphere_resources(
   aerial_view_width~ : Int,
   aerial_view_height~ : Int,
   aerial_view_depth~ : Int,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.mesh3d_prepare_atmosphere_resources(
+) -> GpuAtmosphereResources? {
+  if render_context_for_world(world) is Some(backend) {
+    return backend.mesh3d_prepare_atmosphere_resources(
+      current,
       atmosphere_uniform_bytes~,
       atmosphere_transform_bytes~,
       atmosphere_settings_bytes~,
@@ -1496,18 +1504,27 @@ pub fn prepare_mesh3d_atmosphere_resources(
       aerial_view_height~,
       aerial_view_depth~,
     ) catch {
-      err => debug_runtime_error("prepare_mesh3d_atmosphere_resources", err)
+      err => {
+        debug_runtime_error("prepare_mesh3d_atmosphere_resources", err)
+        None
+      }
     }
   }
+  None
 }
 
 ///|
 pub fn dispatch_mesh3d_atmosphere_luts(
+  world : @ecs.World,
+  atmosphere : GpuAtmosphereResources,
+  medium : GpuScatteringMediumResources,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.mesh3d_dispatch_atmosphere_luts(camera_key_hi, camera_key_lo) catch {
+  if render_context_for_world(world) is Some(backend) {
+    backend.mesh3d_dispatch_atmosphere_luts(
+      atmosphere, medium, camera_key_hi, camera_key_lo,
+    ) catch {
       err => debug_runtime_error("dispatch_mesh3d_atmosphere_luts", err)
     }
   }
@@ -1515,15 +1532,18 @@ pub fn dispatch_mesh3d_atmosphere_luts(
 
 ///|
 pub fn dispatch_mesh3d_atmosphere_environment(
+  world : @ecs.World,
+  atmosphere : GpuAtmosphereResources,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   environment_texture_id~ : Int,
   environment_width~ : Int,
   environment_height~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.mesh3d_dispatch_atmosphere_environment(
-      camera_key_hi, camera_key_lo, environment_texture_id, environment_width, environment_height,
+      atmosphere, camera_key_hi, camera_key_lo, environment_texture_id, environment_width,
+      environment_height,
     ) catch {
       err => debug_runtime_error("dispatch_mesh3d_atmosphere_environment", err)
     }
@@ -1532,11 +1552,16 @@ pub fn dispatch_mesh3d_atmosphere_environment(
 
 ///|
 pub fn draw_mesh3d_atmosphere_sky(
+  world : @ecs.World,
+  atmosphere : GpuAtmosphereResources,
+  medium : GpuScatteringMediumResources,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.mesh3d_draw_atmosphere_sky(camera_key_hi, camera_key_lo) catch {
+  if render_context_for_world(world) is Some(backend) {
+    backend.mesh3d_draw_atmosphere_sky(
+      atmosphere, medium, camera_key_hi, camera_key_lo,
+    ) catch {
       err => debug_runtime_error("draw_mesh3d_atmosphere_sky", err)
     }
   }

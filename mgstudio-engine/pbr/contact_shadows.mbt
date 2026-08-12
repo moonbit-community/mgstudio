@@ -168,11 +168,15 @@ pub impl @ecs.Component for ViewContactShadowsUniformOffset with fn component() 
 ///|
 pub struct ContactShadowsBuffer {
   uniforms : Array[ContactShadowsUniform]
+  mut alignment : Int
+  mut gpu_buffer : @wgpu.Buffer?
+  mut gpu_capacity : UInt64
 }
 
 ///|
 let contact_shadows_buffer_resource_key : @ecs.ResourceKey[ContactShadowsBuffer] = @ecs.register_resource(
   debug_name="render3d.contact_shadows_buffer",
+  finalizer=fn(buffer : ContactShadowsBuffer) { buffer.release() },
 )
 
 ///|
@@ -182,7 +186,41 @@ pub impl @app.Resource for ContactShadowsBuffer with fn resource() {
 
 ///|
 pub fn ContactShadowsBuffer::ContactShadowsBuffer() -> ContactShadowsBuffer {
-  { uniforms: [] }
+  { uniforms: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL }
+}
+
+///|
+fn ContactShadowsBuffer::release(self : ContactShadowsBuffer) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
+}
+
+///|
+fn contact_shadows_aligned_size(size : Int, alignment : Int) -> Int {
+  if alignment <= 1 {
+    return size
+  }
+  (size + alignment - 1) / alignment * alignment
+}
+
+///|
+pub fn ContactShadowsBuffer::set_alignment(
+  self : ContactShadowsBuffer,
+  alignment : UInt,
+) -> Unit {
+  self.alignment = if alignment == 0U {
+    1
+  } else {
+    alignment.reinterpret_as_int()
+  }
+}
+
+///|
+pub fn ContactShadowsBuffer::stride(self : ContactShadowsBuffer) -> Int {
+  contact_shadows_aligned_size(16, self.alignment)
 }
 
 ///|
@@ -195,7 +233,7 @@ pub fn ContactShadowsBuffer::push(
   self : ContactShadowsBuffer,
   uniform : ContactShadowsUniform,
 ) -> UInt {
-  let offset = self.uniforms.length().reinterpret_as_uint()
+  let offset = (self.uniforms.length() * self.stride()).reinterpret_as_uint()
   self.uniforms.push(uniform)
   offset
 }
@@ -210,12 +248,104 @@ pub fn ContactShadowsBuffer::uniform_at(
   self : ContactShadowsBuffer,
   offset : UInt,
 ) -> ContactShadowsUniform? {
-  let index = offset.reinterpret_as_int()
+  let byte_offset = offset.reinterpret_as_int()
+  let stride = self.stride()
+  if byte_offset < 0 || byte_offset % stride != 0 {
+    return None
+  }
+  let index = byte_offset / stride
   if index < 0 || index >= self.uniforms.length() {
     None
   } else {
     Some(self.uniforms[index])
   }
+}
+
+///|
+fn contact_shadows_push_u32_le(out : Array[Byte], value : UInt) -> Unit {
+  out.push((value & 0xFFU).to_byte())
+  out.push(((value >> 8) & 0xFFU).to_byte())
+  out.push(((value >> 16) & 0xFFU).to_byte())
+  out.push(((value >> 24) & 0xFFU).to_byte())
+}
+
+///|
+fn ContactShadowsBuffer::gpu_bytes(self : ContactShadowsBuffer) -> Bytes {
+  let bytes : Array[Byte] = []
+  let stride = self.stride()
+  for uniform in self.uniforms {
+    contact_shadows_push_u32_le(bytes, uniform.linear_steps)
+    contact_shadows_push_u32_le(bytes, uniform.thickness.reinterpret_as_uint())
+    contact_shadows_push_u32_le(bytes, uniform.length.reinterpret_as_uint())
+    contact_shadows_push_u32_le(bytes, 0U)
+    for _ in 16..<stride {
+      bytes.push(0)
+    }
+  }
+  Bytes::from_array(bytes)
+}
+
+///|
+pub fn ContactShadowsBuffer::write_buffer(
+  self : ContactShadowsBuffer,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
+) -> Unit {
+  let bytes = self.gpu_bytes()
+  let required_size = if bytes.length() == 0 {
+    16UL
+  } else {
+    bytes.length().to_uint64()
+  }
+  let buffer = match self.gpu_buffer {
+    Some(existing) if self.gpu_capacity >= required_size => existing
+    Some(existing) => {
+      existing.release()
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("contact shadows uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+    None => {
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("contact shadows uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+  }
+  if bytes.length() > 0 {
+    queue.write_buffer(buffer, 0UL, bytes)
+  }
+  self.gpu_buffer = Some(buffer)
+}
+
+///|
+pub fn contact_shadows_gpu_binding_for_view(
+  world : @ecs.World,
+  view_entity : @core.Entity,
+) -> @render.GpuContactShadowsBinding? {
+  guard (try! world.get_by_key(
+      view_entity,
+      ViewContactShadowsUniformOffset::component(),
+    ))
+    is Some(offset) else {
+    return None
+  }
+  guard world.get_resource(ContactShadowsBuffer::resource()) is Some(buffer) else {
+    return None
+  }
+  guard buffer.gpu_buffer is Some(gpu_buffer) else { return None }
+  Some(@render.new_gpu_contact_shadows_binding(gpu_buffer, offset.offset()))
 }
 
 ///|
@@ -348,14 +478,29 @@ pub fn render3d_apply_view_contact_shadows_uniform_offsets(
 
 ///|
 pub fn render3d_prepare_contact_shadows_system(world : @ecs.World) -> Unit {
+  guard world.get_resource(@render.RenderDevice::resource())
+    is Some(render_device) else {
+    return
+  }
+  guard world.get_resource(@render.RenderQueue::resource())
+    is Some(render_queue) else {
+    return
+  }
   let sorted_cameras = @render.sorted_cameras_or_default(world)
   let buffer = render3d_contact_shadows_buffer_mut_or_init(world)
   let offsets = buffer.modify(fn(value) {
-    render3d_prepare_contact_shadows_settings(
+    value.set_alignment(
+      render_device
+      .wgpu_device()
+      .limits_min_uniform_buffer_offset_alignment_u32(),
+    )
+    let offsets = render3d_prepare_contact_shadows_settings(
       world,
       sorted_cameras.camera_entities(),
       value,
     )
+    value.write_buffer(render_device.wgpu_device(), render_queue.wgpu_queue())
+    offsets
   })
   render3d_apply_view_contact_shadows_uniform_offsets(world, offsets)
 }

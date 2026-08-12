@@ -16,16 +16,22 @@
 // Bevy source: `bevy/crates/bevy_render/src/diagnostic/internal.rs`.
 
 ///|
-pub fn render_diagnostics_snapshot() -> @renderer.RenderDiagnosticsSnapshot {
-  @renderer.render_diagnostics_snapshot()
+pub fn render_diagnostics_snapshot(
+  world : @ecs.World,
+) -> @renderer.RenderDiagnosticsSnapshot {
+  @renderer.render_diagnostics_snapshot(world)
 }
 
 ///|
-pub fn render_diagnostics_commit_current_frame_snapshot() -> Unit {
-  @renderer.render_diagnostics_commit_current_frame_snapshot()
+pub fn render_diagnostics_commit_current_frame_snapshot(
+  world : @ecs.World,
+) -> Unit {
+  @renderer.render_diagnostics_commit_current_frame_snapshot(world)
 }
 
 ///|
-pub fn render_diagnostics_reset_current_frame_counters() -> Unit {
-  @renderer.render_diagnostics_reset_current_frame_counters()
+pub fn render_diagnostics_reset_current_frame_counters(
+  world : @ecs.World,
+) -> Unit {
+  @renderer.render_diagnostics_reset_current_frame_counters(world)
 }

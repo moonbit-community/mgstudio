@@ -29,13 +29,13 @@ test "text2d render extraction gates on retained view visibility" {
   @text.text_set_view_visible(handle, false)
   @text2d.text_render_system(world)
   debug_inspect(
-    @text2d.text_diagnostic_render_visible_text_count(),
+    @text2d.text_diagnostic_render_visible_text_count(world),
     content="0",
   )
   @text.text_set_view_visible(handle, true)
   @text2d.text_render_system(world)
   debug_inspect(
-    @text2d.text_diagnostic_render_visible_text_count(),
+    @text2d.text_diagnostic_render_visible_text_count(world),
     content="1",
   )
   @text.text_despawn(handle) |> ignore

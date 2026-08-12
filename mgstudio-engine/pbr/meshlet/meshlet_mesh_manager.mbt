@@ -322,11 +322,13 @@ fn MeshletMeshManager::gpu_buffer_payload(
 
 ///|
 fn upload_meshlet_mesh_manager_to_renderer(
+  world : @ecs.World,
   manager : MeshletMeshManager,
   instance_manager : InstanceManager,
 ) -> Int {
   let payload = manager.gpu_buffer_payload(instance_manager)
   @renderer.prepare_meshlet_storage_buffers(
+    world,
     vertex_positions=payload.vertex_positions,
     vertex_normals=payload.vertex_normals,
     vertex_uvs=payload.vertex_uvs,

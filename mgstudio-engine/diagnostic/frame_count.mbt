@@ -1,4 +1,4 @@
-// Copyright 2025 International Digital Economy Academy
+// Copyright 2026 International Digital Economy Academy
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -11,90 +11,27 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//
-// Adapted from Bevy's `bevy_diagnostic` crate.
-// Copyright (c) Bevy Contributors.
-// Licensed under Apache-2.0 or MIT.
 
 ///|
-pub struct FrameCount {
-  value : Int
-} derive(Eq, Debug, ToJson, FromJson)
+pub type FrameCount = @frame_count.FrameCount
 
 ///|
-const FRAME_COUNT_PLUGIN_NAME : String = "mgstudio.diagnostic.FrameCountPlugin"
-
-///|
-pub fn FrameCount::FrameCount() -> FrameCount {
-  { value: 0 }
-}
-
-///|
-let frame_count_resource_key : @ecs.ResourceKey[FrameCount] = @ecs.register_resource(
-  debug_name="mgstudio_diagnostic::FrameCount",
-)
-
-///|
-priv struct FrameCountPluginMarker {}
-
-///|
-let frame_count_plugin_marker_key : @ecs.ResourceKey[FrameCountPluginMarker] = @ecs.register_resource(
-  debug_name="mgstudio_diagnostic::FrameCountPluginMarker",
-)
-
-///|
-pub impl @app.Resource for FrameCount with fn resource() {
-  frame_count_resource_key
-}
-
-///|
-pub struct FrameCountPlugin {}
-
-///|
-#warnings("-unnecessary_annotation")
-pub fn FrameCountPlugin::FrameCountPlugin() -> FrameCountPlugin {
-  FrameCountPlugin::{  }
-}
-
-///|
-pub impl @app.Plugin for FrameCountPlugin with fn name(_self) {
-  FRAME_COUNT_PLUGIN_NAME
-}
-
-///|
-pub impl @app.Plugin for FrameCountPlugin with fn build(self, app) {
-  frame_count_plugin_with(app, self)
-}
+pub type FrameCountPlugin = @frame_count.FrameCountPlugin
 
 ///|
 pub fn frame_count_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
-  frame_count_plugin_with(app, FrameCountPlugin())
+  @frame_count.frame_count_plugin(app)
 }
 
 ///|
-#warnings("-unnecessary_annotation")
 pub fn frame_count_plugin_with(
   app : @app.App[@ecs.World],
-  _plugin : FrameCountPlugin,
+  plugin : FrameCountPlugin,
 ) -> @app.App[@ecs.World] {
-  if app.contains_resource(frame_count_plugin_marker_key) {
-    return app
-  }
-  app
-  .insert_world_resource(frame_count_plugin_marker_key, FrameCountPluginMarker::{
-
-  })
-  .init_resource(fn() { FrameCount::FrameCount() })
-  .add_last_system_param(update_frame_count)
+  @frame_count.frame_count_plugin_with(app, plugin)
 }
 
 ///|
 pub fn update_frame_count(frame_count : @app.ResMut[FrameCount]) -> Unit {
-  frame_count.update(fn(value) {
-    if value.value == @int.MAX_VALUE {
-      { value: 0 }
-    } else {
-      { value: value.value + 1 }
-    }
-  })
+  @frame_count.update_frame_count(frame_count)
 }

@@ -30,6 +30,7 @@ pub type VertexBufferLayout = @mesh.VertexBufferLayout
 ///|
 pub struct VertexState {
   shader : String?
+  shader_handle : @asset.Handle[@shader.Shader]?
   shader_defs : Array[ShaderDefVal]
   entry_point : String?
   buffers : Array[VertexBufferLayout]
@@ -37,7 +38,13 @@ pub struct VertexState {
 
 ///|
 pub fn VertexState::VertexState() -> VertexState {
-  { shader: None, shader_defs: [], entry_point: None, buffers: [] }
+  {
+    shader: None,
+    shader_handle: None,
+    shader_defs: [],
+    entry_point: None,
+    buffers: [],
+  }
 }
 
 ///|
@@ -47,12 +54,27 @@ pub fn VertexState::new(
   entry_point : String?,
   buffers : Array[VertexBufferLayout],
 ) -> VertexState {
-  { shader, shader_defs, entry_point, buffers }
+  { shader, shader_handle: None, shader_defs, entry_point, buffers }
 }
 
 ///|
 pub fn VertexState::shader(self : VertexState) -> String? {
   self.shader
+}
+
+///|
+pub fn VertexState::shader_handle(
+  self : VertexState,
+) -> @asset.Handle[@shader.Shader]? {
+  self.shader_handle
+}
+
+///|
+pub fn VertexState::with_shader_handle(
+  self : VertexState,
+  shader_handle : @asset.Handle[@shader.Shader]?,
+) -> VertexState {
+  { ..self, shader_handle, }
 }
 
 ///|
@@ -137,7 +159,14 @@ pub fn BlendState::BlendState(
 
 ///|
 pub fn BlendState::alpha_blending() -> BlendState {
-  { color: BlendComponent::over(), alpha: BlendComponent::over() }
+  {
+    color: BlendComponent(
+      src_factor=@wgpu.BLEND_FACTOR_SRC_ALPHA,
+      dst_factor=@wgpu.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+      operation=@wgpu.BLEND_OPERATION_ADD,
+    ),
+    alpha: BlendComponent::over(),
+  }
 }
 
 ///|
@@ -197,6 +226,7 @@ pub fn ColorTargetState::write_mask(self : ColorTargetState) -> UInt64 {
 ///|
 pub struct FragmentState {
   shader : String?
+  shader_handle : @asset.Handle[@shader.Shader]?
   shader_defs : Array[ShaderDefVal]
   entry_point : String?
   targets : Array[ColorTargetState?]
@@ -204,7 +234,13 @@ pub struct FragmentState {
 
 ///|
 pub fn FragmentState::FragmentState() -> FragmentState {
-  { shader: None, shader_defs: [], entry_point: None, targets: [] }
+  {
+    shader: None,
+    shader_handle: None,
+    shader_defs: [],
+    entry_point: None,
+    targets: [],
+  }
 }
 
 ///|
@@ -214,7 +250,7 @@ pub fn FragmentState::new(
   entry_point : String?,
   targets : Array[ColorTargetState?],
 ) -> FragmentState {
-  { shader, shader_defs, entry_point, targets }
+  { shader, shader_handle: None, shader_defs, entry_point, targets }
 }
 
 ///|
@@ -225,6 +261,13 @@ pub impl Default for FragmentState with fn default() {
 ///|
 pub fn FragmentState::shader(self : FragmentState) -> String? {
   self.shader
+}
+
+///|
+pub fn FragmentState::shader_handle(
+  self : FragmentState,
+) -> @asset.Handle[@shader.Shader]? {
+  self.shader_handle
 }
 
 ///|
@@ -248,6 +291,14 @@ pub fn FragmentState::with_shader(
   shader : String?,
 ) -> FragmentState {
   { ..self, shader, }
+}
+
+///|
+pub fn FragmentState::with_shader_handle(
+  self : FragmentState,
+  shader_handle : @asset.Handle[@shader.Shader]?,
+) -> FragmentState {
+  { ..self, shader_handle, }
 }
 
 ///|
@@ -443,6 +494,7 @@ pub fn MultisampleState::count(self : MultisampleState) -> UInt {
 pub struct RenderPipelineDescriptor {
   label : String?
   layout : Array[BindGroupLayoutDescriptor]
+  native_layout : Array[@wgpu.BindGroupLayout]?
   immediate_size : UInt
   vertex : VertexState
   primitive : PrimitiveState
@@ -457,6 +509,7 @@ pub fn RenderPipelineDescriptor::RenderPipelineDescriptor() -> RenderPipelineDes
   {
     label: None,
     layout: [],
+    native_layout: None,
     immediate_size: 0U,
     vertex: VertexState(),
     primitive: PrimitiveState(),
@@ -487,6 +540,13 @@ pub fn RenderPipelineDescriptor::layout(
 }
 
 ///|
+pub fn RenderPipelineDescriptor::native_layout(
+  self : RenderPipelineDescriptor,
+) -> Array[@wgpu.BindGroupLayout]? {
+  self.native_layout
+}
+
+///|
 pub fn RenderPipelineDescriptor::vertex(
   self : RenderPipelineDescriptor,
 ) -> VertexState {
@@ -514,6 +574,14 @@ pub fn RenderPipelineDescriptor::with_layout(
   layout : Array[BindGroupLayoutDescriptor],
 ) -> RenderPipelineDescriptor {
   { ..self, layout, }
+}
+
+///|
+pub fn RenderPipelineDescriptor::with_native_layout(
+  self : RenderPipelineDescriptor,
+  native_layout : Array[@wgpu.BindGroupLayout],
+) -> RenderPipelineDescriptor {
+  { ..self, native_layout: Some(native_layout) }
 }
 
 ///|

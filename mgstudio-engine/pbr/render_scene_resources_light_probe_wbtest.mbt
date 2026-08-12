@@ -17,7 +17,6 @@ fn render3d_light_probe_wbtest_state(
   irradiance_volume_texture_ids : Array[Int],
 ) -> Render3dLightProbeState {
   {
-    uniform_bytes: Bytes::from_array([]),
     uniform_offset: 0U,
     diffuse_texture_ids: [],
     specular_texture_ids: [],

@@ -16,8 +16,8 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     "pbr/ssao/spatial_denoise.wgsl",
     @asset.asset_text_to_bytes(spatial_denoise_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
-    "pbr/ssao/ssao_utils.wgsl", ssao_utils_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "pbr/ssao/ssao_utils.wgsl", ssao_utils_wgsl_source, "bevy_pbr::ssao_utils",
   )
   @shader_source.load_embedded_shader_source(
     "pbr/ssao/ssao.wgsl", ssao_wgsl_source,

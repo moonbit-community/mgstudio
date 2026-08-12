@@ -144,11 +144,16 @@ fn asset_plugin_with_server(
     )
     asset_server.unapproved_path_mode = unapproved_path_mode
   })
-  init_asset(
+  let app = init_asset(
     init_asset(
-      init_asset(app.insert_resource(asset_server), fn() {
-        LoadedFolder::{ handles: [] }
-      }),
+      init_asset(
+        app
+        .insert_resource(asset_server)
+        .init_resource(fn() { CompressedImageFormats::none() }),
+        fn() {
+          LoadedFolder::{ handles: [] }
+        },
+      ),
       fn() { Image::new(0, 0, Bytes::from_array([])) },
     ),
     fn() { TextureAtlasLayout::new_empty(@math.UVec2::zero()) },
@@ -162,6 +167,30 @@ fn asset_plugin_with_server(
   .add_post_update_system_config(
     @app.system(asset_update_event_messages).in_set(asset_event_system_set()),
   )
+  let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
+  let images = match app.world().get_resource_mut(image_assets_key) {
+    Some(images) => images
+    None => abort("AssetPlugin must initialize Assets<Image>")
+  }
+  asset_with_world(world, fn() {
+    ignore(images.modify(fn(assets) {
+      let white = assets.add(
+        Image::new(1, 1, Bytes::from_array([
+          (255).to_byte(), (255).to_byte(), (255).to_byte(), (255).to_byte(),
+        ])),
+      )
+      let transparent = assets.add(
+        Image::new(1, 1, Bytes::from_array([
+          (255).to_byte(), (255).to_byte(), (255).to_byte(), (0).to_byte(),
+        ])),
+      )
+      if white.id() != asset_white_texture().id() ||
+        transparent.id() != asset_transparent_texture().id() {
+        abort("AssetPlugin built-in image handles must be initialized first")
+      }
+    }))
+  })
+  app
 }
 
 ///|

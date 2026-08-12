@@ -16,16 +16,7 @@
 const PI : Float = 3.141592653589793F
 
 ///|
-const MESH3D_FORWARD_SHADER_PATH : String = "pbr/render/pbr.wgsl"
-
-///|
-const MESH3D_FORWARD_VERTEX_SHADER_PATH : String = "pbr/render/mesh.wgsl"
-
-///|
-const MESH3D_PREPASS_VERTEX_SHADER_PATH : String = "pbr/prepass/prepass.wgsl"
-
-///|
-const MESH3D_PREPASS_MATERIAL_FRAGMENT_SHADER_PATH : String = "pbr/render/pbr_prepass.wgsl"
+const MESH3D_DEFAULT_MATERIAL_PIPELINE_ID : UInt64 = 0xffffffffffffffffUL
 
 ///|
 fn cosf(x : Float) -> Float {
@@ -50,75 +41,15 @@ fn quat_to_z_rotation(x : Float, y : Float, z : Float, w : Float) -> Float {
 }
 
 ///|
-pub(all) suberror GpuBackendError {
+pub(all) suberror RenderContextError {
   Fatal(String)
   ShaderNotReady(String)
 } derive(Debug)
 
 ///|
-fn[T] fatal(message : String) -> T raise GpuBackendError {
+fn[T] fatal(message : String) -> T raise RenderContextError {
   raise Fatal(message)
 }
-
-///|
-const IMAGE_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : Int = 0
-
-///|
-const IMAGE_SAMPLER_ADDRESS_MODE_REPEAT : Int = 1
-
-///|
-const IMAGE_SAMPLER_ADDRESS_MODE_MIRROR_REPEAT : Int = 2
-
-///|
-const IMAGE_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER : Int = 3
-
-///|
-const IMAGE_SAMPLER_FILTER_MODE_NEAREST : Int = 0
-
-///|
-const IMAGE_SAMPLER_FILTER_MODE_LINEAR : Int = 1
-
-///|
-const IMAGE_SAMPLER_COMPARE_UNDEFINED : Int = -1
-
-///|
-const IMAGE_SAMPLER_COMPARE_NEVER : Int = 0
-
-///|
-const IMAGE_SAMPLER_COMPARE_LESS : Int = 1
-
-///|
-const IMAGE_SAMPLER_COMPARE_EQUAL : Int = 2
-
-///|
-const IMAGE_SAMPLER_COMPARE_LESS_EQUAL : Int = 3
-
-///|
-const IMAGE_SAMPLER_COMPARE_GREATER : Int = 4
-
-///|
-const IMAGE_SAMPLER_COMPARE_NOT_EQUAL : Int = 5
-
-///|
-const IMAGE_SAMPLER_COMPARE_GREATER_EQUAL : Int = 6
-
-///|
-const IMAGE_SAMPLER_COMPARE_ALWAYS : Int = 7
-
-///|
-const IMAGE_SAMPLER_BORDER_COLOR_UNDEFINED : Int = -1
-
-///|
-const IMAGE_SAMPLER_BORDER_COLOR_TRANSPARENT_BLACK : Int = 0
-
-///|
-const IMAGE_SAMPLER_BORDER_COLOR_OPAQUE_BLACK : Int = 1
-
-///|
-const IMAGE_SAMPLER_BORDER_COLOR_OPAQUE_WHITE : Int = 2
-
-///|
-const IMAGE_SAMPLER_BORDER_COLOR_ZERO : Int = 3
 
 ///|
 fn ss(raw : UInt64) -> @wgpu.ShaderStage {
@@ -215,9 +146,9 @@ fn texture_layout_for_level(
 }
 
 ///|
-fn alloc_id(backend : GpuBackend) -> Int {
-  let id = backend.next_id
-  backend.next_id = id + 1
+fn alloc_id(backend : RenderContext) -> Int {
+  let id = backend.texture_resources.state.val.next_id
+  backend.texture_resources.state.val.next_id = id + 1
   id
 }
 
@@ -234,134 +165,4 @@ fn texture_view_aspect_for_format(format : @wgpu.TextureFormat) -> UInt {
 ///|
 fn f32_bits(x : Float) -> UInt {
   x.reinterpret_as_uint()
-}
-
-///|
-fn image_sampler_address_mode_wgpu_raw(raw : Int) -> UInt raise GpuBackendError {
-  match raw {
-    IMAGE_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE => @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT => @wgpu.ADDRESS_MODE_REPEAT
-    IMAGE_SAMPLER_ADDRESS_MODE_MIRROR_REPEAT => @wgpu.ADDRESS_MODE_MIRROR_REPEAT
-    IMAGE_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER =>
-      fatal(
-        "wgpu: ImageAddressMode::ClampToBorder is blocked because Milky2018/wgpu_mbt does not expose ADDRESS_MODE_CLAMP_TO_BORDER or sampler border-color creation",
-      )
-    _ => fatal("wgpu: unsupported image sampler address mode raw=\{raw}")
-  }
-}
-
-///|
-fn image_sampler_filter_mode_wgpu_raw(raw : Int) -> UInt raise GpuBackendError {
-  match raw {
-    IMAGE_SAMPLER_FILTER_MODE_NEAREST => @wgpu.FILTER_MODE_NEAREST
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR => @wgpu.FILTER_MODE_LINEAR
-    _ => fatal("wgpu: unsupported image sampler filter mode raw=\{raw}")
-  }
-}
-
-///|
-fn image_sampler_mipmap_filter_mode_wgpu_raw(
-  raw : Int,
-) -> UInt raise GpuBackendError {
-  match raw {
-    IMAGE_SAMPLER_FILTER_MODE_NEAREST => @wgpu.MIPMAP_FILTER_MODE_NEAREST
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR => @wgpu.MIPMAP_FILTER_MODE_LINEAR
-    _ => fatal("wgpu: unsupported image sampler mipmap filter mode raw=\{raw}")
-  }
-}
-
-///|
-fn image_sampler_compare_function_wgpu_raw(
-  raw : Int,
-) -> UInt raise GpuBackendError {
-  match raw {
-    IMAGE_SAMPLER_COMPARE_UNDEFINED => @wgpu.COMPARE_FUNCTION_UNDEFINED
-    IMAGE_SAMPLER_COMPARE_NEVER => @wgpu.COMPARE_FUNCTION_NEVER
-    IMAGE_SAMPLER_COMPARE_LESS => @wgpu.COMPARE_FUNCTION_LESS
-    IMAGE_SAMPLER_COMPARE_EQUAL => @wgpu.COMPARE_FUNCTION_EQUAL
-    IMAGE_SAMPLER_COMPARE_LESS_EQUAL => @wgpu.COMPARE_FUNCTION_LESS_EQUAL
-    IMAGE_SAMPLER_COMPARE_GREATER => @wgpu.COMPARE_FUNCTION_GREATER
-    IMAGE_SAMPLER_COMPARE_NOT_EQUAL => @wgpu.COMPARE_FUNCTION_NOT_EQUAL
-    IMAGE_SAMPLER_COMPARE_GREATER_EQUAL => @wgpu.COMPARE_FUNCTION_GREATER_EQUAL
-    IMAGE_SAMPLER_COMPARE_ALWAYS => @wgpu.COMPARE_FUNCTION_ALWAYS
-    _ => fatal("wgpu: unsupported image sampler compare function raw=\{raw}")
-  }
-}
-
-///|
-fn image_sampler_border_color_validate(raw : Int) -> Unit raise GpuBackendError {
-  match raw {
-    IMAGE_SAMPLER_BORDER_COLOR_UNDEFINED => ()
-    IMAGE_SAMPLER_BORDER_COLOR_TRANSPARENT_BLACK
-    | IMAGE_SAMPLER_BORDER_COLOR_OPAQUE_BLACK
-    | IMAGE_SAMPLER_BORDER_COLOR_OPAQUE_WHITE
-    | IMAGE_SAMPLER_BORDER_COLOR_ZERO =>
-      fatal(
-        "wgpu: ImageSamplerBorderColor is blocked because Milky2018/wgpu_mbt does not expose sampler border-color creation",
-      )
-    _ => fatal("wgpu: unsupported image sampler border color raw=\{raw}")
-  }
-}
-
-///|
-fn image_sampler_cache_key(
-  address_mode_u : Int,
-  address_mode_v : Int,
-  address_mode_w : Int,
-  mag_filter : Int,
-  min_filter : Int,
-  mipmap_filter : Int,
-  lod_min_clamp : Float,
-  lod_max_clamp : Float,
-  compare : Int,
-  anisotropy_clamp : Int,
-  border_color : Int,
-) -> String {
-  "\{address_mode_u}|\{address_mode_v}|\{address_mode_w}|\{mag_filter}|\{min_filter}|\{mipmap_filter}|\{f32_bits(lod_min_clamp)}|\{f32_bits(lod_max_clamp)}|\{compare}|\{anisotropy_clamp}|\{border_color}"
-}
-
-///|
-fn gpu_sampler_get_or_create(
-  backend : GpuBackend,
-  address_mode_u : Int,
-  address_mode_v : Int,
-  address_mode_w : Int,
-  mag_filter : Int,
-  min_filter : Int,
-  mipmap_filter : Int,
-  lod_min_clamp : Float,
-  lod_max_clamp : Float,
-  compare : Int,
-  anisotropy_clamp : Int,
-  border_color : Int,
-) -> @wgpu.Sampler raise GpuBackendError {
-  if anisotropy_clamp < 1 {
-    fatal(
-      "wgpu: ImageSamplerDescriptor.anisotropy_clamp must be >= 1, got \{anisotropy_clamp}",
-    )
-  }
-  image_sampler_border_color_validate(border_color)
-  let key = image_sampler_cache_key(
-    address_mode_u, address_mode_v, address_mode_w, mag_filter, min_filter, mipmap_filter,
-    lod_min_clamp, lod_max_clamp, compare, anisotropy_clamp, border_color,
-  )
-  match backend.sampler_cache.get(key) {
-    Some(sampler) => sampler
-    None => {
-      let sampler = backend.device.create_sampler_u32(
-        image_sampler_address_mode_wgpu_raw(address_mode_u),
-        image_sampler_address_mode_wgpu_raw(address_mode_v),
-        image_sampler_address_mode_wgpu_raw(address_mode_w),
-        image_sampler_filter_mode_wgpu_raw(mag_filter),
-        image_sampler_filter_mode_wgpu_raw(min_filter),
-        image_sampler_mipmap_filter_mode_wgpu_raw(mipmap_filter),
-        lod_min_clamp_f32=lod_min_clamp,
-        lod_max_clamp_f32=lod_max_clamp,
-        compare_u32=image_sampler_compare_function_wgpu_raw(compare),
-        max_anisotropy_u32=anisotropy_clamp.reinterpret_as_uint(),
-      )
-      backend.sampler_cache.set(key, sampler)
-      sampler
-    }
-  }
 }

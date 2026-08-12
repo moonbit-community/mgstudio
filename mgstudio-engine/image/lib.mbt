@@ -21,10 +21,14 @@ pub(all) struct Image {
   height : Int
   mut pixels : Bytes
   format : TextureFormat
+  texture_format_raw : UInt?
   view_format : TextureFormat?
-  sampler : ImageSampler
+  mut sampler : ImageSampler
   kind : ImageKind
   mip_level_count : Int
+  texture_dimension_raw : UInt
+  depth_or_array_layers : Int
+  mut mip_data : Array[Bytes]?
   usage_bits : Int
   mut texture_descriptor_label : String?
   mut array_layout : ImageArrayLayout?
@@ -82,10 +86,14 @@ pub fn Image::new(width : Int, height : Int, pixels : Bytes) -> Image {
     height,
     pixels,
     format: Rgba8Unorm,
+    texture_format_raw: None,
     view_format: None,
     sampler: ImageSampler::default(),
     kind: Data,
     mip_level_count: 1,
+    texture_dimension_raw: @wgpu.TEXTURE_DIMENSION_2D,
+    depth_or_array_layers: 1,
+    mip_data: None,
     usage_bits: IMAGE_USAGE_DEFAULT_SAMPLED,
     texture_descriptor_label: None,
     array_layout: None,
@@ -95,38 +103,17 @@ pub fn Image::new(width : Int, height : Int, pixels : Bytes) -> Image {
 
 ///|
 pub fn Image::with_format(self : Image, format : TextureFormat) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout: self.array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, format, texture_format_raw: None, }
 }
 
 ///|
 pub fn Image::with_sampler(self : Image, sampler : ImageSampler) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout: self.array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, sampler, }
+}
+
+///|
+pub fn Image::set_sampler(self : Image, sampler : ImageSampler) -> Unit {
+  self.sampler = sampler
 }
 
 ///|
@@ -134,38 +121,12 @@ pub fn Image::with_mip_level_count(
   self : Image,
   mip_level_count : Int,
 ) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: image_mip_count_sanitize(mip_level_count),
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout: self.array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, mip_level_count: image_mip_count_sanitize(mip_level_count), }
 }
 
 ///|
 pub fn Image::with_texture_usage_bits(self : Image, usage_bits : Int) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: image_usage_sanitize(usage_bits),
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout: self.array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, usage_bits: image_usage_sanitize(usage_bits), }
 }
 
 ///|
@@ -193,6 +154,29 @@ pub fn Image::mip_level_count(self : Image) -> Int {
 ///|
 pub fn Image::format(self : Image) -> TextureFormat {
   self.format
+}
+
+///|
+pub fn Image::texture_format_raw(self : Image) -> UInt {
+  match self.texture_format_raw {
+    Some(format_raw) => format_raw
+    None => texture_format(self.format).to_u32()
+  }
+}
+
+///|
+pub fn Image::texture_dimension_raw(self : Image) -> UInt {
+  self.texture_dimension_raw
+}
+
+///|
+pub fn Image::depth_or_array_layers(self : Image) -> Int {
+  self.depth_or_array_layers
+}
+
+///|
+pub fn Image::mip_data(self : Image) -> Array[Bytes]? {
+  self.mip_data
 }
 
 ///|
@@ -233,20 +217,7 @@ pub fn Image::with_texture_descriptor_label(
   self : Image,
   label : String?,
 ) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: label,
-    array_layout: self.array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, texture_descriptor_label: label, }
 }
 
 ///|
@@ -266,20 +237,7 @@ pub fn Image::with_array_layout(
   self : Image,
   array_layout : ImageArrayLayout?,
 ) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout,
-    texture_view_dimension: self.texture_view_dimension,
-  }
+  { ..self, array_layout, }
 }
 
 ///|
@@ -295,20 +253,7 @@ pub fn Image::with_texture_view_dimension(
   self : Image,
   texture_view_dimension : ImageTextureViewDimension?,
 ) -> Image {
-  {
-    width: self.width,
-    height: self.height,
-    pixels: self.pixels,
-    format: self.format,
-    view_format: self.view_format,
-    sampler: self.sampler,
-    kind: self.kind,
-    mip_level_count: self.mip_level_count,
-    usage_bits: self.usage_bits,
-    texture_descriptor_label: self.texture_descriptor_label,
-    array_layout: self.array_layout,
-    texture_view_dimension,
-  }
+  { ..self, texture_view_dimension, }
 }
 
 ///|
@@ -321,6 +266,30 @@ pub fn Image::reinterpret_stacked_2d_as_array(
   } else {
     self.array_layout = Some(RowCount(layers))
     true
+  }
+}
+
+///|
+/// Stores the exact GPU descriptor and mip payload produced by compressed
+/// image decoders. Data stays CPU-owned until render-asset preparation.
+pub fn Image::with_gpu_texture_data(
+  self : Image,
+  format_raw : UInt,
+  dimension_raw : UInt,
+  depth_or_array_layers : Int,
+  mip_data : Array[Bytes],
+) -> Image {
+  {
+    ..self,
+    texture_format_raw: Some(format_raw),
+    mip_level_count: image_mip_count_sanitize(mip_data.length()),
+    texture_dimension_raw: dimension_raw,
+    depth_or_array_layers: if depth_or_array_layers <= 0 {
+      1
+    } else {
+      depth_or_array_layers
+    },
+    mip_data: Some(mip_data),
   }
 }
 
@@ -359,10 +328,14 @@ pub fn Image::new_target_texture(
     height,
     pixels: Bytes::new(0),
     format,
+    texture_format_raw: None,
     view_format,
     sampler: ImageSampler::default(),
     kind: TargetTexture,
     mip_level_count: 1,
+    texture_dimension_raw: @wgpu.TEXTURE_DIMENSION_2D,
+    depth_or_array_layers: 1,
+    mip_data: None,
     usage_bits: IMAGE_USAGE_DEFAULT_TARGET,
     texture_descriptor_label: None,
     array_layout: None,

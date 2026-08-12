@@ -169,6 +169,8 @@ pub struct VolumetricFogPipeline {
   volumetric_view_bind_group_layouts : Array[
     @render_resource.BindGroupLayoutDescriptor,
   ]
+  pipeline_keys : Array[VolumetricFogPipelineKey]
+  pipeline_ids : Array[@render_resource.CachedRenderPipelineId]
 }
 
 ///|
@@ -189,6 +191,8 @@ pub fn VolumetricFogPipeline::VolumetricFogPipeline() -> VolumetricFogPipeline {
       false, false,
     ),
     volumetric_view_bind_group_layouts: volumetric_fog_bind_group_layout_descriptors(),
+    pipeline_keys: [],
+    pipeline_ids: [],
   }
 }
 
@@ -292,6 +296,17 @@ pub fn VolumetricFogPipelineKey::has_density_texture(
 }
 
 ///|
+pub fn VolumetricFogPipelineKey::equal(
+  self : VolumetricFogPipelineKey,
+  other : VolumetricFogPipelineKey,
+) -> Bool {
+  self.mesh_pipeline_view_key.bits() == other.mesh_pipeline_view_key.bits() &&
+  self.target_format == other.target_format &&
+  self.has_density_texture == other.has_density_texture &&
+  self.vertex_buffer_layout.equal(other.vertex_buffer_layout)
+}
+
+///|
 pub fn VolumetricFogPipelineKey::bind_group_layout_key(
   self : VolumetricFogPipelineKey,
 ) -> VolumetricFogBindGroupLayoutKey {
@@ -375,6 +390,23 @@ pub fn VolumetricFogPipeline::specialize(
       ),
     ),
   )
+}
+
+///|
+pub fn VolumetricFogPipeline::pipeline_id(
+  self : VolumetricFogPipeline,
+  pipeline_cache : @render_resource.PipelineCache,
+  key : VolumetricFogPipelineKey,
+) -> @render_resource.CachedRenderPipelineId {
+  for index in 0..<self.pipeline_keys.length() {
+    if self.pipeline_keys[index].equal(key) {
+      return self.pipeline_ids[index]
+    }
+  }
+  let pipeline_id = pipeline_cache.queue_render_pipeline(self.specialize(key))
+  self.pipeline_keys.push(key)
+  self.pipeline_ids.push(pipeline_id)
+  pipeline_id
 }
 
 ///|
@@ -918,8 +950,8 @@ fn volumetric_fog_clip_from_local(
 
 ///|
 pub(all) struct ViewVolumetricFogPipelines {
-  textureless : Int
-  textured : Int
+  textureless : @render_resource.CachedRenderPipelineId
+  textured : @render_resource.CachedRenderPipelineId
 }
 
 ///|
@@ -1064,6 +1096,8 @@ pub fn ViewVolumetricFog::volumes(
 ///|
 pub struct VolumetricFogUniformBuffer {
   priv mut uniforms : Array[VolumetricFogUniform]
+  mut gpu_buffer : @wgpu.Buffer?
+  mut gpu_capacity : UInt64
 }
 
 ///|
@@ -1071,6 +1105,7 @@ let ecs_key_volumetric_fog_uniform_buffer : @ecs.ResourceKey[
   VolumetricFogUniformBuffer,
 ] = @ecs.register_resource(
   debug_name="mgstudio_pbr::VolumetricFogUniformBuffer",
+  finalizer=fn(buffer : VolumetricFogUniformBuffer) { buffer.release() },
 )
 
 ///|
@@ -1080,7 +1115,18 @@ pub impl @app.Resource for VolumetricFogUniformBuffer with fn resource() {
 
 ///|
 pub fn VolumetricFogUniformBuffer::VolumetricFogUniformBuffer() -> VolumetricFogUniformBuffer {
-  { uniforms: [] }
+  { uniforms: [], gpu_buffer: None, gpu_capacity: 0UL }
+}
+
+///|
+fn VolumetricFogUniformBuffer::release(
+  self : VolumetricFogUniformBuffer,
+) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
 }
 
 ///|
@@ -1126,6 +1172,54 @@ pub fn VolumetricFogUniformBuffer::bytes(
     }
   }
   Bytes::from_array(bytes)
+}
+
+///|
+pub fn VolumetricFogUniformBuffer::write_buffer(
+  self : VolumetricFogUniformBuffer,
+  render_device : @render.RenderDevice,
+  render_queue : @render.RenderQueue,
+) -> Unit {
+  let bytes = self.bytes()
+  guard bytes.length() > 0 else { return }
+  let required_size = bytes.length().to_uint64()
+  let device = render_device.wgpu_device()
+  let buffer = match self.gpu_buffer {
+    Some(existing) if self.gpu_capacity >= required_size => existing
+    Some(existing) => {
+      existing.release()
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("volumetric fog uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+    None => {
+      let next = device.create_buffer(
+        size=required_size,
+        usage=@wgpu.BufferUsage::from_u64(
+          @wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST,
+        ),
+      )
+      next.set_label("volumetric fog uniforms")
+      self.gpu_capacity = required_size
+      next
+    }
+  }
+  render_queue.wgpu_queue().write_buffer(buffer, 0UL, bytes)
+  self.gpu_buffer = Some(buffer)
+}
+
+///|
+pub fn VolumetricFogUniformBuffer::gpu_binding(
+  self : VolumetricFogUniformBuffer,
+) -> @render.GpuVolumetricFogBinding? {
+  guard self.gpu_buffer is Some(buffer) else { return None }
+  Some(@render.new_gpu_volumetric_fog_binding(buffer))
 }
 
 ///|

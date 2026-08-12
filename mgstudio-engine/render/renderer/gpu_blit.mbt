@@ -1,4 +1,4 @@
-// Copyright 2025 International Digital Economy Academy
+// Copyright 2026 International Digital Economy Academy
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,120 +13,42 @@
 // limitations under the License.
 
 ///|
-fn load_blit_wgsl_required(
-  backend : GpuBackend,
-) -> FullscreenPostprocessWgslSources raise GpuBackendError {
-  let fragment_source = load_postprocess_fragment_wgsl_with_defines_required(
-    backend,
-    "core_pipeline/blit/blit.wgsl",
-    [],
-  )
-  {
-    vertex_source: load_fullscreen_vertex_wgsl_required(backend),
-    fragment_source,
-  }
-}
-
-///|
-fn ensure_blit_layouts(backend : GpuBackend) -> Unit raise GpuBackendError {
-  if backend.blit_bgl is None {
-    let frag = ss(@wgpu.SHADER_STAGE_FRAGMENT)
-    let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=2UL)
-    let ok = builder.add_texture(
-        0U,
-        frag,
-        @wgpu.TEXTURE_SAMPLE_TYPE_UNFILTERABLE_FLOAT,
-        @wgpu.TEXTURE_VIEW_DIMENSION_2D,
-      ) &&
-      builder.add_sampler(1U, frag, @wgpu.SAMPLER_BINDING_TYPE_NON_FILTERING)
-    if !ok {
-      builder.free()
-      fatal("wgpu: failed to build blit bind group layout")
-    }
-    let bgl = builder.finish(backend.device, label="mgstudio_blit_bgl")
-    let pipeline_layout = backend.device.create_pipeline_layout_1(bgl)
-    pipeline_layout.set_label("mgstudio_blit_pipeline_layout")
-    backend.blit_bgl = Some(bgl)
-    backend.blit_pipeline_layout = Some(pipeline_layout)
-  }
-  if backend.blit_sampler is None {
-    backend.blit_sampler = Some(backend.device.create_sampler_nearest_clamp())
-  }
-}
-
-///|
-fn blit_pipeline_for_format(
-  backend : GpuBackend,
-  format : @wgpu.TextureFormat,
-) -> @wgpu.RenderPipeline? raise GpuBackendError {
-  ensure_blit_layouts(backend)
-  if backend.blit_pipeline is Some(pipeline) &&
-    backend.blit_pipeline_format is Some(cached_format) &&
-    cached_format.raw == format.raw {
-    return Some(pipeline)
-  }
-  if backend.blit_pipeline is Some(old_pipeline) {
-    old_pipeline.release()
-  }
-  guard backend.blit_pipeline_layout is Some(pipeline_layout) else {
-    return None
-  }
-  let sources = load_blit_wgsl_required(backend)
-  let pipeline = create_postprocess_pipeline_split_modules(
-    backend,
-    pipeline_layout,
-    sources.vertex_source,
-    sources.fragment_source,
-    format,
-    "fs_main",
-    POSTPROCESS_BLEND_MODE_NONE,
-    "mgstudio_blit_\{format.raw.to_string()}",
-  )
-  backend.blit_pipeline = Some(pipeline)
-  backend.blit_pipeline_format = Some(format)
-  Some(pipeline)
-}
-
-///|
-pub fn GpuBackend::draw_blit(
-  self : GpuBackend,
+// Native draw command for the `core_pipeline/blit` source owner. The caller
+// supplies the exact tracked pass and all feature-owned GPU resources.
+pub fn execute_blit_pass(
+  tracked_pass : TrackedRenderPass,
   scene_texture_id : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard frame.pass is Some(active_pass) else { return }
-  flush_mesh2d_batches(self)
-  flush_ui_shadow_batches(self)
-  flush_ui_slice_batches(self)
-  flush_ui_batches(self)
-  flush_sprite_batches(self)
-  guard self.pass_state is Some(pass_state) else { return }
-  if scene_texture_id < 0 {
-    return
+  pipeline : @render_resource.RenderPipeline,
+  sampler : @wgpu.Sampler,
+) -> Bool raise RenderContextError {
+  let backend = tracked_pass.backend
+  let frame = tracked_pass.frame
+  guard frame.pass is Some(active_pass) else { return false }
+  flush_mesh2d_batches(backend)
+  flush_ui_shadow_batches(backend)
+  flush_ui_slice_batches(backend)
+  flush_ui_batches(backend)
+  flush_sprite_batches(backend)
+  guard backend.active_pass_state() is Some(pass_state) else { return false }
+  guard find_texture(backend, scene_texture_id) is Some(scene_texture) else {
+    return false
   }
-  guard find_texture(self, scene_texture_id) is Some(scene_texture) else {
-    return
-  }
-  let format = match current_pass_color_format(self) {
-    Some(format) => format
-    None => tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM)
-  }
-  guard blit_pipeline_for_format(self, format) is Some(pipeline) else { return }
-  guard self.blit_bgl is Some(bind_layout) else { return }
-  guard self.blit_sampler is Some(sampler) else { return }
 
   active_pass.end()
   active_pass.release()
   frame.pass = None
 
-  if target_view(self, pass_state.target_id, pass_state.target_layer)
+  let mut drew = false
+  if target_view(backend, pass_state.target_id, pass_state.target_layer)
     is Some(dst_view) {
+    let layout = pipeline.get_bind_group_layout(0U).into_inner()
     let builder = @wgpu.BindGroupBuilder::new(max_entries=2UL)
     let ok = builder.add_texture_view(0U, scene_texture.view) &&
       builder.add_sampler(1U, sampler)
     if ok {
       let bind_group = builder.finish(
-        self.device,
-        bind_layout,
+        backend.device,
+        layout,
         label="mgstudio_blit_bind_group",
       )
       let pass = frame.encoder.begin_render_pass_color_load(dst_view)
@@ -144,24 +66,18 @@ pub fn GpuBackend::draw_blit(
         pass_state.viewport_w,
         pass_state.viewport_h,
       )
-      pass.set_pipeline(pipeline)
+      pass.set_pipeline(pipeline.into_inner())
       pass.set_bind_group(0U, bind_group, [])
       pass.draw(3U, 1U, 0U, 0U)
       pass.end()
       pass.release()
       bind_group.release()
+      drew = true
     } else {
       builder.free()
     }
+    layout.release()
   }
-  reopen_saved_pass(self, pass_state)
-}
-
-///|
-pub fn draw_blit(scene_texture_id~ : Int) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.draw_blit(scene_texture_id) catch {
-      err => debug_runtime_error("draw_blit", err)
-    }
-  }
+  reopen_saved_pass(backend, pass_state)
+  drew
 }

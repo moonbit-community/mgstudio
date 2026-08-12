@@ -209,33 +209,21 @@ pub impl @app.Plugin for DlssPlugin with fn name(_self) {
 }
 
 ///|
-priv struct DlssRequiredComponentsRuntimeState {
-  mut required_components_installed : Bool
-}
-
-///|
-let dlss_required_components_runtime_state : DlssRequiredComponentsRuntimeState = {
-  required_components_installed: false,
-}
-
-///|
 pub fn install_dlss_required_components() -> Unit {
-  if dlss_required_components_runtime_state.required_components_installed {
-    return
-  }
   ignore(
     @ecs.component_metadata_builder(ecs_key_dlss)
-    .require_with(@post_process.ecs_key_temporal_jitter, fn() {
+    .require_with_if_missing(@post_process.ecs_key_temporal_jitter, fn() {
       TemporalJitter()
     })
-    .require_with(@post_process.ecs_key_mip_bias, fn() { MipBias() })
-    .require_with(@core_pipeline.ecs_key_depth_prepass, fn() { DepthPrepass() })
-    .require_with(@core_pipeline.ecs_key_motion_vector_prepass, fn() {
+    .require_with_if_missing(@post_process.ecs_key_mip_bias, fn() { MipBias() })
+    .require_with_if_missing(@core_pipeline.ecs_key_depth_prepass, fn() {
+      DepthPrepass()
+    })
+    .require_with_if_missing(@core_pipeline.ecs_key_motion_vector_prepass, fn() {
       MotionVectorPrepass()
     })
-    .require_with(@core_pipeline.ecs_key_hdr, fn() { Hdr() }),
+    .require_with_if_missing(@core_pipeline.ecs_key_hdr, fn() { Hdr() }),
   )
-  dlss_required_components_runtime_state.required_components_installed = true
 }
 
 ///|

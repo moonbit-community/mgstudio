@@ -67,23 +67,15 @@ test "pbr meshlet: plugin state includes missing feature mask" {
   } else {
     inspect(state.runtime_status is RuntimeUnavailable, content="true")
   }
-  let expected_missing = @renderer.meshlet_missing_rust_features_u64()
+  let expected_missing = meshlet_missing_wgpu_features()
   inspect(state.missing_required_features == expected_missing, content="true")
-  inspect(
-    state.missing_native_subgroup_barrier ==
-    @renderer.meshlet_missing_native_subgroup_barrier(),
-    content="true",
-  )
+  inspect(state.missing_native_subgroup_barrier == true, content="true")
   inspect(
     state.missing_native_r64uint_storage_texture_api ==
     @renderer.meshlet_missing_native_r64uint_storage_texture_api(),
     content="true",
   )
-  inspect(
-    state.missing_native_immediates ==
-    @renderer.meshlet_missing_native_immediates(),
-    content="true",
-  )
+  inspect(state.missing_native_immediates == true, content="true")
   inspect(
     state.adapter_supports_mesh_shader ==
     @renderer.meshlet_adapter_supports_mesh_shader(),

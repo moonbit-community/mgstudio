@@ -89,7 +89,7 @@ fn mesh_allocator_diagnostic_sample_system(world : @ecs.World) -> Unit {
       ignore(
         state_ref.modify(fn(value) {
           value.sample_count = value.sample_count + 1
-          value.snapshot = @renderer.render_diagnostics_snapshot()
+          value.snapshot = @renderer.render_diagnostics_snapshot(world)
           value.last_sample_us = @time.host_time_now()
         }),
       )

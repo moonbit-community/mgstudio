@@ -96,12 +96,35 @@ pub fn ensure_render2d_required_components(world : @ecs.World) -> Unit {
 ///|
 /// ECS-world variant that does not depend on `RenderState` resource traits.
 pub fn render2d_create_render_target_ecs(
+  world : @ecs.World,
   width : Int,
   height : Int,
   nearest : Bool,
 ) -> @asset.Handle[@asset.Image] {
-  let id = @render.host_gpu_create_render_target(width~, height~, nearest~)
-  @asset.Handle::new(id)
+  let images_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  guard world.get_resource_mut(images_key) is Some(images) else {
+    return @asset.Handle::new(0)
+  }
+  @asset.asset_with_world(world, fn() {
+    images.modify(fn(assets) {
+      assets.add(
+        @asset.Image::new_target_texture(
+          width.max(1),
+          height.max(1),
+          Rgba8Unorm,
+          None,
+        )
+        .with_sampler(
+          if nearest {
+            @asset.ImageSampler::nearest()
+          } else {
+            @asset.ImageSampler::linear()
+          },
+        )
+        .with_added_texture_usage(@asset.IMAGE_USAGE_COPY_SRC),
+      )
+    })
+  })
 }
 
 ///|

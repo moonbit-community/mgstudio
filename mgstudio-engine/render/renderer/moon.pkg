@@ -1,9 +1,10 @@
 // Canonical native GPU backend owned by the render package.
 import {
   "Milky2018/mgstudio/app",
+  "Milky2018/mgstudio/asset",
   "Milky2018/mgstudio/core_pipeline/fullscreen_vertex_shader/source" @fullscreen_vertex_shader_source,
   "Milky2018/mgstudio/core_pipeline/mip_generation/source" @mip_generation_source,
-  "Milky2018/mgstudio/embedded_asset",
+  "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/mesh",
   "Milky2018/mgstudio/render/mesh" @render_mesh,
   "Milky2018/mgstudio/render/mesh_view_layout",
@@ -24,5 +25,9 @@ import {
   "moonbitlang/x/path",
   "moonbitlang/core/env",
 }
+
+import {
+  "Milky2018/windowing" @raw_windowing,
+} for "wbtest"
 
 supported_targets = "native"

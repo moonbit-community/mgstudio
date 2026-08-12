@@ -7,14 +7,18 @@ import {
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/examples/support/chacha_rng" @example_rng,
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/mesh",
+  "Milky2018/mgstudio/mesh/primitives" @mesh_primitives,
   "Milky2018/mgstudio/render",
   "Milky2018/mgstudio",
   "Milky2018/mgstudio/examples/helpers/widgets_lib",
   "Milky2018/mgstudio/sprite",
+  "Milky2018/mgstudio/sprite_render/mesh2d/material" @material2d,
   "Milky2018/mgstudio/text",
   "Milky2018/mgstudio/time",
   "Milky2018/mgstudio/ui",
   "Milky2018/mgstudio/window",
+  "Milky2018/wgpu_mbt" @wgpu,
 }
 
 supported_targets = "native"

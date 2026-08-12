@@ -18,8 +18,8 @@
 /// Split from gpu_postprocess2d.mbt so bloom no longer owns generic mesh access.
 
 ///|
-fn find_mesh(backend : GpuBackend, id : Int) -> GpuMeshInfo? {
-  for m in backend.meshes {
+fn find_mesh(backend : RenderContext, id : Int) -> GpuMeshInfo? {
+  for m in backend.mesh_resources.state.val.meshes {
     if m.id == id {
       return Some(m)
     }
@@ -28,9 +28,9 @@ fn find_mesh(backend : GpuBackend, id : Int) -> GpuMeshInfo? {
 }
 
 ///|
-fn find_mesh_index(backend : GpuBackend, id : Int) -> Int? {
-  for i in 0..<backend.meshes.length() {
-    if backend.meshes[i].id == id {
+fn find_mesh_index(backend : RenderContext, id : Int) -> Int? {
+  for i in 0..<backend.mesh_resources.state.val.meshes.length() {
+    if backend.mesh_resources.state.val.meshes[i].id == id {
       return Some(i)
     }
   }
@@ -55,32 +55,38 @@ fn mesh3d_allocator_buffer_used_by_meshes(
 }
 
 ///|
-fn GpuBackend::delete_unused_mesh3d_allocator_buffers(
-  self : GpuBackend,
+fn RenderContext::delete_unused_mesh3d_allocator_buffers(
+  self : RenderContext,
 ) -> Unit {
   let mut index = 0
-  while index < self.mesh_allocator_buffers.length() {
-    let allocator_buffer = self.mesh_allocator_buffers[index]
+  while index < self.mesh_resources.state.val.mesh_allocator_buffers.length() {
+    let allocator_buffer = self.mesh_resources.state.val.mesh_allocator_buffers[index]
     if mesh3d_allocator_buffer_used_by_meshes(
-        self.meshes,
+        self.mesh_resources.state.val.meshes,
         allocator_buffer.slab_id,
         allocator_buffer.usage_kind,
       ) {
       index = index + 1
     } else {
-      let removed = self.mesh_allocator_buffers.remove(index)
+      let removed = self.mesh_resources.state.val.mesh_allocator_buffers.remove(
+        index,
+      )
       removed.buffer.release()
     }
   }
 }
 
 ///|
-fn GpuBackend::delete_mesh(self : GpuBackend, mesh_id : Int) -> Bool {
+fn RenderContext::delete_mesh(
+  self : RenderContext,
+  allocator : @render_mesh.MeshAllocator,
+  mesh_id : Int,
+) -> Bool {
   guard find_mesh_index(self, mesh_id) is Some(mesh_index) else { return false }
-  let mesh = self.meshes[mesh_index]
-  ignore(self.meshes.remove(mesh_index))
+  let mesh = self.mesh_resources.state.val.meshes[mesh_index]
+  ignore(self.mesh_resources.state.val.meshes.remove(mesh_index))
   if mesh.vertex_slab_id >= 0 || mesh.index_slab_id >= 0 {
-    self.mesh_allocator.free_mesh(mesh_id)
+    allocator.free_mesh(mesh_id)
     self.delete_unused_mesh3d_allocator_buffers()
     if mesh.index_slab_id < 0 {
       mesh.index_buf.release()
@@ -136,7 +142,7 @@ pub fn HostGpuMeshInfo::primitive_topology(self : HostGpuMeshInfo) -> UInt {
 }
 
 ///|
-fn host_gpu_mesh_info_from_gpu(mesh : GpuMeshInfo) -> HostGpuMeshInfo {
+fn mesh_info_from_gpu(mesh : GpuMeshInfo) -> HostGpuMeshInfo {
   {
     id: mesh.id,
     index_count: mesh.index_count.reinterpret_as_int(),
@@ -151,10 +157,10 @@ fn host_gpu_mesh_info_from_gpu(mesh : GpuMeshInfo) -> HostGpuMeshInfo {
 }
 
 ///|
-pub fn mesh_info(mesh_id : Int) -> HostGpuMeshInfo? {
-  if ensure_backend() is Some(backend) {
+pub fn mesh_info(world : @ecs.World, mesh_id : Int) -> HostGpuMeshInfo? {
+  if render_context_for_world(world) is Some(backend) {
     match find_mesh(backend, mesh_id) {
-      Some(mesh) => Some(host_gpu_mesh_info_from_gpu(mesh))
+      Some(mesh) => Some(mesh_info_from_gpu(mesh))
       None => None
     }
   } else {
@@ -163,27 +169,23 @@ pub fn mesh_info(mesh_id : Int) -> HostGpuMeshInfo? {
 }
 
 ///|
-pub fn mesh2d_vertex_layout(mesh_id : Int) -> @mesh.MeshVertexBufferLayout? {
-  guard ensure_backend() is Some(backend) else { return None }
+pub fn mesh2d_vertex_layout(
+  world : @ecs.World,
+  mesh_id : Int,
+) -> @mesh.MeshVertexBufferLayout? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
   guard find_mesh(backend, mesh_id) is Some(mesh) else { return None }
   mesh.mesh_vertex_layout
 }
 
 ///|
-pub fn mesh_allocator_snapshot() -> @render_mesh.MeshAllocator? {
-  match ensure_backend() {
-    Some(backend) => Some(backend.mesh_allocator)
-    None => None
+pub fn delete_mesh(world : @ecs.World, mesh_id : Int) -> Bool {
+  guard render_context_for_world(world) is Some(backend) else { return false }
+  guard world.get_resource_mut(@render_mesh.MeshAllocator::resource())
+    is Some(allocator) else {
+    return false
   }
-}
-
-///|
-pub fn delete_mesh(mesh_id : Int) -> Bool {
-  if ensure_backend() is Some(backend) {
-    backend.delete_mesh(mesh_id)
-  } else {
-    false
-  }
+  allocator.modify(fn(allocator) { backend.delete_mesh(allocator, mesh_id) })
 }
 
 ///|
@@ -200,92 +202,15 @@ fn gpu_mesh_bind_index_buffer(
 }
 
 ///|
-fn parse_f32_csv(csv : String) -> Array[Float]? {
-  let trimmed = csv.trim().to_owned()
-  if trimmed == "" {
-    return Some([])
-  }
-  let values : Array[Float] = []
-  for part in csv.split(",") {
-    let token = part.trim().to_owned()
-    if token == "" {
-      continue
-    }
-    let parsed = @string.parse_double(token) catch { _ => return None }
-    values.push(Float::from_double(parsed))
-  }
-  Some(values)
-}
-
-///|
-pub fn create_mesh_capsule(
-  radius~ : Float,
-  half_length~ : Float,
-  segments~ : Int,
-) -> Int {
-  if ensure_backend() is Some(backend) {
-    return backend.create_mesh_capsule(radius, half_length, segments)
-  }
-  0
-}
-
-///|
-pub fn create_mesh_rectangle(width~ : Float, height~ : Float) -> Int {
-  if ensure_backend() is Some(backend) {
-    return backend.create_mesh_rectangle(width, height)
-  }
-  0
-}
-
-///|
-pub fn create_mesh_triangles(vertices_xy_csv~ : String) -> Int {
-  if parse_f32_csv(vertices_xy_csv) is Some(vertices) {
-    if ensure_backend() is Some(backend) {
-      let mesh_id = backend.create_mesh_triangles_xy(vertices)
-      if mesh_id <= 0 {
-        debug(
-          "[renderer] create_mesh_triangles failed: parsed_values=\{vertices.length().to_string()}",
-        )
-      }
-      return mesh_id
-    }
-  } else {
-    debug(
-      "[renderer] create_mesh_triangles parse failed: csv_len=\{vertices_xy_csv.length().to_string()}",
-    )
-  }
-  0
-}
-
-///|
-pub fn create_mesh_triangles_xyuvrgba(vertices_xyuvrgba_csv~ : String) -> Int {
-  if parse_f32_csv(vertices_xyuvrgba_csv) is Some(vertices) {
-    if ensure_backend() is Some(backend) {
-      let mesh_id = backend.create_mesh_triangles_xyuvrgba(vertices)
-      if mesh_id <= 0 {
-        debug(
-          "[renderer] create_mesh_triangles_xyuvrgba failed: parsed_values=\{vertices.length().to_string()}",
-        )
-      }
-      return mesh_id
-    }
-  } else {
-    debug(
-      "[renderer] create_mesh_triangles_xyuvrgba parse failed: csv_len=\{vertices_xyuvrgba_csv.length().to_string()}",
-    )
-  }
-  0
-}
-
-///|
 pub fn create_mesh2d_vertex_buffer(
+  world : @ecs.World,
   vertex_bytes~ : Bytes,
   vertex_count~ : Int,
   indices~ : Array[Int],
   primitive_topology~ : Int,
   mesh_vertex_layout~ : @mesh.MeshVertexBufferLayout,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     let mesh_id = backend.create_mesh2d_vertex_buffer(
       vertex_bytes, vertex_count, indices, primitive_topology, mesh_vertex_layout,
     )
@@ -300,32 +225,19 @@ pub fn create_mesh2d_vertex_buffer(
 }
 
 ///|
-pub fn create_mesh3d(
-  vertices_xyzuvrgba_csv~ : String,
-  primitive_topology~ : Int,
-) -> Int {
-  if parse_f32_csv(vertices_xyzuvrgba_csv) is Some(vertices) {
-    return create_mesh3d_xyznuvrgba(
-      vertices_xyznuvrgba=vertices,
-      primitive_topology~,
-    )
-  } else {
-    debug(
-      "[renderer] create_mesh3d parse failed: csv_len=\{vertices_xyzuvrgba_csv.length().to_string()}, topology=\{primitive_topology.to_string()}",
-    )
-  }
-  0
-}
-
-///|
 pub fn create_mesh3d_xyznuvrgba(
+  world : @ecs.World,
   vertices_xyznuvrgba~ : Array[Float],
   primitive_topology~ : Int,
 ) -> Int {
-  if ensure_backend() is Some(backend) {
-    let mesh_id = backend.create_mesh3d_xyznuvrgba(
-      vertices_xyznuvrgba, primitive_topology,
-    )
+  if render_context_for_world(world) is Some(backend) &&
+    world.get_resource_mut(@render_mesh.MeshAllocator::resource())
+    is Some(allocator) {
+    let mesh_id = allocator.modify(fn(allocator) {
+      backend.create_mesh3d_xyznuvrgba(
+        allocator, vertices_xyznuvrgba, primitive_topology,
+      )
+    })
     if mesh_id <= 0 {
       debug(
         "[renderer] create_mesh3d_xyznuvrgba failed: values=\{vertices_xyznuvrgba.length().to_string()}, topology=\{primitive_topology.to_string()}",
@@ -337,27 +249,8 @@ pub fn create_mesh3d_xyznuvrgba(
 }
 
 ///|
-pub fn create_mesh3d_xyznuvrgba_indexed(
-  vertices_xyznuvrgba~ : Array[Float],
-  indices~ : Array[Int],
-  primitive_topology~ : Int,
-) -> Int {
-  if ensure_backend() is Some(backend) {
-    let mesh_id = backend.create_mesh3d_xyznuvrgba_indexed(
-      vertices_xyznuvrgba, indices, primitive_topology,
-    )
-    if mesh_id <= 0 {
-      debug(
-        "[renderer] create_mesh3d_xyznuvrgba_indexed failed: values=\{vertices_xyznuvrgba.length().to_string()}, indices=\{indices.length().to_string()}, topology=\{primitive_topology.to_string()}",
-      )
-    }
-    return mesh_id
-  }
-  0
-}
-
-///|
 pub fn prepare_mesh3d_allocator_asset(
+  world : @ecs.World,
   mesh_id~ : Int,
   plan~ : @render_mesh.MeshAllocatorRenderMeshPlan,
   vertex_bytes~ : Bytes,
@@ -370,7 +263,7 @@ pub fn prepare_mesh3d_allocator_asset(
   index_start~ : Int,
   extra_buffer_usages? : UInt64 = 0UL,
 ) -> Bool {
-  match ensure_backend() {
+  match render_context_for_world(world) {
     Some(backend) =>
       backend.prepare_mesh3d_allocator_asset(
         mesh_id,
@@ -391,11 +284,12 @@ pub fn prepare_mesh3d_allocator_asset(
 
 ///|
 pub fn update_mesh3d_xyznuvrgba(
+  world : @ecs.World,
   mesh_id~ : Int,
   vertices_xyznuvrgba~ : Array[Float],
   primitive_topology~ : Int,
 ) -> Bool {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     return backend.update_mesh3d_xyznuvrgba(
       mesh_id, vertices_xyznuvrgba, primitive_topology,
     )
@@ -404,16 +298,3 @@ pub fn update_mesh3d_xyznuvrgba(
 }
 
 ///|
-pub fn update_mesh3d_xyznuvrgba_indexed(
-  mesh_id~ : Int,
-  vertices_xyznuvrgba~ : Array[Float],
-  indices~ : Array[Int],
-  primitive_topology~ : Int,
-) -> Bool {
-  if ensure_backend() is Some(backend) {
-    return backend.update_mesh3d_xyznuvrgba_indexed(
-      mesh_id, vertices_xyznuvrgba, indices, primitive_topology,
-    )
-  }
-  false
-}

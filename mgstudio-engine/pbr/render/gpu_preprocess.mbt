@@ -39,13 +39,16 @@ pub fn Render3dGpuPreprocessState::Render3dGpuPreprocessState() -> Render3dGpuPr
 pub fn render3d_gpu_preprocess_state(
   use_gpu_instance_buffer_builder : Bool,
   no_indirect_drawing : Bool,
+  gpu_culling_supported? : Bool = false,
 ) -> Render3dGpuPreprocessState {
   let enabled = render3d_gpu_preprocess_enabled()
   let builder_enabled = render3d_gpu_preprocess_builder_enabled(
     use_gpu_instance_buffer_builder,
   )
   let indirect_enabled = render3d_gpu_preprocess_camera_indirect_enabled(
-    use_gpu_instance_buffer_builder, no_indirect_drawing,
+    use_gpu_instance_buffer_builder,
+    no_indirect_drawing,
+    gpu_culling_supported~,
   )
   {
     enabled,
@@ -107,8 +110,8 @@ pub fn render3d_gpu_preprocess_builder_enabled(
 pub fn render3d_gpu_preprocess_camera_indirect_enabled(
   use_gpu_instance_buffer_builder : Bool,
   no_indirect_drawing : Bool,
+  gpu_culling_supported? : Bool = false,
 ) -> Bool {
-  let gpu_culling_supported = render3d_gpu_culling_supported()
   render3d_camera_indirect_enabled(
     use_gpu_instance_buffer_builder, gpu_culling_supported, no_indirect_drawing,
   )

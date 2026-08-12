@@ -49,8 +49,10 @@ pub fn RenderDiagnosticsModuleState::RenderDiagnosticsModuleState() -> RenderDia
 }
 
 ///|
-pub fn render_diagnostics_module_snapshot() -> @renderer.RenderDiagnosticsSnapshot {
-  @renderer.render_diagnostics_snapshot()
+pub fn render_diagnostics_module_snapshot(
+  world : @ecs.World,
+) -> @renderer.RenderDiagnosticsSnapshot {
+  @renderer.render_diagnostics_snapshot(world)
 }
 
 ///|
@@ -60,7 +62,7 @@ fn render_diagnostics_module_refresh_system(world : @ecs.World) -> Unit {
       ignore(
         state_ref.modify(fn(value) {
           value.sample_count = value.sample_count + 1
-          value.last_snapshot = @renderer.render_diagnostics_snapshot()
+          value.last_snapshot = @renderer.render_diagnostics_snapshot(world)
           value.last_sample_us = @time.host_time_now()
         }),
       )

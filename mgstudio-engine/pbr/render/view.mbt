@@ -84,6 +84,7 @@ fn render3d_mesh3d_lights_uniform_bytes_for_pass(
 
 ///|
 pub fn render3d_begin_pass_3d(
+  world : @ecs.World,
   target_id~ : Int,
   target_layer? : Int = -1,
   secondary_target_id? : Int = -1,
@@ -136,6 +137,14 @@ pub fn render3d_begin_pass_3d(
   prepass_motion_vector_texture_id? : Int = -1,
   prepass_deferred_texture_id? : Int = -1,
   prepass_deferred_lighting_pass_id_texture_id? : Int = -1,
+  ssao_gpu_resources? : @render_gpu.GpuScreenSpaceAmbientOcclusionResources? = None,
+  atmosphere_gpu_resources? : @render_gpu.GpuAtmosphereResources? = None,
+  clustered_decals_binding? : @render_gpu.GpuClusteredDecalsBinding? = None,
+  clustered_lights_binding? : @render_gpu.GpuClusteredLightsBinding? = None,
+  contact_shadows_binding? : @render_gpu.GpuContactShadowsBinding? = None,
+  fog_binding? : @render_gpu.GpuFogBinding? = None,
+  light_probes_binding? : @render_gpu.GpuLightProbesBinding? = None,
+  ssr_gpu_resources? : @render_gpu.GpuScreenSpaceReflectionsResources? = None,
   screen_space_reflections? : Bool = false,
   msaa_sample_count? : Int = 1,
   pass_kind~ : Int,
@@ -160,25 +169,46 @@ pub fn render3d_begin_pass_3d(
     Some(value) => value
     None => clip_from_world
   }
-  match
-    (
-      lighting.gpu_clustered_lights_bytes,
-      lighting.gpu_clusterable_object_index_lists_bytes,
-      lighting.gpu_cluster_offsets_and_counts_bytes,
-    ) {
-    (Some(clustered), Some(index_lists), Some(offsets_and_counts)) =>
-      @render_gpu.host_gpu_prepare_mesh3d_cluster_buffers(
-        clustered_lights_bytes=clustered,
-        clusterable_object_index_lists_bytes=index_lists,
-        cluster_offsets_and_counts_bytes=offsets_and_counts,
-      )
-    _ => ()
-  }
   let mesh3d_lights_uniform_bytes = render3d_mesh3d_lights_uniform_bytes_for_pass(
     lighting, directional_shadow_texture_id, directional_shadow_enabled, directional_shadow_cascade_count,
     directional_shadow_cascade_overlap, directional_shadow_cascade_data,
   )
-  @render_gpu.host_gpu_begin_pass_3d(
+  let globals_buffer = match
+    world.get_resource(@render_gpu.GlobalsBuffer::resource()) {
+    Some(buffer) => buffer.binding()
+    None => None
+  }
+  let visibility_ranges_binding = match
+    world.get_resource(
+      @render_view_visibility.RenderVisibilityRanges::resource(),
+    ) {
+    Some(ranges) => ranges.gpu_binding()
+    None => None
+  }
+  let shadow_samplers_binding = match
+    world.get_resource(ShadowSamplers::resource()) {
+    Some(samplers) => Some(samplers.gpu_binding())
+    None => None
+  }
+  let skin_binding = match world.get_resource(SkinUniforms::resource()) {
+    Some(uniforms) => uniforms.gpu_binding()
+    None => None
+  }
+  let morph_binding = match
+    (
+      world.get_resource(MorphUniforms::resource()),
+      world.get_resource(MorphIndices::resource()),
+      world.get_resource(Render3dMeshRuntimeState::resource()),
+    ) {
+    (Some(uniforms), Some(indices), Some(mesh_state)) =>
+      uniforms.gpu_binding(
+        mesh_state.morph_target_bindings(),
+        indices.descriptor_indices_by_weight_offset(),
+      )
+    _ => None
+  }
+  @render_phase.begin_pass_3d(
+    world,
     target_id~,
     target_layer~,
     secondary_target_id~,
@@ -317,6 +347,19 @@ pub fn render3d_begin_pass_3d(
     prepass_motion_vector_texture_id~,
     prepass_deferred_texture_id~,
     prepass_deferred_lighting_pass_id_texture_id~,
+    globals_buffer~,
+    ssao_gpu_resources~,
+    atmosphere_gpu_resources~,
+    clustered_decals_binding~,
+    clustered_lights_binding~,
+    contact_shadows_binding~,
+    fog_binding~,
+    visibility_ranges_binding~,
+    shadow_samplers_binding~,
+    skin_binding~,
+    morph_binding~,
+    light_probes_binding~,
+    ssr_gpu_resources~,
     screen_space_reflections~,
     msaa_sample_count~,
     pass_kind~,

@@ -16,35 +16,46 @@
 // Bevy source: `bevy/crates/bevy_render/src/gpu_readback.rs`.
 
 ///|
-pub fn screenshot_capture_surface_request() -> Int {
-  @render_view_window.screenshot_capture_surface_request()
+pub fn screenshot_capture_surface_request(world : @ecs.World) -> Int {
+  @render_view_window.screenshot_capture_surface_request(world)
 }
 
 ///|
-pub fn screenshot_capture_surface_target_request(target_id~ : Int) -> Int {
-  @render_view_window.screenshot_capture_surface_target_request(target_id~)
+pub fn screenshot_capture_surface_target_request(
+  world : @ecs.World,
+  target_id~ : Int,
+) -> Int {
+  @render_view_window.screenshot_capture_surface_target_request(
+    world,
+    target_id~,
+  )
 }
 
 ///|
-pub fn screenshot_capture_texture_request(texture_id~ : Int) -> Int {
-  @render_view_window.screenshot_capture_texture_request(texture_id~)
+pub fn screenshot_capture_texture_request(
+  world : @ecs.World,
+  texture_id~ : Int,
+) -> Int {
+  @render_view_window.screenshot_capture_texture_request(world, texture_id~)
 }
 
 ///|
 pub fn screenshot_take_capture_result(
+  world : @ecs.World,
   capture_id : Int,
 ) -> @renderer.ScreenshotCaptureResult? {
-  @render_view_window.screenshot_take_capture_result(capture_id)
+  @render_view_window.screenshot_take_capture_result(world, capture_id)
 }
 
 ///|
 pub fn screenshot_capture_texture_sync(
+  world : @ecs.World,
   texture_id~ : Int,
 ) -> @renderer.ScreenshotCaptureResult? {
-  @render_view_window.screenshot_capture_texture_sync(texture_id~)
+  @render_view_window.screenshot_capture_texture_sync(world, texture_id~)
 }
 
 ///|
-pub fn screenshot_parity_capture_completed() -> Bool {
-  @render_view_window.screenshot_parity_capture_completed()
+pub fn screenshot_parity_capture_completed(world : @ecs.World) -> Bool {
+  @render_view_window.screenshot_parity_capture_completed(world)
 }

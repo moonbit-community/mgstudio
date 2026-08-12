@@ -2,6 +2,7 @@ import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
+  "Milky2018/mgstudio/diagnostic/frame_count",
   "Milky2018/mgstudio/sprite_render",
   "Milky2018/mgstudio/pbr",
   "Milky2018/mgstudio/render",
@@ -19,3 +20,7 @@ import {
 }
 
 supported_targets = "native"
+
+import {
+  "Milky2018/mgstudio/render/renderer",
+} for "wbtest"

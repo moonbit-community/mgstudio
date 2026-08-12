@@ -17,6 +17,7 @@
 
 ///|
 pub fn render_phase_begin_pass(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -36,7 +37,8 @@ pub fn render_phase_begin_pass(
   viewport_depth_max~ : Float,
   clear_enabled~ : Int,
 ) -> Unit {
-  @renderer.begin_pass(
+  @renderer.begin_pass_for_world(
+    world,
     target_id~,
     width~,
     height~,
@@ -60,6 +62,7 @@ pub fn render_phase_begin_pass(
 
 ///|
 pub fn render_phase_begin_pass_with_depth(
+  world : @ecs.World,
   target_id~ : Int,
   width~ : Int,
   height~ : Int,
@@ -80,6 +83,7 @@ pub fn render_phase_begin_pass_with_depth(
   clear_enabled~ : Int,
 ) -> Unit {
   @renderer.begin_pass_with_depth(
+    world,
     target_id~,
     width~,
     height~,
@@ -103,6 +107,7 @@ pub fn render_phase_begin_pass_with_depth(
 
 ///|
 pub fn render_phase_begin_pass_3d(
+  world : @ecs.World,
   target_id~ : Int,
   target_layer? : Int = -1,
   secondary_target_id? : Int = -1,
@@ -223,6 +228,7 @@ pub fn render_phase_begin_pass_3d(
   clear_enabled~ : Int,
 ) -> Unit {
   @renderer.begin_pass_3d(
+    world,
     target_id~,
     target_layer~,
     secondary_target_id~,
@@ -345,6 +351,6 @@ pub fn render_phase_begin_pass_3d(
 }
 
 ///|
-pub fn render_phase_end_pass() -> Unit {
-  @renderer.end_pass()
+pub fn render_phase_end_pass(world : @ecs.World) -> Unit {
+  @renderer.end_pass_for_world(world)
 }

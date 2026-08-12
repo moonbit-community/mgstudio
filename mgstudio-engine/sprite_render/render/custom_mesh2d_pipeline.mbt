@@ -13,27 +13,13 @@
 // limitations under the License.
 
 ///|
-priv struct CustomMesh2dPipelineIdState {
-  mut next : UInt64
-}
-
-///|
-let custom_mesh2d_pipeline_id_state : CustomMesh2dPipelineIdState = {
-  next: 1UL,
-}
-
-///|
-fn next_custom_mesh2d_pipeline_id() -> UInt64 {
-  let id = custom_mesh2d_pipeline_id_state.next
-  custom_mesh2d_pipeline_id_state.next = id + 1UL
-  id
-}
-
-///|
 pub struct CustomMesh2dPipelineDescriptor {
-  pipeline_id : UInt64
   shader_path : String
   phase : Int
+  specialized_pipeline_ids : @hashmap.HashMap[
+    String,
+    @render_resource.CachedRenderPipelineId,
+  ]
 }
 
 ///|
@@ -41,14 +27,7 @@ pub fn CustomMesh2dPipelineDescriptor::new(
   shader_path : String,
   phase? : Int = 1,
 ) -> CustomMesh2dPipelineDescriptor {
-  { pipeline_id: next_custom_mesh2d_pipeline_id(), shader_path, phase }
-}
-
-///|
-pub fn CustomMesh2dPipelineDescriptor::pipeline_id(
-  self : CustomMesh2dPipelineDescriptor,
-) -> UInt64 {
-  self.pipeline_id
+  { shader_path, phase, specialized_pipeline_ids: HashMap([]) }
 }
 
 ///|
@@ -293,22 +272,320 @@ fn custom_mesh2d_pipeline_phase_for_draw(
 
 ///|
 fn draw_custom_mesh2d_pipeline_item(
+  world : @ecs.World,
   slots : CustomMesh2dPipelineSlots,
   mesh : ExtractedMesh2d,
 ) -> Unit {
   guard slots.get(mesh.entity.main_entity) is Some(descriptor) else { return }
-  @renderer.host_gpu_register_mesh2d_pipeline_descriptor(
-    pipeline_id=descriptor.pipeline_id,
-    shader_path=descriptor.shader_path,
-  )
+  guard @renderer.mesh_info(world, mesh.payload.mesh_id) is Some(mesh_info) else {
+    return
+  }
+  guard @renderer.mesh2d_vertex_layout(world, mesh_id=mesh.payload.mesh_id)
+    is Some(mesh_vertex_layout) else {
+    return
+  }
+  guard custom_mesh2d_vertex_buffer_layout(mesh_vertex_layout)
+    is Some(vertex_buffer_layout) else {
+    return
+  }
+  guard @renderer.active_tracked_render_pass(world) is Some(tracked_pass) else {
+    return
+  }
+  guard tracked_pass.color_format_raw() is Some(target_format) else { return }
+  guard @renderer.mesh2d_pipeline_bind_group_layouts(world)
+    is Some(native_layout) else {
+    return
+  }
+  guard world.get_resource(@renderer.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return
+  }
+  let with_depth = tracked_pass.has_depth()
+  let cache_key = "\{descriptor.shader_path}:\{target_format.to_string()}:\{with_depth.to_string()}:\{mesh_info.primitive_topology().to_string()}:\{custom_mesh2d_vertex_layout_cache_key(vertex_buffer_layout)}"
+  let pipeline_id = match descriptor.specialized_pipeline_ids.get(cache_key) {
+    Some(id) => id
+    None => {
+      let shader_defs = custom_mesh2d_shader_defs(mesh_vertex_layout)
+      let base = @renderer.RenderPipelineDescriptor::RenderPipelineDescriptor()
+        .with_label(Some("custom_mesh2d_pipeline"))
+        .with_native_layout(native_layout)
+        .with_vertex(
+          @renderer.VertexState::new(
+            Some(descriptor.shader_path),
+            shader_defs.copy(),
+            Some("vertex"),
+            [vertex_buffer_layout],
+          ),
+        )
+        .with_fragment(
+          Some(
+            @renderer.FragmentState::new(
+              Some(descriptor.shader_path),
+              shader_defs,
+              Some("fragment"),
+              [
+                Some(
+                  @render_resource.ColorTargetState::new(
+                    target_format,
+                    @wgpu.COLOR_WRITE_MASK_ALL,
+                    blend=Some(@render_resource.BlendState::alpha_blending()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        )
+        .with_primitive(
+          @renderer.PrimitiveState::PrimitiveState()
+          .with_topology(mesh_info.primitive_topology())
+          .with_strip_index_format(custom_mesh2d_strip_index_format(mesh_info))
+          .with_cull_mode(Some(@wgpu.CULL_MODE_BACK)),
+        )
+      let pipeline_descriptor = if with_depth {
+        base.with_depth_stencil(
+          Some(
+            @render_resource.DepthStencilState::new(
+              @wgpu.TEXTURE_FORMAT_DEPTH32_FLOAT,
+              false,
+              @wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
+            ),
+          ),
+        )
+      } else {
+        base
+      }
+      let id = pipeline_cache.queue_render_pipeline(pipeline_descriptor)
+      descriptor.specialized_pipeline_ids.set(cache_key, id)
+      id
+    }
+  }
   let transform = mesh.payload.transform
-  @renderer.host_gpu_draw_mesh2d_pipeline(
+  @renderer.draw_mesh2d_pipeline(
+    world,
     mesh_id=mesh.payload.mesh_id,
     x=transform.translation.x,
     y=transform.translation.y,
     rotation=transform.rotation_z(),
     scale_x=transform.scale.x,
     scale_y=transform.scale.y,
-    pipeline_id=descriptor.pipeline_id,
+    pipeline_id=pipeline_id.id(),
   )
+}
+
+///|
+fn custom_mesh2d_vertex_attribute_descriptor(
+  attribute : @mesh.MeshVertexAttribute,
+  shader_location : Int,
+) -> @mesh.VertexAttributeDescriptor {
+  @mesh.VertexAttributeDescriptor::new(
+    shader_location~,
+    id=attribute.id(),
+    name=attribute.name(),
+  )
+}
+
+///|
+fn custom_mesh2d_vertex_buffer_layout(
+  layout : @mesh.MeshVertexBufferLayout,
+) -> @mesh.VertexBufferLayout? {
+  let attributes : Array[@mesh.VertexAttributeDescriptor] = []
+  let known = [
+    (@mesh.MeshVertexAttribute::position(), 0),
+    (@mesh.MeshVertexAttribute::normal(), 1),
+    (@mesh.MeshVertexAttribute::uv_0(), 2),
+    (@mesh.MeshVertexAttribute::tangent(), 3),
+    (@mesh.MeshVertexAttribute::color(), 4),
+  ]
+  for entry in known {
+    if layout.contains(entry.0.id()) {
+      attributes.push(
+        custom_mesh2d_vertex_attribute_descriptor(entry.0, entry.1),
+      )
+    }
+  }
+  Some(layout.get_layout(attributes)) catch {
+    _ => None
+  }
+}
+
+///|
+fn custom_mesh2d_shader_defs(
+  layout : @mesh.MeshVertexBufferLayout,
+) -> Array[@renderer.ShaderDefVal] {
+  let defs : Array[@renderer.ShaderDefVal] = [
+    UInt("PER_OBJECT_BUFFER_BATCH_SIZE", 128U),
+  ]
+  let known = [
+    (@mesh.MeshVertexAttribute::position(), "VERTEX_POSITIONS"),
+    (@mesh.MeshVertexAttribute::normal(), "VERTEX_NORMALS"),
+    (@mesh.MeshVertexAttribute::uv_0(), "VERTEX_UVS"),
+    (@mesh.MeshVertexAttribute::tangent(), "VERTEX_TANGENTS"),
+    (@mesh.MeshVertexAttribute::color(), "VERTEX_COLORS"),
+  ]
+  for entry in known {
+    if layout.contains(entry.0.id()) {
+      defs.push(Flag(entry.1))
+    }
+  }
+  defs
+}
+
+///|
+fn custom_mesh2d_vertex_layout_cache_key(
+  layout : @mesh.VertexBufferLayout,
+) -> String {
+  let mut key = "\{layout.array_stride.to_string()}:\{Repr(layout.step_mode).to_string()}"
+  for attribute in layout.attributes {
+    key = key +
+      "|\{attribute.offset.to_string()}:\{Repr(attribute.format).to_string()}:\{attribute.shader_location.to_string()}"
+  }
+  key
+}
+
+///|
+fn custom_mesh2d_strip_index_format(
+  mesh_info : @renderer.HostGpuMeshInfo,
+) -> UInt? {
+  let topology = mesh_info.primitive_topology()
+  if topology != @wgpu.PRIMITIVE_TOPOLOGY_LINE_STRIP &&
+    topology != @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP {
+    return None
+  }
+  if mesh_info.index_count() <= 0 {
+    None
+  } else if mesh_info.uses_u32_indices() {
+    Some(@wgpu.INDEX_FORMAT_UINT32)
+  } else {
+    Some(@wgpu.INDEX_FORMAT_UINT16)
+  }
+}
+
+///|
+priv struct Wireframe2dPipeline {
+  specialized_pipeline_ids : @hashmap.HashMap[
+    String,
+    @render_resource.CachedRenderPipelineId,
+  ]
+}
+
+///|
+fn Wireframe2dPipeline::new() -> Wireframe2dPipeline {
+  { specialized_pipeline_ids: HashMap([]) }
+}
+
+///|
+let wireframe2d_pipeline_resource_key : @ecs.ResourceKey[Wireframe2dPipeline] = @ecs.register_resource(
+  debug_name="mgstudio_sprite_render::Wireframe2dPipeline",
+)
+
+///|
+fn init_wireframe2d_pipeline(world : @ecs.World) -> Unit {
+  if world.get_resource(wireframe2d_pipeline_resource_key) is None {
+    world.insert_resource(
+      wireframe2d_pipeline_resource_key,
+      Wireframe2dPipeline::new(),
+    )
+  }
+}
+
+///|
+fn wireframe2d_pipeline_id(
+  world : @ecs.World,
+  mesh_id : Int,
+  blend : Bool,
+) -> @render_resource.CachedRenderPipelineId? {
+  guard world.get_resource(wireframe2d_pipeline_resource_key)
+    is Some(wireframe_pipeline) else {
+    return None
+  }
+  guard world.get_resource(@renderer.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return None
+  }
+  guard @renderer.mesh_info(world, mesh_id) is Some(mesh_info) else {
+    return None
+  }
+  guard @renderer.mesh2d_vertex_layout(world, mesh_id~)
+    is Some(mesh_vertex_layout) else {
+    return None
+  }
+  guard custom_mesh2d_vertex_buffer_layout(mesh_vertex_layout)
+    is Some(vertex_buffer_layout) else {
+    return None
+  }
+  guard @renderer.active_tracked_render_pass(world) is Some(tracked_pass) else {
+    return None
+  }
+  guard tracked_pass.color_format_raw() is Some(target_format) else {
+    return None
+  }
+  guard @renderer.mesh2d_wireframe_pipeline_bind_group_layouts(world)
+    is Some(native_layout) else {
+    return None
+  }
+  let with_depth = tracked_pass.has_depth()
+  let cache_key = "\{target_format.to_string()}:\{with_depth.to_string()}:\{blend.to_string()}:\{mesh_info.primitive_topology().to_string()}:\{custom_mesh2d_vertex_layout_cache_key(vertex_buffer_layout)}"
+  match wireframe_pipeline.specialized_pipeline_ids.get(cache_key) {
+    Some(id) => Some(id)
+    None => {
+      let shader_defs = custom_mesh2d_shader_defs(mesh_vertex_layout)
+      let base = @renderer.RenderPipelineDescriptor::RenderPipelineDescriptor()
+        .with_label(Some("wireframe2d_pipeline"))
+        .with_native_layout(native_layout)
+        .with_immediate_size(16U)
+        .with_vertex(
+          @renderer.VertexState::new(
+            Some(MESH2D_SHADER_PATH),
+            shader_defs.copy(),
+            Some("vertex"),
+            [vertex_buffer_layout],
+          ),
+        )
+        .with_fragment(
+          Some(
+            @renderer.FragmentState::new(
+              Some(MESH2D_WIREFRAME_SHADER_PATH),
+              shader_defs,
+              Some("fragment"),
+              [
+                Some(
+                  @render_resource.ColorTargetState::new(
+                    target_format,
+                    @wgpu.COLOR_WRITE_MASK_ALL,
+                    blend=if blend {
+                      Some(@render_resource.BlendState::alpha_blending())
+                    } else {
+                      None
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        )
+        .with_primitive(
+          @renderer.PrimitiveState::PrimitiveState()
+          .with_topology(mesh_info.primitive_topology())
+          .with_strip_index_format(custom_mesh2d_strip_index_format(mesh_info))
+          .with_cull_mode(Some(@wgpu.CULL_MODE_NONE))
+          .with_polygon_mode(Some(@wgpu.POLYGON_MODE_LINE)),
+        )
+      let descriptor = if with_depth {
+        base.with_depth_stencil(
+          Some(
+            @render_resource.DepthStencilState::new(
+              @wgpu.TEXTURE_FORMAT_DEPTH32_FLOAT,
+              !blend,
+              @wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
+            ),
+          ),
+        )
+      } else {
+        base
+      }
+      let id = pipeline_cache.queue_render_pipeline(descriptor)
+      wireframe_pipeline.specialized_pipeline_ids.set(cache_key, id)
+      Some(id)
+    }
+  }
 }

@@ -15,26 +15,7 @@
 ///|
 priv struct RunnerSurfaceBinding {
   host_window : @window.HostWindow
-  surface : @render.HostGpuSurface
   target_id : Int
-  width : Int
-  height : Int
-  present_mode : @render.HostGpuPresentMode
-  composite_alpha_mode : @render.HostGpuCompositeAlphaMode
-  desired_maximum_frame_latency : Int
-}
-
-///|
-fn runner_surface_binding_find(
-  bindings : Array[RunnerSurfaceBinding],
-  host_window : @window.HostWindow,
-) -> RunnerSurfaceBinding? {
-  for binding in bindings {
-    if binding.host_window == host_window {
-      return Some(binding)
-    }
-  }
-  None
 }
 
 ///|
@@ -44,19 +25,6 @@ fn runner_host_entry_is_closing(
 ) -> Bool {
   (try! world.get_by_key(entry.entity, @window.ecs_key_closing_window))
   is Some(_)
-}
-
-///|
-fn runner_surface_binding_has_host_entry(
-  binding : RunnerSurfaceBinding,
-  entries : Array[@window.WindowHostEntry],
-) -> Bool {
-  for entry in entries {
-    if entry.host_window == binding.host_window {
-      return true
-    }
-  }
-  false
 }
 
 ///|
@@ -76,76 +44,6 @@ fn runner_surface_binding_ordered(
     }
   }
   ordered
-}
-
-///|
-fn runner_surface_present_mode(
-  window : @window.Window?,
-) -> @render.HostGpuPresentMode {
-  match window {
-    Some(value) =>
-      match value.present_mode {
-        AutoVsync => AutoVsync
-        AutoNoVsync => AutoNoVsync
-        Fifo => Fifo
-        FifoRelaxed => FifoRelaxed
-        Immediate => Immediate
-        Mailbox => Mailbox
-      }
-    None => Fifo
-  }
-}
-
-///|
-fn runner_surface_composite_alpha_mode(
-  window : @window.Window?,
-) -> @render.HostGpuCompositeAlphaMode {
-  match window {
-    Some(value) =>
-      match value.composite_alpha_mode {
-        Auto => Auto
-        Opaque => Opaque
-        PreMultiplied => PreMultiplied
-        PostMultiplied => PostMultiplied
-        Inherit => Inherit
-      }
-    None => @render.HostGpuCompositeAlphaMode::default()
-  }
-}
-
-///|
-fn runner_surface_desired_maximum_frame_latency(
-  window : @window.Window?,
-) -> Int {
-  let desired = match window {
-    Some(value) =>
-      match value.desired_maximum_frame_latency {
-        Some(latency) => latency
-        None => @render.HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY
-      }
-    None => @render.HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY
-  }
-  if desired >= 1 {
-    desired
-  } else {
-    @render.HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY
-  }
-}
-
-///|
-fn runner_surface_physical_width(window : @window.Window?) -> Int {
-  match window {
-    Some(value) => value.physical_width()
-    None => 0
-  }
-}
-
-///|
-fn runner_surface_physical_height(window : @window.Window?) -> Int {
-  match window {
-    Some(value) => value.physical_height()
-    None => 0
-  }
 }
 
 ///|
@@ -313,9 +211,11 @@ fn screenshot_pixels_have_non_black_rgb(pixels : Bytes) -> Bool {
 
 ///|
 fn screenshot_try_non_black_texture_capture(
+  world : @ecs.World,
   texture_id : Int,
 ) -> @renderer.ScreenshotCaptureResult? {
-  guard @render.screenshot_capture_texture_sync(texture_id~) is Some(capture) else {
+  guard @render.screenshot_capture_texture_sync(world, texture_id~)
+    is Some(capture) else {
     return None
   }
   if !screenshot_pixels_have_non_black_rgb(capture.pixels) {
@@ -421,9 +321,6 @@ fn WinitAppRunnerState::mark_app_update_complete(
 fn WinitAppRunnerState::release_all_surfaces(
   self : WinitAppRunnerState,
 ) -> Unit {
-  for binding in self.runner_surfaces {
-    @render.host_gpu_release_surface(binding.surface)
-  }
   self.runner_surfaces.clear()
 }
 
@@ -463,88 +360,12 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
     host_entries.length(),
   )
   let next_surfaces : Array[RunnerSurfaceBinding] = []
-  let previous_surfaces = self.runner_surfaces
-  for previous in previous_surfaces {
-    if !runner_surface_binding_has_host_entry(previous, host_entries) {
-      @render.host_gpu_release_surface(previous.surface)
-    }
-  }
   for entry in host_entries {
     let host_window = entry.host_window
-    let window_component = try! world.get_by_key(
-      entry.entity,
-      @window.Window::component(),
+    let target_id = @render_view_window.surface_target_id_for_window(
+      world, host_window,
     )
-    let present_mode = runner_surface_present_mode(window_component)
-    let composite_alpha_mode = runner_surface_composite_alpha_mode(
-      window_component,
-    )
-    let desired_maximum_frame_latency = runner_surface_desired_maximum_frame_latency(
-      window_component,
-    )
-    let width = runner_surface_physical_width(window_component)
-    let height = runner_surface_physical_height(window_component)
-    if runner_surface_binding_find(previous_surfaces, host_window)
-      is Some(previous) {
-      if width > 0 &&
-        height > 0 &&
-        (
-          width != previous.width ||
-          height != previous.height ||
-          present_mode != previous.present_mode ||
-          composite_alpha_mode != previous.composite_alpha_mode ||
-          desired_maximum_frame_latency !=
-          previous.desired_maximum_frame_latency
-        ) {
-        @render.host_gpu_configure_surface(
-          surface=previous.surface,
-          width~,
-          height~,
-          present_mode~,
-          composite_alpha_mode~,
-          desired_maximum_frame_latency~,
-        )
-      }
-      next_surfaces.push({
-        host_window,
-        surface: previous.surface,
-        target_id: previous.target_id,
-        width,
-        height,
-        present_mode,
-        composite_alpha_mode,
-        desired_maximum_frame_latency,
-      })
-      continue
-    }
-
-    let raw_handle = match
-      (try! world.get_by_key(entry.entity, @window.ecs_key_raw_handle_wrapper)) {
-      Some(handle) => handle
-      None => abort("winit: host window has no typed raw handle wrapper")
-    }
-    let surface = @render.host_gpu_create_surface(raw_handle)
-    let target_id = @render.host_gpu_surface_target_id(surface)
-    if width > 0 && height > 0 {
-      @render.host_gpu_configure_surface(
-        surface~,
-        width~,
-        height~,
-        present_mode~,
-        composite_alpha_mode~,
-        desired_maximum_frame_latency~,
-      )
-    }
-    next_surfaces.push({
-      host_window,
-      surface,
-      target_id,
-      width,
-      height,
-      present_mode,
-      composite_alpha_mode,
-      desired_maximum_frame_latency,
-    })
+    next_surfaces.push({ host_window, target_id })
   }
   self.runner_surfaces = next_surfaces
   @app.timeline_trace_emit_counter_int(
@@ -580,7 +401,10 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
       self.debug_screenshot_texture_id <= 0 &&
       next_render_frame >= self.debug_screenshot_frame &&
       i == capture_surface_index {
-      let capture_id = @render.screenshot_capture_surface_request()
+      let capture_id = @render.screenshot_capture_surface_target_request(
+        world,
+        target_id=ordered_surface_bindings[i].target_id,
+      )
       if capture_id > 0 {
         self.debug_screenshot_requested = true
         self.debug_screenshot_capture_id = capture_id
@@ -600,17 +424,21 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
     let capture0 = if self.debug_screenshot_texture_id > 0 &&
       next_render_frame >= self.debug_screenshot_frame {
       @render.screenshot_capture_texture_sync(
+        world,
         texture_id=self.debug_screenshot_texture_id,
       )
     } else if self.debug_screenshot_capture_id > 0 {
-      @render.screenshot_take_capture_result(self.debug_screenshot_capture_id)
+      @render.screenshot_take_capture_result(
+        world,
+        self.debug_screenshot_capture_id,
+      )
     } else {
       None
     }
     let capture = if self.debug_screenshot_texture_id > 0 {
       capture0
     } else {
-      screenshot_capture_with_texture_fallback(capture0)
+      screenshot_capture_with_texture_fallback(world, capture0)
     }
     if capture is Some(capture) {
       @asset.host_asset_save_rgba8_png(
@@ -626,7 +454,7 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
       }
     }
   }
-  if @render.screenshot_parity_capture_completed() {
+  if @render.screenshot_parity_capture_completed(world) {
     self.close_all_host_windows()
     return
   }
@@ -843,13 +671,14 @@ impl @window_macos.ApplicationHandler for WinitAppRunnerState with fn about_to_w
 
 ///|
 fn screenshot_capture_with_texture_fallback(
+  world : @ecs.World,
   capture : @renderer.ScreenshotCaptureResult?,
 ) -> @renderer.ScreenshotCaptureResult? {
   guard capture is Some(surface_capture) else { return None }
   if screenshot_pixels_have_non_black_rgb(surface_capture.pixels) {
     return Some(surface_capture)
   }
-  let texture_refs = @renderer.screenshot_texture_refs()
+  let texture_refs = @renderer.screenshot_texture_refs(world)
   if texture_refs.length() == 0 {
     return Some(surface_capture)
   }
@@ -859,7 +688,7 @@ fn screenshot_capture_with_texture_fallback(
       texture_ref.height != surface_capture.height {
       continue
     }
-    guard screenshot_try_non_black_texture_capture(texture_ref.id)
+    guard screenshot_try_non_black_texture_capture(world, texture_ref.id)
       is Some(texture_capture) else {
       continue
     }
@@ -868,7 +697,7 @@ fn screenshot_capture_with_texture_fallback(
     )
     return Some(texture_capture)
   }
-  let fallback_upper_bound = @renderer.screenshot_resource_id_upper_bound()
+  let fallback_upper_bound = @renderer.screenshot_resource_id_upper_bound(world)
   if fallback_upper_bound > 0 {
     @window.host_debug_string(
       value="[screenshot] surface capture remains black; no non-black same-size texture in resource_id<= \{fallback_upper_bound.to_string()}",

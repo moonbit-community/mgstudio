@@ -153,6 +153,175 @@ test "shader cache lifecycle tracks waiting imports and dependent invalidation" 
 }
 
 ///|
+test "shader cache composes custom WGSL imports from Shader assets" {
+  let cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
+    0, shader_cache_dummy_load_module,
+  )
+  let library_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(21)
+  let root_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(22)
+  ignore(
+    cache.set_shader(
+      library_id,
+      @shader.Shader::from_wgsl(
+        "#define_import_path test::math\nfn answer() -> f32 { return 42.0; }\n",
+        "shaders/math.wgsl",
+      ),
+    ),
+  )
+  ignore(
+    cache.set_shader(
+      root_id,
+      @shader.Shader::from_wgsl(
+        "#import test::math::answer\n@fragment fn fragment() -> @location(0) vec4<f32> { return vec4(answer()); }\n",
+        "shaders/root.wgsl",
+      ),
+    ),
+  )
+
+  let compiled = try! cache.get(root_id.index(), root_id, [])
+
+  debug_inspect(compiled.contains("return 42f"), content="true")
+  debug_inspect(compiled.contains("#import"), content="false")
+}
+
+///|
+test "shader cache resolves quoted imports through an asset-path alias" {
+  let cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
+    0, shader_cache_dummy_load_module,
+  )
+  let library_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(31)
+  let root_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(32)
+  ignore(
+    cache.set_shader(
+      library_id,
+      @shader.Shader::from_wgsl(
+        "#define_import_path test::asset_alias\nfn answer() -> f32 { return 42.0; }\n",
+        "shaders/asset_alias.wgsl",
+      ),
+    ),
+  )
+  ignore(
+    cache.set_shader(
+      root_id,
+      @shader.Shader::from_wgsl(
+        "#import \"shaders/asset_alias.wgsl\"::answer\n@fragment fn fragment() -> @location(0) vec4<f32> { return vec4(answer()); }\n",
+        "shaders/asset_alias_root.wgsl",
+      ),
+    ),
+  )
+  let compiled = try! cache.get(root_id.index(), root_id, [])
+  debug_inspect(compiled.contains("return 42f"), content="true")
+}
+
+///|
+test "shader cache applies pipeline defs inside imported conditional modules" {
+  let cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
+    0, shader_cache_dummy_load_module,
+  )
+  let library_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(23)
+  let root_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(24)
+  ignore(
+    cache.set_shader(
+      library_id,
+      @shader.Shader::from_wgsl(
+        (
+          #|#define_import_path test::conditional
+          #|fn answer() -> f32 {
+          #|#ifdef OUTER
+          #|#ifdef LEFT
+          #|  return 1.0;
+          #|#else   // LEFT
+          #|  return 2.0;
+          #|#endif  // LEFT
+          #|#else   // OUTER
+          #|  return 3.0;
+          #|#endif  // OUTER
+          #|}
+          #|
+        ),
+        "shaders/conditional.wgsl",
+      ),
+    ),
+  )
+  ignore(
+    cache.set_shader(
+      root_id,
+      @shader.Shader::from_wgsl(
+        (
+          #|#import test::conditional::answer
+          #|@fragment fn fragment() -> @location(0) vec4<f32> {
+          #|  return vec4(answer());
+          #|}
+          #|
+        ),
+        "shaders/conditional_root.wgsl",
+      ),
+    ),
+  )
+
+  let compiled = try! cache.get(root_id.index(), root_id, [
+    @shader.shader_def("OUTER"),
+    @shader.shader_def("LEFT"),
+  ])
+  debug_inspect(compiled.contains("return 1f"), content="true")
+  debug_inspect(compiled.contains("return 2f"), content="false")
+  debug_inspect(compiled.contains("return 3f"), content="false")
+}
+
+///|
+test "shader cache leaves runtime buffer binding mode to pipeline shader defs" {
+  let storage_cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
+    0, shader_cache_dummy_load_module,
+  )
+  let storage_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(31)
+  ignore(
+    storage_cache.set_shader(
+      storage_id,
+      @shader.Shader::from_wgsl(
+        (
+          #|#ifdef PER_OBJECT_BUFFER_BATCH_SIZE
+          #|var<uniform> mesh: array<u32, #{PER_OBJECT_BUFFER_BATCH_SIZE}u>;
+          #|#else
+          #|var<storage> mesh: array<u32>;
+          #|#endif
+          #|
+        ),
+        "shaders/runtime_buffer_mode.wgsl",
+      ),
+    ),
+  )
+  let storage_source = try! storage_cache.get(storage_id.index(), storage_id, [])
+  debug_inspect(storage_source.contains("var<storage> mesh"), content="true")
+  debug_inspect(storage_source.contains("var<uniform> mesh"), content="false")
+
+  let uniform_cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
+    0, shader_cache_dummy_load_module,
+  )
+  let uniform_id : @asset.AssetId[@shader.Shader] = @asset.AssetId::new(32)
+  ignore(
+    uniform_cache.set_shader(
+      uniform_id,
+      @shader.Shader::from_wgsl(
+        (
+          #|#ifdef PER_OBJECT_BUFFER_BATCH_SIZE
+          #|var<uniform> mesh: array<u32, #{PER_OBJECT_BUFFER_BATCH_SIZE}u>;
+          #|#else
+          #|var<storage> mesh: array<u32>;
+          #|#endif
+          #|
+        ),
+        "shaders/runtime_buffer_mode.wgsl",
+      ),
+    ),
+  )
+  let uniform_source = try! uniform_cache.get(uniform_id.index(), uniform_id, [
+    UInt("PER_OBJECT_BUFFER_BATCH_SIZE", 4U),
+  ])
+  debug_inspect(uniform_source.contains("var<uniform> mesh"), content="true")
+  debug_inspect(uniform_source.contains("var<storage> mesh"), content="false")
+}
+
+///|
 test "shader cache compiles wesl through loaded shader assets and bool defs" {
   let cache : @shader.ShaderCache[String, Int] = @shader.ShaderCache::new(
     0, shader_cache_dummy_load_module,

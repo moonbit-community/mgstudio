@@ -44,7 +44,12 @@ pub impl @app.Plugin for ViewPlugin with fn finish(_self, app) {
     next.modify_sub_app(RenderApp, fn(render_app) {
       init_view_uniforms(render_app.world())
       init_view_target_attachments(render_app.world())
-      render_app
+      render_app.add_systems(
+        @app.schedule_label("mgstudio.render"),
+        @app.system(prepare_view_uniforms_system)
+        .named("mgstudio_render::prepare_view_uniforms")
+        .in_set(@app.system_set("mgstudio.render.prepare_resources")),
+      )
     }),
   )
   next
@@ -135,6 +140,15 @@ pub fn ViewUniformMat3::identity() -> ViewUniformMat3 {
 }
 
 ///|
+pub fn ViewUniformMat3::from_cols(
+  x_axis : @math.Vec3,
+  y_axis : @math.Vec3,
+  z_axis : @math.Vec3,
+) -> ViewUniformMat3 {
+  { x_axis, y_axis, z_axis }
+}
+
+///|
 pub(all) struct ViewUniformMat4 {
   x_axis : @math.Vec4
   y_axis : @math.Vec4
@@ -149,6 +163,18 @@ pub fn ViewUniformMat4::identity() -> ViewUniformMat4 {
     y_axis: @math.Vec4::new(0.0F, 1.0F, 0.0F, 0.0F),
     z_axis: @math.Vec4::new(0.0F, 0.0F, 1.0F, 0.0F),
     w_axis: @math.Vec4::new(0.0F, 0.0F, 0.0F, 1.0F),
+  }
+}
+
+///|
+pub fn ViewUniformMat4::from_projection_matrix(
+  matrix : @camera_projection3d.ProjectionMatrix3d,
+) -> ViewUniformMat4 {
+  {
+    x_axis: matrix.x_axis,
+    y_axis: matrix.y_axis,
+    z_axis: matrix.z_axis,
+    w_axis: matrix.w_axis,
   }
 }
 
@@ -179,6 +205,33 @@ pub fn ColorGradingUniform::ColorGradingUniform() -> ColorGradingUniform {
     exposure: 0.0F,
     hue: 0.0F,
     post_saturation: 1.0F,
+  }
+}
+
+///|
+pub fn ColorGradingUniform::new(
+  balance : ViewUniformMat3,
+  saturation : @math.Vec3,
+  contrast : @math.Vec3,
+  gamma : @math.Vec3,
+  gain : @math.Vec3,
+  lift : @math.Vec3,
+  midtone_range : @math.Vec2,
+  exposure : Float,
+  hue : Float,
+  post_saturation : Float,
+) -> ColorGradingUniform {
+  {
+    balance,
+    saturation,
+    contrast,
+    gamma,
+    gain,
+    lift,
+    midtone_range,
+    exposure,
+    hue,
+    post_saturation,
   }
 }
 
@@ -342,6 +395,7 @@ pub fn ViewUniform::bytes(self : ViewUniform) -> Bytes {
 ///|
 pub(all) struct ViewUniforms {
   uniforms : @render_resource.DynamicUniformBuffer[ViewUniform]
+  mut alignment : Int
   mut gpu_buffer : @wgpu.Buffer?
   mut gpu_capacity : UInt64
 }
@@ -350,14 +404,40 @@ pub(all) struct ViewUniforms {
 pub fn ViewUniforms::ViewUniforms() -> ViewUniforms {
   {
     uniforms: @render_resource.DynamicUniformBuffer::new(),
+    alignment: 256,
     gpu_buffer: None,
     gpu_capacity: 0UL,
   }
 }
 
 ///|
+fn view_uniform_aligned_size(size : Int, alignment : Int) -> Int {
+  if alignment <= 1 {
+    return size
+  }
+  ((size + alignment - 1) / alignment) * alignment
+}
+
+///|
+pub fn ViewUniforms::set_alignment(
+  self : ViewUniforms,
+  alignment : UInt,
+) -> Unit {
+  self.alignment = if alignment == 0U {
+    1
+  } else {
+    alignment.reinterpret_as_int()
+  }
+}
+
+///|
+pub fn ViewUniforms::stride(self : ViewUniforms) -> Int {
+  view_uniform_aligned_size(VIEW_UNIFORM_SIZE_BYTES, self.alignment)
+}
+
+///|
 pub fn ViewUniforms::push(self : ViewUniforms, uniform : ViewUniform) -> UInt {
-  let offset = (self.uniforms.len() * VIEW_UNIFORM_SIZE_BYTES).reinterpret_as_uint()
+  let offset = (self.uniforms.len() * self.stride()).reinterpret_as_uint()
   self.uniforms.push(uniform)
   offset
 }
@@ -384,10 +464,14 @@ fn view_uniforms_non_zero_u64(value : UInt64) -> UInt64 {
 ///|
 fn ViewUniforms::buffer_bytes(self : ViewUniforms) -> Bytes {
   let out : Array[Byte] = []
+  let stride = self.stride()
   for uniform in self.uniforms.values() {
     let bytes = uniform.bytes()
     for byte in bytes {
       out.push(byte)
+    }
+    while out.length() % stride != 0 {
+      out.push(0)
     }
   }
   Bytes::from_array(out)
@@ -596,6 +680,16 @@ pub struct ExtractedView {
   viewport_z : Int
   viewport_w : Int
   invert_culling : Bool
+  world_from_view : @camera_projection3d.ProjectionMatrix3d
+  clip_from_view : @camera_projection3d.ProjectionMatrix3d
+  clip_from_world : @camera_projection3d.ProjectionMatrix3d?
+  temporal_jitter : @math.Vec2?
+  exposure : Float
+  color_grading : ColorGradingUniform
+  mip_bias : Float
+  frame_count : UInt
+  frustum : Array[@math.Vec4]
+  lod_view_world_position : @math.Vec3?
 }
 
 ///|
@@ -607,6 +701,20 @@ pub fn ExtractedView::new(
   viewport_z? : Int = 0,
   viewport_w? : Int = 0,
   invert_culling? : Bool = false,
+  world_from_view? : @camera_projection3d.ProjectionMatrix3d = @camera_projection3d.ProjectionMatrix3d::from_mat4(
+    @math.Mat4::identity(),
+  ),
+  clip_from_view? : @camera_projection3d.ProjectionMatrix3d = @camera_projection3d.ProjectionMatrix3d::from_mat4(
+    @math.Mat4::identity(),
+  ),
+  clip_from_world? : @camera_projection3d.ProjectionMatrix3d? = None,
+  temporal_jitter? : @math.Vec2? = None,
+  exposure? : Float = 0.0F,
+  color_grading? : ColorGradingUniform = ColorGradingUniform(),
+  mip_bias? : Float = 0.0F,
+  frame_count? : UInt = 0U,
+  frustum? : Array[@math.Vec4] = [],
+  lod_view_world_position? : @math.Vec3? = None,
 ) -> ExtractedView {
   {
     retained_view_entity,
@@ -616,6 +724,16 @@ pub fn ExtractedView::new(
     viewport_z,
     viewport_w,
     invert_culling,
+    world_from_view,
+    clip_from_view,
+    clip_from_world,
+    temporal_jitter,
+    exposure,
+    color_grading,
+    mip_bias,
+    frame_count,
+    frustum,
+    lod_view_world_position,
   }
 }
 
@@ -654,6 +772,173 @@ pub fn ExtractedView::viewport_w(self : ExtractedView) -> Int {
 ///|
 pub fn ExtractedView::invert_culling(self : ExtractedView) -> Bool {
   self.invert_culling
+}
+
+///|
+pub fn ExtractedView::world_from_view(
+  self : ExtractedView,
+) -> @camera_projection3d.ProjectionMatrix3d {
+  self.world_from_view
+}
+
+///|
+pub fn ExtractedView::clip_from_view(
+  self : ExtractedView,
+) -> @camera_projection3d.ProjectionMatrix3d {
+  self.clip_from_view
+}
+
+///|
+pub fn ExtractedView::frame_count(self : ExtractedView) -> UInt {
+  self.frame_count
+}
+
+///|
+fn view_uniform_float_from_int(value : Int) -> Float {
+  Float::from_double(value.to_double())
+}
+
+///|
+fn extracted_view_jittered_clip_from_view(
+  extracted_view : ExtractedView,
+) -> @camera_projection3d.ProjectionMatrix3d {
+  guard extracted_view.temporal_jitter is Some(jitter) else {
+    return extracted_view.clip_from_view
+  }
+  let width = view_uniform_float_from_int(extracted_view.viewport_z)
+  let height = view_uniform_float_from_int(extracted_view.viewport_w)
+  if width <= 0.0F || height <= 0.0F {
+    return extracted_view.clip_from_view
+  }
+  let projection = extracted_view.clip_from_view
+  let mut jitter_x = jitter.x * 2.0F / width
+  let mut jitter_y = jitter.y * -2.0F / height
+  if projection.w_axis.w == 1.0F {
+    jitter_x = jitter_x * projection.x_axis.x * 0.5F
+    jitter_y = jitter_y * projection.y_axis.y * 0.5F
+  }
+  let z_axis = projection.z_axis
+  {
+    ..projection,
+    z_axis: @math.Vec4::new(
+      z_axis.x + jitter_x,
+      z_axis.y + jitter_y,
+      z_axis.z,
+      z_axis.w,
+    ),
+  }
+}
+
+///|
+pub fn ViewUniform::from_extracted_view(
+  extracted_view : ExtractedView,
+) -> ViewUniform {
+  let unjittered_clip_from_view = extracted_view.clip_from_view
+  let clip_from_view = extracted_view_jittered_clip_from_view(extracted_view)
+  guard @camera_projection3d.render3d_projection_matrix_inverse(clip_from_view)
+    is Some(view_from_clip) else {
+    abort("ExtractedView clip_from_view matrix must be invertible")
+  }
+  let world_from_view = extracted_view.world_from_view
+  guard @camera_projection3d.render3d_projection_matrix_inverse(world_from_view)
+    is Some(view_from_world) else {
+    abort("ExtractedView world_from_view matrix must be invertible")
+  }
+  let clip_from_world = extracted_view.clip_from_world.unwrap_or_else(fn() {
+    clip_from_view.mul(view_from_world)
+  })
+  let world_position = @math.Vec3::new(
+    world_from_view.w_axis.x,
+    world_from_view.w_axis.y,
+    world_from_view.w_axis.z,
+  )
+  let viewport = @math.Vec4::new(
+    view_uniform_float_from_int(extracted_view.viewport_x),
+    view_uniform_float_from_int(extracted_view.viewport_y),
+    view_uniform_float_from_int(extracted_view.viewport_z),
+    view_uniform_float_from_int(extracted_view.viewport_w),
+  )
+  {
+    clip_from_world: ViewUniformMat4::from_projection_matrix(clip_from_world),
+    unjittered_clip_from_world: ViewUniformMat4::from_projection_matrix(
+      unjittered_clip_from_view.mul(view_from_world),
+    ),
+    world_from_clip: ViewUniformMat4::from_projection_matrix(
+      world_from_view.mul(view_from_clip),
+    ),
+    world_from_view: ViewUniformMat4::from_projection_matrix(world_from_view),
+    view_from_world: ViewUniformMat4::from_projection_matrix(view_from_world),
+    clip_from_view: ViewUniformMat4::from_projection_matrix(clip_from_view),
+    view_from_clip: ViewUniformMat4::from_projection_matrix(view_from_clip),
+    world_position,
+    exposure: extracted_view.exposure,
+    viewport,
+    main_pass_viewport: viewport,
+    frustum: extracted_view.frustum,
+    lod_view_world_position: extracted_view.lod_view_world_position.unwrap_or(
+      world_position,
+    ),
+    color_grading: extracted_view.color_grading,
+    mip_bias: extracted_view.mip_bias,
+    frame_count: extracted_view.frame_count,
+  }
+}
+
+///|
+pub fn prepare_view_uniforms(
+  world : @ecs.World,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
+) -> Unit {
+  let views : Array[(@core.Entity, ExtractedView)] = []
+  world.for_each_component(ecs_key_extracted_view, fn(entity, extracted_view) {
+    views.push((entity, extracted_view))
+  })
+  let offsets : Array[(@core.Entity, UInt)] = []
+  match world.get_resource_mut(view_uniforms_resource_key) {
+    Some(view_uniforms) =>
+      view_uniforms.modify(fn(uniforms) {
+        uniforms.clear()
+        uniforms.set_alignment(
+          device.limits_min_uniform_buffer_offset_alignment_u32(),
+        )
+        for view in views {
+          let entity = view.0
+          let extracted_view = view.1
+          offsets.push(
+            (entity, uniforms.push(ViewUniform::from_extracted_view(extracted_view))),
+          )
+        }
+        uniforms.write_buffer(device, queue)
+      })
+    None => abort("missing ViewUniforms resource during prepare_view_uniforms")
+  }
+  for entry in offsets {
+    let entity = entry.0
+    let offset = entry.1
+    try! world.set_by_key(
+      entity,
+      ecs_key_view_uniform_offset,
+      ViewUniformOffset::new(offset),
+    )
+  }
+}
+
+///|
+fn prepare_view_uniforms_system(world : @ecs.World) -> Unit {
+  guard world.get_resource(@renderer.render_device_resource_key)
+    is Some(render_device) else {
+    return
+  }
+  guard world.get_resource(@renderer.render_queue_resource_key)
+    is Some(render_queue) else {
+    return
+  }
+  prepare_view_uniforms(
+    world,
+    render_device.wgpu_device(),
+    render_queue.wgpu_queue(),
+  )
 }
 
 ///|

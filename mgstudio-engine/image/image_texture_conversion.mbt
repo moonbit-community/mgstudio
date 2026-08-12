@@ -34,18 +34,5 @@ pub fn image_with_srgb_view(image : Image) -> Image {
     Bgra8UnormSrgb => Some(Bgra8UnormSrgb)
     _ => image.view_format
   }
-  {
-    width: image.width,
-    height: image.height,
-    pixels: image.pixels,
-    format: image.format,
-    view_format,
-    sampler: image.sampler,
-    kind: image.kind,
-    mip_level_count: image.mip_level_count,
-    usage_bits: image.usage_bits,
-    texture_descriptor_label: image.texture_descriptor_label,
-    array_layout: image.array_layout,
-    texture_view_dimension: image.texture_view_dimension,
-  }
+  { ..image, view_format, }
 }

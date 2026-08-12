@@ -16,76 +16,24 @@
 // Bevy source: `bevy/crates/bevy_render/src/texture/gpu_image.rs`.
 
 ///|
-pub struct GpuImage {
-  texture_id : Int
-  width : Int
-  height : Int
-  mip_level_count : Int
-  base_mip_level : Int
+pub(all) struct GpuImageTextureViewDescriptor {
   format : @wgpu.TextureFormat?
+  dimension_raw : UInt
+  base_array_layer : Int
+  array_layer_count : Int
+  base_mip_level : Int
+  mip_level_count : Int
+}
+
+///|
+pub(all) struct GpuImage {
+  texture_id : Int
+  texture_descriptor : TextureCacheDescriptor
+  texture_view_descriptor : GpuImageTextureViewDescriptor?
+  had_data : Bool
   texture : @wgpu.Texture?
   view : @wgpu.TextureView?
   sampler : @wgpu.Sampler?
-}
-
-///|
-pub fn GpuImage::new(texture_id : Int) -> GpuImage {
-  match GpuImage::from_texture_id(texture_id) {
-    Some(image) => image
-    None =>
-      {
-        texture_id,
-        width: @renderer.asset_texture_width(texture_id~),
-        height: @renderer.asset_texture_height(texture_id~),
-        mip_level_count: 1,
-        base_mip_level: 0,
-        format: None,
-        texture: None,
-        view: None,
-        sampler: None,
-      }
-  }
-}
-
-///|
-pub fn GpuImage::from_texture_info(info : @renderer.GpuTextureInfo) -> GpuImage {
-  {
-    texture_id: info.id,
-    width: info.width,
-    height: info.height,
-    mip_level_count: info.mip_level_count,
-    base_mip_level: info.base_mip_level,
-    format: Some(info.format),
-    texture: Some(info.texture),
-    view: Some(info.view),
-    sampler: Some(info.sampler),
-  }
-}
-
-///|
-pub fn GpuImage::from_texture_id_and_format(
-  texture_id : Int,
-  format : @wgpu.TextureFormat,
-) -> GpuImage {
-  {
-    texture_id,
-    width: @renderer.asset_texture_width(texture_id~),
-    height: @renderer.asset_texture_height(texture_id~),
-    mip_level_count: 1,
-    base_mip_level: 0,
-    format: Some(format),
-    texture: None,
-    view: None,
-    sampler: None,
-  }
-}
-
-///|
-pub fn GpuImage::from_texture_id(texture_id : Int) -> GpuImage? {
-  match @renderer.asset_texture_info(texture_id~) {
-    Some(info) => Some(GpuImage::from_texture_info(info))
-    None => None
-  }
 }
 
 ///|
@@ -95,27 +43,82 @@ pub fn GpuImage::texture_id(self : GpuImage) -> Int {
 
 ///|
 pub fn GpuImage::width(self : GpuImage) -> Int {
-  self.width
+  self.texture_descriptor.width()
 }
 
 ///|
 pub fn GpuImage::height(self : GpuImage) -> Int {
-  self.height
+  self.texture_descriptor.height()
 }
 
 ///|
 pub fn GpuImage::mip_level_count(self : GpuImage) -> Int {
-  self.mip_level_count
+  self.texture_descriptor.mip_level_count()
 }
 
 ///|
 pub fn GpuImage::base_mip_level(self : GpuImage) -> Int {
-  self.base_mip_level
+  match self.texture_view_descriptor {
+    Some(descriptor) => descriptor.base_mip_level
+    None => 0
+  }
+}
+
+///|
+pub fn GpuImage::view_dimension_raw(self : GpuImage) -> UInt {
+  match self.texture_view_descriptor {
+    Some(descriptor) => descriptor.dimension_raw
+    None => @wgpu.TEXTURE_VIEW_DIMENSION_2D
+  }
+}
+
+///|
+pub fn GpuImage::base_array_layer(self : GpuImage) -> Int {
+  match self.texture_view_descriptor {
+    Some(descriptor) => descriptor.base_array_layer
+    None => 0
+  }
+}
+
+///|
+pub fn GpuImage::array_layer_count(self : GpuImage) -> Int {
+  match self.texture_view_descriptor {
+    Some(descriptor) => descriptor.array_layer_count
+    None => 1
+  }
 }
 
 ///|
 pub fn GpuImage::format(self : GpuImage) -> @wgpu.TextureFormat? {
-  self.format
+  Some(self.view_format())
+}
+
+///|
+pub fn GpuImage::aspect_ratio(self : GpuImage) -> @math.AspectRatio {
+  try! @math.AspectRatio::try_from_pixels(self.width(), self.height())
+}
+
+///|
+pub fn GpuImage::size_2d(self : GpuImage) -> @math.UVec2 {
+  @math.UVec2::new(self.width(), self.height())
+}
+
+///|
+pub fn GpuImage::view_format(self : GpuImage) -> @wgpu.TextureFormat {
+  match self.texture_view_descriptor {
+    Some({ format: Some(format), .. }) => format
+    _ => @wgpu.TextureFormat::from_u32(self.texture_descriptor.format_raw())
+  }
+}
+
+///|
+pub fn GpuImage::texture_descriptor(self : GpuImage) -> TextureCacheDescriptor {
+  self.texture_descriptor
+}
+
+///|
+pub fn GpuImage::had_data(self : GpuImage) -> Bool {
+  self.had_data
 }
 
 ///|
@@ -134,15 +137,14 @@ pub fn GpuImage::sampler(self : GpuImage) -> @wgpu.Sampler? {
 }
 
 ///|
-pub fn GpuImage::is_loaded(self : GpuImage) -> Bool {
-  self.texture is Some(_) &&
-  @renderer.asset_is_texture_loaded(texture_id=self.texture_id)
-}
-
-///|
-pub fn GpuImage::create_mip_view(self : GpuImage, mip_level : Int) -> Int {
-  @renderer.asset_create_texture_mip_view(
-    texture_id=self.texture_id,
-    mip_level~,
-  )
+pub fn GpuImage::release_owned(self : GpuImage) -> Unit {
+  if self.view is Some(view) {
+    view.release()
+  }
+  if self.sampler is Some(sampler) {
+    sampler.release()
+  }
+  if self.texture is Some(texture) {
+    texture.release()
+  }
 }

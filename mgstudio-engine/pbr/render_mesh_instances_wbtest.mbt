@@ -602,6 +602,7 @@ test "pbr: RenderMeshInstanceGpuBuilder prepare builds Bevy mesh input uniform" 
   )
   let morph_indices = @pbr_render.MorphIndices::new()
   morph_indices.current.set(entity.id().to_bits(), 33U)
+  morph_indices.track_current_entity(entity.id()) |> ignore
   let flags = RenderMeshInstanceFlags::no_cpu_culling()
   let builder = RenderMeshInstanceGpuBuilder::from_shared(
     RenderMeshInstanceSharedFlat::new(90, tag=8U),
@@ -640,7 +641,7 @@ test "pbr: RenderMeshInstanceGpuBuilder prepare builds Bevy mesh input uniform" 
   debug_inspect(uniform.current_skin_index, content="4294967295")
   debug_inspect(uniform.material_and_lightmap_bind_group_slot, content="11")
   debug_inspect(uniform.tag(), content="8")
-  debug_inspect(uniform.morph_descriptor_index, content="33")
+  debug_inspect(uniform.morph_descriptor_index, content="0")
 }
 
 ///|

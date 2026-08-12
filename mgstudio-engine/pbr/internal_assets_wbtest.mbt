@@ -15,17 +15,21 @@
 ///|
 fn render3d_test_world_with_asset_server() -> @ecs.World {
   let world = @ecs.World::new()
-  world.insert_resource(
-    @asset.asset_server_resource_key,
-    @asset.AssetServer::new(),
-  )
+  let image_assets_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  world.insert_resource(image_assets_key, @asset.Assets::new())
+  let asset_server = @asset.asset_with_world(world, fn() {
+    @asset.AssetServer::new()
+  })
+  world.insert_resource(@asset.asset_server_resource_key, asset_server)
   world
 }
 
 ///|
 test "render3d: tonemapping LUT handles are stored per world resource" {
   let world_a = render3d_test_world_with_asset_server()
+  defer world_a.close()
   let world_b = render3d_test_world_with_asset_server()
+  defer world_b.close()
 
   init_mesh_render_resources(world_a)
   init_mesh_render_resources(world_b)
@@ -55,6 +59,7 @@ test "render3d: light plugin inserts default directional shadow map resource" {
   let app = @app.App::new(render3d_test_world_with_asset_server()).add_plugins(
     @light.LightPlugin::LightPlugin(),
   )
+  defer app.shutdown() |> ignore
   let world = app.world()
   init_mesh_render_resources(world)
   let directional_shadow_map = world

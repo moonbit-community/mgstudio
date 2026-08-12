@@ -852,6 +852,7 @@ pub fn ResourceManager::prepared_max_bvh_depth(self : ResourceManager) -> Int {
 ///|
 pub fn ResourceManager::clear_stale_prepared_view_resources(
   self : ResourceManager,
+  world : @ecs.World,
   active_view_entities : Array[@core.Entity],
 ) -> Unit {
   let active : Map[UInt64, Bool] = Map([])
@@ -871,7 +872,7 @@ pub fn ResourceManager::clear_stale_prepared_view_resources(
   for view_entity in active_view_entities {
     active_bits.push(view_entity.to_bits())
   }
-  @renderer.clear_stale_meshlet_view_visibility_buffers(active_bits)
+  @renderer.clear_stale_meshlet_view_visibility_buffers(world, active_bits)
 }
 
 ///|
@@ -950,6 +951,7 @@ pub fn ResourceManager::clear_stale_prepared_view_bind_groups(
 ///|
 pub fn ResourceManager::execute_prepared_clear_visibility_buffers(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -957,6 +959,7 @@ pub fn ResourceManager::execute_prepared_clear_visibility_buffers(
       continue
     }
     if @renderer.execute_meshlet_clear_visibility_buffer(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -968,6 +971,7 @@ pub fn ResourceManager::execute_prepared_clear_visibility_buffers(
 ///|
 pub fn ResourceManager::execute_prepared_first_instance_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -975,6 +979,7 @@ pub fn ResourceManager::execute_prepared_first_instance_culls(
       continue
     }
     if @renderer.execute_meshlet_first_instance_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         scene_instance_count=resources.scene_instance_count,
       ) {
@@ -987,6 +992,7 @@ pub fn ResourceManager::execute_prepared_first_instance_culls(
 ///|
 pub fn ResourceManager::execute_prepared_first_bvh_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -994,6 +1000,7 @@ pub fn ResourceManager::execute_prepared_first_bvh_culls(
       continue
     }
     if @renderer.execute_meshlet_first_bvh_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         max_bvh_depth=resources.max_bvh_depth,
         rightmost_slot=resources.rightmost_slot,
@@ -1007,6 +1014,7 @@ pub fn ResourceManager::execute_prepared_first_bvh_culls(
 ///|
 pub fn ResourceManager::execute_prepared_first_meshlet_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1014,6 +1022,7 @@ pub fn ResourceManager::execute_prepared_first_meshlet_culls(
       continue
     }
     if @renderer.execute_meshlet_first_meshlet_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         rightmost_slot=resources.rightmost_slot,
       ) {
@@ -1026,6 +1035,7 @@ pub fn ResourceManager::execute_prepared_first_meshlet_culls(
 ///|
 pub fn ResourceManager::execute_prepared_second_instance_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1033,6 +1043,7 @@ pub fn ResourceManager::execute_prepared_second_instance_culls(
       continue
     }
     if @renderer.execute_meshlet_second_instance_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         scene_instance_count=resources.scene_instance_count,
       ) {
@@ -1045,6 +1056,7 @@ pub fn ResourceManager::execute_prepared_second_instance_culls(
 ///|
 pub fn ResourceManager::execute_prepared_second_bvh_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1052,6 +1064,7 @@ pub fn ResourceManager::execute_prepared_second_bvh_culls(
       continue
     }
     if @renderer.execute_meshlet_second_bvh_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         max_bvh_depth=resources.max_bvh_depth,
         rightmost_slot=resources.rightmost_slot,
@@ -1065,6 +1078,7 @@ pub fn ResourceManager::execute_prepared_second_bvh_culls(
 ///|
 pub fn ResourceManager::execute_prepared_second_meshlet_culls(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1072,6 +1086,7 @@ pub fn ResourceManager::execute_prepared_second_meshlet_culls(
       continue
     }
     if @renderer.execute_meshlet_second_meshlet_cull(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         rightmost_slot=resources.rightmost_slot,
       ) {
@@ -1084,6 +1099,7 @@ pub fn ResourceManager::execute_prepared_second_meshlet_culls(
 ///|
 pub fn ResourceManager::execute_prepared_visibility_buffer_software_raster(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1091,6 +1107,7 @@ pub fn ResourceManager::execute_prepared_visibility_buffer_software_raster(
       continue
     }
     if @renderer.execute_meshlet_visibility_buffer_software_raster(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -1102,6 +1119,7 @@ pub fn ResourceManager::execute_prepared_visibility_buffer_software_raster(
 ///|
 pub fn ResourceManager::execute_prepared_visibility_buffer_hardware_raster(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1109,6 +1127,7 @@ pub fn ResourceManager::execute_prepared_visibility_buffer_hardware_raster(
       continue
     }
     if @renderer.execute_meshlet_visibility_buffer_hardware_raster(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
         rightmost_slot=resources.rightmost_slot,
       ) {
@@ -1121,6 +1140,7 @@ pub fn ResourceManager::execute_prepared_visibility_buffer_hardware_raster(
 ///|
 pub fn ResourceManager::execute_prepared_fill_counts(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1128,6 +1148,7 @@ pub fn ResourceManager::execute_prepared_fill_counts(
       continue
     }
     if @renderer.execute_meshlet_fill_counts(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -1139,6 +1160,7 @@ pub fn ResourceManager::execute_prepared_fill_counts(
 ///|
 pub fn ResourceManager::execute_prepared_downsample_depth(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1146,6 +1168,7 @@ pub fn ResourceManager::execute_prepared_downsample_depth(
       continue
     }
     if @renderer.execute_meshlet_downsample_depth(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -1157,6 +1180,7 @@ pub fn ResourceManager::execute_prepared_downsample_depth(
 ///|
 pub fn ResourceManager::execute_prepared_resolve_depth(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1164,6 +1188,7 @@ pub fn ResourceManager::execute_prepared_resolve_depth(
       continue
     }
     if @renderer.execute_meshlet_resolve_depth(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -1175,6 +1200,7 @@ pub fn ResourceManager::execute_prepared_resolve_depth(
 ///|
 pub fn ResourceManager::execute_prepared_resolve_material_depth(
   self : ResourceManager,
+  world : @ecs.World,
 ) -> Int {
   let mut dispatch_count = 0
   for resources in self.prepared_view_resources.values() {
@@ -1184,6 +1210,7 @@ pub fn ResourceManager::execute_prepared_resolve_material_depth(
       continue
     }
     if @renderer.execute_meshlet_resolve_material_depth(
+        world,
         view_entity_bits=resources.view_entity.to_bits(),
       ) {
       dispatch_count = dispatch_count + 1
@@ -1194,6 +1221,7 @@ pub fn ResourceManager::execute_prepared_resolve_material_depth(
 
 ///|
 pub fn prepare_meshlet_per_frame_resources(
+  world : @ecs.World,
   manager : ResourceManager,
   meshlet_buffer_count : Int,
 ) -> Unit {
@@ -1210,6 +1238,7 @@ pub fn prepare_meshlet_per_frame_resources(
     manager.cull_queue_rightmost_slot = limited_count - 1
   }
   @renderer.prepare_meshlet_frame_resources(
+    world,
     cluster_buffer_slots=manager.cluster_buffer_slots(),
     scene_instance_count=meshlet_buffer_count,
   )
@@ -1241,6 +1270,7 @@ pub fn prepare_meshlet_view_resources(
 
 ///|
 pub fn prepare_meshlet_view_resources_for_view(
+  world : @ecs.World,
   manager : ResourceManager,
   view_entity : @core.Entity,
   meshlet_count : Int,
@@ -1260,6 +1290,7 @@ pub fn prepare_meshlet_view_resources_for_view(
   )
   manager.set_prepared_view_resources(resources)
   @renderer.prepare_meshlet_view_visibility_buffer(
+    world,
     view_entity_bits=view_entity.to_bits(),
     view_width=resources.view_width,
     view_height=resources.view_height,

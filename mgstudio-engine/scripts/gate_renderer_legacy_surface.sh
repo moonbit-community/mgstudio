@@ -19,14 +19,26 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 RENDER_DIR="$ROOT_DIR/mgstudio-engine/render"
 RENDERER_DIR="$RENDER_DIR/renderer"
 BACKEND_STATE="$RENDERER_DIR/backend_state.mbt"
+FEATURE_DIRS=(
+  "$RENDER_DIR"
+  "$ROOT_DIR/mgstudio-engine/pbr"
+  "$ROOT_DIR/mgstudio-engine/sprite_render"
+  "$ROOT_DIR/mgstudio-engine/ui_render"
+  "$ROOT_DIR/mgstudio-engine/gizmos_render"
+  "$ROOT_DIR/mgstudio-engine/core_pipeline"
+  "$ROOT_DIR/mgstudio-engine/post_process"
+  "$ROOT_DIR/mgstudio-engine/anti_alias"
+)
 
-# These are exact migration baselines, not permanent allowances. A source-owner
-# cutover must lower the matching value in the same change that deletes the old
-# fields or entry points. Never raise one to make this gate pass.
-EXPECTED_GPU_BACKEND_FIELDS=523
-EXPECTED_ENSURE_BACKEND_CALLS=187
-EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=152
-EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES=8
+# These are permanent absence gates. Reintroducing any matching symbol revives
+# a renderer ownership path that has already been migrated to its source owner.
+EXPECTED_GPU_BACKEND_FIELDS=0
+EXPECTED_GPU_BACKEND_REFERENCES=0
+EXPECTED_ENSURE_BACKEND_CALLS=0
+EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS=0
+EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES=0
+EXPECTED_PROCESS_GLOBAL_RUNTIME_STATE_BINDINGS=0
+EXPECTED_PROCESS_GLOBAL_MUTABLE_REF_BINDINGS=0
 EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS=0
 EXPECTED_SYNTHETIC_GPU_HANDLE_ALIASES=0
 
@@ -40,6 +52,10 @@ gpu_backend_fields="$({
   ' "$BACKEND_STATE"
 })"
 
+gpu_backend_references="$({
+  rg -n 'GpuBackend|gpu_backend' "$RENDER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
 ensure_backend_calls="$({
   rg -n 'ensure_backend\(\)' "$RENDERER_DIR" --glob '*.mbt' || true
 } | wc -l | tr -d ' ')"
@@ -50,6 +66,16 @@ host_gpu_public_functions="$({
 
 global_runtime_state_references="$({
   rg -n 'render_context_runtime_state' "$RENDERER_DIR" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+process_global_runtime_state_bindings="$({
+  rg --pcre2 -n '^let (?![A-Za-z0-9_]*key)[A-Za-z0-9_]*runtime_state[[:space:]]*:' \
+    "${FEATURE_DIRS[@]}" --glob '*.mbt' || true
+} | wc -l | tr -d ' ')"
+
+process_global_mutable_ref_bindings="$({
+  rg -n '^let [A-Za-z0-9_]+[[:space:]]*:[[:space:]]*Ref\[' \
+    "${FEATURE_DIRS[@]}" --glob '*.mbt' || true
 } | wc -l | tr -d ' ')"
 
 global_render_resource_access_calls="$({
@@ -71,7 +97,7 @@ check_exact() {
 
   if [[ "$actual" != "$expected" ]]; then
     echo "[renderer-legacy-surface] $name: expected $expected, found $actual" >&2
-    echo "[renderer-legacy-surface] source-owner cutovers must delete the old path and lower this baseline in the same change" >&2
+    echo "[renderer-legacy-surface] migrated renderer ownership paths must remain absent" >&2
     status=1
   else
     echo "[renderer-legacy-surface] $name=$actual"
@@ -79,9 +105,12 @@ check_exact() {
 }
 
 check_exact "GpuBackend fields" "$gpu_backend_fields" "$EXPECTED_GPU_BACKEND_FIELDS"
+check_exact "GpuBackend references" "$gpu_backend_references" "$EXPECTED_GPU_BACKEND_REFERENCES"
 check_exact "ensure_backend() calls" "$ensure_backend_calls" "$EXPECTED_ENSURE_BACKEND_CALLS"
 check_exact "public host_gpu_* functions" "$host_gpu_public_functions" "$EXPECTED_HOST_GPU_PUBLIC_FUNCTIONS"
 check_exact "global runtime-state references" "$global_runtime_state_references" "$EXPECTED_GLOBAL_RUNTIME_STATE_REFERENCES"
+check_exact "process-global runtime-state bindings" "$process_global_runtime_state_bindings" "$EXPECTED_PROCESS_GLOBAL_RUNTIME_STATE_BINDINGS"
+check_exact "process-global mutable Ref bindings" "$process_global_mutable_ref_bindings" "$EXPECTED_PROCESS_GLOBAL_MUTABLE_REF_BINDINGS"
 check_exact "global render-resource accessor calls" "$global_render_resource_access_calls" "$EXPECTED_GLOBAL_RENDER_RESOURCE_ACCESS_CALLS"
 check_exact "synthetic GPU handle aliases" "$synthetic_gpu_handle_aliases" "$EXPECTED_SYNTHETIC_GPU_HANDLE_ALIASES"
 
@@ -90,4 +119,4 @@ if [[ $status -ne 0 ]]; then
   exit $status
 fi
 
-echo "renderer legacy surface matches the tracked migration baseline"
+echo "renderer legacy surface remains absent"

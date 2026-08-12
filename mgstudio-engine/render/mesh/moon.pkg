@@ -3,7 +3,9 @@ import {
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
   "Milky2018/mgstudio/mesh" @asset_mesh,
+  "Milky2018/wgpu_mbt" @wgpu,
   "moonbitlang/core/float",
+  "moonbitlang/core/ref",
 }
 
 supported_targets = "native"

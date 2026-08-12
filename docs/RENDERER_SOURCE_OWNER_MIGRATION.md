@@ -1,94 +1,95 @@
 # Renderer source-owner migration
 
-## Baseline and invariant
+## Baseline and final invariant
 
 The migration baseline is Bevy commit
 `1413bc4e3632233b8fa610a6cf14b90258556c51` (`0.19.0-dev`). Bevy source files,
-not the current mgstudio package layout, define the ownership boundaries.
+not the previous mgstudio package layout, define the ownership boundaries.
 
-Every implementation slice follows one rule:
+The completed renderer follows one invariant:
 
-> Install the Bevy-shaped owner, switch all callers in that slice, and delete
-> the replaced `GpuBackend` fields, `ensure_backend()` calls, and `host_gpu_*`
-> entry points in the same change.
+> Native GPU objects are owned by the App or RenderWorld resource that owns
+> the corresponding Bevy subsystem. Execution receives that owner and the
+> active render context/pass explicitly.
 
-There is no dual runtime, compatibility fallback, or second source of truth.
-Unmigrated legacy fields may remain until their owner slice starts, but the
-legacy surface may only shrink. `gate_renderer_legacy_surface.sh` records the
-exact current baseline:
+There is no process-global renderer, compatibility runtime, or second source
+of truth. `RenderContext` is the World-owned native execution adapter; it does
+not own feature pipelines, assets, frame-global state, or an asset root.
 
-| Legacy surface | Baseline |
+`gate_renderer_legacy_surface.sh` is now an absence gate:
+
+| Legacy surface | Required count |
 | --- | ---: |
-| `GpuBackend` fields | 523 |
-| renderer `ensure_backend()` calls | 187 |
-| public render `host_gpu_*` functions | 152 |
-| `render_context_runtime_state` references | 8 |
+| `GpuBackend` fields | 0 |
+| `GpuBackend` references | 0 |
+| renderer `ensure_backend()` calls | 0 |
+| public `host_gpu_*` functions | 0 |
+| global runtime-state references | 0 |
+| process-global runtime-state bindings | 0 |
+| process-global mutable `Ref` bindings | 0 |
 | global render-resource accessor calls | 0 |
-| synthetic GPU device/queue aliases | 0 |
+| synthetic GPU handle aliases | 0 |
 
-## Source-owner inventory
+## Final source-owner map
 
-Statuses describe runtime ownership, not file presence.
+| Stage | Bevy source owner | Mgstudio owner | Status |
+| --- | --- | --- | --- |
+| 0 | migration control surface | static absence gates and this owner map | complete (ISS-500) |
+| 1 | `bevy_render/src/lib.rs`, `renderer/mod.rs` | RenderWorld `RenderInstance`, `RenderAdapter`, `RenderDevice`, `RenderQueue`, settings, and World-owned `RenderContext` | complete (ISS-501) |
+| 2 | `render_asset.rs`, `texture/gpu_image.rs` | CPU `Image`, `RenderAssets<GpuImage>`, render-asset prepare/unload lifecycle | complete (ISS-502) |
+| 3 | shader cache and `pipeline_cache.rs` | RenderWorld shader resources and common `PipelineCache` with owned native pipelines | complete (ISS-503) |
+| 4 | renderer/window/pass/submission owners | per-surface frame state, explicit `TrackedRenderPass`, `PendingCommandBuffers`, screenshot/readback resources | complete (ISS-504) |
+| 5 | `bevy_mesh`, `bevy_sprite_render`, `bevy_ui_render`, `bevy_gizmos_render` | RenderAssets/mesh allocator plus finalized Sprite, Mesh2d, UI, and gizmo resources | complete (ISS-505) |
+| 6 | `bevy_core_pipeline` feature owners | source-owned 2D/3D targets, tonemapping, bloom, FXAA, TAA, CAS, motion blur, auto exposure, blit, and postprocess resources | complete (ISS-506) |
+| 7 | `bevy_pbr` material, lighting, advanced-feature, preprocess, and meshlet owners | finalized PBR feature resources consuming RenderAssets, render phases, and common pipelines | complete (ISS-507) |
+| 8 | local legacy model has no Bevy equivalent | all legacy backend/global/facade paths deleted | complete (ISS-508) |
 
-| Stage | Bevy source owner | Current mgstudio fragments | Current status | Execution issue |
-| --- | --- | --- | --- | --- |
-| 0 | migration control surface | `render/renderer/backend_state.mbt`, `render/renderer/render_context.mbt`, render public facades | legacy baseline recorded | ISS-500 |
-| 1 | `bevy_render/src/lib.rs`, `bevy_render/src/renderer/mod.rs` | `render/extract_plugin.mbt`, `render/settings.mbt`, `render/renderer/render_context.mbt` | complete; core resources are World-owned and global primary-resource accessors are deleted; unmigrated feature state remains tracked by ISS-502 through ISS-508 | ISS-501 |
-| 2 | `bevy_render/src/render_asset.rs`, `bevy_render/src/texture/gpu_image.rs`, `bevy_render/src/texture/mod.rs` | `asset/assets.mbt`, `asset/image_assets.mbt`, `asset/texture_backend.mbt`, `render/render_asset.mbt`, `render/gpu_image_render_asset.mbt`, `render/texture/gpu_image.mbt`, renderer texture registry | in progress; main-world image insertion eagerly allocates global-registry textures and couples asset IDs to renderer texture IDs | ISS-502 |
-| 3 | `bevy_render/src/render_resource/pipeline_cache.rs`, shader-cache owners | `render/render_resource/pipeline_cache.mbt`, shader runtime registration, renderer pipeline caches | partial; descriptor ownership is split from GPU materialization | ISS-503 |
-| 4 | `bevy_render/src/renderer/mod.rs`, window/surface owners, render-pass command owners | render graph resources plus renderer frame/pass/surface state | partial; scheduling is Bevy-shaped but native frame/pass state remains global | ISS-504 |
-| 5 | `bevy_mesh`, `bevy_sprite_render`, `bevy_ui_render`, `bevy_gizmos_render` owners | mesh, sprite_render, ui_render, gizmos plus renderer caches | partial; source-shaped front ends still terminate in shared backend fields and host APIs | ISS-505 |
-| 6 | `bevy_core_pipeline` feature owners | `core_pipeline`, anti_alias, camera, renderer postprocess caches | partial; plugins/resources exist but execution state remains in the backend monolith | ISS-506 |
-| 7 | `bevy_pbr` owner files, split by material/mesh, lighting, feature, and meshlet owners | `pbr`, light, renderer mesh3d and advanced-feature caches | partial; render-world data and retained phases still materialize through global host APIs | ISS-507 |
-| 8 | no Bevy equivalent; local legacy implementation must disappear | `GpuBackend`, global runtime state, `host_gpu_*`, asset-base backend coupling | legacy-only | ISS-508 |
-
-## Cutover order
+## Runtime ownership flow
 
 ```mermaid
-flowchart TD
-  S0["Stage 0: inventory and shrink gate"] --> S1["Stage 1: core RenderWorld GPU resources"]
-  S1 --> S2["Stage 2: RenderAsset and GpuImage"]
-  S1 --> S3["Stage 3: shader and PipelineCache"]
-  S1 --> S4["Stage 4: frame, surface, pass, submission"]
-  S2 --> S5["Stage 5: mesh, sprite, UI, gizmos"]
-  S3 --> S5
-  S4 --> S5
-  S3 --> S6["Stage 6: core pipeline and postprocess"]
-  S4 --> S6
-  S2 --> S7["Stage 7: PBR owners"]
-  S3 --> S7
-  S4 --> S7
-  S5 --> S8["Stage 8: delete global backend"]
-  S6 --> S8
-  S7 --> S8
+flowchart LR
+  A["Main World assets and windows"] --> E["Extract into RenderWorld"]
+  E --> P["Prepare source-owned GPU assets and pipelines"]
+  P --> Q["Queue phase items with cached pipeline IDs"]
+  Q --> R["Render through explicit RenderContext and TrackedRenderPass"]
+  R --> S["PendingCommandBuffers submit in order"]
+  S --> W["Per-surface present, screenshot, and readback cleanup"]
 ```
 
-Stage 7 is implemented as four independently reviewable source-owner groups:
+Feature code never resolves a process-current renderer. Asset draws resolve
+`RenderAssets<GpuImage>`; internal render targets use the adapter's disjoint
+internal ID namespace. Temporary buffers, views, and bind groups belong to the
+surface frame until submission/presentation or abandoned-frame cleanup.
 
-1. classic material and mesh preparation/queueing;
-2. lights, shadows, clusters, probes, and lightmaps;
-3. prepass/deferred and advanced feature owners;
-4. GPU preprocessing and meshlet owners.
+## Completion evidence
 
-## Slice acceptance contract
+- The renderer legacy absence gate and shader-source gate pass without
+  compiling the workspace.
+- `render/renderer` passes 105/105 native release tests, including independent
+  two-surface state, submission ordering, teardown, and asset/internal texture
+  namespace regressions.
+- `render/texture` passes 6/6 and PBR passes 483/483 native release tests.
+- Focused feature suites pass for Render, RenderResource, Meshlet, Sprite,
+  Material2d, UI, gizmos, blit, TAA, FXAA, and CAS.
+- Fixed-frame Sprite and Mesh2d captures are pixel-identical to their checked-in
+  references. UI's checked-in reference predates later example layout changes
+  and is retained as stale evidence rather than silently replaced.
+- Fixed-frame `auto_exposure` completes with an empty WGPU diagnostic log; the
+  final source-owner and internal-ID versions are pixel-identical.
+- `many_lights` records 24.88 average FPS and 40.20 ms average frame time over
+  722 frames, exceeding the 12 FPS / 120 ms representative baseline.
 
-A slice is complete only when all of the following are true:
+## Maintenance contract
 
-- The matching Bevy source path and symbols are named in the issue and code.
-- App/RenderWorld resource ownership, schedule placement, dirty/change
-  tracking, and shutdown behavior match the source owner.
-- All callers in scope use the new owner; the replaced global path is deleted.
-- The legacy-surface baseline is lowered in the same change.
-- A focused package check and exactly one package test invocation pass before
-  another package is tested.
-- Visual or performance evidence is added when the owner changes rendered
-  output or a frame-critical path.
+Future renderer changes must preserve these rules:
 
-Adding a facade over `GpuBackend`, storing the same native owner in both a
-resource and global state, or retaining a fallback path does not satisfy a
-slice.
-
-Stage 1 closes the core resource ownership boundary; it does not claim that
-unmigrated feature state has disappeared. Requiring the final backend deletion
-before Stages 2 through 7 would create a dependency cycle. ISS-508 owns that
-absence gate after every feature owner has cut over.
+- Match the pinned/current Bevy source owner before choosing a local module or
+  resource boundary.
+- Store a native owner in exactly one finalized App/RenderWorld resource.
+- Pass render context, tracked pass, and feature resources explicitly to
+  execution.
+- Queue and resolve specialized pipelines through the common `PipelineCache`.
+- Keep render assets and internal GPU targets in distinct namespaces.
+- Run exactly one MoonBit package per test invocation and add visual or
+  performance evidence for frame-critical changes.
+- Treat any nonzero legacy absence-gate metric as a regression.

@@ -190,23 +190,26 @@ pub fn render2d_scene_cull_context_values(
 }
 
 ///|
-pub fn render2d_diagnostic_queued_draw_item_count() -> Int {
-  @sprite_render_render.render2d_diagnostic_queued_draw_item_count()
+pub type Render2dDiagnostics = @sprite_render_render.Render2dDiagnostics
+
+///|
+pub fn render2d_diagnostic_queued_draw_item_count(world : @ecs.World) -> Int {
+  @sprite_render_render.render2d_diagnostic_queued_draw_item_count(world)
 }
 
 ///|
-pub fn render2d_diagnostic_prepared_camera_count() -> Int {
-  @sprite_render_render.render2d_diagnostic_prepared_camera_count()
+pub fn render2d_diagnostic_prepared_camera_count(world : @ecs.World) -> Int {
+  @sprite_render_render.render2d_diagnostic_prepared_camera_count(world)
 }
 
 ///|
-pub fn render2d_diagnostic_queue_cpu_ms() -> Float {
-  @sprite_render_render.render2d_diagnostic_queue_cpu_ms()
+pub fn render2d_diagnostic_queue_cpu_ms(world : @ecs.World) -> Float {
+  @sprite_render_render.render2d_diagnostic_queue_cpu_ms(world)
 }
 
 ///|
-pub fn render2d_diagnostic_execute_cpu_ms() -> Float {
-  @sprite_render_render.render2d_diagnostic_execute_cpu_ms()
+pub fn render2d_diagnostic_execute_cpu_ms(world : @ecs.World) -> Float {
+  @sprite_render_render.render2d_diagnostic_execute_cpu_ms(world)
 }
 
 ///|
@@ -260,8 +263,11 @@ pub fn[T] register_custom_mesh2d_pipeline_world(
 }
 
 ///|
-pub fn render2d_upload_mesh_handle(mesh : @asset.Handle[@mesh.Mesh]) -> Int {
-  @sprite_render_render.render2d_upload_mesh_handle(mesh)
+pub fn render2d_upload_mesh_handle(
+  world : @ecs.World,
+  mesh : @asset.Handle[@mesh.Mesh],
+) -> Int {
+  @sprite_render_render.render2d_upload_mesh_handle(world, mesh)
 }
 
 ///|
@@ -278,12 +284,13 @@ pub fn render2d_create_render_target(
 
 ///|
 pub fn render2d_create_render_target_ecs(
+  world : @ecs.World,
   width : Int,
   height : Int,
   nearest : Bool,
 ) -> @asset.Handle[@asset.Image] {
   @sprite_render_render.render2d_create_render_target_ecs(
-    width, height, nearest,
+    world, width, height, nearest,
   )
 }
 

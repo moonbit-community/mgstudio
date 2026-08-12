@@ -19,6 +19,46 @@ const MESH3D_DEFERRED_LIGHTING_SHADER_PATH : String = "pbr/deferred/deferred_lig
 const MESH3D_COPY_DEFERRED_LIGHTING_ID_SHADER_PATH : String = "core_pipeline/deferred/copy_deferred_lighting_id.wgsl"
 
 ///|
+pub fn GpuDeferredLightingResources::new() -> GpuDeferredLightingResources {
+  {
+    id_depth_texture: None,
+    copy_bind_group_layout: None,
+    copy_pipeline_layout: None,
+    copy_pipeline: None,
+    pipeline_cache: [],
+  }
+}
+
+///|
+pub fn GpuDeferredLightingResources::release(
+  self : GpuDeferredLightingResources,
+) -> Unit {
+  if self.id_depth_texture is Some(texture) {
+    texture.view.release()
+    texture.texture.release()
+    self.id_depth_texture = None
+  }
+  if self.copy_pipeline is Some(pipeline) {
+    pipeline.release()
+    self.copy_pipeline = None
+  }
+  if self.copy_pipeline_layout is Some(layout) {
+    layout.release()
+    self.copy_pipeline_layout = None
+  }
+  if self.copy_bind_group_layout is Some(layout) {
+    layout.release()
+    self.copy_bind_group_layout = None
+  }
+  for entry in self.pipeline_cache {
+    entry.pipeline.release()
+    entry.pipeline_layout.release()
+    entry.depth_id_bind_group_layout.release()
+  }
+  self.pipeline_cache.clear()
+}
+
+///|
 fn mesh3d_deferred_lighting_shadow_filter_define(
   shadow_filter_method : Int,
 ) -> String {
@@ -31,6 +71,7 @@ fn mesh3d_deferred_lighting_shadow_filter_define(
 
 ///|
 fn mesh3d_deferred_lighting_shader_defines(
+  backend : RenderContext,
   pass_state : GpuPassState,
   screen_space_ambient_occlusion : Bool,
   screen_space_reflections : Bool,
@@ -80,7 +121,7 @@ fn mesh3d_deferred_lighting_shader_defines(
     ) {
     defines.set("IRRADIANCE_VOLUME", true)
   }
-  if mesh3d_light_probe_binding_arrays_are_usable() {
+  if mesh3d_light_probe_binding_arrays_are_usable(backend) {
     defines.set("MULTIPLE_LIGHT_PROBES_IN_ARRAY", true)
     defines.set("MULTIPLE_LIGHTMAPS_IN_ARRAY", true)
   }
@@ -123,13 +164,14 @@ fn mesh3d_deferred_lighting_view_layout_key(
 
 ///|
 fn mesh3d_deferred_lighting_id_depth_texture_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  resources : GpuDeferredLightingResources,
   width : Int,
   height : Int,
 ) -> GpuDeferredLightingIdDepthTexture {
   let safe_width = if width <= 0 { 1 } else { width }
   let safe_height = if height <= 0 { 1 } else { height }
-  match backend.mesh3d_deferred_lighting_id_depth_texture {
+  match resources.id_depth_texture {
     Some(texture) =>
       if texture.width == safe_width && texture.height == safe_height {
         return texture
@@ -166,15 +208,16 @@ fn mesh3d_deferred_lighting_id_depth_texture_get_or_create(
     texture,
     view,
   }
-  backend.mesh3d_deferred_lighting_id_depth_texture = Some(result)
+  resources.id_depth_texture = Some(result)
   result
 }
 
 ///|
 fn mesh3d_copy_deferred_lighting_id_bind_group_layout(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
-  match backend.mesh3d_copy_deferred_lighting_id_bind_group_layout {
+  backend : RenderContext,
+  resources : GpuDeferredLightingResources,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
+  match resources.copy_bind_group_layout {
     Some(layout) => layout
     None => {
       let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=1UL)
@@ -194,7 +237,7 @@ fn mesh3d_copy_deferred_lighting_id_bind_group_layout(
         backend.device,
         label="mgstudio_copy_deferred_lighting_id_bind_group_layout",
       )
-      backend.mesh3d_copy_deferred_lighting_id_bind_group_layout = Some(layout)
+      resources.copy_bind_group_layout = Some(layout)
       layout
     }
   }
@@ -202,16 +245,18 @@ fn mesh3d_copy_deferred_lighting_id_bind_group_layout(
 
 ///|
 fn mesh3d_copy_deferred_lighting_id_pipeline(
-  backend : GpuBackend,
-) -> @wgpu.RenderPipeline raise GpuBackendError {
-  match backend.mesh3d_copy_deferred_lighting_id_pipeline {
+  backend : RenderContext,
+  resources : GpuDeferredLightingResources,
+) -> @wgpu.RenderPipeline raise RenderContextError {
+  match resources.copy_pipeline {
     Some(pipeline) => pipeline
     None => {
-      let bgl = mesh3d_copy_deferred_lighting_id_bind_group_layout(backend)
+      let bgl = mesh3d_copy_deferred_lighting_id_bind_group_layout(
+        backend, resources,
+      )
       let layout = backend.device.create_pipeline_layout_1(bgl)
       let vertex_source = load_fullscreen_vertex_wgsl_required(backend)
       let fragment_source = load_wgsl_from_assets_required(
-        backend,
         MESH3D_COPY_DEFERRED_LIGHTING_ID_SHADER_PATH,
       )
       let vertex_sm = create_postprocess_shader_module(
@@ -285,8 +330,8 @@ fn mesh3d_copy_deferred_lighting_id_pipeline(
         layout.release()
         fatal(message)
       }
-      backend.mesh3d_copy_deferred_lighting_id_pipeline_layout = Some(layout)
-      backend.mesh3d_copy_deferred_lighting_id_pipeline = Some(pipeline)
+      resources.copy_pipeline_layout = Some(layout)
+      resources.copy_pipeline = Some(pipeline)
       pipeline
     }
   }
@@ -294,14 +339,17 @@ fn mesh3d_copy_deferred_lighting_id_pipeline(
 
 ///|
 fn mesh3d_copy_deferred_lighting_id(
-  backend : GpuBackend,
+  backend : RenderContext,
+  resources : GpuDeferredLightingResources,
   material_id_texture_view : @wgpu.TextureView,
   depth_view : @wgpu.TextureView,
-) -> Unit raise GpuBackendError {
-  guard backend.frame is Some(frame) else { return }
-  guard backend.pass_state is Some(pass_state) else { return }
-  let pipeline = mesh3d_copy_deferred_lighting_id_pipeline(backend)
-  let bgl = mesh3d_copy_deferred_lighting_id_bind_group_layout(backend)
+) -> Unit raise RenderContextError {
+  guard backend.active_frame() is Some(frame) else { return }
+  guard backend.active_pass_state() is Some(pass_state) else { return }
+  let pipeline = mesh3d_copy_deferred_lighting_id_pipeline(backend, resources)
+  let bgl = mesh3d_copy_deferred_lighting_id_bind_group_layout(
+    backend, resources,
+  )
   let builder = @wgpu.BindGroupBuilder::new(max_entries=1UL)
   let ok = builder.add_texture_view(0U, material_id_texture_view)
   if !ok {
@@ -350,8 +398,8 @@ fn mesh3d_copy_deferred_lighting_id(
 
 ///|
 fn mesh3d_deferred_lighting_depth_id_bind_group_layout(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=1UL)
   let ok = builder.add_buffer(
     0U,
@@ -372,7 +420,7 @@ fn mesh3d_deferred_lighting_depth_id_bind_group_layout(
 
 ///|
 fn mesh3d_deferred_lighting_pipeline_cache_get(
-  backend : GpuBackend,
+  resources : GpuDeferredLightingResources,
   color_format : UInt,
   view_layout_key_bits : UInt,
   tonemap_in_shader : Bool,
@@ -384,7 +432,7 @@ fn mesh3d_deferred_lighting_pipeline_cache_get(
   distance_fog : Bool,
   atmosphere : Bool,
 ) -> GpuDeferredLightingPipelineCacheEntry? {
-  for entry in backend.mesh3d_deferred_lighting_pipeline_cache {
+  for entry in resources.pipeline_cache {
     if entry.color_format == color_format &&
       entry.view_layout_key_bits == view_layout_key_bits &&
       entry.tonemap_in_shader == tonemap_in_shader &&
@@ -403,7 +451,9 @@ fn mesh3d_deferred_lighting_pipeline_cache_get(
 
 ///|
 fn mesh3d_deferred_lighting_pipeline_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+  resources : GpuDeferredLightingResources,
   pass_state : GpuPassState,
   color_format : @wgpu.TextureFormat,
   view_layout_key : @mesh_view_layout.MeshPipelineViewLayoutKey,
@@ -411,7 +461,7 @@ fn mesh3d_deferred_lighting_pipeline_get_or_create(
   screen_space_reflections : Bool,
   distance_fog : Bool,
   atmosphere : Bool,
-) -> GpuDeferredLightingPipelineCacheEntry raise GpuBackendError {
+) -> GpuDeferredLightingPipelineCacheEntry raise RenderContextError {
   let color_format_bits = color_format.to_u32()
   let view_layout_key_bits = view_layout_key.bits()
   let shadow_filter_method = pass_kind_shadow_filter_method(
@@ -419,7 +469,7 @@ fn mesh3d_deferred_lighting_pipeline_get_or_create(
   )
   match
     mesh3d_deferred_lighting_pipeline_cache_get(
-      backend,
+      resources,
       color_format_bits,
       view_layout_key_bits,
       pass_state.tonemap_in_shader,
@@ -436,6 +486,7 @@ fn mesh3d_deferred_lighting_pipeline_get_or_create(
   }
   let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
     backend,
+    mesh3d_resources,
     MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
     None,
     default_view_layout_key=view_layout_key,
@@ -450,11 +501,11 @@ fn mesh3d_deferred_lighting_pipeline_get_or_create(
     depth_id_layout,
   )
   let defines = mesh3d_deferred_lighting_shader_defines(
-    pass_state, screen_space_ambient_occlusion, screen_space_reflections, distance_fog,
-    atmosphere,
+    backend, pass_state, screen_space_ambient_occlusion, screen_space_reflections,
+    distance_fog, atmosphere,
   )
   let wgsl = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     MESH3D_DEFERRED_LIGHTING_SHADER_PATH,
     defines,
     mesh3d_forward_value_defines(),
@@ -535,7 +586,7 @@ fn mesh3d_deferred_lighting_pipeline_get_or_create(
     depth_id_bind_group_layout: depth_id_layout,
     pipeline,
   }
-  backend.mesh3d_deferred_lighting_pipeline_cache.push(entry)
+  resources.pipeline_cache.push(entry)
   entry
 }
 
@@ -546,17 +597,17 @@ fn mesh3d_deferred_lighting_depth_id_bytes(depth_id : UInt) -> Bytes {
 
 ///|
 fn mesh3d_deferred_lighting_bind_depth_id(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.BindGroupLayout,
   depth_id : UInt,
-) -> @wgpu.BindGroup raise GpuBackendError {
+) -> @wgpu.BindGroup raise RenderContextError {
   let bytes = mesh3d_deferred_lighting_depth_id_bytes(depth_id)
   let buffer = backend.device.create_buffer(
     size=bytes.length().to_uint64(),
     usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
   )
   backend.queue.write_buffer(buffer, 0UL, bytes)
-  match backend.frame {
+  match backend.active_frame() {
     Some(frame) => frame.transient_buffers.push(buffer)
     None => ()
   }
@@ -572,17 +623,19 @@ fn mesh3d_deferred_lighting_bind_depth_id(
 }
 
 ///|
-pub fn GpuBackend::mesh3d_draw_deferred_lighting(
-  self : GpuBackend,
+pub fn RenderContext::mesh3d_draw_deferred_lighting(
+  self : RenderContext,
+  resources : GpuDeferredLightingResources,
+  mesh3d_resources : Mesh3dGpuResources,
   camera_key_hi : Int,
   camera_key_lo : Int,
   screen_space_ambient_occlusion : Bool,
   screen_space_reflections : Bool,
   distance_fog : Bool,
   atmosphere : Bool,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   guard pass_state.prepass_deferred_texture_id >= 0 else { return }
   guard pass_state.prepass_deferred_lighting_pass_id_texture_id >= 0 else {
     return
@@ -616,12 +669,14 @@ pub fn GpuBackend::mesh3d_draw_deferred_lighting(
   }
   let depth_id_texture = mesh3d_deferred_lighting_id_depth_texture_get_or_create(
     self,
+    resources,
     pass_state.viewport_w.reinterpret_as_int(),
     pass_state.viewport_h.reinterpret_as_int(),
   )
   mesh3d_end_active_pass_preserving_state(self)
   mesh3d_copy_deferred_lighting_id(
     self,
+    resources,
     material_id_texture_view,
     depth_id_texture.view,
   )
@@ -630,8 +685,8 @@ pub fn GpuBackend::mesh3d_draw_deferred_lighting(
     atmosphere,
   )
   let pipeline_entry = mesh3d_deferred_lighting_pipeline_get_or_create(
-    self, pass_state, color_format, view_layout_key, screen_space_ambient_occlusion,
-    screen_space_reflections, distance_fog, atmosphere,
+    self, mesh3d_resources, resources, pass_state, color_format, view_layout_key,
+    screen_space_ambient_occlusion, screen_space_reflections, distance_fog, atmosphere,
   )
   ignore(pipeline_entry.pipeline_layout)
   let transmission_source_texture_id = if pass_state.transmission_source_texture_id <
@@ -690,6 +745,7 @@ pub fn GpuBackend::mesh3d_draw_deferred_lighting(
   }
   let (view_bg, view_offsets, binding_arrays_bg) = mesh3d_frame_view_bg_cache_get_or_create(
     self,
+    mesh3d_resources,
     MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
     None,
     pass_state.tonemap_in_shader,
@@ -803,6 +859,8 @@ pub fn GpuBackend::mesh3d_draw_deferred_lighting(
 
 ///|
 pub fn draw_mesh3d_deferred_lighting(
+  world : @ecs.World,
+  resources : GpuDeferredLightingResources,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   screen_space_ambient_occlusion~ : Bool,
@@ -810,10 +868,11 @@ pub fn draw_mesh3d_deferred_lighting(
   distance_fog~ : Bool,
   atmosphere~ : Bool,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
     backend.mesh3d_draw_deferred_lighting(
-      camera_key_hi, camera_key_lo, screen_space_ambient_occlusion, screen_space_reflections,
-      distance_fog, atmosphere,
+      resources, mesh3d_resources, camera_key_hi, camera_key_lo, screen_space_ambient_occlusion,
+      screen_space_reflections, distance_fog, atmosphere,
     ) catch {
       err => debug_runtime_error("draw_mesh3d_deferred_lighting", err)
     }

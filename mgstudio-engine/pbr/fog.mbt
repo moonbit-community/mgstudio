@@ -524,70 +524,29 @@ pub fn render3d_prepare_camera_fog_uniforms(
 
 ///|
 pub fn render3d_prepare_fog_system(world : @ecs.World) -> Unit {
+  guard world.get_resource(@render.RenderDevice::resource())
+    is Some(render_device) else {
+    return
+  }
+  guard world.get_resource(@render.RenderQueue::resource())
+    is Some(render_queue) else {
+    return
+  }
   let sorted_cameras = @render.sorted_cameras_or_default(world)
   let fog_meta = @pbr_render.render3d_fog_meta_mut_or_init(world)
   let fog_offsets = fog_meta.modify(fn(value) {
-    render3d_prepare_camera_fog_uniforms(
+    value.set_alignment(
+      render_device
+      .wgpu_device()
+      .limits_min_uniform_buffer_offset_alignment_u32(),
+    )
+    let offsets = render3d_prepare_camera_fog_uniforms(
       world,
       sorted_cameras.camera_entities(),
       value,
     )
+    value.write_buffer(render_device.wgpu_device(), render_queue.wgpu_queue())
+    offsets
   })
   @pbr_render.render3d_apply_view_fog_uniform_offsets(world, fog_offsets)
-}
-
-///|
-// Bevy source: `bevy/crates/bevy_pbr/src/fog.rs` `prepare_fog` writes the
-// per-view `GpuFog` uniform; the mesh-view bind group exposes it at binding
-// 13 and `pbr_functions.wgsl` applies it per fragment under `DISTANCE_FOG`.
-// The renderer keeps a single 64-byte fog uniform, so each camera uploads
-// its own prepared `GpuFog` (or `off`) before its passes, the same shape as
-// the other per-camera mesh-view uniforms.
-fn render3d_prepare_camera_fog_binding(
-  world : @ecs.World,
-  render_view_entity : @core.Entity,
-) -> Unit {
-  // `render3d_prepare_fog_system` writes `ViewFogUniformOffset` onto the
-  // RENDER-world view entity (Bevy: `prepare_fog` inserts the offset on the
-  // render-world view). The caller must pass the extracted camera's
-  // `render_entity`, never the main-world camera entity: the two worlds
-  // allocate entity ids independently, so a main-world handle only ever
-  // resolved here by numeric coincidence (ISS-494's whole-run fog dropout).
-  let gpu_fog = if world.is_alive(render_view_entity) {
-    match
-      (try! world.get_by_key(
-        render_view_entity,
-        @pbr_render.ViewFogUniformOffset::component(),
-      )) {
-      Some(offset) =>
-        match
-          @pbr_render.render3d_fog_meta_mut_or_init(world)
-          .peek()
-          .fog_at(offset.offset()) {
-          Some(fog) => fog
-          None => @pbr_render.GpuFog::off()
-        }
-      None => @pbr_render.GpuFog::off()
-    }
-  } else {
-    @pbr_render.GpuFog::off()
-  }
-  @render.host_gpu_prepare_mesh3d_fog(
-    base_color_r=gpu_fog.base_color.x,
-    base_color_g=gpu_fog.base_color.y,
-    base_color_b=gpu_fog.base_color.z,
-    base_color_a=gpu_fog.base_color.w,
-    directional_light_color_r=gpu_fog.directional_light_color.x,
-    directional_light_color_g=gpu_fog.directional_light_color.y,
-    directional_light_color_b=gpu_fog.directional_light_color.z,
-    directional_light_color_a=gpu_fog.directional_light_color.w,
-    be_x=gpu_fog.be.x,
-    be_y=gpu_fog.be.y,
-    be_z=gpu_fog.be.z,
-    directional_light_exponent=gpu_fog.directional_light_exponent,
-    bi_x=gpu_fog.bi.x,
-    bi_y=gpu_fog.bi.y,
-    bi_z=gpu_fog.bi.z,
-    mode=gpu_fog.mode,
-  )
 }

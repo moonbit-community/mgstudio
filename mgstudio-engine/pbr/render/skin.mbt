@@ -152,6 +152,10 @@ pub struct SkinUniforms {
   previous_skins : @hashset.HashSet[UInt64]
   current_staging_buffer : Array[Float]
   mut total_joints : Int
+  mut current_gpu_buffer : @wgpu.Buffer?
+  mut previous_gpu_buffer : @wgpu.Buffer?
+  mut gpu_capacity : UInt64
+  mut gpu_revision : Int
 }
 
 ///|
@@ -164,17 +168,184 @@ pub fn SkinUniforms::new() -> SkinUniforms {
     previous_skins: HashSet([]),
     current_staging_buffer: [],
     total_joints: 0,
+    current_gpu_buffer: None,
+    previous_gpu_buffer: None,
+    gpu_capacity: 0UL,
+    gpu_revision: 0,
   }
 }
 
 ///|
 pub let skin_uniforms_key : @ecs.ResourceKey[SkinUniforms] = @ecs.register_resource(
   debug_name="mgstudio_pbr::SkinUniforms",
+  finalizer=fn(uniforms : SkinUniforms) { uniforms.release() },
 )
 
 ///|
 pub impl @app.Resource for SkinUniforms with fn resource() {
   skin_uniforms_key
+}
+
+///|
+const SKIN_GPU_BUFFER_MIN_SIZE : UInt64 = 16384UL
+
+///|
+fn SkinUniforms::release(self : SkinUniforms) -> Unit {
+  if self.current_gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.current_gpu_buffer = None
+  }
+  if self.previous_gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.previous_gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
+}
+
+///|
+fn skin_gpu_push_u32_le(out : Array[Byte], value : UInt) -> Unit {
+  out.push((value & 0xFFU).to_byte())
+  out.push(((value >> 8) & 0xFFU).to_byte())
+  out.push(((value >> 16) & 0xFFU).to_byte())
+  out.push(((value >> 24) & 0xFFU).to_byte())
+}
+
+///|
+fn skin_gpu_bytes(rows : Array[Float]) -> Bytes {
+  let bytes : Array[Byte] = []
+  let matrix_count = rows.length() / 16
+  for matrix_index in 0..<matrix_count {
+    let base = matrix_index * 16
+    for column in 0..<4 {
+      for row in 0..<4 {
+        skin_gpu_push_u32_le(
+          bytes,
+          rows[base + row * 4 + column].reinterpret_as_uint(),
+        )
+      }
+    }
+  }
+  Bytes::from_array(bytes)
+}
+
+///|
+fn skin_gpu_identity_bytes() -> Bytes {
+  let rows : Array[Float] = []
+  for _ in 0..<(SKIN_GPU_BUFFER_MIN_SIZE / 64UL).to_int() {
+    rows.push(1.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(1.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(1.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(0.0F)
+    rows.push(1.0F)
+  }
+  skin_gpu_bytes(rows)
+}
+
+///|
+fn SkinUniforms::ensure_gpu_buffers(
+  self : SkinUniforms,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
+  required_size : UInt64,
+) -> Unit {
+  if self.gpu_capacity >= required_size &&
+    self.current_gpu_buffer is Some(_) &&
+    self.previous_gpu_buffer is Some(_) {
+    return
+  }
+  let mut next_capacity = if self.gpu_capacity >= SKIN_GPU_BUFFER_MIN_SIZE {
+    self.gpu_capacity
+  } else {
+    SKIN_GPU_BUFFER_MIN_SIZE
+  }
+  while next_capacity < required_size {
+    next_capacity = next_capacity + next_capacity / 2UL
+    let remainder = next_capacity % SKIN_GPU_BUFFER_MIN_SIZE
+    if remainder != 0UL {
+      next_capacity = next_capacity + (SKIN_GPU_BUFFER_MIN_SIZE - remainder)
+    }
+  }
+  let usage = @wgpu.BufferUsage::from_u64(
+    @wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST,
+  )
+  let current_buffer = device.create_buffer(size=next_capacity, usage~)
+  current_buffer.set_label("skin current matrices")
+  let previous_buffer = device.create_buffer(size=next_capacity, usage~)
+  previous_buffer.set_label("skin previous matrices")
+  let identity_bytes = skin_gpu_identity_bytes()
+  queue.write_buffer(current_buffer, 0UL, identity_bytes)
+  queue.write_buffer(previous_buffer, 0UL, identity_bytes)
+  if self.current_gpu_buffer is Some(buffer) {
+    buffer.release()
+  }
+  if self.previous_gpu_buffer is Some(buffer) {
+    buffer.release()
+  }
+  self.current_gpu_buffer = Some(current_buffer)
+  self.previous_gpu_buffer = Some(previous_buffer)
+  self.gpu_capacity = next_capacity
+  self.gpu_revision += 1
+}
+
+///|
+fn SkinUniforms::prepare_gpu_buffers(
+  self : SkinUniforms,
+  render_device : @render_gpu.RenderDevice,
+  render_queue : @render_gpu.RenderQueue,
+) -> Unit {
+  let required_size = if self.current_staging_buffer.length() < 16 {
+    SKIN_GPU_BUFFER_MIN_SIZE
+  } else {
+    let size = self.current_staging_buffer.length().to_uint64() * 4UL
+    if size < SKIN_GPU_BUFFER_MIN_SIZE {
+      SKIN_GPU_BUFFER_MIN_SIZE
+    } else {
+      size
+    }
+  }
+  let device = render_device.wgpu_device()
+  let queue = render_queue.wgpu_queue()
+  self.ensure_gpu_buffers(device, queue, required_size)
+  if self.current_staging_buffer.length() < 16 {
+    return
+  }
+  guard self.current_gpu_buffer is Some(current_buffer) else { return }
+  guard self.previous_gpu_buffer is Some(previous_buffer) else { return }
+  self.current_gpu_buffer = Some(previous_buffer)
+  self.previous_gpu_buffer = Some(current_buffer)
+  queue.write_buffer(
+    previous_buffer,
+    0UL,
+    skin_gpu_bytes(self.current_staging_buffer),
+  )
+  self.gpu_revision += 1
+}
+
+///|
+pub fn SkinUniforms::gpu_binding(
+  self : SkinUniforms,
+) -> @render_gpu.GpuSkinBinding? {
+  guard self.current_gpu_buffer is Some(current_buffer) else { return None }
+  guard self.previous_gpu_buffer is Some(previous_buffer) else { return None }
+  Some(
+    @render_gpu.new_gpu_skin_binding(
+      current_buffer,
+      previous_buffer,
+      self.gpu_capacity,
+      self.gpu_revision,
+    ),
+  )
 }
 
 ///|
@@ -818,20 +989,23 @@ pub fn render3d_extract_skin_bindings(
 
 ///|
 pub fn render3d_prepare_skin_bindings_upload(
+  render_world : @ecs.World,
   _source_world : @ecs.World,
   skin_uniforms_value : SkinUniforms,
   _world_transform_cache_value : Render3dWorldTransformCache,
 ) -> Unit {
   if skin_uniforms_value.skin_uniform_info.is_empty() {
     skin_uniforms_value.previous_skins.clear()
+  }
+  guard render_world.get_resource(@render_gpu.RenderDevice::resource())
+    is Some(render_device) else {
     return
   }
-  if skin_uniforms_value.current_staging_buffer.is_empty() {
+  guard render_world.get_resource(@render_gpu.RenderQueue::resource())
+    is Some(render_queue) else {
     return
   }
-  @render_gpu.host_gpu_prepare_mesh3d_skin_bindings(
-    skinning_rows=skin_uniforms_value.current_staging_buffer,
-  )
+  skin_uniforms_value.prepare_gpu_buffers(render_device, render_queue)
 }
 
 ///|

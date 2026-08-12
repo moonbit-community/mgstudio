@@ -250,6 +250,10 @@ fn print_counts(
     @ecs.With[@sprite.Text2d],
   ],
   atlas_set : @app.Res[@text.FontAtlasSet],
+  render2d_diagnostics : @app.Res[@sprite_render.Render2dDiagnostics],
+  text2d_render_resources : @app.Res[
+    @sprite_render_text2d.Text2dRenderResources,
+  ],
 ) -> Unit {
   let should_print = stats.modify(fn(value) {
     value.print_timer += time.get().delta_secs()
@@ -274,7 +278,7 @@ fn print_counts(
     }
   })
   println(
-    "Texts: \{visible_texts.count()} Visible: \{visible_count} Atlases: \{atlas_count} QueueItems: \{@sprite_render.render2d_diagnostic_queued_draw_item_count()} QueueCpuMs: \{@sprite_render.render2d_diagnostic_queue_cpu_ms()} ExecuteCpuMs: \{@sprite_render.render2d_diagnostic_execute_cpu_ms()} TextUpdateCpuMs: \{@text.text_diagnostic_update_cpu_ms()} TextPendingLayout: \{@text.text_diagnostic_update_pending_layout_count()} TextSyncCpuMs: \{@sprite.text_diagnostic_sync_ecs_cpu_ms()} TextSyncDirty: \{@sprite.text_diagnostic_sync_ecs_dirty_entity_count()} TextSyncEarlyReturn: \{@sprite.text_diagnostic_sync_ecs_early_return()} TextRenderCpuMs: \{@sprite_render_text2d.text_diagnostic_render_cpu_ms()} TextVisible: \{@sprite_render_text2d.text_diagnostic_render_visible_text_count()} TextCulled: \{@sprite_render_text2d.text_diagnostic_render_culled_text_count()} TextSubmitted: \{@sprite_render_text2d.text_diagnostic_render_submitted_item_count()}",
+    "Texts: \{visible_texts.count()} Visible: \{visible_count} Atlases: \{atlas_count} QueueItems: \{render2d_diagnostics.get().queued_draw_item_count()} QueueCpuMs: \{render2d_diagnostics.get().queue_cpu_ms()} ExecuteCpuMs: \{render2d_diagnostics.get().execute_cpu_ms()} TextUpdateCpuMs: \{@text.text_diagnostic_update_cpu_ms()} TextPendingLayout: \{@text.text_diagnostic_update_pending_layout_count()} TextSyncCpuMs: \{@sprite.text_diagnostic_sync_ecs_cpu_ms()} TextSyncDirty: \{@sprite.text_diagnostic_sync_ecs_dirty_entity_count()} TextSyncEarlyReturn: \{@sprite.text_diagnostic_sync_ecs_early_return()} TextRenderCpuMs: \{text2d_render_resources.get().render_cpu_ms()} TextVisible: \{text2d_render_resources.get().visible_text_count()} TextCulled: \{text2d_render_resources.get().culled_text_count()} TextSubmitted: \{text2d_render_resources.get().submitted_item_count()}",
   )
 }
 
@@ -296,7 +300,7 @@ fn main {
     .add_plugins(@diagnostic.StressDiagnosticsPlugin::StressDiagnosticsPlugin())
     .add_systems_param3(Startup, setup)
     .add_systems_param2(Update, move_camera)
-    .add_systems_param4(Update, print_counts)
+    .add_systems_param6(Update, print_counts)
   if args.recompute {
     app.add_systems_param(Update, recompute) |> ignore
   }

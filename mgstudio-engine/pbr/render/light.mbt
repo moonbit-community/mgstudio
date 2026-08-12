@@ -478,6 +478,7 @@ pub(all) struct ShadowSamplers {
 ///|
 pub let ecs_key_shadow_samplers : @ecs.ResourceKey[ShadowSamplers] = @ecs.register_resource(
   debug_name="mgstudio_pbr::ShadowSamplers",
+  finalizer=fn(samplers : ShadowSamplers) { samplers.release() },
 )
 
 ///|
@@ -509,6 +510,22 @@ pub fn ShadowSamplers::directional_light_comparison_sampler(
   self : ShadowSamplers,
 ) -> @wgpu.Sampler {
   self.directional_light_comparison_sampler
+}
+
+///|
+fn ShadowSamplers::release(self : ShadowSamplers) -> Unit {
+  self.point_light_comparison_sampler.release()
+  self.directional_light_comparison_sampler.release()
+}
+
+///|
+pub fn ShadowSamplers::gpu_binding(
+  self : ShadowSamplers,
+) -> @render_gpu.GpuShadowSamplersBinding {
+  @render_gpu.new_gpu_shadow_samplers_binding(
+    self.point_light_comparison_sampler,
+    self.directional_light_comparison_sampler,
+  )
 }
 
 ///|

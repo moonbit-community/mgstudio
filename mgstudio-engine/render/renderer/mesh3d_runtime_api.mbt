@@ -13,38 +13,36 @@
 // limitations under the License.
 
 ///|
-pub fn set_mesh3d_gpu_instance_builder_enabled(enabled : Bool) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.mesh3d_gpu_instance_builder_enabled = enabled
-  }
-}
-
-///|
-pub fn GpuBackend::reserve_mesh3d_draw_storage(
-  self : GpuBackend,
+pub fn RenderContext::reserve_mesh3d_draw_storage(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   count : Int,
 ) -> Int {
   if count <= 0 {
     return -1
   }
-  let base = self.mesh3d_instance_draw_used /
+  let base = mesh3d_resources.state.val.mesh3d_instance_draw_used /
     MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
   let next_used_int = (base + count) * MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
   if next_used_int < 0 {
     return -1
   }
-  guard self.ensure_mesh3d_instance_draw_binding(next_used_int.to_uint64())
+  guard self.ensure_mesh3d_instance_draw_buffer(
+      mesh3d_resources,
+      next_used_int.to_uint64(),
+    )
     is Some(_) else {
     return -1
   }
-  self.mesh3d_instance_draw_used = next_used_int
+  mesh3d_resources.state.val.mesh3d_instance_draw_used = next_used_int
   base
 }
 
 ///|
-pub fn reserve_mesh3d_draw_storage(count~ : Int) -> Int {
-  if ensure_backend() is Some(backend) {
-    backend.reserve_mesh3d_draw_storage(count)
+pub fn reserve_mesh3d_draw_storage(world : @ecs.World, count~ : Int) -> Int {
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
+    backend.reserve_mesh3d_draw_storage(mesh3d_resources, count)
   } else {
     -1
   }
@@ -52,150 +50,155 @@ pub fn reserve_mesh3d_draw_storage(count~ : Int) -> Int {
 
 ///|
 pub fn mesh3d_binding_arrays_are_usable(
+  world : @ecs.World,
   required_storage_textures_per_shader_stage~ : UInt,
   required_binding_array_sampler_elements_per_shader_stage? : UInt = 0U,
 ) -> Bool {
-  if ensure_backend() is Some(backend) {
-    let adapter_info = RenderAdapterInfo::from_backend(backend)
-    let adreno_model_is_usable = match adapter_info.adreno_model() {
-      Some(model) => model > 610
-      None => true
-    }
-    adreno_model_is_usable &&
-    backend.device.has_feature_native_texture_binding_array() &&
-    backend.device.has_feature_native_sampled_texture_and_storage_buffer_array_non_uniform_indexing() &&
-    backend.device.limits_max_storage_textures_per_shader_stage_u32() >=
-    required_storage_textures_per_shader_stage &&
-    backend.device.limits_max_binding_array_sampler_elements_per_shader_stage_u32() >=
-    required_binding_array_sampler_elements_per_shader_stage
+  if render_context_for_world(world) is Some(backend) {
+    mesh3d_binding_arrays_are_usable_for_backend(
+      backend, required_storage_textures_per_shader_stage, required_binding_array_sampler_elements_per_shader_stage,
+    )
   } else {
     false
   }
 }
 
 ///|
-pub fn prepare_mesh3d_skin_bindings(skinning_rows~ : Array[Float]) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_skin_bindings(skinning_rows)
+fn mesh3d_binding_arrays_are_usable_for_backend(
+  backend : RenderContext,
+  required_storage_textures_per_shader_stage : UInt,
+  required_binding_array_sampler_elements_per_shader_stage : UInt,
+) -> Bool {
+  let adapter_info = RenderAdapterInfo::from_backend(backend)
+  let adreno_model_is_usable = match adapter_info.adreno_model() {
+    Some(model) => model > 610
+    None => true
   }
+  adreno_model_is_usable &&
+  backend.device.has_feature_native_texture_binding_array() &&
+  backend.device.has_feature_native_sampled_texture_and_storage_buffer_array_non_uniform_indexing() &&
+  backend.device.limits_max_storage_textures_per_shader_stage_u32() >=
+  required_storage_textures_per_shader_stage &&
+  backend.device.limits_max_binding_array_sampler_elements_per_shader_stage_u32() >=
+  required_binding_array_sampler_elements_per_shader_stage
 }
 
 ///|
-pub fn prepare_mesh3d_morph_bindings(morph_weights~ : Array[Float]) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_morph_bindings(morph_weights)
-  }
-}
-
-///|
-pub fn create_mesh3d_morph_target_buffer(
-  width~ : Int,
-  height~ : Int,
-  depth~ : Int,
-  components~ : Array[Float],
-) -> Int {
-  if ensure_backend() is Some(backend) {
-    return backend.create_mesh3d_morph_target_buffer(
-      width, height, depth, components,
-    )
-  }
-  -1
-}
-
-///|
-pub fn GpuBackend::prepare_mesh3d_cluster_buffers(
-  self : GpuBackend,
-  clustered_lights_bytes : Bytes,
-  clusterable_object_index_lists_bytes : Bytes,
-  cluster_offsets_and_counts_bytes : Bytes,
-) -> Unit {
-  if self.mesh3d_cluster_buffers_source_owned {
-    return
-  }
-  ensure_mesh3d_view_binding_buffers(self)
-  guard self.mesh3d_clustered_lights_buf is Some(clustered_lights_buf) else {
-    return
-  }
-  guard self.mesh3d_clusterable_object_index_lists_buf
-    is Some(clusterable_object_index_lists_buf) else {
-    return
-  }
-  guard self.mesh3d_cluster_offsets_and_counts_buf
-    is Some(cluster_offsets_and_counts_buf) else {
-    return
-  }
-  self.queue.write_buffer(clustered_lights_buf, 0UL, clustered_lights_bytes)
-  self.queue.write_buffer(
-    clusterable_object_index_lists_buf, 0UL, clusterable_object_index_lists_bytes,
-  )
-  self.queue.write_buffer(
-    cluster_offsets_and_counts_buf, 0UL, cluster_offsets_and_counts_bytes,
-  )
-}
-
-///|
-pub fn GpuBackend::use_mesh3d_cluster_buffers(
-  self : GpuBackend,
+pub fn GpuClusteredLightsBinding::new(
   clustered_lights_buffer : @wgpu.Buffer,
   clustered_lights_size : UInt64,
   clusterable_object_index_lists_buffer : @wgpu.Buffer,
   clusterable_object_index_lists_size : UInt64,
   cluster_offsets_and_counts_buffer : @wgpu.Buffer,
   cluster_offsets_and_counts_size : UInt64,
-) -> Unit {
-  clustered_lights_buffer.add_ref_raw()
-  clusterable_object_index_lists_buffer.add_ref_raw()
-  cluster_offsets_and_counts_buffer.add_ref_raw()
-  mesh3d_view_bind_group_cache_clear(self)
-  if self.mesh3d_clustered_lights_buf is Some(buffer) {
-    buffer.release()
-  }
-  if self.mesh3d_clusterable_object_index_lists_buf is Some(buffer) {
-    buffer.release()
-  }
-  if self.mesh3d_cluster_offsets_and_counts_buf is Some(buffer) {
-    buffer.release()
-  }
-  self.mesh3d_clustered_lights_buf = Some(clustered_lights_buffer)
-  self.mesh3d_clustered_lights_size = clustered_lights_size
-  self.mesh3d_clusterable_object_index_lists_buf = Some(
+) -> GpuClusteredLightsBinding {
+  {
+    clustered_lights_buffer,
+    clustered_lights_size,
     clusterable_object_index_lists_buffer,
-  )
-  self.mesh3d_clusterable_object_index_lists_size = clusterable_object_index_lists_size
-  self.mesh3d_cluster_offsets_and_counts_buf = Some(
+    clusterable_object_index_lists_size,
     cluster_offsets_and_counts_buffer,
-  )
-  self.mesh3d_cluster_offsets_and_counts_size = cluster_offsets_and_counts_size
-  self.mesh3d_cluster_buffers_source_owned = true
-}
-
-///|
-pub fn prepare_mesh3d_cluster_buffers(
-  clustered_lights_bytes~ : Bytes,
-  clusterable_object_index_lists_bytes~ : Bytes,
-  cluster_offsets_and_counts_bytes~ : Bytes,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_cluster_buffers(
-      clustered_lights_bytes, clusterable_object_index_lists_bytes, cluster_offsets_and_counts_bytes,
-    )
+    cluster_offsets_and_counts_size,
   }
 }
 
 ///|
-pub fn use_mesh3d_cluster_buffers(
-  clustered_lights_buffer~ : @wgpu.Buffer,
-  clustered_lights_size~ : UInt64,
-  clusterable_object_index_lists_buffer~ : @wgpu.Buffer,
-  clusterable_object_index_lists_size~ : UInt64,
-  cluster_offsets_and_counts_buffer~ : @wgpu.Buffer,
-  cluster_offsets_and_counts_size~ : UInt64,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.use_mesh3d_cluster_buffers(
-      clustered_lights_buffer, clustered_lights_size, clusterable_object_index_lists_buffer,
-      clusterable_object_index_lists_size, cluster_offsets_and_counts_buffer, cluster_offsets_and_counts_size,
-    )
+pub fn GpuContactShadowsBinding::new(
+  buffer : @wgpu.Buffer,
+  offset : UInt,
+) -> GpuContactShadowsBinding {
+  { buffer, offset }
+}
+
+///|
+pub fn GpuFogBinding::new(
+  buffer : @wgpu.Buffer,
+  offset : UInt,
+) -> GpuFogBinding {
+  { buffer, offset }
+}
+
+///|
+pub fn GpuVisibilityRangesBinding::new(
+  buffer : @wgpu.Buffer,
+  size : UInt64,
+) -> GpuVisibilityRangesBinding {
+  { buffer, size }
+}
+
+///|
+pub fn GpuShadowSamplersBinding::new(
+  point_light_comparison_sampler : @wgpu.Sampler,
+  directional_light_comparison_sampler : @wgpu.Sampler,
+) -> GpuShadowSamplersBinding {
+  { point_light_comparison_sampler, directional_light_comparison_sampler }
+}
+
+///|
+pub fn GpuSkinBinding::new(
+  current_buffer : @wgpu.Buffer,
+  previous_buffer : @wgpu.Buffer,
+  capacity : UInt64,
+  revision : Int,
+) -> GpuSkinBinding {
+  { current_buffer, previous_buffer, capacity, revision }
+}
+
+///|
+pub fn GpuMorphBinding::new(
+  current_buffer : @wgpu.Buffer,
+  previous_buffer : @wgpu.Buffer,
+  capacity : UInt64,
+  descriptors_buffer : @wgpu.Buffer,
+  descriptors_capacity : UInt64,
+  targets : Array[GpuMorphTargetBinding],
+  descriptor_indices_by_weight_offset : Map[Int, UInt],
+  revision : Int,
+) -> GpuMorphBinding {
+  {
+    current_buffer,
+    previous_buffer,
+    capacity,
+    descriptors_buffer,
+    descriptors_capacity,
+    targets,
+    descriptor_indices_by_weight_offset,
+    revision,
+  }
+}
+
+///|
+pub fn GpuMorphTargetBinding::new(
+  id : Int,
+  buffer : @wgpu.Buffer,
+  byte_size : UInt64,
+  vertex_count : Int,
+  weight_count : Int,
+) -> GpuMorphTargetBinding {
+  { id, buffer, byte_size, vertex_count, weight_count }
+}
+
+///|
+pub fn GpuVolumetricFogBinding::new(
+  buffer : @wgpu.Buffer,
+) -> GpuVolumetricFogBinding {
+  { buffer, }
+}
+
+///|
+pub fn GpuLightProbesBinding::new(
+  buffer : @wgpu.Buffer,
+  uniform_offset : UInt,
+  diffuse_texture_ids : Array[Int],
+  specular_texture_ids : Array[Int],
+  irradiance_volume_texture_ids : Array[Int],
+) -> GpuLightProbesBinding {
+  {
+    buffer,
+    uniform_offset,
+    diffuse_texture_ids,
+    specular_texture_ids,
+    irradiance_volume_texture_ids,
   }
 }
 
@@ -457,12 +460,12 @@ pub fn host_mesh3d_main_pass_draw_entry(
 }
 
 ///|
-fn GpuBackend::write_mesh3d_main_pass_draw_entry(
-  self : GpuBackend,
+fn RenderContext::write_mesh3d_main_pass_draw_entry(
+  self : RenderContext,
   packed_bytes : FixedArray[Byte],
   byte_offset : Int,
   entry : HostMesh3dMainPassDrawEntry,
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   let resolved_normal_texture_id = if entry.normal_texture_id < 0 {
     ensure_normal_map_fallback_texture(self).id
   } else {
@@ -576,17 +579,18 @@ fn GpuBackend::write_mesh3d_main_pass_draw_entry(
 }
 
 ///|
-pub fn GpuBackend::prepare_mesh3d_main_pass_draw_batch(
-  self : GpuBackend,
+pub fn RenderContext::prepare_mesh3d_main_pass_draw_batch(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   preprocess_camera_key_hi : Int,
   preprocess_camera_key_lo : Int,
   pass_kind : Int,
   entries : Array[HostMesh3dMainPassDrawEntry],
-) -> Unit raise GpuBackendError {
-  self.mesh3d_prepared_draw_camera_key_hi = -1
-  self.mesh3d_prepared_draw_camera_key_lo = -1
-  self.mesh3d_prepared_draw_pass_kind = -1
-  self.mesh3d_prepared_draw_count = 0
+) -> Unit raise RenderContextError {
+  mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_hi = -1
+  mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_lo = -1
+  mesh3d_resources.state.val.mesh3d_prepared_draw_pass_kind = -1
+  mesh3d_resources.state.val.mesh3d_prepared_draw_count = 0
   let mut min_draw_storage_index = -1
   let mut max_draw_storage_index = -1
   for entry in entries {
@@ -607,8 +611,8 @@ pub fn GpuBackend::prepare_mesh3d_main_pass_draw_batch(
   }
   let required_size = (max_draw_storage_index + 1).to_uint64() *
     MESH3D_DRAW_STORAGE_STRIDE_BYTES
-  guard self.ensure_mesh3d_instance_draw_binding(required_size)
-    is Some((draw_buffer, _draw_bind_group)) else {
+  guard self.ensure_mesh3d_instance_draw_buffer(mesh3d_resources, required_size)
+    is Some(draw_buffer) else {
     return
   }
   let packed_len = (max_draw_storage_index - min_draw_storage_index + 1) *
@@ -632,41 +636,35 @@ pub fn GpuBackend::prepare_mesh3d_main_pass_draw_batch(
     min_draw_storage_index.to_uint64() * MESH3D_DRAW_STORAGE_STRIDE_BYTES,
     staging_bytes.unsafe_reinterpret_as_bytes(),
   )
-  self.mesh3d_prepared_draw_camera_key_hi = preprocess_camera_key_hi
-  self.mesh3d_prepared_draw_camera_key_lo = preprocess_camera_key_lo
-  self.mesh3d_prepared_draw_pass_kind = pass_kind
-  self.mesh3d_prepared_draw_count = max_draw_storage_index + 1
+  mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_hi = preprocess_camera_key_hi
+  mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_lo = preprocess_camera_key_lo
+  mesh3d_resources.state.val.mesh3d_prepared_draw_pass_kind = pass_kind
+  mesh3d_resources.state.val.mesh3d_prepared_draw_count = max_draw_storage_index +
+    1
   let next_used_int = (max_draw_storage_index + 1) *
     MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
-  if self.mesh3d_instance_draw_used < next_used_int {
-    self.mesh3d_instance_draw_used = next_used_int
+  if mesh3d_resources.state.val.mesh3d_instance_draw_used < next_used_int {
+    mesh3d_resources.state.val.mesh3d_instance_draw_used = next_used_int
   }
 }
 
 ///|
 pub fn prepare_mesh3d_main_pass_draw_batch(
+  world : @ecs.World,
   preprocess_camera_key_hi~ : Int,
   preprocess_camera_key_lo~ : Int,
   pass_kind~ : Int,
   entries~ : Array[HostMesh3dMainPassDrawEntry],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
     backend.prepare_mesh3d_main_pass_draw_batch(
-      preprocess_camera_key_hi, preprocess_camera_key_lo, pass_kind, entries,
+      mesh3d_resources, preprocess_camera_key_hi, preprocess_camera_key_lo, pass_kind,
+      entries,
     ) catch {
       err => debug_runtime_error("prepare_mesh3d_main_pass_draw_batch", err)
     }
   }
-}
-
-///|
-pub fn mesh3d_indirect_first_instance_supported() -> Bool {
-  if ensure_backend() is Some(backend) {
-    return backend.device.supported_features_contains_u32(
-      @wgpu.FEATURE_NAME_INDIRECT_FIRST_INSTANCE,
-    )
-  }
-  false
 }
 
 ///|
@@ -680,12 +678,16 @@ fn mesh3d_instance_vertex_buffer_size_for_bytes(bytes : Bytes) -> UInt64 {
 }
 
 ///|
-fn GpuBackend::mesh3d_instance_vertex_buffer_index(
-  self : GpuBackend,
+fn RenderContext::mesh3d_instance_vertex_buffer_index(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   buffer_id : Int,
 ) -> Int? {
-  for index in 0..<self.mesh3d_instance_vertex_buffers.length() {
-    if self.mesh3d_instance_vertex_buffers[index].id == buffer_id {
+  self |> ignore
+  for
+    index in 0..<mesh3d_resources.state.val.mesh3d_instance_vertex_buffers.length() {
+    if mesh3d_resources.state.val.mesh3d_instance_vertex_buffers[index].id ==
+      buffer_id {
       return Some(index)
     }
   }
@@ -693,8 +695,9 @@ fn GpuBackend::mesh3d_instance_vertex_buffer_index(
 }
 
 ///|
-fn GpuBackend::prepare_mesh3d_instance_vertex_buffer(
-  self : GpuBackend,
+fn RenderContext::prepare_mesh3d_instance_vertex_buffer(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   buffer_id : Int,
   bytes : Bytes,
   length : Int,
@@ -704,9 +707,9 @@ fn GpuBackend::prepare_mesh3d_instance_vertex_buffer(
   }
   let byte_size = mesh3d_instance_vertex_buffer_size_for_bytes(bytes)
   let usage = bu(@wgpu.BUFFER_USAGE_VERTEX | @wgpu.BUFFER_USAGE_COPY_DST)
-  match self.mesh3d_instance_vertex_buffer_index(buffer_id) {
+  match self.mesh3d_instance_vertex_buffer_index(mesh3d_resources, buffer_id) {
     Some(index) => {
-      let current = self.mesh3d_instance_vertex_buffers[index]
+      let current = mesh3d_resources.state.val.mesh3d_instance_vertex_buffers[index]
       let buffer = if current.byte_size < byte_size {
         current.buffer.release()
         self.device.create_buffer(size=byte_size, usage~)
@@ -714,7 +717,7 @@ fn GpuBackend::prepare_mesh3d_instance_vertex_buffer(
         current.buffer
       }
       self.queue.write_buffer(buffer, 0UL, bytes)
-      self.mesh3d_instance_vertex_buffers[index] = {
+      mesh3d_resources.state.val.mesh3d_instance_vertex_buffers[index] = {
         id: buffer_id,
         buffer,
         byte_size: if current.byte_size < byte_size {
@@ -727,7 +730,7 @@ fn GpuBackend::prepare_mesh3d_instance_vertex_buffer(
     }
     None => {
       let buffer = self.device.create_buffer_init(usage~, bytes)
-      self.mesh3d_instance_vertex_buffers.push({
+      mesh3d_resources.state.val.mesh3d_instance_vertex_buffers.push({
         id: buffer_id,
         buffer,
         byte_size,
@@ -739,65 +742,30 @@ fn GpuBackend::prepare_mesh3d_instance_vertex_buffer(
 
 ///|
 pub fn prepare_mesh3d_instance_vertex_buffer(
+  world : @ecs.World,
   buffer_id~ : Int,
   bytes~ : Bytes,
   length~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_instance_vertex_buffer(buffer_id, bytes, length)
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
+    backend.prepare_mesh3d_instance_vertex_buffer(
+      mesh3d_resources, buffer_id, bytes, length,
+    )
   }
 }
 
 ///|
-fn GpuBackend::mesh3d_instance_vertex_buffer(
-  self : GpuBackend,
+fn RenderContext::mesh3d_instance_vertex_buffer(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   buffer_id : Int,
 ) -> GpuMesh3dInstanceVertexBufferInfo? {
-  match self.mesh3d_instance_vertex_buffer_index(buffer_id) {
-    Some(index) => Some(self.mesh3d_instance_vertex_buffers[index])
+  match self.mesh3d_instance_vertex_buffer_index(mesh3d_resources, buffer_id) {
+    Some(index) =>
+      Some(mesh3d_resources.state.val.mesh3d_instance_vertex_buffers[index])
     None => None
   }
-}
-
-///|
-pub fn mesh3d_gpu_culling_supported() -> Bool {
-  if ensure_backend() is Some(backend) {
-    let backend_type = backend.device.info_backend_type_u32()
-    if backend_type == @wgpu.BACKEND_TYPE_OPEN_GL ||
-      backend_type == @wgpu.BACKEND_TYPE_OPEN_GLES {
-      return false
-    }
-    if backend.device.limits_max_compute_workgroup_size_x_u32() == 0U {
-      return false
-    }
-    if !backend.device.supported_features_contains_u32(
-        @wgpu.FEATURE_NAME_INDIRECT_FIRST_INSTANCE,
-      ) {
-      return false
-    }
-    if backend.device.limits_max_storage_textures_per_shader_stage_u32() < 12U {
-      return false
-    }
-    if backend.device.limits_max_compute_workgroup_storage_size_u32() == 0U {
-      return false
-    }
-    return true
-  }
-  false
-}
-
-///|
-pub fn read_only_binding_type_uniform(required_storage_buffers : Int) -> Bool {
-  if required_storage_buffers <= 0 {
-    return false
-  }
-  if ensure_backend() is Some(backend) {
-    return backend.device.get_supported_read_only_binding_type_u32(
-        required_storage_buffers.reinterpret_as_uint(),
-      ) ==
-      @wgpu.BUFFER_BINDING_TYPE_UNIFORM
-  }
-  false
 }
 
 ///|
@@ -811,17 +779,17 @@ pub fn meshlet_required_rust_features_u64() -> UInt64 {
 }
 
 ///|
-pub fn meshlet_missing_rust_features_u64() -> UInt64 {
+pub fn meshlet_missing_rust_features_u64(world : @ecs.World) -> UInt64 {
   let required = meshlet_required_rust_features_u64()
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     return backend.device.missing_rust_features_u64(required)
   }
   required
 }
 
 ///|
-pub fn meshlet_required_features_supported() -> Bool {
-  if ensure_backend() is Some(backend) {
+pub fn meshlet_required_features_supported(world : @ecs.World) -> Bool {
+  if render_context_for_world(world) is Some(backend) {
     let backend_type = backend.device.info_backend_type_u32()
     if backend_type != @wgpu.BACKEND_TYPE_VULKAN &&
       backend_type != @wgpu.BACKEND_TYPE_METAL {
@@ -832,7 +800,7 @@ pub fn meshlet_required_features_supported() -> Bool {
       ) {
       return false
     }
-    if meshlet_missing_native_subgroup_barrier() {
+    if meshlet_missing_native_subgroup_barrier(world) {
       return false
     }
     if meshlet_missing_native_r64uint_storage_texture_api() {
@@ -844,8 +812,8 @@ pub fn meshlet_required_features_supported() -> Bool {
 }
 
 ///|
-pub fn meshlet_missing_native_subgroup_barrier() -> Bool {
-  if ensure_backend() is Some(backend) {
+pub fn meshlet_missing_native_subgroup_barrier(world : @ecs.World) -> Bool {
+  if render_context_for_world(world) is Some(backend) {
     return !backend.device.has_feature_native_subgroup_barrier()
   }
   true
@@ -861,8 +829,8 @@ pub fn meshlet_missing_native_r64uint_storage_texture_api() -> Bool {
 }
 
 ///|
-pub fn meshlet_missing_native_immediates() -> Bool {
-  if ensure_backend() is Some(backend) {
+pub fn meshlet_missing_native_immediates(world : @ecs.World) -> Bool {
+  if render_context_for_world(world) is Some(backend) {
     return !backend.device.has_feature_native_immediates()
   }
   true
@@ -877,39 +845,60 @@ pub fn meshlet_adapter_supports_mesh_shader() -> Bool {
 
 ///|
 pub fn delete_old_mesh3d_preprocess_work_item_buffers(
+  world : @ecs.World,
   retained_camera_keys~ : Array[UInt64],
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.delete_old_mesh3d_preprocess_work_item_buffers(retained_camera_keys)
+  guard mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) else {
+    return
   }
+  delete_old_mesh3d_preprocess_work_item_buffers_owned(
+    preprocess_resources, retained_camera_keys,
+  )
 }
 
 ///|
 pub fn upload_mesh3d_preprocess_camera_payload(
+  world : @ecs.World,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   payload~ : HostMesh3dPreprocessCameraPayload,
+  visibility_ranges~ : GpuVisibilityRangesBinding,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) else {
+    return
+  }
+  if render_context_for_world(world) is Some(backend) {
+    let frame_count = match window_surface_runtime_state_for_world(world) {
+      Some(state) => state.frame_count
+      None => 0U
+    }
     backend.upload_mesh3d_preprocess_camera_payload(
+      preprocess_resources,
       camera_key_hi,
       camera_key_lo,
       payload,
+      visibility_ranges,
       phase_id~,
+      frame_count~,
     )
   }
 }
 
 ///|
 pub fn build_mesh3d_indirect_parameters(
+  world : @ecs.World,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   phase_kind? : Int = MESH3D_BUILD_INDIRECT_PHASE_MAIN,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) else {
+    return
+  }
+  if render_context_for_active_frame_in_world(world) is Some(backend) {
     backend.build_mesh3d_indirect_parameters(
+      preprocess_resources,
       camera_key_hi,
       camera_key_lo,
       phase_kind,
@@ -924,13 +913,18 @@ pub fn build_mesh3d_indirect_parameters(
 
 ///|
 pub fn preprocess_mesh3d(
+  world : @ecs.World,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
   phase_kind? : Int = MESH3D_PREPROCESS_PHASE_MAIN,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  guard mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) else {
+    return
+  }
+  if render_context_for_active_frame_in_world(world) is Some(backend) {
     backend.preprocess_mesh3d(
+      preprocess_resources,
       camera_key_hi,
       camera_key_lo,
       phase_kind,
@@ -944,11 +938,17 @@ pub fn preprocess_mesh3d(
 
 ///|
 pub fn downsample_mesh3d_depth_pyramid(
+  world : @ecs.World,
   camera_key_hi~ : Int,
   camera_key_lo~ : Int,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.downsample_mesh3d_depth_pyramid(camera_key_hi, camera_key_lo) catch {
+  guard mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) else {
+    return
+  }
+  if render_context_for_world(world) is Some(backend) {
+    backend.downsample_mesh3d_depth_pyramid(
+      preprocess_resources, camera_key_hi, camera_key_lo,
+    ) catch {
       ShaderNotReady(_) => ()
       Fatal(message) =>
         debug("[renderer] downsample_mesh3d_depth_pyramid: Fatal(\{message})")
@@ -957,189 +957,8 @@ pub fn downsample_mesh3d_depth_pyramid(
 }
 
 ///|
-pub fn prewarm_mesh3d_pipeline_variants(
-  mesh_topology_kind~ : Int,
-  cull_mode~ : Int,
-  vertex_shader_path~ : String?,
-  fragment_shader_path~ : String?,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    let topology = mesh3d_topology_from_kind(mesh_topology_kind)
-    let opaque_blend_kind = MESH3D_PIPELINE_BLEND_OPAQUE
-    let transparent_flags = MESH3D_SHADOW_ALPHA_MODE_BLEND
-    let transparent_blend_kind = mesh3d_blend_kind_from_material_flags(
-      transparent_flags, true,
-    )
-    ignore(
-      mesh3d_pipeline_for_current_pass(
-        backend,
-        false,
-        0U,
-        MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-        false,
-        topology,
-        cull_mode,
-        vertex_shader_path,
-        fragment_shader_path,
-        false,
-        false,
-        0,
-        false,
-        1,
-      ),
-    ) catch {
-      ShaderNotReady(_) => ()
-      Fatal(message) =>
-        debug(
-          "[renderer] prewarm_mesh3d_pipeline_variants(opaque): Fatal(\{message})",
-        )
-    }
-    ignore(
-      mesh3d_pipeline_for_current_pass(
-        backend,
-        true,
-        MESH3D_SHADOW_ALPHA_MODE_BLEND,
-        MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-        false,
-        topology,
-        cull_mode,
-        vertex_shader_path,
-        fragment_shader_path,
-        false,
-        false,
-        0,
-        false,
-        1,
-      ),
-    ) catch {
-      ShaderNotReady(_) => ()
-      Fatal(message) =>
-        debug(
-          "[renderer] prewarm_mesh3d_pipeline_variants(transparent): Fatal(\{message})",
-        )
-    }
-    match backend.surface_format {
-      Some(format) if format != tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM) => {
-        let resolved_vertex_shader_path = mesh3d_vertex_shader_path_or_default(
-          vertex_shader_path,
-        )
-        let resolved_fragment_shader_path = mesh3d_fragment_shader_path_or_default(
-          fragment_shader_path,
-        )
-        if resolved_vertex_shader_path != MESH3D_FORWARD_VERTEX_SHADER_PATH ||
-          resolved_fragment_shader_path != MESH3D_FORWARD_SHADER_PATH {
-          ignore(
-            mesh3d_custom_pipeline_get_or_create(
-              backend,
-              MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-              None,
-              resolved_vertex_shader_path,
-              resolved_fragment_shader_path,
-              Some(format),
-              1,
-              topology,
-              false,
-              opaque_blend_kind,
-              false,
-              cull_mode,
-              false,
-              false,
-              0,
-              false,
-              false,
-              1,
-            ),
-          ) catch {
-            ShaderNotReady(_) => ()
-            Fatal(message) =>
-              debug(
-                "[renderer] prewarm_mesh3d_pipeline_variants(surface opaque): Fatal(\{message})",
-              )
-          }
-          ignore(
-            mesh3d_custom_pipeline_get_or_create(
-              backend,
-              MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-              None,
-              resolved_vertex_shader_path,
-              resolved_fragment_shader_path,
-              Some(format),
-              1,
-              topology,
-              true,
-              transparent_blend_kind,
-              false,
-              cull_mode,
-              false,
-              false,
-              0,
-              false,
-              false,
-              1,
-            ),
-          ) catch {
-            ShaderNotReady(_) => ()
-            Fatal(message) =>
-              debug(
-                "[renderer] prewarm_mesh3d_pipeline_variants(surface transparent): Fatal(\{message})",
-              )
-          }
-        } else {
-          ensure_mesh3d_pipeline_surface(
-            backend,
-            format,
-            1,
-            topology,
-            MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-            None,
-            cull_mode,
-            opaque_blend_kind,
-            false,
-            false,
-            false,
-            0,
-            false,
-            false,
-            1,
-          ) catch {
-            ShaderNotReady(_) => ()
-            Fatal(message) =>
-              debug(
-                "[renderer] prewarm_mesh3d_pipeline_variants(surface opaque): Fatal(\{message})",
-              )
-          }
-          ensure_mesh3d_pipeline_surface(
-            backend,
-            format,
-            1,
-            topology,
-            MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-            None,
-            cull_mode,
-            transparent_blend_kind,
-            false,
-            false,
-            false,
-            0,
-            false,
-            false,
-            1,
-          ) catch {
-            ShaderNotReady(_) => ()
-            Fatal(message) =>
-              debug(
-                "[renderer] prewarm_mesh3d_pipeline_variants(surface transparent): Fatal(\{message})",
-              )
-          }
-        }
-      }
-      _ => ()
-    }
-  }
-}
-
-///|
 pub fn prepare_mesh3d_material_bind_group(
+  world : @ecs.World,
   texture_id~ : Int,
   normal_texture_id~ : Int,
   emissive_texture_id~ : Int,
@@ -1153,9 +972,10 @@ pub fn prepare_mesh3d_material_bind_group(
   clearcoat_roughness_texture_id? : Int = -1,
   clearcoat_normal_texture_id? : Int = -1,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
     backend.prepare_mesh3d_material_bind_group(
-      texture_id, normal_texture_id, emissive_texture_id, metallic_roughness_texture_id,
+      mesh3d_resources, texture_id, normal_texture_id, emissive_texture_id, metallic_roughness_texture_id,
       occlusion_texture_id, depth_texture_id, anisotropy_texture_id, specular_texture_id,
       specular_tint_texture_id, clearcoat_texture_id, clearcoat_roughness_texture_id,
       clearcoat_normal_texture_id,
@@ -1166,77 +986,12 @@ pub fn prepare_mesh3d_material_bind_group(
 }
 
 ///|
-pub fn frame_count() -> UInt {
-  match ensure_backend() {
-    Some(backend) => backend.frame_count
-    None => 0U
-  }
-}
-
-///|
-pub fn prepare_mesh3d_clustered_decals(
-  decal_words~ : Array[UInt],
-  texture_ids~ : Array[Int],
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_clustered_decals(decal_words, texture_ids)
-  }
-}
-
-///|
-pub fn prepare_mesh3d_light_probes(
-  light_probes_uniform_bytes~ : Bytes,
-  uniform_offset~ : UInt,
-  diffuse_texture_ids~ : Array[Int],
-  specular_texture_ids~ : Array[Int],
-  irradiance_volume_texture_ids~ : Array[Int],
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_light_probes(
-      light_probes_uniform_bytes, uniform_offset, diffuse_texture_ids, specular_texture_ids,
-      irradiance_volume_texture_ids,
-    )
-  }
-}
-
-///|
-pub fn prepare_mesh3d_volumetric_fog_uniforms(
-  volumetric_fog_uniform_bytes~ : Bytes,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_volumetric_fog_uniforms(volumetric_fog_uniform_bytes)
-  }
-}
-
-///|
-pub fn prepare_mesh3d_volumetric_fog_pipeline(
-  target_format~ : UInt,
-  msaa_sample_count~ : Int,
-  has_density_texture~ : Bool,
-  mesh_pipeline_view_key_bits~ : UInt,
-  vertex_buffer_layout~ : @mesh.VertexBufferLayout,
-  descriptor~ : @render_resource.RenderPipelineDescriptor,
-) -> Int? {
-  if ensure_backend() is Some(backend) {
-    return backend.prepare_mesh3d_volumetric_fog_pipeline(
-      target_format, msaa_sample_count, has_density_texture, mesh_pipeline_view_key_bits,
-      vertex_buffer_layout, descriptor,
-    ) catch {
-      err => {
-        debug_runtime_error("prepare_mesh3d_volumetric_fog_pipeline", err)
-        None
-      }
-    }
-  }
-  None
-}
-
-///|
 pub fn mesh3d_volumetric_fog_pipeline_key_inputs(
+  world : @ecs.World,
   target_id~ : Int,
   hull_mesh_id~ : Int,
 ) -> (UInt, @mesh.VertexBufferLayout)? {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     return backend.mesh3d_volumetric_fog_pipeline_key_inputs(
       target_id, hull_mesh_id,
     )
@@ -1245,37 +1000,16 @@ pub fn mesh3d_volumetric_fog_pipeline_key_inputs(
 }
 
 ///|
-pub fn prepare_mesh3d_view_bind_group(
-  transmission_source_texture_id~ : Int,
-  point_shadow_texture_id~ : Int,
-  directional_shadow_texture_id? : Int = -1,
-  environment_diffuse_texture_id~ : Int,
-  environment_specular_texture_id~ : Int,
-  prepass_depth_texture_id? : Int = -1,
-  prepass_normal_texture_id? : Int = -1,
-  prepass_motion_vector_texture_id? : Int = -1,
-  prepass_deferred_texture_id? : Int = -1,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.prepare_mesh3d_view_bind_group(
-      transmission_source_texture_id, point_shadow_texture_id, directional_shadow_texture_id,
-      environment_diffuse_texture_id, environment_specular_texture_id, prepass_depth_texture_id,
-      prepass_normal_texture_id, prepass_motion_vector_texture_id, prepass_deferred_texture_id,
-    ) catch {
-      err => debug_runtime_error("prepare_mesh3d_view_bind_group", err)
-    }
-  }
-}
-
-///|
 pub fn prepare_mesh3d_ssao_resources(
+  world : @ecs.World,
+  resources : GpuScreenSpaceAmbientOcclusionResources,
   width~ : Int,
   height~ : Int,
   constant_object_thickness~ : Float,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.prepare_mesh3d_ssao_resources(
-      width, height, constant_object_thickness,
+      resources, width, height, constant_object_thickness,
     ) catch {
       err => debug_runtime_error("prepare_mesh3d_ssao_resources", err)
     }
@@ -1284,14 +1018,17 @@ pub fn prepare_mesh3d_ssao_resources(
 
 ///|
 pub fn prepare_mesh3d_ssao_pipeline(
+  world : @ecs.World,
+  resources : GpuScreenSpaceAmbientOcclusionResources,
   quality_level~ : Int,
   custom_slice_count~ : Int,
   custom_samples_per_slice_side~ : Int,
   temporal_jitter~ : Bool,
 ) -> Unit {
-  if ensure_backend() is Some(backend) {
+  if render_context_for_world(world) is Some(backend) {
     backend.prepare_mesh3d_ssao_pipeline(
-      quality_level, custom_slice_count, custom_samples_per_slice_side, temporal_jitter,
+      resources, quality_level, custom_slice_count, custom_samples_per_slice_side,
+      temporal_jitter,
     ) catch {
       err => debug_runtime_error("prepare_mesh3d_ssao_pipeline", err)
     }
@@ -1300,6 +1037,7 @@ pub fn prepare_mesh3d_ssao_pipeline(
 
 ///|
 pub fn draw_mesh3d(
+  world : @ecs.World,
   mesh_id~ : Int,
   preprocess_camera_key_hi? : Int = 0,
   preprocess_camera_key_lo? : Int = 0,
@@ -1383,6 +1121,8 @@ pub fn draw_mesh3d(
   material_flags~ : UInt,
   forward_decal_inv_depth_fade_factor? : Float = 1.0F / 8.0F,
   material_pipeline_id? : UInt64 = MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
+  material_pipeline_descriptor? : @render_resource.RenderPipelineDescriptor? = None,
+  material_render_pipeline? : @wgpu.RenderPipeline? = None,
   material_bind_group_slot? : Int = 0,
   lightmap_exposure? : Float = 1.0F,
   lightmap_texture_id? : Int = -1,
@@ -1419,14 +1159,21 @@ pub fn draw_mesh3d(
   morph_targets_texture_id? : Int = -1,
   skinning_matrices? : Array[Float]? = None,
   immediate_bytes? : Bytes? = None,
+  wireframe_wide_gpu_resources? : GpuWireframe3dWideResources? = None,
   wireframe_wide_params_index? : Int = -1,
   wireframe_pulled_first_vertex? : Int = -1,
   wireframe_pulled_vertex_count? : Int = -1,
   wireframe_indirect_batch_set_count_offset? : Int = -1,
 ) -> Unit {
-  render_diagnostics_record_mesh3d_draw(mesh_id)
-  if ensure_backend() is Some(backend) {
+  guard render_context_for_world(world) is Some(backend) else { return }
+  render_diagnostics_record_mesh3d_draw(backend, mesh_id)
+  if mesh3d_motion_vector_gpu_resources(world) is Some(motion_resources) &&
+    mesh3d_preprocess_gpu_resources(world) is Some(preprocess_resources) &&
+    mesh3d_gpu_resources(world) is Some(mesh3d_resources) {
     backend.draw_mesh3d(
+      motion_resources,
+      preprocess_resources,
+      mesh3d_resources,
       mesh_id,
       preprocess_camera_key_hi,
       preprocess_camera_key_lo,
@@ -1510,6 +1257,8 @@ pub fn draw_mesh3d(
       material_flags,
       forward_decal_inv_depth_fade_factor,
       material_pipeline_id,
+      material_pipeline_descriptor,
+      material_render_pipeline,
       material_bind_group_slot,
       lightmap_exposure,
       lightmap_texture_id,
@@ -1546,6 +1295,7 @@ pub fn draw_mesh3d(
       morph_targets_texture_id~,
       skinning_matrices~,
       immediate_bytes~,
+      wireframe_wide_gpu_resources~,
       wireframe_wide_params_index~,
       wireframe_pulled_first_vertex~,
       wireframe_pulled_vertex_count~,

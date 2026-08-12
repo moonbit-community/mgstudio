@@ -64,6 +64,40 @@ priv struct Render3dMeshLightmapDrawFields {
 }
 
 ///|
+fn render3d_draw_image_texture_id(
+  world : @ecs.World,
+  handle : @asset.Handle[@asset.Image]?,
+) -> Int {
+  let key : @ecs.ResourceKey[@render.RenderAssets[@render_texture.GpuImage]] = @render.RenderAssets::resource()
+  match world.get_resource(key) {
+    Some(images) =>
+      render3d_loaded_image_texture_id(images, handle).unwrap_or(-1)
+    None => -1
+  }
+}
+
+///|
+fn render3d_draw_image_texture_ids(
+  world : @ecs.World,
+  asset_ids : Array[Int],
+) -> Array[Int] {
+  let texture_ids : Array[Int] = []
+  for asset_id in asset_ids {
+    if asset_id < 0 {
+      texture_ids.push(-1)
+    } else {
+      texture_ids.push(
+        render3d_draw_image_texture_id(
+          world,
+          Some(@asset.Handle::new(asset_id)),
+        ),
+      )
+    }
+  }
+  texture_ids
+}
+
+///|
 fn render3d_resolve_mesh_lightmap_draw_fields(
   world : @ecs.World,
   extracted_mesh : ExtractedMesh3d,
@@ -93,11 +127,15 @@ fn render3d_resolve_mesh_lightmap_draw_fields(
               let uv_min = render_lightmap.uv_rect.min()
               let uv_max = render_lightmap.uv_rect.max()
               {
-                lightmap_texture_id: lightmap.image.id(),
+                lightmap_texture_id: render3d_draw_image_texture_id(
+                  world,
+                  Some(lightmap.image),
+                ),
                 lightmap_slab_index: render_lightmap.slab_index.to_int(),
                 lightmap_slot_index: render_lightmap.slot_index.to_int(),
-                lightmap_slab_texture_ids: render_lightmaps.slab_texture_ids(
-                  render_lightmap.slab_index,
+                lightmap_slab_texture_ids: render3d_draw_image_texture_ids(
+                  world,
+                  render_lightmaps.slab_texture_ids(render_lightmap.slab_index),
                 ),
                 lightmap_uv_min_x: uv_min.x,
                 lightmap_uv_min_y: uv_min.y,
@@ -186,68 +224,69 @@ fn render3d_resolve_mesh_draw_material_fields(
       lightmap_uv_max_y: lightmap_fields.lightmap_uv_max_y,
     }
   }
-  let mut texture_id = match material.base_color_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let mut normal_texture_id = match material.normal_map_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let mut emissive_texture_id = match material.emissive_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let mut metallic_roughness_texture_id = match
-    material.metallic_roughness_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let occlusion_texture_id = match material.occlusion_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let depth_texture_id = match material.depth_map {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let anisotropy_texture_id = match material.anisotropy_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let specular_texture_id = match material.specular_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let specular_tint_texture_id = match material.specular_tint_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_texture_id = match material.clearcoat_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_roughness_texture_id = match
-    material.clearcoat_roughness_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_normal_texture_id = match material.clearcoat_normal_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
+  let mut texture_id = render3d_draw_image_texture_id(
+    world,
+    material.base_color_texture,
+  )
+  let mut normal_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.normal_map_texture,
+  )
+  let mut emissive_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.emissive_texture,
+  )
+  let mut metallic_roughness_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.metallic_roughness_texture,
+  )
+  let occlusion_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.occlusion_texture,
+  )
+  let depth_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.depth_map,
+  )
+  let anisotropy_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.anisotropy_texture,
+  )
+  let specular_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.specular_texture,
+  )
+  let specular_tint_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.specular_tint_texture,
+  )
+  let clearcoat_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.clearcoat_texture,
+  )
+  let clearcoat_roughness_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.clearcoat_roughness_texture,
+  )
+  let clearcoat_normal_texture_id = render3d_draw_image_texture_id(
+    world,
+    material.clearcoat_normal_texture,
+  )
   if mesh.clustered_decal is Some(clustered_decal) {
     if clustered_decal.base_color_texture is Some(texture) {
-      texture_id = texture.id()
+      texture_id = render3d_draw_image_texture_id(world, Some(texture))
     }
     if clustered_decal.normal_map_texture is Some(texture) {
-      normal_texture_id = texture.id()
+      normal_texture_id = render3d_draw_image_texture_id(world, Some(texture))
     }
     if clustered_decal.metallic_roughness_texture is Some(texture) {
-      metallic_roughness_texture_id = texture.id()
+      metallic_roughness_texture_id = render3d_draw_image_texture_id(
+        world,
+        Some(texture),
+      )
     }
     if clustered_decal.emissive_texture is Some(texture) {
-      emissive_texture_id = texture.id()
+      emissive_texture_id = render3d_draw_image_texture_id(world, Some(texture))
     }
   }
   let clearcoat_reflectance = @pbr_render.maxf(

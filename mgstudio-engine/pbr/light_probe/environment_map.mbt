@@ -107,12 +107,13 @@ pub fn EnvironmentMapViewLightProbeInfo::rotation(
 ///|
 pub fn environment_map_light_create_render_view_light_probes(
   view_component : EnvironmentMapLight?,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
 ) -> RenderViewLightProbes {
   let render_view_light_probes = RenderViewLightProbes::RenderViewLightProbes()
   match view_component {
     Some(environment_map_light) =>
       environment_map_light_insert_view_light_probe_info(
-        render_view_light_probes, environment_map_light,
+        render_view_light_probes, environment_map_light, image_assets,
       )
     None => ()
   }
@@ -122,34 +123,31 @@ pub fn environment_map_light_create_render_view_light_probes(
 ///|
 fn environment_map_light_loaded_gpu_image(
   image : @asset.Handle[@asset.Image]?,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
 ) -> @render_texture.GpuImage? {
   guard image is Some(handle) else { return None }
-  guard @render_texture.GpuImage::from_texture_id(handle.id())
-    is Some(gpu_image) else {
-    return None
-  }
-  if gpu_image.is_loaded() {
-    Some(gpu_image)
-  } else {
-    None
-  }
+  guard image_assets.get(handle.id()) is Some(gpu_image) else { return None }
+  Some(gpu_image)
 }
 
 ///|
 fn environment_map_light_insert_view_light_probe_info(
   render_view_light_probes : RenderViewLightProbes,
   environment_map_light : EnvironmentMapLight,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
 ) -> Unit {
   guard environment_map_light.diffuse_map is Some(diffuse_map) else { return }
   guard environment_map_light.specular_map is Some(specular_map) else { return }
   guard environment_map_light_loaded_gpu_image(
       environment_map_light.diffuse_map,
+      image_assets,
     )
     is Some(_) else {
     return
   }
   guard environment_map_light_loaded_gpu_image(
       environment_map_light.specular_map,
+      image_assets,
     )
     is Some(specular_image) else {
     return

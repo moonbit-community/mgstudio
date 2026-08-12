@@ -462,10 +462,10 @@ fn mesh3d_shader_defs_to_bool_map(
 ///|
 fn Mesh3dComputePipelineDescriptor::compile(
   self : Mesh3dComputePipelineDescriptor,
-  backend : GpuBackend,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let source = load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     self.shader_path,
     mesh3d_shader_defs_to_bool_map(self.shader_defs),
     default_wgsl_value_defines(),
@@ -486,7 +486,7 @@ fn Mesh3dComputePipelineDescriptor::compile(
 
 ///|
 fn mesh3d_build_indirect_multi_draw_indirect_count_supported(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> Bool {
   backend.device.has_feature_native_multi_draw_indirect_count()
 }

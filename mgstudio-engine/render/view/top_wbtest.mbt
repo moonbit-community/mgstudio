@@ -136,10 +136,11 @@ test "render view: ViewUniforms offsets advance by shader layout size" {
   let uniforms = ViewUniforms::ViewUniforms()
   inspect(uniforms.len(), content="0")
   inspect(uniforms.push(ViewUniform()), content="0")
-  inspect(uniforms.push(ViewUniform()), content="784")
+  inspect(uniforms.stride(), content="1024")
+  inspect(uniforms.push(ViewUniform()), content="1024")
   inspect(uniforms.len(), content="2")
-  let offset = ViewUniformOffset::new(784U)
-  inspect(offset.offset(), content="784")
+  let offset = ViewUniformOffset::new(1024U)
+  inspect(offset.offset(), content="1024")
 }
 
 ///|

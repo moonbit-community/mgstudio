@@ -580,7 +580,8 @@ fn render3d_directional_light_shadow_target_get_or_create(
       return item.target_id
     }
   }
-  let target_id = @render.host_gpu_create_directional_light_shadow_target(
+  let target_id = @render_texture.create_directional_light_shadow_target(
+    world,
     size=safe_size,
     layers=safe_layers,
   )

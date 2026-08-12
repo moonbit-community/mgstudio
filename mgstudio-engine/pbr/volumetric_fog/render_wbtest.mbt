@@ -317,7 +317,10 @@ test "pbr volumetric fog: no-light extract cleans render-world fog state only" {
   try! render_world.set_by_key(
     render_view,
     ViewVolumetricFogPipelines::component(),
-    { textureless: 1, textured: 2 },
+    {
+      textureless: @render_resource.CachedRenderPipelineId::new(1UL),
+      textured: @render_resource.CachedRenderPipelineId::new(2UL),
+    },
   )
   try! render_world.set_by_key(
     render_view,

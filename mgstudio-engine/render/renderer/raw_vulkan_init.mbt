@@ -16,18 +16,12 @@
 // Bevy source: `bevy/crates/bevy_render/src/renderer/raw_vulkan_init.rs`.
 
 ///|
-pub type RawVulkanBackend = GpuBackend
+pub type RawVulkanBackend = RenderContext
 
 ///|
-pub type RawVulkanBackendError = GpuBackendError
+pub type RawVulkanBackendError = RenderContextError
 
 ///|
-pub fn raw_vulkan_backend_new(
-  assets_base? : String = "",
-) -> RawVulkanBackend raise RawVulkanBackendError {
-  if assets_base == "" {
-    GpuBackend::new()
-  } else {
-    GpuBackend::new(assets_base~)
-  }
+pub fn raw_vulkan_backend_new() -> RawVulkanBackend raise RawVulkanBackendError {
+  RenderContext::new()
 }

@@ -47,3 +47,25 @@ test "color target state carries bevy-shaped blend state" {
     content="true",
   )
 }
+
+///|
+test "alpha and premultiplied blending use distinct Bevy color factors" {
+  let alpha = BlendState::alpha_blending()
+  let premultiplied = BlendState::premultiplied_alpha_blending()
+  debug_inspect(
+    alpha.color().src_factor() == @wgpu.BLEND_FACTOR_SRC_ALPHA,
+    content="true",
+  )
+  debug_inspect(
+    premultiplied.color().src_factor() == @wgpu.BLEND_FACTOR_ONE,
+    content="true",
+  )
+  debug_inspect(
+    alpha.color().dst_factor() == @wgpu.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+    content="true",
+  )
+  debug_inspect(
+    alpha.alpha().src_factor() == @wgpu.BLEND_FACTOR_ONE,
+    content="true",
+  )
+}

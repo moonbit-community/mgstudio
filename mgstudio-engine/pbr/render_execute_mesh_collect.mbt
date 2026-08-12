@@ -421,6 +421,7 @@ fn render3d_extract_mesh_for_entity(
     (try! source_world.get_by_key(entity, @mesh.MorphTargetMesh::component())) {
     Some(value) =>
       render3d_morph_target_texture_id(
+        render_world,
         mesh_runtime_state_value,
         value.source_mesh(),
       )
@@ -445,7 +446,8 @@ fn render3d_extract_mesh_for_entity(
       @render.Mesh3dInstanceVertexBufferData::component(),
     )) {
     Some(instance_buffer_data) => {
-      @render.host_gpu_prepare_mesh3d_instance_vertex_buffer(
+      @render.prepare_mesh3d_instance_vertex_buffer(
+        render_world,
         buffer_id=instance_buffer_data.buffer_id(),
         bytes=instance_buffer_data.bytes(),
         length=instance_buffer_data.length(),

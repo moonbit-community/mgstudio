@@ -20,8 +20,9 @@ const PBR_DUMMY_MESHLET_VISIBILITY_BUFFER_RESOLVE_SHADER_PATH : String = "pbr/me
 
 ///|
 fn pbr_plugin_register_dummy_meshlet_visibility_buffer_resolve_shader() -> Unit {
-  @shader_source.load_embedded_shader_source(
+  @shader_source.load_embedded_shader_source_with_import_path(
     PBR_DUMMY_MESHLET_VISIBILITY_BUFFER_RESOLVE_SHADER_PATH,
     pbr_dummy_meshlet_visibility_buffer_resolve_wgsl_source,
+    "bevy_pbr::meshlet_visibility_buffer_resolve",
   )
 }

@@ -16,12 +16,7 @@
 test "pbr/render mesh: runtime state enables binding array material path" {
   let state = Render3dMeshRuntimeState::new()
   inspect(state.binding_arrays_are_usable, content="false")
-  inspect(
-    state.clustered_decals_are_usable,
-    content=@render_gpu.host_gpu_mesh3d_binding_arrays_are_usable(
-      required_storage_textures_per_shader_stage=0U,
-    ).to_string(),
-  )
+  inspect(state.clustered_decals_are_usable, content="false")
 }
 
 ///|

@@ -21,10 +21,14 @@ pub struct SerializedImage {
   height : Int
   pixels : Bytes
   format : TextureFormat
+  texture_format_raw : UInt?
   view_format : TextureFormat?
   sampler : ImageSampler
   kind : ImageKind
   mip_level_count : Int
+  texture_dimension_raw : UInt
+  depth_or_array_layers : Int
+  mip_data : Array[Bytes]?
   usage_bits : Int
   array_layout : ImageArrayLayout?
   texture_view_dimension : ImageTextureViewDimension?
@@ -37,10 +41,14 @@ pub fn SerializedImage::from_image(image : Image) -> SerializedImage {
     height: image.height,
     pixels: image.pixels,
     format: image.format,
+    texture_format_raw: image.texture_format_raw,
     view_format: image.view_format,
     sampler: image.sampler,
     kind: image.kind,
     mip_level_count: image.mip_level_count,
+    texture_dimension_raw: image.texture_dimension_raw,
+    depth_or_array_layers: image.depth_or_array_layers,
+    mip_data: image.mip_data,
     usage_bits: image.usage_bits,
     array_layout: image.array_layout,
     texture_view_dimension: image.texture_view_dimension,
@@ -54,10 +62,14 @@ pub fn SerializedImage::into_image(self : SerializedImage) -> Image {
     height: self.height,
     pixels: self.pixels,
     format: self.format,
+    texture_format_raw: self.texture_format_raw,
     view_format: self.view_format,
     sampler: self.sampler,
     kind: self.kind,
     mip_level_count: self.mip_level_count,
+    texture_dimension_raw: self.texture_dimension_raw,
+    depth_or_array_layers: self.depth_or_array_layers,
+    mip_data: self.mip_data,
     usage_bits: self.usage_bits,
     texture_descriptor_label: None,
     array_layout: self.array_layout,

@@ -31,7 +31,7 @@ fn mesh3d_lightmap_texture_id_at(
 
 ///|
 fn mesh3d_lightmap_texture_views(
-  backend : GpuBackend,
+  backend : RenderContext,
   lightmap_texture_id : Int,
   lightmap_slab_texture_ids : Array[Int],
   entry : @render_resource.BindGroupLayoutEntry,
@@ -52,7 +52,7 @@ fn mesh3d_lightmap_texture_views(
 
 ///|
 fn mesh3d_lightmap_samplers(
-  backend : GpuBackend,
+  backend : RenderContext,
   lightmap_texture_id : Int,
   lightmap_slab_texture_ids : Array[Int],
   entry : @render_resource.BindGroupLayoutEntry,
@@ -97,8 +97,10 @@ fn mesh3d_add_samplers_for_layout_entry(
 }
 
 ///|
-fn GpuBackend::create_mesh3d_draw_bind_group(
-  self : GpuBackend,
+fn RenderContext::create_mesh3d_draw_bind_group(
+  self : RenderContext,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
   draw_buf : @wgpu.Buffer,
@@ -106,9 +108,6 @@ fn GpuBackend::create_mesh3d_draw_bind_group(
   lightmap_texture_id : Int,
   lightmap_slab_texture_ids : Array[Int],
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
   label : String,
 ) -> @wgpu.BindGroup? {
   let entries = layout_descriptor.entries()
@@ -119,35 +118,17 @@ fn GpuBackend::create_mesh3d_draw_bind_group(
     let ok = match entry.binding() {
       0 => builder.add_buffer(0U, draw_buf, size=draw_size)
       1 => {
-        guard ensure_mesh3d_skin_buffers(
-          self,
-          MESH3D_SKINNING_STORAGE_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard self.mesh3d_skin_current_buf is Some(current_skin_buf) else {
-          false
-        }
-        builder.add_buffer(1U, current_skin_buf, size=self.mesh3d_skin_capacity)
+        guard skin_binding is Some(binding) else { false }
+        builder.add_buffer(1U, binding.current_buffer, size=binding.capacity)
       }
       2 => {
-        guard ensure_mesh3d_morph_buffers(
-          self,
-          MESH3D_MORPH_WEIGHT_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard self.mesh3d_morph_current_buf is Some(current_morph_buf) else {
-          false
-        }
-        builder.add_buffer(
-          2U,
-          current_morph_buf,
-          size=self.mesh3d_morph_capacity,
-        )
+        guard morph_binding is Some(binding) else { false }
+        builder.add_buffer(2U, binding.current_buffer, size=binding.capacity)
       }
       3 => {
-        guard find_mesh3d_morph_target_buffer(self, morph_target_texture_id)
+        guard find_gpu_morph_target_buffer(
+            morph_binding, morph_target_texture_id,
+          )
           is Some(morph_target_buffer) else {
           false
         }
@@ -158,39 +139,19 @@ fn GpuBackend::create_mesh3d_draw_bind_group(
         )
       }
       6 => {
-        guard ensure_mesh3d_skin_buffers(
-          self,
-          MESH3D_SKINNING_STORAGE_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard self.mesh3d_skin_prev_buf is Some(prev_skin_buf) else { false }
-        builder.add_buffer(6U, prev_skin_buf, size=self.mesh3d_skin_capacity)
+        guard skin_binding is Some(binding) else { false }
+        builder.add_buffer(6U, binding.previous_buffer, size=binding.capacity)
       }
       7 => {
-        guard ensure_mesh3d_morph_buffers(
-          self,
-          MESH3D_MORPH_WEIGHT_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard self.mesh3d_morph_prev_buf is Some(prev_morph_buf) else { false }
-        builder.add_buffer(7U, prev_morph_buf, size=self.mesh3d_morph_capacity)
+        guard morph_binding is Some(binding) else { false }
+        builder.add_buffer(7U, binding.previous_buffer, size=binding.capacity)
       }
       8 => {
-        guard self.write_mesh3d_morph_descriptor(
-          morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-          morph_target_texture_id,
-        ) else {
-          false
-        }
-        guard self.mesh3d_morph_descriptor_buf is Some(descriptor_buf) else {
-          false
-        }
+        guard morph_binding is Some(binding) else { false }
         builder.add_buffer(
           8U,
-          descriptor_buf,
-          size=self.mesh3d_morph_descriptor_capacity,
+          binding.descriptors_buffer,
+          size=binding.descriptors_capacity,
         )
       }
       4 => {
@@ -240,13 +201,17 @@ fn mesh3d_draw_layout_has_binding(
 
 ///|
 fn mesh3d_draw_layout_morph_revision(
-  backend : GpuBackend,
+  morph_binding : GpuMorphBinding?,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
 ) -> Int {
   if mesh3d_draw_layout_has_binding(layout_descriptor, 2) ||
     mesh3d_draw_layout_has_binding(layout_descriptor, 7) ||
     mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-    backend.mesh3d_morph_revision
+    let weights_revision = match morph_binding {
+      Some(binding) => binding.revision
+      None => -1
+    }
+    weights_revision
   } else {
     -1
   }
@@ -265,11 +230,11 @@ fn mesh3d_draw_layout_morph_target_texture_id(
 }
 
 ///|
-fn GpuBackend::retire_mesh3d_draw_bind_group(
-  self : GpuBackend,
+fn RenderContext::retire_mesh3d_draw_bind_group(
+  self : RenderContext,
   bind_group : @wgpu.BindGroup,
 ) -> Unit {
-  if self.frame is Some(frame) {
+  if self.active_frame() is Some(frame) {
     frame.transient_bind_groups.push(bind_group)
   } else {
     bind_group.release()
@@ -277,8 +242,11 @@ fn GpuBackend::retire_mesh3d_draw_bind_group(
 }
 
 ///|
-fn GpuBackend::ensure_mesh3d_draw_slot_with_layout(
-  self : GpuBackend,
+fn RenderContext::ensure_mesh3d_draw_slot_with_layout(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   slot_index : Int,
   material_pipeline_id : UInt64,
   bgl : @wgpu.BindGroupLayout,
@@ -287,48 +255,49 @@ fn GpuBackend::ensure_mesh3d_draw_slot_with_layout(
   lightmap_slab_index : Int,
   lightmap_slab_texture_ids : Array[Int],
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
 ) -> GpuStorageSlot? {
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    self, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
-  if slot_index < self.mesh3d_draw_slots.length() &&
-    slot_index < self.mesh3d_draw_slot_skin_revisions.length() &&
-    slot_index < self.mesh3d_draw_slot_morph_revisions.length() &&
-    slot_index < self.mesh3d_draw_slot_material_pipeline_ids.length() &&
-    slot_index < self.mesh3d_draw_slot_lightmap_slab_indices.length() &&
-    slot_index < self.mesh3d_draw_slot_morph_target_texture_ids.length() &&
-    self.mesh3d_draw_slot_skin_revisions[slot_index] ==
-    self.mesh3d_skin_revision &&
-    self.mesh3d_draw_slot_morph_revisions[slot_index] == morph_revision &&
-    self.mesh3d_draw_slot_material_pipeline_ids[slot_index] ==
+  if slot_index < mesh3d_resources.state.val.mesh3d_draw_slots.length() &&
+    slot_index <
+    mesh3d_resources.state.val.mesh3d_draw_slot_skin_revisions.length() &&
+    slot_index <
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_revisions.length() &&
+    slot_index <
+    mesh3d_resources.state.val.mesh3d_draw_slot_material_pipeline_ids.length() &&
+    slot_index <
+    mesh3d_resources.state.val.mesh3d_draw_slot_lightmap_slab_indices.length() &&
+    slot_index <
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_target_texture_ids.length() &&
+    mesh3d_resources.state.val.mesh3d_draw_slot_skin_revisions[slot_index] ==
+    skin_revision &&
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_revisions[slot_index] ==
+    morph_revision &&
+    mesh3d_resources.state.val.mesh3d_draw_slot_material_pipeline_ids[slot_index] ==
     material_pipeline_id &&
-    self.mesh3d_draw_slot_lightmap_slab_indices[slot_index] ==
+    mesh3d_resources.state.val.mesh3d_draw_slot_lightmap_slab_indices[slot_index] ==
     lightmap_slab_index &&
-    self.mesh3d_draw_slot_morph_target_texture_ids[slot_index] ==
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_target_texture_ids[slot_index] ==
     resolved_morph_target_texture_id {
-    if mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-      guard self.write_mesh3d_morph_descriptor(
-        morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-        morph_target_texture_id,
-      ) else {
-        return None
-      }
-    }
-    return Some(self.mesh3d_draw_slots[slot_index])
+    return Some(mesh3d_resources.state.val.mesh3d_draw_slots[slot_index])
   }
   let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
-  while self.mesh3d_draw_slots.length() <= slot_index {
+  while mesh3d_resources.state.val.mesh3d_draw_slots.length() <= slot_index {
     let draw_buf = self.device.create_buffer(
       size=MESH3D_DRAW_STORAGE_STRIDE_BYTES,
       usage~,
     )
     guard self.create_mesh3d_draw_bind_group(
+        skin_binding,
+        morph_binding,
         bgl,
         layout_descriptor,
         draw_buf,
@@ -336,34 +305,45 @@ fn GpuBackend::ensure_mesh3d_draw_slot_with_layout(
         lightmap_texture_id,
         lightmap_slab_texture_ids,
         morph_target_texture_id,
-        morph_descriptor_index,
-        current_morph_weights_byte_offset,
-        previous_morph_weights_byte_offset,
         "mgstudio_mesh3d_draw_slot_bg",
       )
       is Some(draw_bg) else {
       return None
     }
-    self.mesh3d_draw_slots.push({ buffer: draw_buf, bind_group: draw_bg })
-    self.mesh3d_draw_slot_skin_revisions.push(self.mesh3d_skin_revision)
-    self.mesh3d_draw_slot_morph_revisions.push(morph_revision)
-    self.mesh3d_draw_slot_material_pipeline_ids.push(material_pipeline_id)
-    self.mesh3d_draw_slot_lightmap_slab_indices.push(lightmap_slab_index)
-    self.mesh3d_draw_slot_morph_target_texture_ids.push(
+    mesh3d_resources.state.val.mesh3d_draw_slots.push({
+      buffer: draw_buf,
+      bind_group: draw_bg,
+    })
+    mesh3d_resources.state.val.mesh3d_draw_slot_skin_revisions.push(
+      skin_revision,
+    )
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_revisions.push(
+      morph_revision,
+    )
+    mesh3d_resources.state.val.mesh3d_draw_slot_material_pipeline_ids.push(
+      material_pipeline_id,
+    )
+    mesh3d_resources.state.val.mesh3d_draw_slot_lightmap_slab_indices.push(
+      lightmap_slab_index,
+    )
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_target_texture_ids.push(
       resolved_morph_target_texture_id,
     )
   }
-  if self.mesh3d_draw_slot_skin_revisions[slot_index] !=
-    self.mesh3d_skin_revision ||
-    self.mesh3d_draw_slot_morph_revisions[slot_index] != morph_revision ||
-    self.mesh3d_draw_slot_material_pipeline_ids[slot_index] !=
+  if mesh3d_resources.state.val.mesh3d_draw_slot_skin_revisions[slot_index] !=
+    skin_revision ||
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_revisions[slot_index] !=
+    morph_revision ||
+    mesh3d_resources.state.val.mesh3d_draw_slot_material_pipeline_ids[slot_index] !=
     material_pipeline_id ||
-    self.mesh3d_draw_slot_lightmap_slab_indices[slot_index] !=
+    mesh3d_resources.state.val.mesh3d_draw_slot_lightmap_slab_indices[slot_index] !=
     lightmap_slab_index ||
-    self.mesh3d_draw_slot_morph_target_texture_ids[slot_index] !=
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_target_texture_ids[slot_index] !=
     resolved_morph_target_texture_id {
-    let slot = self.mesh3d_draw_slots[slot_index]
+    let slot = mesh3d_resources.state.val.mesh3d_draw_slots[slot_index]
     guard self.create_mesh3d_draw_bind_group(
+        skin_binding,
+        morph_binding,
         bgl,
         layout_descriptor,
         slot.buffer,
@@ -371,35 +351,40 @@ fn GpuBackend::ensure_mesh3d_draw_slot_with_layout(
         lightmap_texture_id,
         lightmap_slab_texture_ids,
         morph_target_texture_id,
-        morph_descriptor_index,
-        current_morph_weights_byte_offset,
-        previous_morph_weights_byte_offset,
         "mgstudio_mesh3d_draw_slot_bg",
       )
       is Some(draw_bg) else {
       return None
     }
     self.retire_mesh3d_draw_bind_group(slot.bind_group)
-    self.mesh3d_draw_slots[slot_index] = {
+    mesh3d_resources.state.val.mesh3d_draw_slots[slot_index] = {
       buffer: slot.buffer,
       bind_group: draw_bg,
     }
-    self.mesh3d_draw_slot_skin_revisions[slot_index] = self.mesh3d_skin_revision
-    self.mesh3d_draw_slot_morph_revisions[slot_index] = morph_revision
-    self.mesh3d_draw_slot_material_pipeline_ids[slot_index] = material_pipeline_id
-    self.mesh3d_draw_slot_lightmap_slab_indices[slot_index] = lightmap_slab_index
-    self.mesh3d_draw_slot_morph_target_texture_ids[slot_index] = resolved_morph_target_texture_id
+    mesh3d_resources.state.val.mesh3d_draw_slot_skin_revisions[slot_index] = skin_revision
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_revisions[slot_index] = morph_revision
+    mesh3d_resources.state.val.mesh3d_draw_slot_material_pipeline_ids[slot_index] = material_pipeline_id
+    mesh3d_resources.state.val.mesh3d_draw_slot_lightmap_slab_indices[slot_index] = lightmap_slab_index
+    mesh3d_resources.state.val.mesh3d_draw_slot_morph_target_texture_ids[slot_index] = resolved_morph_target_texture_id
   }
-  Some(self.mesh3d_draw_slots[slot_index])
+  Some(mesh3d_resources.state.val.mesh3d_draw_slots[slot_index])
 }
 
 ///|
-pub fn GpuBackend::ensure_mesh3d_draw_slot(
-  self : GpuBackend,
+pub fn RenderContext::ensure_mesh3d_draw_slot(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   slot_index : Int,
+  skin_binding? : GpuSkinBinding? = None,
+  morph_binding? : GpuMorphBinding? = None,
 ) -> GpuStorageSlot? {
-  guard self.mesh3d_bgl_draw is Some(bgl) else { return None }
+  guard mesh3d_resources.state.val.mesh3d_bgl_draw is Some(bgl) else {
+    return None
+  }
   self.ensure_mesh3d_draw_slot_with_layout(
+    mesh3d_resources,
+    skin_binding,
+    morph_binding,
     slot_index,
     MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
     bgl,
@@ -408,15 +393,45 @@ pub fn GpuBackend::ensure_mesh3d_draw_slot(
     -1,
     [],
     -1,
-    0U,
-    -1,
-    -1,
   )
 }
 
 ///|
-fn GpuBackend::ensure_mesh3d_instance_draw_binding_with_layout(
-  self : GpuBackend,
+fn RenderContext::ensure_mesh3d_instance_draw_buffer(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+  required_size : UInt64,
+) -> @wgpu.Buffer? {
+  if mesh3d_resources.state.val.mesh3d_instance_draw_buf is Some(buffer) &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_capacity >= required_size {
+    return Some(buffer)
+  }
+  let mut next_capacity = if mesh3d_resources.state.val.mesh3d_instance_draw_capacity >
+    0UL {
+    mesh3d_resources.state.val.mesh3d_instance_draw_capacity
+  } else {
+    MESH3D_DRAW_STORAGE_STRIDE_BYTES * 16384UL
+  }
+  while next_capacity < required_size {
+    next_capacity = next_capacity * 2UL
+  }
+  let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
+  let buffer = self.device.create_buffer(size=next_capacity, usage~)
+  if mesh3d_resources.state.val.mesh3d_instance_draw_bg is Some(bind_group) {
+    self.retire_mesh3d_draw_bind_group(bind_group)
+    mesh3d_resources.state.val.mesh3d_instance_draw_bg = None
+  }
+  mesh3d_resources.state.val.mesh3d_instance_draw_buf = Some(buffer)
+  mesh3d_resources.state.val.mesh3d_instance_draw_capacity = next_capacity
+  Some(buffer)
+}
+
+///|
+fn RenderContext::ensure_mesh3d_instance_draw_binding_with_layout(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   material_pipeline_id : UInt64,
   bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
@@ -425,80 +440,75 @@ fn GpuBackend::ensure_mesh3d_instance_draw_binding_with_layout(
   lightmap_slab_index : Int,
   lightmap_slab_texture_ids : Array[Int],
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
 ) -> (@wgpu.Buffer, @wgpu.BindGroup)? {
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    self, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
-  if self.mesh3d_instance_draw_buf is Some(draw_buf) &&
-    self.mesh3d_instance_draw_bg is Some(draw_bg) &&
-    self.mesh3d_instance_draw_capacity >= required_size &&
-    self.mesh3d_instance_draw_skin_revision == self.mesh3d_skin_revision &&
-    self.mesh3d_instance_draw_morph_revision == morph_revision &&
-    self.mesh3d_instance_draw_material_pipeline_id == material_pipeline_id &&
-    self.mesh3d_instance_draw_lightmap_slab_index == lightmap_slab_index &&
-    self.mesh3d_instance_draw_morph_target_texture_id ==
+  if mesh3d_resources.state.val.mesh3d_instance_draw_buf is Some(draw_buf) &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_bg is Some(draw_bg) &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_capacity >= required_size &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_skin_revision ==
+    skin_revision &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_morph_revision ==
+    morph_revision &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_material_pipeline_id ==
+    material_pipeline_id &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_lightmap_slab_index ==
+    lightmap_slab_index &&
+    mesh3d_resources.state.val.mesh3d_instance_draw_morph_target_texture_id ==
     resolved_morph_target_texture_id {
-    if mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-      guard self.write_mesh3d_morph_descriptor(
-        morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-        morph_target_texture_id,
-      ) else {
-        return None
-      }
-    }
     return Some((draw_buf, draw_bg))
   }
-  let mut next_capacity = if self.mesh3d_instance_draw_capacity > 0UL {
-    self.mesh3d_instance_draw_capacity
-  } else {
-    MESH3D_DRAW_STORAGE_STRIDE_BYTES * 16384UL
+  guard self.ensure_mesh3d_instance_draw_buffer(mesh3d_resources, required_size)
+    is Some(draw_buf) else {
+    return None
   }
-  while next_capacity < required_size {
-    next_capacity = next_capacity * 2UL
-  }
-  let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
-  let draw_buf = match self.mesh3d_instance_draw_buf {
-    Some(existing) if self.mesh3d_instance_draw_capacity >= required_size =>
-      existing
-    _ => self.device.create_buffer(size=next_capacity, usage~)
-  }
+  let next_capacity = mesh3d_resources.state.val.mesh3d_instance_draw_capacity
   guard self.create_mesh3d_draw_bind_group(
-      bgl, layout_descriptor, draw_buf, next_capacity, lightmap_texture_id, lightmap_slab_texture_ids,
-      morph_target_texture_id, morph_descriptor_index, current_morph_weights_byte_offset,
-      previous_morph_weights_byte_offset, "mgstudio_mesh3d_instance_draw_bg",
+      skin_binding, morph_binding, bgl, layout_descriptor, draw_buf, next_capacity,
+      lightmap_texture_id, lightmap_slab_texture_ids, morph_target_texture_id, "mgstudio_mesh3d_instance_draw_bg",
     )
     is Some(draw_bg) else {
     return None
   }
-  if self.mesh3d_instance_draw_bg is Some(old_bg) {
+  if mesh3d_resources.state.val.mesh3d_instance_draw_bg is Some(old_bg) {
     self.retire_mesh3d_draw_bind_group(old_bg)
   }
   // Keep old buffer alive: commands recorded earlier in this frame may still
   // reference it when capacity grows mid-frame.
-  self.mesh3d_instance_draw_buf = Some(draw_buf)
-  self.mesh3d_instance_draw_bg = Some(draw_bg)
-  self.mesh3d_instance_draw_capacity = next_capacity
-  self.mesh3d_instance_draw_skin_revision = self.mesh3d_skin_revision
-  self.mesh3d_instance_draw_morph_revision = morph_revision
-  self.mesh3d_instance_draw_material_pipeline_id = material_pipeline_id
-  self.mesh3d_instance_draw_lightmap_slab_index = lightmap_slab_index
-  self.mesh3d_instance_draw_morph_target_texture_id = resolved_morph_target_texture_id
+  mesh3d_resources.state.val.mesh3d_instance_draw_buf = Some(draw_buf)
+  mesh3d_resources.state.val.mesh3d_instance_draw_bg = Some(draw_bg)
+  mesh3d_resources.state.val.mesh3d_instance_draw_capacity = next_capacity
+  mesh3d_resources.state.val.mesh3d_instance_draw_skin_revision = skin_revision
+  mesh3d_resources.state.val.mesh3d_instance_draw_morph_revision = morph_revision
+  mesh3d_resources.state.val.mesh3d_instance_draw_material_pipeline_id = material_pipeline_id
+  mesh3d_resources.state.val.mesh3d_instance_draw_lightmap_slab_index = lightmap_slab_index
+  mesh3d_resources.state.val.mesh3d_instance_draw_morph_target_texture_id = resolved_morph_target_texture_id
   Some((draw_buf, draw_bg))
 }
 
 ///|
-pub fn GpuBackend::ensure_mesh3d_instance_draw_binding(
-  self : GpuBackend,
+pub fn RenderContext::ensure_mesh3d_instance_draw_binding(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   required_size : UInt64,
+  skin_binding? : GpuSkinBinding? = None,
+  morph_binding? : GpuMorphBinding? = None,
 ) -> (@wgpu.Buffer, @wgpu.BindGroup)? {
-  guard self.mesh3d_bgl_draw is Some(bgl) else { return None }
+  guard mesh3d_resources.state.val.mesh3d_bgl_draw is Some(bgl) else {
+    return None
+  }
   self.ensure_mesh3d_instance_draw_binding_with_layout(
+    mesh3d_resources,
+    skin_binding,
+    morph_binding,
     MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
     bgl,
     mesh3d_default_draw_bind_group_layout_descriptor(),
@@ -507,29 +517,30 @@ pub fn GpuBackend::ensure_mesh3d_instance_draw_binding(
     -1,
     [],
     -1,
-    0U,
-    -1,
-    -1,
   )
 }
 
 ///|
-fn GpuBackend::clear_mesh3d_preprocess_phase_draw_bind_groups(
-  self : GpuBackend,
+fn RenderContext::clear_mesh3d_preprocess_phase_draw_bind_groups(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   state_index : Int,
 ) -> Unit {
   for
-    entry in self.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups {
+    entry in preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups {
     self.retire_mesh3d_draw_bind_group(entry.bind_group)
   }
-  self.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups.clear()
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups.clear()
 }
 
 ///|
 // Bevy source: `bevy_pbr/src/render/mesh.rs::prepare_mesh_bind_groups` creates
 // a distinct `MeshPhaseBindGroups` entry for every render phase output buffer.
-fn GpuBackend::mesh3d_preprocess_phase_draw_bind_group_get_or_create(
-  self : GpuBackend,
+fn RenderContext::mesh3d_preprocess_phase_draw_bind_group_get_or_create(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   state_index : Int,
   material_pipeline_id : UInt64,
   bgl : @wgpu.BindGroupLayout,
@@ -538,53 +549,45 @@ fn GpuBackend::mesh3d_preprocess_phase_draw_bind_group_get_or_create(
   lightmap_slab_index : Int,
   lightmap_slab_texture_ids : Array[Int],
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
 ) -> (@wgpu.Buffer, @wgpu.BindGroup)? {
-  guard self.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
+  guard preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_buffer
     is Some(output_buffer) else {
     return None
   }
-  let output_capacity = self.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
+  let output_capacity = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].output_capacity
   if output_capacity == 0UL {
     return None
   }
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    self, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
   for
-    entry in self.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups {
+    entry in preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups {
     if entry.material_pipeline_id == material_pipeline_id &&
-      entry.skin_revision == self.mesh3d_skin_revision &&
+      entry.skin_revision == skin_revision &&
       entry.morph_revision == morph_revision &&
       entry.lightmap_slab_index == lightmap_slab_index &&
       entry.morph_target_texture_id == resolved_morph_target_texture_id {
-      if mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-        guard self.write_mesh3d_morph_descriptor(
-          morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-          morph_target_texture_id,
-        ) else {
-          return None
-        }
-      }
       return Some((output_buffer, entry.bind_group))
     }
   }
   guard self.create_mesh3d_draw_bind_group(
-      bgl, layout_descriptor, output_buffer, output_capacity, lightmap_texture_id,
-      lightmap_slab_texture_ids, morph_target_texture_id, morph_descriptor_index,
-      current_morph_weights_byte_offset, previous_morph_weights_byte_offset, "mgstudio_mesh3d_preprocess_phase_draw_bg",
+      skin_binding, morph_binding, bgl, layout_descriptor, output_buffer, output_capacity,
+      lightmap_texture_id, lightmap_slab_texture_ids, morph_target_texture_id, "mgstudio_mesh3d_preprocess_phase_draw_bg",
     )
     is Some(bind_group) else {
     return None
   }
-  self.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups.push({
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index].phase_draw_bind_groups.push({
       material_pipeline_id,
-      skin_revision: self.mesh3d_skin_revision,
+      skin_revision,
       morph_revision,
       lightmap_slab_index,
       morph_target_texture_id: resolved_morph_target_texture_id,

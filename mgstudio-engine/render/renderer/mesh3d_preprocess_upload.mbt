@@ -156,29 +156,35 @@ fn mesh3d_preprocess_camera_upload_state_key(
 
 ///|
 fn mesh3d_preprocess_camera_upload_state_index(
-  backend : GpuBackend,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   key_hi : Int,
   key_lo : Int,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> Int? {
   let key = mesh3d_preprocess_camera_upload_state_key(key_hi, key_lo, phase_id)
-  if backend.mesh3d_preprocess_camera_upload_state_indices.get(key)
+  if preprocess_resources.state.val.mesh3d_preprocess_camera_upload_state_indices.get(
+      key,
+    )
     is Some(index) &&
     index >= 0 &&
-    index < backend.mesh3d_preprocess_camera_upload_states.length() {
-    let state = backend.mesh3d_preprocess_camera_upload_states[index]
+    index <
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length() {
+    let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[index]
     if state.key_hi == key_hi &&
       state.key_lo == key_lo &&
       state.phase_id == phase_id {
       return Some(index)
     }
   }
-  for i in 0..<backend.mesh3d_preprocess_camera_upload_states.length() {
-    let state = backend.mesh3d_preprocess_camera_upload_states[i]
+  for
+    i in 0..<preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length() {
+    let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[i]
     if state.key_hi == key_hi &&
       state.key_lo == key_lo &&
       state.phase_id == phase_id {
-      backend.mesh3d_preprocess_camera_upload_state_indices.set(key, i)
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_state_indices.set(
+        key, i,
+      )
       return Some(i)
     }
   }
@@ -187,13 +193,13 @@ fn mesh3d_preprocess_camera_upload_state_index(
 
 ///|
 fn mesh3d_preprocess_camera_upload_state_get_or_create(
-  backend : GpuBackend,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   key_hi : Int,
   key_lo : Int,
   phase_id? : String = MESH3D_PREPROCESS_MAIN_PHASE_ID,
 ) -> Int {
   if mesh3d_preprocess_camera_upload_state_index(
-      backend,
+      preprocess_resources,
       key_hi,
       key_lo,
       phase_id~,
@@ -202,11 +208,14 @@ fn mesh3d_preprocess_camera_upload_state_get_or_create(
     return index
   }
   let key = mesh3d_preprocess_camera_upload_state_key(key_hi, key_lo, phase_id)
-  backend.mesh3d_preprocess_camera_upload_states.push(
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.push(
     mesh3d_preprocess_camera_upload_state_new(key_hi, key_lo, phase_id),
   )
-  let state_index = backend.mesh3d_preprocess_camera_upload_states.length() - 1
-  backend.mesh3d_preprocess_camera_upload_state_indices.set(key, state_index)
+  let state_index = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length() -
+    1
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_state_indices.set(
+    key, state_index,
+  )
   state_index
 }
 
@@ -277,8 +286,8 @@ fn GpuMesh3dPreprocessCameraUploadState::release(
 }
 
 ///|
-pub fn GpuBackend::delete_old_mesh3d_preprocess_work_item_buffers(
-  self : GpuBackend,
+pub fn delete_old_mesh3d_preprocess_work_item_buffers_owned(
+  preprocess_resources : Mesh3dPreprocessGpuResources,
   retained_camera_keys : Array[UInt64],
 ) -> Unit {
   let retained = @hashset.HashSet([])
@@ -286,7 +295,8 @@ pub fn GpuBackend::delete_old_mesh3d_preprocess_work_item_buffers(
     retained.add(key)
   }
   let kept_states : Array[GpuMesh3dPreprocessCameraUploadState] = []
-  for state in self.mesh3d_preprocess_camera_upload_states {
+  for
+    state in preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states {
     let key = mesh3d_preprocess_camera_key(state.key_hi, state.key_lo)
     if retained.contains(key) {
       kept_states.push(state)
@@ -294,23 +304,27 @@ pub fn GpuBackend::delete_old_mesh3d_preprocess_work_item_buffers(
       state.release()
     }
   }
-  self.mesh3d_preprocess_camera_upload_states.clear()
-  self.mesh3d_preprocess_camera_upload_state_indices.clear()
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.clear()
+  preprocess_resources.state.val.mesh3d_preprocess_camera_upload_state_indices.clear()
   for state in kept_states {
-    let state_index = self.mesh3d_preprocess_camera_upload_states.length()
+    let state_index = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length()
     let key = mesh3d_preprocess_camera_upload_state_key(
       state.key_hi,
       state.key_lo,
       state.phase_id,
     )
-    self.mesh3d_preprocess_camera_upload_state_indices.set(key, state_index)
-    self.mesh3d_preprocess_camera_upload_states.push(state)
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_state_indices.set(
+      key, state_index,
+    )
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.push(
+      state,
+    )
   }
 }
 
 ///|
 fn mesh3d_preprocess_ensure_storage_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   existing_buffer : @wgpu.Buffer?,
   existing_capacity : UInt64,
   required_size : UInt64,
@@ -342,7 +356,7 @@ fn mesh3d_preprocess_ensure_storage_buffer(
 
 ///|
 fn mesh3d_preprocess_ensure_uniform_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   existing_buffer : @wgpu.Buffer?,
   existing_capacity : UInt64,
   required_size : UInt64,
@@ -372,7 +386,7 @@ fn mesh3d_preprocess_ensure_uniform_buffer(
 
 ///|
 fn mesh3d_preprocess_upload_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   existing_buffer : @wgpu.Buffer?,
   existing_capacity : UInt64,
   bytes : Bytes,
@@ -390,7 +404,7 @@ fn mesh3d_preprocess_upload_buffer(
 
 ///|
 fn mesh3d_preprocess_upload_uniform_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   existing_buffer : @wgpu.Buffer?,
   existing_capacity : UInt64,
   bytes : Bytes,

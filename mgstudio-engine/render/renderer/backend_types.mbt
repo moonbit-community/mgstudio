@@ -32,7 +32,58 @@ pub struct GpuTextureInfo {
 }
 
 ///|
-struct GpuPrepassDepthTextureInfo {
+// Non-owning lookup into RenderAssets<GpuImage>. The callback returns borrowed
+// native objects; their lifetime remains owned by the render asset.
+pub struct GpuImageLookup {
+  lookup : (Int) -> GpuTextureInfo?
+}
+
+///|
+pub fn GpuImageLookup::new(lookup : (Int) -> GpuTextureInfo?) -> GpuImageLookup {
+  { lookup, }
+}
+
+///|
+fn GpuImageLookup::get(
+  self : GpuImageLookup,
+  texture_id : Int,
+) -> GpuTextureInfo? {
+  (self.lookup)(texture_id)
+}
+
+///|
+pub fn borrowed_gpu_texture_info(
+  id~ : Int,
+  width~ : Int,
+  height~ : Int,
+  mip_level_count~ : Int,
+  base_mip_level~ : Int,
+  format~ : @wgpu.TextureFormat,
+  texture~ : @wgpu.Texture,
+  view~ : @wgpu.TextureView,
+  sampler~ : @wgpu.Sampler,
+) -> GpuTextureInfo {
+  {
+    id,
+    width,
+    height,
+    mip_level_count,
+    base_mip_level,
+    format,
+    texture,
+    view,
+    sample_view: None,
+    msaa_texture: None,
+    msaa_view: None,
+    sample_count: texture.sample_count_u32().reinterpret_as_int(),
+    layer_views: [],
+    sampler,
+    bind_group: None,
+  }
+}
+
+///|
+pub(all) struct GpuPrepassDepthTextureInfo {
   id : Int
   width : Int
   height : Int
@@ -42,16 +93,7 @@ struct GpuPrepassDepthTextureInfo {
 }
 
 ///|
-struct GpuMesh3dMorphTargetBufferInfo {
-  id : Int
-  buffer : @wgpu.Buffer
-  byte_size : UInt64
-  vertex_count : Int
-  weight_count : Int
-}
-
-///|
-struct GpuMesh3dInstanceVertexBufferInfo {
+priv struct GpuMesh3dInstanceVertexBufferInfo {
   id : Int
   buffer : @wgpu.Buffer
   byte_size : UInt64
@@ -59,30 +101,10 @@ struct GpuMesh3dInstanceVertexBufferInfo {
 }
 
 ///|
-pub struct GpuMeshInfo {
-  id : Int
-  index_count : UInt
-  vertex_count : UInt
-  index_start : UInt
-  vertex_start : UInt
-  index_slab_id : Int
-  vertex_slab_id : Int
-  primitive_topology : UInt
-  vertex_stride_bytes : UInt64
-  mesh_vertex_layout : @mesh.MeshVertexBufferLayout?
-  vertex_layout : @mesh.VertexBufferLayout?
-  index_stride_bytes : UInt64
-  uses_u32_indices : Bool
-  vertex_buf : @wgpu.Buffer
-  index_buf : @wgpu.Buffer
-}
+pub type GpuMeshInfo = @render_mesh.GpuMeshInfo
 
 ///|
-struct GpuMeshAllocatorBuffer {
-  slab_id : Int
-  usage_kind : Int
-  buffer : @wgpu.Buffer
-}
+pub type GpuMeshAllocatorBuffer = @render_mesh.GpuMeshAllocatorBuffer
 
 ///|
 pub struct SpriteBatch {
@@ -97,6 +119,8 @@ pub struct UiBatch {
   first_instance : UInt
   mut instance_count : UInt
   anti_alias : Bool
+  pipeline_id : UInt64
+  pipeline : @wgpu.RenderPipeline
 }
 
 ///|
@@ -104,12 +128,7 @@ pub struct UiShadowBatch {
   first_instance : UInt
   mut instance_count : UInt
   samples : Int
-}
-
-///|
-pub struct UiShadowPipelineCacheEntry {
-  format : @wgpu.TextureFormat
-  samples : Int
+  pipeline_id : UInt64
   pipeline : @wgpu.RenderPipeline
 }
 
@@ -159,46 +178,20 @@ pub struct Mesh3dMaterialPipelineLayoutCacheEntry {
 }
 
 ///|
-pub struct Mesh3dViewBindGroupCacheEntry {
-  material_pipeline_id : UInt64
-  view_layout_key_bits : UInt
-  tonemap_in_shader : Bool
-  transmission_source_texture_id : Int
-  point_shadow_texture_id : Int
-  directional_shadow_texture_id : Int
-  environment_diffuse_texture_id : Int
-  environment_specular_texture_id : Int
-  environment_texture_ids_signature : String
-  irradiance_volume_texture_ids_signature : String
-  prepass_depth_texture_id : Int
-  prepass_normal_texture_id : Int
-  prepass_motion_vector_texture_id : Int
-  prepass_deferred_texture_id : Int
-  tonemapping_lut_texture_id : Int
-  pbr_blue_noise_texture_id : Int
-  pbr_area_light_luts_texture_id : Int
-  pbr_dfg_lut_texture_id : Int
-  atmosphere_resource_revision : Int
-  ssao_resource_revision : Int
-  clustered_decals_revision : Int
-  bind_group : @wgpu.BindGroup
-  main_offsets : Array[UInt]
-  binding_arrays_bind_group : @wgpu.BindGroup
-}
-
-///|
-struct Mesh3dPassUniformState {
+priv struct Mesh3dPassUniformState {
   frame_count : UInt
   camera_key_hi : Int
   camera_key_lo : Int
   pass_kind : Int
   view_buffer : @wgpu.Buffer
   lights_buffer : @wgpu.Buffer
+  motion_view_buffer : @wgpu.Buffer
+  motion_previous_view_buffer : @wgpu.Buffer
   mut shadow_view_bind_group : @wgpu.BindGroup?
 }
 
 ///|
-struct Mesh3dFrameViewBindGroupCacheEntry {
+priv struct Mesh3dFrameViewBindGroupCacheEntry {
   material_pipeline_id : UInt64
   view_layout_key_bits : UInt
   tonemap_in_shader : Bool
@@ -276,29 +269,99 @@ struct GpuSsaoPipelineCacheEntry {
 }
 
 ///|
-struct GpuTaaHistoryTextures {
-  camera_key_hi : Int
-  camera_key_lo : Int
-  width : Int
-  height : Int
-  format : @wgpu.TextureFormat
-  texture_0 : @wgpu.Texture
-  view_0 : @wgpu.TextureView
-  texture_1 : @wgpu.Texture
-  view_1 : @wgpu.TextureView
-  mut next_write_index : Int
+pub struct GpuScreenSpaceAmbientOcclusionResources {
+  mut resources : GpuSsaoResources?
+  mut pipelines : GpuSsaoPipelines?
+  pipeline_cache : Array[GpuSsaoPipelineCacheEntry]
+  mut pending_pipeline : @wgpu.ComputePipeline?
 }
 
 ///|
-struct GpuTaaPipelineCacheEntry {
-  format : @wgpu.TextureFormat
-  tonemap : Bool
-  reset : Bool
-  pipeline : @wgpu.RenderPipeline
+pub struct GpuClusteredDecalsBinding {
+  buffer : @wgpu.Buffer
+  texture_ids : Array[Int]
+  revision : Int
 }
 
 ///|
-struct GpuAtmosphereResources {
+pub struct GpuClusteredLightsBinding {
+  clustered_lights_buffer : @wgpu.Buffer
+  clustered_lights_size : UInt64
+  clusterable_object_index_lists_buffer : @wgpu.Buffer
+  clusterable_object_index_lists_size : UInt64
+  cluster_offsets_and_counts_buffer : @wgpu.Buffer
+  cluster_offsets_and_counts_size : UInt64
+}
+
+///|
+pub struct GpuContactShadowsBinding {
+  buffer : @wgpu.Buffer
+  offset : UInt
+}
+
+///|
+pub struct GpuFogBinding {
+  buffer : @wgpu.Buffer
+  offset : UInt
+}
+
+///|
+pub struct GpuVisibilityRangesBinding {
+  buffer : @wgpu.Buffer
+  size : UInt64
+}
+
+///|
+pub struct GpuShadowSamplersBinding {
+  point_light_comparison_sampler : @wgpu.Sampler
+  directional_light_comparison_sampler : @wgpu.Sampler
+}
+
+///|
+pub struct GpuSkinBinding {
+  current_buffer : @wgpu.Buffer
+  previous_buffer : @wgpu.Buffer
+  capacity : UInt64
+  revision : Int
+}
+
+///|
+pub struct GpuMorphBinding {
+  current_buffer : @wgpu.Buffer
+  previous_buffer : @wgpu.Buffer
+  capacity : UInt64
+  descriptors_buffer : @wgpu.Buffer
+  descriptors_capacity : UInt64
+  targets : Array[GpuMorphTargetBinding]
+  descriptor_indices_by_weight_offset : Map[Int, UInt]
+  revision : Int
+}
+
+///|
+pub struct GpuMorphTargetBinding {
+  id : Int
+  buffer : @wgpu.Buffer
+  byte_size : UInt64
+  vertex_count : Int
+  weight_count : Int
+}
+
+///|
+pub struct GpuVolumetricFogBinding {
+  buffer : @wgpu.Buffer
+}
+
+///|
+pub struct GpuLightProbesBinding {
+  buffer : @wgpu.Buffer
+  uniform_offset : UInt
+  diffuse_texture_ids : Array[Int]
+  specular_texture_ids : Array[Int]
+  irradiance_volume_texture_ids : Array[Int]
+}
+
+///|
+pub struct GpuAtmosphereResources {
   transmittance_texture : @wgpu.Texture
   transmittance_view : @wgpu.TextureView
   multiscattering_texture : @wgpu.Texture
@@ -370,6 +433,15 @@ struct GpuDeferredLightingPipelineCacheEntry {
 }
 
 ///|
+pub struct GpuDeferredLightingResources {
+  mut id_depth_texture : GpuDeferredLightingIdDepthTexture?
+  mut copy_bind_group_layout : @wgpu.BindGroupLayout?
+  mut copy_pipeline_layout : @wgpu.PipelineLayout?
+  mut copy_pipeline : @wgpu.RenderPipeline?
+  pipeline_cache : Array[GpuDeferredLightingPipelineCacheEntry]
+}
+
+///|
 struct GpuScreenSpaceReflectionsPipelineCacheEntry {
   color_format : UInt
   view_layout_key_bits : UInt
@@ -380,7 +452,27 @@ struct GpuScreenSpaceReflectionsPipelineCacheEntry {
 }
 
 ///|
-struct GpuScatteringMediumResources {
+pub struct GpuScreenSpaceReflectionsResources {
+  mut settings_buffer : @wgpu.Buffer?
+  mut bind_group_layout : @wgpu.BindGroupLayout?
+  mut color_sampler : @wgpu.Sampler?
+  mut depth_linear_sampler : @wgpu.Sampler?
+  mut depth_nearest_sampler : @wgpu.Sampler?
+  pipeline_cache : Array[GpuScreenSpaceReflectionsPipelineCacheEntry]
+}
+
+///|
+pub struct GpuWireframe3dWideResources {
+  mut params_buffer : @wgpu.Buffer?
+  mut params_capacity : UInt64
+  mut params_stride : UInt64
+  mut params_count : Int
+  mut bind_group_layout : @wgpu.BindGroupLayout?
+  bind_groups : Array[Wireframe3dWidePreparedBindGroup]
+}
+
+///|
+pub struct GpuScatteringMediumResources {
   density_texture : @wgpu.Texture
   density_view : @wgpu.TextureView
   scattering_texture : @wgpu.Texture
@@ -392,43 +484,25 @@ struct GpuScatteringMediumResources {
   density_height : Int
   scattering_width : Int
   scattering_height : Int
-  revision : Int
 }
 
 ///|
-struct Mesh3dMotionVectorViewBindGroupCacheEntry {
+priv struct Mesh3dMotionVectorViewBindGroupCacheEntry {
   material_pipeline_id : UInt64
   frame_count : UInt
+  camera_key_hi : Int
+  camera_key_lo : Int
+  pass_kind : Int
   view_bind_group : @wgpu.BindGroup
   empty_bind_group : @wgpu.BindGroup
   empty_material_bind_group : @wgpu.BindGroup
 }
 
 ///|
-pub struct Mesh2dPipelineCacheEntry {
-  key : String
-  pipeline : @wgpu.RenderPipeline
-}
-
-///|
-struct LineGizmoPipelineCacheEntry {
-  key : String
-  view_bind_group_layout : @wgpu.BindGroupLayout
-  uniform_bind_group_layout : @wgpu.BindGroupLayout
-  pipeline : @wgpu.RenderPipeline
-}
-
-///|
-struct GpuQueuedLineGizmoDraw {
+priv struct GpuQueuedLineGizmoDraw {
   phase_kind : Int
   render_layers_mask : Int
-  shader_path : String
-  vertex_entry : String
-  fragment_entry : String
-  shader_defs : Array[@render_resource.ShaderDefVal]
-  vertex_buffer_layouts : Array[@mesh.VertexBufferLayout]
-  depth_write_enabled : Bool
-  depth_compare : UInt
+  pipeline_id : UInt64
   line_uniform_bytes : Bytes
   list_position_buffer : @wgpu.Buffer
   list_color_buffer : @wgpu.Buffer
@@ -443,12 +517,6 @@ struct GpuQueuedLineGizmoDraw {
 }
 
 ///|
-pub struct Mesh2dRegisteredPipelineDescriptor {
-  pipeline_id : UInt64
-  shader_path : String
-}
-
-///|
 pub struct Mesh2dMaterialLayoutCacheEntry {
   key : Array[(UInt, Int)]
   bind_group_layout : @wgpu.BindGroupLayout
@@ -456,16 +524,10 @@ pub struct Mesh2dMaterialLayoutCacheEntry {
 }
 
 ///|
-struct Mesh2dMaterialBindGroupCacheEntry {
+priv struct Mesh2dMaterialBindGroupCacheEntry {
   key : Array[HostMaterial2dBinding]
   bind_group : @wgpu.BindGroup
   uniform_buffers : Array[@wgpu.Buffer]
-}
-
-///|
-pub struct TonemappingPipelineCacheEntry {
-  key : String
-  state : RenderPipelineCacheState
 }
 
 ///|
@@ -479,7 +541,7 @@ priv struct GpuMesh3dPhaseDrawBindGroupEntry {
 }
 
 ///|
-struct GpuMesh3dPreprocessCameraUploadState {
+priv struct GpuMesh3dPreprocessCameraUploadState {
   key_hi : Int
   key_lo : Int
   phase_id : String
@@ -563,33 +625,4 @@ struct GpuMesh3dPreprocessCameraUploadState {
   mut depth_pyramid_width : Int
   mut depth_pyramid_height : Int
   mut depth_pyramid_mip_count : Int
-}
-
-///|
-struct CustomPostProcessPipelineCacheEntry {
-  shader_path : String
-  fragment_entry : String
-  surface_format : @wgpu.TextureFormat
-  pipeline : @wgpu.RenderPipeline
-}
-
-///|
-struct SkyboxPipelineCacheEntry {
-  surface_format : @wgpu.TextureFormat
-  samples : Int
-  pipeline : @wgpu.RenderPipeline
-}
-
-///|
-struct SkyboxPreparedBindGroupEntry {
-  id : Int
-  bind_group : @wgpu.BindGroup
-  uniform_buffer : @wgpu.Buffer
-}
-
-///|
-struct CasPipelineCacheEntry {
-  surface_format : @wgpu.TextureFormat
-  denoise : Bool
-  pipeline : @wgpu.RenderPipeline
 }

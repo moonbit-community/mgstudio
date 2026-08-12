@@ -14,11 +14,11 @@
 
 ///|
 fn mesh3d_retire_or_release_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   bind_group : @wgpu.BindGroup,
 ) -> Unit {
-  if backend.frame is Some(_) {
-    backend.frame_retired_bind_groups.push(bind_group)
+  if backend.active_frame() is Some(frame) {
+    frame.transient_bind_groups.push(bind_group)
   } else {
     bind_group.release()
   }
@@ -26,11 +26,11 @@ fn mesh3d_retire_or_release_bind_group(
 
 ///|
 fn mesh3d_retire_or_release_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   buffer : @wgpu.Buffer,
 ) -> Unit {
-  if backend.frame is Some(_) {
-    backend.frame_retired_buffers.push(buffer)
+  if backend.active_frame() is Some(frame) {
+    frame.transient_buffers.push(buffer)
   } else {
     buffer.release()
   }
@@ -50,9 +50,12 @@ fn mesh3d_bind_group_layout_has_binding(
 }
 
 ///|
-fn mesh3d_material_cache_clear(backend : GpuBackend) -> Unit {
+fn mesh3d_material_cache_clear(
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
+) -> Unit {
   mesh3d_view_bind_group_cache_clear(backend)
-  for entry in backend.mesh3d_material_bg_cache {
+  for entry in mesh3d_resources.state.val.mesh3d_material_bg_cache {
     mesh3d_retire_or_release_bind_group(backend, entry.bind_group)
     mesh3d_retire_or_release_buffer(backend, entry.material_uniform_buffer)
     match entry.forward_decal_uniform_buffer {
@@ -63,32 +66,23 @@ fn mesh3d_material_cache_clear(backend : GpuBackend) -> Unit {
       mesh3d_retire_or_release_buffer(backend, buffer)
     }
   }
-  backend.mesh3d_material_bg_cache.clear()
+  mesh3d_resources.state.val.mesh3d_material_bg_cache.clear()
 }
 
 ///|
-fn mesh3d_pass_uniform_states_clear(backend : GpuBackend) -> Unit {
+fn mesh3d_frame_view_bind_group_cache_clear(
+  state : GpuFrameMesh3dState,
+) -> Unit {
   // These handles are owned by the frame's transient resource lists.
-  backend.mesh3d_pass_uniform_states.clear()
+  state.view_bind_group_cache.clear()
 }
 
 ///|
-fn mesh3d_frame_view_bind_group_cache_clear(backend : GpuBackend) -> Unit {
-  // These handles are owned by the frame's transient resource lists.
-  backend.mesh3d_frame_view_bg_cache.clear()
-}
-
-///|
-fn mesh3d_view_bind_group_cache_clear(backend : GpuBackend) -> Unit {
-  for entry in backend.mesh3d_view_bg_cache {
-    mesh3d_retire_or_release_bind_group(backend, entry.bind_group)
-    mesh3d_retire_or_release_bind_group(
-      backend,
-      entry.binding_arrays_bind_group,
-    )
+fn mesh3d_view_bind_group_cache_clear(backend : RenderContext) -> Unit {
+  match backend.active_frame() {
+    Some(frame) => mesh3d_frame_view_bind_group_cache_clear(frame.mesh3d)
+    None => ()
   }
-  backend.mesh3d_view_bg_cache.clear()
-  mesh3d_frame_view_bind_group_cache_clear(backend)
 }
 
 ///|
@@ -106,11 +100,11 @@ fn mesh3d_extension_bind_group_data_matches(
 
 ///|
 fn mesh3d_add_material_extension_bindings(
-  backend : GpuBackend,
+  backend : RenderContext,
   builder : @wgpu.BindGroupBuilder,
   material_extension_bind_group_data : @render_resource.MaterialBindGroupResolvedData,
   uniform_buffers : Array[@wgpu.Buffer],
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   let mut ok = true
   for entry in material_extension_bind_group_data.entries() {
     if ok {
@@ -152,50 +146,6 @@ fn mesh3d_material_layout_is_standard_compatible(
   mesh3d_bind_group_layout_has_binding(layout, 1) &&
   mesh3d_bind_group_layout_has_binding(layout, 2) &&
   mesh3d_bind_group_layout_has_binding(layout, 3)
-}
-
-///|
-fn ensure_mesh3d_point_shadow_compare_sampler(
-  backend : GpuBackend,
-) -> @wgpu.Sampler {
-  match backend.mesh3d_point_shadow_compare_sampler {
-    Some(sampler) => sampler
-    None => {
-      let sampler = backend.device.create_sampler_u32(
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.FILTER_MODE_LINEAR,
-        @wgpu.FILTER_MODE_LINEAR,
-        @wgpu.MIPMAP_FILTER_MODE_NEAREST,
-        compare_u32=@wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
-      )
-      backend.mesh3d_point_shadow_compare_sampler = Some(sampler)
-      sampler
-    }
-  }
-}
-
-///|
-fn ensure_mesh3d_directional_shadow_compare_sampler(
-  backend : GpuBackend,
-) -> @wgpu.Sampler {
-  match backend.mesh3d_directional_shadow_compare_sampler {
-    Some(sampler) => sampler
-    None => {
-      let sampler = backend.device.create_sampler_u32(
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
-        @wgpu.FILTER_MODE_LINEAR,
-        @wgpu.FILTER_MODE_LINEAR,
-        @wgpu.MIPMAP_FILTER_MODE_NEAREST,
-        compare_u32=@wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
-      )
-      backend.mesh3d_directional_shadow_compare_sampler = Some(sampler)
-      sampler
-    }
-  }
 }
 
 ///|
@@ -268,12 +218,12 @@ fn mesh3d_add_sampler_for_layout_entry(
 
 ///|
 fn mesh3d_finish_bind_group_checked(
-  backend : GpuBackend,
+  backend : RenderContext,
   builder : @wgpu.BindGroupBuilder,
   layout : @wgpu.BindGroupLayout,
   label : String,
   error_message : String,
-) -> @wgpu.BindGroup raise GpuBackendError {
+) -> @wgpu.BindGroup raise RenderContextError {
   backend.device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
   let bind_group = builder.finish(backend.device, layout, label~)
   let result = backend.device.pop_error_scope_sync_result(backend.instance)
@@ -306,14 +256,14 @@ fn mesh3d_environment_texture_ids_signature(
 
 ///|
 fn mesh3d_pass_environment_texture_ids(
-  backend : GpuBackend,
+  backend : RenderContext,
   environment_diffuse_texture : GpuTextureInfo,
   environment_specular_texture : GpuTextureInfo,
   fallback_environment_texture : GpuTextureInfo,
 ) -> (Array[Int], Array[Int], String) {
   let diffuse_source : Array[Int] = []
   let specular_source : Array[Int] = []
-  if backend.pass_state is Some(pass_state) &&
+  if backend.active_pass_state() is Some(pass_state) &&
     (
       pass_state.environment_diffuse_texture_ids.length() > 0 ||
       pass_state.environment_specular_texture_ids.length() > 0
@@ -359,10 +309,10 @@ fn mesh3d_pass_environment_texture_ids(
 
 ///|
 fn mesh3d_environment_texture_views(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture_ids : Array[Int],
   fallback_environment_texture : GpuTextureInfo,
-) -> Array[@wgpu.TextureView] raise GpuBackendError {
+) -> Array[@wgpu.TextureView] raise RenderContextError {
   let debug_environment = @env.get_env_var(
       "MGSTUDIO_ATMOSPHERE_ENV_BINDING_DEBUG",
     )
@@ -397,11 +347,11 @@ fn mesh3d_environment_texture_views(
 
 ///|
 fn mesh3d_pass_irradiance_volume_texture_ids(
-  backend : GpuBackend,
+  backend : RenderContext,
   fallback_irradiance_volume_texture : GpuTextureInfo,
 ) -> (Array[Int], String) {
   let source : Array[Int] = []
-  if backend.pass_state is Some(pass_state) &&
+  if backend.active_pass_state() is Some(pass_state) &&
     pass_state.irradiance_volume_texture_ids.length() > 0 {
     for id in pass_state.irradiance_volume_texture_ids {
       source.push(id)
@@ -419,10 +369,10 @@ fn mesh3d_pass_irradiance_volume_texture_ids(
 
 ///|
 fn mesh3d_irradiance_volume_texture_views(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture_ids : Array[Int],
   fallback_irradiance_volume_texture : GpuTextureInfo,
-) -> Array[@wgpu.TextureView] raise GpuBackendError {
+) -> Array[@wgpu.TextureView] raise RenderContextError {
   let views : Array[@wgpu.TextureView] = []
   for texture_id in texture_ids {
     let texture = match resolve_mesh3d_texture(backend, texture_id) {
@@ -475,6 +425,7 @@ fn mesh3d_add_view_bind_group_layout_entry(
   fog_buf : @wgpu.Buffer,
   light_probes_buf : @wgpu.Buffer,
   visibility_ranges_buf : @wgpu.Buffer,
+  visibility_ranges_size : UInt64,
   ssr_settings_buf : @wgpu.Buffer,
   contact_shadows_settings_buf : @wgpu.Buffer,
   point_shadow_sample_view : @wgpu.TextureView,
@@ -495,7 +446,7 @@ fn mesh3d_add_view_bind_group_layout_entry(
   pbr_blue_noise_texture : GpuTextureInfo?,
   pbr_area_light_luts_texture : GpuTextureInfo?,
   pbr_dfg_lut_texture : GpuTextureInfo?,
-) -> Bool raise GpuBackendError {
+) -> Bool raise RenderContextError {
   if entry.binding() < 0 {
     return false
   }
@@ -544,7 +495,7 @@ fn mesh3d_add_view_bind_group_layout_entry(
       builder.add_buffer(
         binding,
         visibility_ranges_buf,
-        size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+        size=visibility_ranges_size,
       )
     15 =>
       builder.add_buffer(
@@ -707,7 +658,7 @@ fn mesh3d_add_view_bind_group_layout_entry(
 
 ///|
 fn mesh3d_build_view_bind_group_from_descriptor(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.BindGroupLayout,
   descriptor : @render_resource.BindGroupLayoutDescriptor,
   view_buf : @wgpu.Buffer,
@@ -722,6 +673,7 @@ fn mesh3d_build_view_bind_group_from_descriptor(
   fog_buf : @wgpu.Buffer,
   light_probes_buf : @wgpu.Buffer,
   visibility_ranges_buf : @wgpu.Buffer,
+  visibility_ranges_size : UInt64,
   ssr_settings_buf : @wgpu.Buffer,
   contact_shadows_settings_buf : @wgpu.Buffer,
   point_shadow_sample_view : @wgpu.TextureView,
@@ -743,7 +695,7 @@ fn mesh3d_build_view_bind_group_from_descriptor(
   pbr_area_light_luts_texture : GpuTextureInfo?,
   pbr_dfg_lut_texture : GpuTextureInfo?,
   error_message : String,
-) -> @wgpu.BindGroup raise GpuBackendError {
+) -> @wgpu.BindGroup raise RenderContextError {
   let entries = descriptor.entries()
   let builder = @wgpu.BindGroupBuilder::new(
     max_entries=mesh3d_bind_group_layout_descriptor_capacity(descriptor),
@@ -753,12 +705,13 @@ fn mesh3d_build_view_bind_group_from_descriptor(
         builder, entry, view_buf, lights_buf, clustered_lights_buf, clustered_lights_size,
         clusterable_object_index_lists_buf, clusterable_object_index_lists_size,
         cluster_offsets_and_counts_buf, cluster_offsets_and_counts_size, globals_buf,
-        fog_buf, light_probes_buf, visibility_ranges_buf, ssr_settings_buf, contact_shadows_settings_buf,
-        point_shadow_sample_view, point_shadow_compare_sampler, directional_shadow_sample_view,
-        directional_shadow_compare_sampler, depth_prepass_view, normal_prepass_view,
-        motion_vector_prepass_view, deferred_prepass_view, ssao_view, transmission_source_texture,
-        dt_lut_sample_view, dt_lut_sampler, atmosphere_transmittance_view, atmosphere_transmittance_sampler,
-        atmosphere_buffer, pbr_blue_noise_texture, pbr_area_light_luts_texture, pbr_dfg_lut_texture,
+        fog_buf, light_probes_buf, visibility_ranges_buf, visibility_ranges_size,
+        ssr_settings_buf, contact_shadows_settings_buf, point_shadow_sample_view,
+        point_shadow_compare_sampler, directional_shadow_sample_view, directional_shadow_compare_sampler,
+        depth_prepass_view, normal_prepass_view, motion_vector_prepass_view, deferred_prepass_view,
+        ssao_view, transmission_source_texture, dt_lut_sample_view, dt_lut_sampler,
+        atmosphere_transmittance_view, atmosphere_transmittance_sampler, atmosphere_buffer,
+        pbr_blue_noise_texture, pbr_area_light_luts_texture, pbr_dfg_lut_texture,
       ) {
       builder.free()
       fatal(
@@ -828,7 +781,7 @@ fn mesh3d_add_binding_array_layout_entry(
 
 ///|
 fn mesh3d_build_binding_arrays_bind_group_from_descriptor(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.BindGroupLayout,
   descriptor : @render_resource.BindGroupLayoutDescriptor,
   environment_diffuse_sample_views : Array[@wgpu.TextureView],
@@ -840,7 +793,7 @@ fn mesh3d_build_binding_arrays_bind_group_from_descriptor(
   clustered_decal_texture_views : Array[@wgpu.TextureView],
   clustered_decal_sampler : @wgpu.Sampler,
   error_message : String,
-) -> @wgpu.BindGroup raise GpuBackendError {
+) -> @wgpu.BindGroup raise RenderContextError {
   let entries = descriptor.entries()
   let builder = @wgpu.BindGroupBuilder::new(
     max_entries=mesh3d_bind_group_layout_descriptor_capacity(descriptor),
@@ -864,7 +817,7 @@ fn mesh3d_build_binding_arrays_bind_group_from_descriptor(
 
 ///|
 fn mesh3d_prepass_texture_view_for_id(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture_id : Int,
 ) -> @wgpu.TextureView? {
   if texture_id < 0 {
@@ -878,7 +831,7 @@ fn mesh3d_prepass_texture_view_for_id(
 
 ///|
 fn mesh3d_texture_for_optional_id(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture_id : Int,
 ) -> GpuTextureInfo? {
   if texture_id < 0 {
@@ -888,84 +841,146 @@ fn mesh3d_texture_for_optional_id(
 }
 
 ///|
-fn mesh3d_atmosphere_resource_revision(backend : GpuBackend) -> Int {
-  match backend.mesh3d_atmosphere_resources {
-    Some(resources) => resources.revision
+fn mesh3d_atmosphere_resource_revision(backend : RenderContext) -> Int {
+  match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.atmosphere_resources {
+        Some(resources) => resources.revision
+        None => 0
+      }
     None => 0
   }
 }
 
 ///|
-fn mesh3d_ssao_resource_revision(backend : GpuBackend) -> Int {
-  match backend.mesh3d_ssao_resources {
-    Some(resources) => resources.revision
+fn mesh3d_ssao_resource_revision(backend : RenderContext) -> Int {
+  match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.ssao_gpu_resources {
+        Some(gpu_resources) =>
+          match gpu_resources.resources {
+            Some(resources) => resources.revision
+            None => 0
+          }
+        None => 0
+      }
     None => 0
   }
 }
 
 ///|
-fn mesh3d_clustered_decals_default_words() -> Array[UInt] {
-  [
-    1.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    1.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    1.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    1.0F.reinterpret_as_uint(),
-    (-1).reinterpret_as_uint(),
-    (-1).reinterpret_as_uint(),
-    (-1).reinterpret_as_uint(),
-    (-1).reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0.0F.reinterpret_as_uint(),
-    0U,
-    0U,
-    0U,
-    0U,
-  ]
+pub fn GpuClusteredDecalsBinding::new(
+  buffer : @wgpu.Buffer,
+  texture_ids : Array[Int],
+  revision : Int,
+) -> GpuClusteredDecalsBinding {
+  { buffer, texture_ids, revision }
 }
 
 ///|
-fn ensure_mesh3d_clustered_decals_buffer(backend : GpuBackend) -> @wgpu.Buffer {
-  match backend.mesh3d_clustered_decals_buf {
-    Some(buffer) => buffer
-    None => {
-      let bytes = u32le_pack(mesh3d_clustered_decals_default_words())
-      let buffer = backend.device.create_buffer(
-        size=bytes.length().to_uint64(),
-        usage=bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST),
-      )
-      backend.queue.write_buffer(buffer, 0UL, bytes)
-      backend.mesh3d_clustered_decals_buf = Some(buffer)
-      backend.mesh3d_clustered_decals_capacity = bytes.length().to_uint64()
-      buffer
-    }
+fn mesh3d_clustered_decals_binding(
+  backend : RenderContext,
+) -> GpuClusteredDecalsBinding raise RenderContextError {
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for clustered decals binding")
   }
+  guard pass_state.clustered_decals_binding is Some(binding) else {
+    fatal("wgpu: missing source-owned clustered decals binding")
+  }
+  binding
+}
+
+///|
+fn mesh3d_clustered_lights_binding(
+  backend : RenderContext,
+) -> GpuClusteredLightsBinding raise RenderContextError {
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for clustered lights binding")
+  }
+  guard pass_state.clustered_lights_binding is Some(binding) else {
+    fatal("wgpu: missing source-owned clustered lights binding")
+  }
+  binding
+}
+
+///|
+fn mesh3d_contact_shadows_binding_for_layout(
+  backend : RenderContext,
+  layout : @render_resource.BindGroupLayoutDescriptor,
+) -> GpuContactShadowsBinding? raise RenderContextError {
+  if !mesh3d_bind_group_layout_has_binding(layout, 16) {
+    return None
+  }
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for contact shadows binding")
+  }
+  guard pass_state.contact_shadows_binding is Some(binding) else {
+    fatal("wgpu: missing source-owned contact shadows binding")
+  }
+  Some(binding)
+}
+
+///|
+fn mesh3d_fog_binding_for_layout(
+  backend : RenderContext,
+  layout : @render_resource.BindGroupLayoutDescriptor,
+) -> GpuFogBinding? raise RenderContextError {
+  if !mesh3d_bind_group_layout_has_binding(layout, 13) {
+    return None
+  }
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for fog binding")
+  }
+  guard pass_state.fog_binding is Some(binding) else {
+    fatal("wgpu: missing source-owned fog binding")
+  }
+  Some(binding)
+}
+
+///|
+fn mesh3d_visibility_ranges_binding(
+  backend : RenderContext,
+) -> GpuVisibilityRangesBinding raise RenderContextError {
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for visibility ranges binding")
+  }
+  guard pass_state.visibility_ranges_binding is Some(binding) else {
+    fatal("wgpu: missing source-owned visibility ranges binding")
+  }
+  binding
+}
+
+///|
+fn mesh3d_ssr_settings_buffer_for_layout(
+  backend : RenderContext,
+  layout : @render_resource.BindGroupLayoutDescriptor,
+) -> @wgpu.Buffer? raise RenderContextError {
+  if !mesh3d_bind_group_layout_has_binding(layout, 15) {
+    return None
+  }
+  guard backend.active_pass_state() is Some(pass_state) else {
+    fatal("wgpu: missing active pass for SSR settings binding")
+  }
+  guard pass_state.ssr_gpu_resources is Some(resources) else {
+    fatal("wgpu: missing source-owned SSR resources")
+  }
+  guard resources.settings_buffer is Some(buffer) else {
+    fatal("wgpu: missing source-owned SSR settings buffer")
+  }
+  Some(buffer)
 }
 
 ///|
 fn mesh3d_clustered_decal_texture_views(
-  backend : GpuBackend,
+  backend : RenderContext,
+  binding : GpuClusteredDecalsBinding,
   fallback_texture : GpuTextureInfo,
   count : Int,
-) -> Array[@wgpu.TextureView] raise GpuBackendError {
+) -> Array[@wgpu.TextureView] raise RenderContextError {
   let views : Array[@wgpu.TextureView] = []
   for index in 0..<count {
-    let texture_id = if index <
-      backend.mesh3d_clustered_decal_texture_ids.length() {
-      backend.mesh3d_clustered_decal_texture_ids[index]
+    let texture_id = if index < binding.texture_ids.length() {
+      binding.texture_ids[index]
     } else {
       -1
     }
@@ -1022,312 +1037,11 @@ fn mesh3d_atmosphere_resources_keepalive(
 }
 
 ///|
-fn mesh3d_view_bg_cache_get_or_create(
-  backend : GpuBackend,
-  material_pipeline_id : UInt64,
-  material_descriptor : @render_resource.RenderPipelineDescriptor?,
-  tonemap_in_shader : Bool,
-  transmission_source_texture : GpuTextureInfo,
-  point_shadow_texture : GpuTextureInfo,
-  directional_shadow_texture : GpuTextureInfo,
-  environment_diffuse_texture : GpuTextureInfo,
-  environment_specular_texture : GpuTextureInfo,
-  prepass_depth_texture_id : Int,
-  prepass_normal_texture_id : Int,
-  prepass_motion_vector_texture_id : Int,
-  prepass_deferred_texture_id : Int,
-  tonemapping_mode : Int,
-  agx_lut_texture_id : Int,
-  tony_lut_texture_id : Int,
-  blender_lut_texture_id : Int,
-  pbr_blue_noise_texture_id? : Int = -1,
-  pbr_area_light_luts_texture_id? : Int = -1,
-  pbr_dfg_lut_texture_id? : Int = -1,
-  default_view_layout_key? : @mesh_view_layout.MeshPipelineViewLayoutKey = mesh3d_default_mesh_view_layout_key(),
-) -> (@wgpu.BindGroup, Array[UInt], @wgpu.BindGroup) raise GpuBackendError {
-  let default_view_layout_key = if default_view_layout_key.bits() == 0U &&
-    tonemap_in_shader {
-    mesh3d_default_mesh_view_layout_key(tonemap_in_shader~)
-  } else {
-    default_view_layout_key
-  }
-  let view_layout_key_bits = default_view_layout_key.bits()
-  let dt_lut_texture = tonemapping_selected_lut_texture(
-    backend, tonemapping_mode, agx_lut_texture_id, tony_lut_texture_id, blender_lut_texture_id,
-  )
-  let atmosphere_revision = mesh3d_atmosphere_resource_revision(backend)
-  let ssao_revision = mesh3d_ssao_resource_revision(backend)
-  let clustered_decals_revision = backend.mesh3d_clustered_decals_revision
-  let fallback_environment_texture = ensure_environment_map_fallback_texture(
-    backend,
-  )
-  let fallback_irradiance_volume_texture = ensure_irradiance_volume_fallback_texture(
-    backend,
-  )
-  let (
-    environment_diffuse_texture_ids,
-    environment_specular_texture_ids,
-    environment_texture_ids_signature,
-  ) = mesh3d_pass_environment_texture_ids(
-    backend, environment_diffuse_texture, environment_specular_texture, fallback_environment_texture,
-  )
-  let (irradiance_volume_texture_ids, irradiance_volume_texture_ids_signature) = mesh3d_pass_irradiance_volume_texture_ids(
-    backend, fallback_irradiance_volume_texture,
-  )
-  let pbr_blue_noise_texture = mesh3d_texture_for_optional_id(
-    backend, pbr_blue_noise_texture_id,
-  )
-  let pbr_area_light_luts_texture = mesh3d_texture_for_optional_id(
-    backend, pbr_area_light_luts_texture_id,
-  )
-  let pbr_dfg_lut_texture = mesh3d_texture_for_optional_id(
-    backend, pbr_dfg_lut_texture_id,
-  )
-  for entry in backend.mesh3d_view_bg_cache {
-    if entry.material_pipeline_id == material_pipeline_id &&
-      entry.view_layout_key_bits == view_layout_key_bits &&
-      entry.tonemap_in_shader == tonemap_in_shader &&
-      entry.transmission_source_texture_id == transmission_source_texture.id &&
-      entry.point_shadow_texture_id == point_shadow_texture.id &&
-      entry.directional_shadow_texture_id == directional_shadow_texture.id &&
-      entry.environment_diffuse_texture_id == environment_diffuse_texture.id &&
-      entry.environment_specular_texture_id == environment_specular_texture.id &&
-      entry.environment_texture_ids_signature ==
-      environment_texture_ids_signature &&
-      entry.irradiance_volume_texture_ids_signature ==
-      irradiance_volume_texture_ids_signature &&
-      entry.prepass_depth_texture_id == prepass_depth_texture_id &&
-      entry.prepass_normal_texture_id == prepass_normal_texture_id &&
-      entry.prepass_motion_vector_texture_id == prepass_motion_vector_texture_id &&
-      entry.prepass_deferred_texture_id == prepass_deferred_texture_id &&
-      entry.tonemapping_lut_texture_id == dt_lut_texture.id &&
-      entry.pbr_blue_noise_texture_id == pbr_blue_noise_texture_id &&
-      entry.pbr_area_light_luts_texture_id == pbr_area_light_luts_texture_id &&
-      entry.pbr_dfg_lut_texture_id == pbr_dfg_lut_texture_id &&
-      entry.atmosphere_resource_revision == atmosphere_revision &&
-      entry.ssao_resource_revision == ssao_revision &&
-      entry.clustered_decals_revision == clustered_decals_revision {
-      return (
-        entry.bind_group,
-        entry.main_offsets,
-        entry.binding_arrays_bind_group,
-      )
-    }
-  }
-  let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-    backend,
-    material_pipeline_id,
-    material_descriptor,
-    default_view_layout_key~,
-  )
-  let layout = layout_entry.view_bind_group_layout
-  let layout_descriptor = layout_entry.view_bind_group_layout_descriptor
-  let main_offsets = mesh3d_bind_group_layout_descriptor_view_dynamic_offsets(
-    layout_descriptor,
-    light_probes_uniform_offset=0U,
-  )
-  let binding_arrays_layout = layout_entry.binding_arrays_bind_group_layout
-  let binding_arrays_layout_descriptor = layout_entry.binding_arrays_bind_group_layout_descriptor
-  let view_buf = match backend.mesh3d_view_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d view uniform buffer")
-  }
-  let lights_buf = match backend.mesh3d_lights_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d lights uniform buffer")
-  }
-  let clustered_lights_buf = match backend.mesh3d_clustered_lights_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d clustered lights buffer")
-  }
-  let clusterable_object_index_lists_buf = match
-    backend.mesh3d_clusterable_object_index_lists_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d clusterable object index lists buffer")
-  }
-  let cluster_offsets_and_counts_buf = match
-    backend.mesh3d_cluster_offsets_and_counts_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d cluster offsets and counts buffer")
-  }
-  let globals_buf = match backend.mesh3d_globals_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d globals buffer")
-  }
-  let fog_buf = match backend.mesh3d_fog_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d fog buffer")
-  }
-  let light_probes_buf = match backend.mesh3d_light_probes_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d light probes buffer")
-  }
-  let visibility_ranges_buf = match backend.mesh3d_visibility_ranges_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d visibility ranges buffer")
-  }
-  let ssr_settings_buf = match backend.mesh3d_ssr_settings_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d ssr settings buffer")
-  }
-  let contact_shadows_settings_buf = match
-    backend.mesh3d_contact_shadows_settings_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d contact shadows settings buffer")
-  }
-  let point_shadow_sample_view = match point_shadow_texture.sample_view {
-    Some(view) => view
-    None => point_shadow_texture.view
-  }
-  let point_shadow_compare_sampler = ensure_mesh3d_point_shadow_compare_sampler(
-    backend,
-  )
-  let directional_shadow_compare_sampler = ensure_mesh3d_directional_shadow_compare_sampler(
-    backend,
-  )
-  let dt_lut_sample_view = match dt_lut_texture.sample_view {
-    Some(view) => view
-    None => dt_lut_texture.view
-  }
-  let directional_shadow_sample_view = match
-    directional_shadow_texture.sample_view {
-    Some(view) => view
-    None => directional_shadow_texture.view
-  }
-  let (
-    atmosphere_transmittance_view,
-    atmosphere_transmittance_sampler,
-    atmosphere_buffer,
-  ) = match backend.mesh3d_atmosphere_resources {
-    Some(resources) => {
-      mesh3d_atmosphere_resources_keepalive(resources)
-      (
-        Some(resources.transmittance_view),
-        Some(resources.sampler),
-        Some(resources.atmosphere_buffer),
-      )
-    }
-    None => (None, None, None)
-  }
-  let ssao_view = match backend.mesh3d_ssao_resources {
-    Some(resources) => {
-      mesh3d_ssao_resources_keepalive(resources)
-      Some(resources.screen_space_ambient_occlusion_view)
-    }
-    None => None
-  }
-  let depth_prepass_view = match
-    find_prepass_depth_texture(backend, prepass_depth_texture_id) {
-    Some(texture) => Some(texture.view)
-    None => None
-  }
-  let normal_prepass_view = mesh3d_prepass_texture_view_for_id(
-    backend, prepass_normal_texture_id,
-  )
-  let motion_vector_prepass_view = mesh3d_prepass_texture_view_for_id(
-    backend, prepass_motion_vector_texture_id,
-  )
-  let deferred_prepass_view = mesh3d_prepass_texture_view_for_id(
-    backend, prepass_deferred_texture_id,
-  )
-  let fallback_decal_texture = ensure_normal_map_fallback_texture(backend)
-  let clustered_decals_buf = ensure_mesh3d_clustered_decals_buffer(backend)
-  let environment_diffuse_sample_views = mesh3d_environment_texture_views(
-    backend, environment_diffuse_texture_ids, fallback_environment_texture,
-  )
-  let environment_specular_sample_views = mesh3d_environment_texture_views(
-    backend, environment_specular_texture_ids, fallback_environment_texture,
-  )
-  let irradiance_volume_texture_views = mesh3d_irradiance_volume_texture_views(
-    backend, irradiance_volume_texture_ids, fallback_irradiance_volume_texture,
-  )
-  let clustered_decal_texture_views = mesh3d_clustered_decal_texture_views(
-    backend, fallback_decal_texture, 8,
-  )
-  let bind_group = mesh3d_build_view_bind_group_from_descriptor(
-    backend,
-    layout,
-    layout_descriptor,
-    view_buf,
-    lights_buf,
-    clustered_lights_buf,
-    backend.mesh3d_clustered_lights_size,
-    clusterable_object_index_lists_buf,
-    backend.mesh3d_clusterable_object_index_lists_size,
-    cluster_offsets_and_counts_buf,
-    backend.mesh3d_cluster_offsets_and_counts_size,
-    globals_buf,
-    fog_buf,
-    light_probes_buf,
-    visibility_ranges_buf,
-    ssr_settings_buf,
-    contact_shadows_settings_buf,
-    point_shadow_sample_view,
-    point_shadow_compare_sampler,
-    directional_shadow_sample_view,
-    directional_shadow_compare_sampler,
-    depth_prepass_view,
-    normal_prepass_view,
-    motion_vector_prepass_view,
-    deferred_prepass_view,
-    ssao_view,
-    transmission_source_texture,
-    dt_lut_sample_view,
-    dt_lut_texture.sampler,
-    atmosphere_transmittance_view,
-    atmosphere_transmittance_sampler,
-    atmosphere_buffer,
-    pbr_blue_noise_texture,
-    pbr_area_light_luts_texture,
-    pbr_dfg_lut_texture,
-    "wgpu: failed to build mesh3d view bind group",
-  )
-  let binding_arrays_bind_group = mesh3d_build_binding_arrays_bind_group_from_descriptor(
-    backend,
-    binding_arrays_layout,
-    binding_arrays_layout_descriptor,
-    environment_diffuse_sample_views,
-    environment_specular_sample_views,
-    environment_diffuse_texture.sampler,
-    irradiance_volume_texture_views,
-    fallback_irradiance_volume_texture.sampler,
-    clustered_decals_buf,
-    clustered_decal_texture_views,
-    fallback_decal_texture.sampler,
-    "wgpu: failed to build mesh3d binding-array bind group",
-  )
-  backend.mesh3d_view_bg_cache.push({
-    material_pipeline_id,
-    view_layout_key_bits,
-    tonemap_in_shader,
-    transmission_source_texture_id: transmission_source_texture.id,
-    point_shadow_texture_id: point_shadow_texture.id,
-    directional_shadow_texture_id: directional_shadow_texture.id,
-    environment_diffuse_texture_id: environment_diffuse_texture.id,
-    environment_specular_texture_id: environment_specular_texture.id,
-    environment_texture_ids_signature,
-    irradiance_volume_texture_ids_signature,
-    prepass_depth_texture_id,
-    prepass_normal_texture_id,
-    prepass_motion_vector_texture_id,
-    prepass_deferred_texture_id,
-    tonemapping_lut_texture_id: dt_lut_texture.id,
-    pbr_blue_noise_texture_id,
-    pbr_area_light_luts_texture_id,
-    pbr_dfg_lut_texture_id,
-    atmosphere_resource_revision: atmosphere_revision,
-    ssao_resource_revision: ssao_revision,
-    clustered_decals_revision,
-    bind_group,
-    main_offsets,
-    binding_arrays_bind_group,
-  })
-  (bind_group, main_offsets, binding_arrays_bind_group)
-}
 
 ///|
 fn mesh3d_frame_view_bg_cache_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   material_pipeline_id : UInt64,
   material_descriptor : @render_resource.RenderPipelineDescriptor?,
   tonemap_in_shader : Bool,
@@ -1350,7 +1064,10 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
   pbr_area_light_luts_texture_id? : Int = -1,
   pbr_dfg_lut_texture_id? : Int = -1,
   default_view_layout_key? : @mesh_view_layout.MeshPipelineViewLayoutKey = mesh3d_default_mesh_view_layout_key(),
-) -> (@wgpu.BindGroup, Array[UInt], @wgpu.BindGroup) raise GpuBackendError {
+) -> (@wgpu.BindGroup, Array[UInt], @wgpu.BindGroup) raise RenderContextError {
+  guard backend.active_frame() is Some(frame) else {
+    fatal("wgpu: missing active frame for mesh3d view bind group")
+  }
   let default_view_layout_key = if default_view_layout_key.bits() == 0U &&
     tonemap_in_shader {
     mesh3d_default_mesh_view_layout_key(tonemap_in_shader~)
@@ -1363,7 +1080,8 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
   )
   let atmosphere_revision = mesh3d_atmosphere_resource_revision(backend)
   let ssao_revision = mesh3d_ssao_resource_revision(backend)
-  let clustered_decals_revision = backend.mesh3d_clustered_decals_revision
+  let clustered_decals = mesh3d_clustered_decals_binding(backend)
+  let clustered_decals_revision = clustered_decals.revision
   let fallback_environment_texture = ensure_environment_map_fallback_texture(
     backend,
   )
@@ -1389,7 +1107,7 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
   let pbr_dfg_lut_texture = mesh3d_texture_for_optional_id(
     backend, pbr_dfg_lut_texture_id,
   )
-  for entry in backend.mesh3d_frame_view_bg_cache {
+  for entry in frame.mesh3d.view_bind_group_cache {
     if entry.material_pipeline_id == material_pipeline_id &&
       entry.view_layout_key_bits == view_layout_key_bits &&
       entry.tonemap_in_shader == tonemap_in_shader &&
@@ -1424,9 +1142,6 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
       )
     }
   }
-  guard backend.frame is Some(frame) else {
-    fatal("wgpu: missing active frame for mesh3d view bind group")
-  }
   let depth_prepass_view = match
     find_prepass_depth_texture(backend, prepass_depth_texture_id) {
     Some(texture) => Some(texture.view)
@@ -1434,67 +1149,76 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
   }
   let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
     backend,
+    mesh3d_resources,
     material_pipeline_id,
     material_descriptor,
     default_view_layout_key~,
   )
   let layout = layout_entry.view_bind_group_layout
   let layout_descriptor = layout_entry.view_bind_group_layout_descriptor
+  let contact_shadows = mesh3d_contact_shadows_binding_for_layout(
+    backend, layout_descriptor,
+  )
+  let fog = mesh3d_fog_binding_for_layout(backend, layout_descriptor)
+  let ssr_settings = mesh3d_ssr_settings_buffer_for_layout(
+    backend, layout_descriptor,
+  )
   let main_offsets = mesh3d_bind_group_layout_descriptor_view_dynamic_offsets(
     layout_descriptor,
     light_probes_uniform_offset~,
+    fog_uniform_offset=match fog {
+      Some(binding) => binding.offset
+      None => 0U
+    },
+    contact_shadows_uniform_offset=match contact_shadows {
+      Some(binding) => binding.offset
+      None => 0U
+    },
   )
   let binding_arrays_layout = layout_entry.binding_arrays_bind_group_layout
   let binding_arrays_layout_descriptor = layout_entry.binding_arrays_bind_group_layout_descriptor
-  let clustered_lights_buf = match backend.mesh3d_clustered_lights_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d clustered lights buffer")
+  let clustered_lights = mesh3d_clustered_lights_binding(backend)
+  let globals_buf = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.globals_buffer {
+        Some(buffer) => buffer
+        None => uniforms.lights_buffer
+      }
+    None => uniforms.lights_buffer
   }
-  let clusterable_object_index_lists_buf = match
-    backend.mesh3d_clusterable_object_index_lists_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d clusterable object index lists buffer")
+  let fog_buf = match fog {
+    Some(binding) => binding.buffer
+    None => uniforms.lights_buffer
   }
-  let cluster_offsets_and_counts_buf = match
-    backend.mesh3d_cluster_offsets_and_counts_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d cluster offsets and counts buffer")
+  let light_probes_buf = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.light_probes_binding {
+        Some(binding) => binding.buffer
+        None => uniforms.lights_buffer
+      }
+    None => uniforms.lights_buffer
   }
-  let globals_buf = match backend.mesh3d_globals_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d globals buffer")
+  let visibility_ranges = mesh3d_visibility_ranges_binding(backend)
+  let ssr_settings_buf = match ssr_settings {
+    Some(buffer) => buffer
+    None => globals_buf
   }
-  let fog_buf = match backend.mesh3d_fog_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d fog buffer")
-  }
-  let light_probes_buf = match backend.mesh3d_light_probes_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d light probes buffer")
-  }
-  let visibility_ranges_buf = match backend.mesh3d_visibility_ranges_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d visibility ranges buffer")
-  }
-  let ssr_settings_buf = match backend.mesh3d_ssr_settings_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d ssr settings buffer")
-  }
-  let contact_shadows_settings_buf = match
-    backend.mesh3d_contact_shadows_settings_buf {
-    Some(v) => v
-    None => fatal("wgpu: missing mesh3d contact shadows settings buffer")
+  let contact_shadows_settings_buf = match contact_shadows {
+    Some(binding) => binding.buffer
+    None => globals_buf
   }
   let point_shadow_sample_view = match point_shadow_texture.sample_view {
     Some(view) => view
     None => point_shadow_texture.view
   }
-  let point_shadow_compare_sampler = ensure_mesh3d_point_shadow_compare_sampler(
-    backend,
-  )
-  let directional_shadow_compare_sampler = ensure_mesh3d_directional_shadow_compare_sampler(
-    backend,
-  )
+  let shadow_samplers = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.shadow_samplers_binding {
+        Some(binding) => binding
+        None => fatal("wgpu: missing source-owned PBR shadow samplers")
+      }
+    None => fatal("wgpu: missing active pass for PBR shadow samplers")
+  }
   let dt_lut_sample_view = match dt_lut_texture.sample_view {
     Some(view) => view
     None => dt_lut_texture.view
@@ -1508,26 +1232,38 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
     atmosphere_transmittance_view,
     atmosphere_transmittance_sampler,
     atmosphere_buffer,
-  ) = match backend.mesh3d_atmosphere_resources {
-    Some(resources) => {
-      mesh3d_atmosphere_resources_keepalive(resources)
-      (
-        Some(resources.transmittance_view),
-        Some(resources.sampler),
-        Some(resources.atmosphere_buffer),
-      )
-    }
+  ) = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.atmosphere_resources {
+        Some(resources) => {
+          mesh3d_atmosphere_resources_keepalive(resources)
+          (
+            Some(resources.transmittance_view),
+            Some(resources.sampler),
+            Some(resources.atmosphere_buffer),
+          )
+        }
+        None => (None, None, None)
+      }
     None => (None, None, None)
   }
-  let ssao_view = match backend.mesh3d_ssao_resources {
-    Some(resources) => {
-      mesh3d_ssao_resources_keepalive(resources)
-      Some(resources.screen_space_ambient_occlusion_view)
-    }
+  let ssao_view = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.ssao_gpu_resources {
+        Some(gpu_resources) =>
+          match gpu_resources.resources {
+            Some(resources) => {
+              mesh3d_ssao_resources_keepalive(resources)
+              Some(resources.screen_space_ambient_occlusion_view)
+            }
+            None => None
+          }
+        None => None
+      }
     None => None
   }
   let fallback_decal_texture = ensure_normal_map_fallback_texture(backend)
-  let clustered_decals_buf = ensure_mesh3d_clustered_decals_buffer(backend)
+  let clustered_decals_buf = clustered_decals.buffer
   let environment_diffuse_sample_views = mesh3d_environment_texture_views(
     backend, environment_diffuse_texture_ids, fallback_environment_texture,
   )
@@ -1538,7 +1274,7 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
     backend, irradiance_volume_texture_ids, fallback_irradiance_volume_texture,
   )
   let clustered_decal_texture_views = mesh3d_clustered_decal_texture_views(
-    backend, fallback_decal_texture, 8,
+    backend, clustered_decals, fallback_decal_texture, 8,
   )
   let normal_prepass_view = mesh3d_prepass_texture_view_for_id(
     backend, prepass_normal_texture_id,
@@ -1555,22 +1291,23 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
     layout_descriptor,
     uniforms.view_buffer,
     uniforms.lights_buffer,
-    clustered_lights_buf,
-    backend.mesh3d_clustered_lights_size,
-    clusterable_object_index_lists_buf,
-    backend.mesh3d_clusterable_object_index_lists_size,
-    cluster_offsets_and_counts_buf,
-    backend.mesh3d_cluster_offsets_and_counts_size,
+    clustered_lights.clustered_lights_buffer,
+    clustered_lights.clustered_lights_size,
+    clustered_lights.clusterable_object_index_lists_buffer,
+    clustered_lights.clusterable_object_index_lists_size,
+    clustered_lights.cluster_offsets_and_counts_buffer,
+    clustered_lights.cluster_offsets_and_counts_size,
     globals_buf,
     fog_buf,
     light_probes_buf,
-    visibility_ranges_buf,
+    visibility_ranges.buffer,
+    visibility_ranges.size,
     ssr_settings_buf,
     contact_shadows_settings_buf,
     point_shadow_sample_view,
-    point_shadow_compare_sampler,
+    shadow_samplers.point_light_comparison_sampler,
     directional_shadow_sample_view,
-    directional_shadow_compare_sampler,
+    shadow_samplers.directional_light_comparison_sampler,
     depth_prepass_view,
     normal_prepass_view,
     motion_vector_prepass_view,
@@ -1603,7 +1340,7 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
   )
   frame.transient_bind_groups.push(bind_group)
   frame.transient_bind_groups.push(binding_arrays_bind_group)
-  backend.mesh3d_frame_view_bg_cache.push({
+  frame.mesh3d.view_bind_group_cache.push({
     material_pipeline_id,
     view_layout_key_bits,
     tonemap_in_shader,
@@ -1638,7 +1375,8 @@ fn mesh3d_frame_view_bg_cache_get_or_create(
 
 ///|
 fn mesh3d_material_cache_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   material_pipeline_id : UInt64,
   material_descriptor : @render_resource.RenderPipelineDescriptor?,
   base_texture : GpuTextureInfo,
@@ -1656,7 +1394,7 @@ fn mesh3d_material_cache_get_or_create(
   material_uniform_bytes : Bytes,
   forward_decal_inv_depth_fade_factor? : Float = 1.0F / 8.0F,
   material_extension_bind_group_data? : @render_resource.MaterialBindGroupResolvedData = MaterialBindGroupResolvedData(),
-) -> @wgpu.BindGroup raise GpuBackendError {
+) -> @wgpu.BindGroup raise RenderContextError {
   let material_layout = mesh3d_descriptor_material_layout(material_descriptor)
   // The Bevy-shaped carrier for the forward-decal depth-fade uniform is the
   // material EXTENSION bind-group data (binding 200, mirroring
@@ -1682,7 +1420,7 @@ fn mesh3d_material_cache_get_or_create(
   }
   if material_descriptor is Some(_) && material_layout is None {
     let empty_bytes = Bytes::new(0)
-    for entry in backend.mesh3d_material_bg_cache {
+    for entry in mesh3d_resources.state.val.mesh3d_material_bg_cache {
       if entry.material_pipeline_id == material_pipeline_id &&
         entry.base_texture_id == -2 &&
         entry.normal_texture_id == -2 &&
@@ -1706,7 +1444,7 @@ fn mesh3d_material_cache_get_or_create(
       }
     }
     let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-      backend, material_pipeline_id, material_descriptor,
+      backend, mesh3d_resources, material_pipeline_id, material_descriptor,
     )
     let material_uniform_buf = backend.device.create_buffer(
       size=4UL,
@@ -1717,7 +1455,7 @@ fn mesh3d_material_cache_get_or_create(
       layout_entry.material_bind_group_layout,
       "mgstudio_mesh3d_empty_material_bg",
     )
-    backend.mesh3d_material_bg_cache.push({
+    mesh3d_resources.state.val.mesh3d_material_bg_cache.push({
       material_pipeline_id,
       base_texture_id: -2,
       normal_texture_id: -2,
@@ -1744,7 +1482,7 @@ fn mesh3d_material_cache_get_or_create(
   if material_layout is Some(layout) &&
     !mesh3d_material_layout_is_standard_compatible(layout) {
     let empty_bytes = Bytes::new(0)
-    for entry in backend.mesh3d_material_bg_cache {
+    for entry in mesh3d_resources.state.val.mesh3d_material_bg_cache {
       if entry.material_pipeline_id == material_pipeline_id &&
         entry.base_texture_id == -3 &&
         entry.normal_texture_id == -3 &&
@@ -1768,7 +1506,7 @@ fn mesh3d_material_cache_get_or_create(
       }
     }
     let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-      backend, material_pipeline_id, material_descriptor,
+      backend, mesh3d_resources, material_pipeline_id, material_descriptor,
     )
     let custom_uniform_buffers : Array[@wgpu.Buffer] = []
     let builder = @wgpu.BindGroupBuilder::new(
@@ -1794,7 +1532,7 @@ fn mesh3d_material_cache_get_or_create(
       size=4UL,
       usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
     )
-    backend.mesh3d_material_bg_cache.push({
+    mesh3d_resources.state.val.mesh3d_material_bg_cache.push({
       material_pipeline_id,
       base_texture_id: -3,
       normal_texture_id: -3,
@@ -1819,7 +1557,7 @@ fn mesh3d_material_cache_get_or_create(
     return bind_group
   }
   let layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-    backend, material_pipeline_id, material_descriptor,
+    backend, mesh3d_resources, material_pipeline_id, material_descriptor,
   )
   let layout = layout_entry.material_bind_group_layout
   let has_anisotropy_texture_binding = match material_layout {
@@ -1864,7 +1602,7 @@ fn mesh3d_material_cache_get_or_create(
   } else {
     -2
   }
-  for entry in backend.mesh3d_material_bg_cache {
+  for entry in mesh3d_resources.state.val.mesh3d_material_bg_cache {
     if entry.material_pipeline_id == material_pipeline_id &&
       entry.base_texture_id == base_texture.id &&
       entry.normal_texture_id == normal_texture.id &&
@@ -1975,7 +1713,7 @@ fn mesh3d_material_cache_get_or_create(
   let bind_group = mesh3d_finish_bind_group_checked(
     backend, builder, layout, "mgstudio_mesh3d_material_bg", "wgpu: failed to build mesh3d material bind group",
   )
-  backend.mesh3d_material_bg_cache.push({
+  mesh3d_resources.state.val.mesh3d_material_bg_cache.push({
     material_pipeline_id,
     base_texture_id: base_texture.id,
     normal_texture_id: normal_texture.id,
@@ -2002,30 +1740,37 @@ fn mesh3d_material_cache_get_or_create(
 
 ///|
 fn resolve_mesh3d_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   id : Int,
-) -> GpuTextureInfo? raise GpuBackendError {
+) -> GpuTextureInfo? raise RenderContextError {
   if id < 0 {
     return Some(ensure_default_texture(backend))
   }
-  match find_texture(backend, id) {
+  match find_render_asset_texture(backend, id) {
     Some(texture) => Some(texture)
-    None => Some(ensure_default_texture(backend))
+    None =>
+      match find_texture(backend, id) {
+        Some(texture) => Some(texture)
+        None => Some(ensure_default_texture(backend))
+      }
   }
 }
 
 ///|
 fn ensure_point_shadow_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.point_shadow_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.point_shadow_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.point_shadow_fallback_texture_id >= 0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.point_shadow_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
   }
   let created_id = backend.create_point_light_shadow_target(1)
-  backend.point_shadow_fallback_texture_id = created_id
+  backend.texture_resources.state.val.point_shadow_fallback_texture_id = created_id
   guard find_texture(backend, created_id) is Some(texture) else {
     fatal("wgpu: failed to initialize point shadow fallback texture")
   }
@@ -2034,16 +1779,20 @@ fn ensure_point_shadow_fallback_texture(
 
 ///|
 fn ensure_directional_shadow_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.directional_shadow_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.directional_shadow_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.directional_shadow_fallback_texture_id >=
+    0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.directional_shadow_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
   }
   let created_id = backend.create_directional_light_shadow_target(1, 1)
-  backend.directional_shadow_fallback_texture_id = created_id
+  backend.texture_resources.state.val.directional_shadow_fallback_texture_id = created_id
   guard find_texture(backend, created_id) is Some(texture) else {
     fatal("wgpu: failed to initialize directional shadow fallback texture")
   }
@@ -2052,15 +1801,19 @@ fn ensure_directional_shadow_fallback_texture(
 
 ///|
 fn ensure_transmission_source_fallback_texture(
-  backend : GpuBackend,
-) -> GpuTextureInfo raise GpuBackendError {
-  if backend.transmission_source_fallback_texture_id >= 0 {
-    if find_texture(backend, backend.transmission_source_fallback_texture_id)
+  backend : RenderContext,
+) -> GpuTextureInfo raise RenderContextError {
+  if backend.texture_resources.state.val.transmission_source_fallback_texture_id >=
+    0 {
+    if find_texture(
+        backend,
+        backend.texture_resources.state.val.transmission_source_fallback_texture_id,
+      )
       is Some(texture) {
       return texture
     }
   }
-  ensure_sprite_resources(backend)
+  ensure_sprite_texture_layout(backend)
   let w = 1U
   let h = 1U
   let usage = @wgpu.TextureUsage::from_u64(
@@ -2096,15 +1849,15 @@ fn ensure_transmission_source_fallback_texture(
     sampler,
     bind_group: Some(bind_group),
   }
-  backend.textures.push(info)
-  backend.transmission_source_fallback_texture_id = id
-  mesh3d_material_cache_clear(backend)
+  backend.texture_resources.state.val.textures.push(info)
+  backend.texture_resources.state.val.transmission_source_fallback_texture_id = id
   info
 }
 
 ///|
-pub fn GpuBackend::prepare_mesh3d_material_bind_group(
-  self : GpuBackend,
+pub fn RenderContext::prepare_mesh3d_material_bind_group(
+  self : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   texture_id : Int,
   normal_texture_id : Int,
   emissive_texture_id : Int,
@@ -2117,8 +1870,8 @@ pub fn GpuBackend::prepare_mesh3d_material_bind_group(
   clearcoat_texture_id : Int,
   clearcoat_roughness_texture_id : Int,
   clearcoat_normal_texture_id : Int,
-) -> Unit raise GpuBackendError {
-  ensure_mesh3d_pipeline_layout_resources(self)
+) -> Unit raise RenderContextError {
+  ensure_mesh3d_pipeline_layout_resources(self, mesh3d_resources)
   let resolved_base_texture_id = if texture_id < 0 { -1 } else { texture_id }
   let resolved_normal_texture_id = if normal_texture_id < 0 {
     ensure_normal_map_fallback_texture(self).id
@@ -2228,6 +1981,7 @@ pub fn GpuBackend::prepare_mesh3d_material_bind_group(
   ignore(
     mesh3d_material_cache_get_or_create(
       self,
+      mesh3d_resources,
       MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
       None,
       base_texture,
@@ -2243,292 +1997,6 @@ pub fn GpuBackend::prepare_mesh3d_material_bind_group(
       clearcoat_roughness_texture,
       clearcoat_normal_texture,
       mesh3d_standard_material_default_uniform_bytes(),
-    ),
-  )
-}
-
-///|
-pub fn GpuBackend::prepare_mesh3d_clustered_decals(
-  self : GpuBackend,
-  decal_words : Array[UInt],
-  texture_ids : Array[Int],
-) -> Unit {
-  let words = if decal_words.length() == 0 {
-    mesh3d_clustered_decals_default_words()
-  } else {
-    decal_words
-  }
-  let bytes = u32le_pack(words)
-  let size = bytes.length().to_uint64()
-  let needs_new_buffer = match self.mesh3d_clustered_decals_buf {
-    Some(_) => self.mesh3d_clustered_decals_capacity < size
-    None => true
-  }
-  if needs_new_buffer {
-    match self.mesh3d_clustered_decals_buf {
-      Some(buffer) => mesh3d_retire_or_release_buffer(self, buffer)
-      None => ()
-    }
-    let buffer = self.device.create_buffer(
-      size~,
-      usage=bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST),
-    )
-    self.mesh3d_clustered_decals_buf = Some(buffer)
-    self.mesh3d_clustered_decals_capacity = size
-  }
-  guard self.mesh3d_clustered_decals_buf is Some(buffer) else { return }
-  self.queue.write_buffer(buffer, 0UL, bytes)
-  self.mesh3d_clustered_decal_texture_ids.clear()
-  for texture_id in texture_ids {
-    self.mesh3d_clustered_decal_texture_ids.push(texture_id)
-  }
-  self.mesh3d_clustered_decals_revision = self.mesh3d_clustered_decals_revision +
-    1
-}
-
-///|
-fn ensure_mesh3d_light_probes_buffer_capacity(
-  backend : GpuBackend,
-  required_size : UInt64,
-) -> @wgpu.Buffer? {
-  let mut target_size = MESH3D_LIGHT_PROBES_BUFFER_SIZE
-  while target_size < required_size {
-    target_size = target_size * 2UL
-  }
-  let needs_new_buffer = match backend.mesh3d_light_probes_buf {
-    Some(buffer) => buffer.size() < required_size
-    None => true
-  }
-  if needs_new_buffer {
-    match backend.mesh3d_light_probes_buf {
-      Some(buffer) => mesh3d_retire_or_release_buffer(backend, buffer)
-      None => ()
-    }
-    backend.mesh3d_light_probes_buf = Some(
-      backend.device.create_buffer(
-        size=target_size,
-        usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
-      ),
-    )
-    mesh3d_view_bind_group_cache_clear(backend)
-  }
-  backend.mesh3d_light_probes_buf
-}
-
-///|
-fn ensure_mesh3d_volumetric_fog_buffer_capacity(
-  backend : GpuBackend,
-  required_size : UInt64,
-) -> @wgpu.Buffer? {
-  guard required_size > 0UL else { return None }
-  let mut target_size = MESH3D_VOLUMETRIC_FOG_BUFFER_SIZE
-  while target_size < required_size {
-    target_size = target_size * 2UL
-  }
-  let needs_new_buffer = match backend.mesh3d_volumetric_fog_buf {
-    Some(buffer) => buffer.size() < required_size
-    None => true
-  }
-  if needs_new_buffer {
-    match backend.mesh3d_volumetric_fog_buf {
-      Some(buffer) => mesh3d_retire_or_release_buffer(backend, buffer)
-      None => ()
-    }
-    backend.mesh3d_volumetric_fog_buf = Some(
-      backend.device.create_buffer(
-        size=target_size,
-        usage=bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST),
-      ),
-    )
-    backend.mesh3d_volumetric_fog_capacity = target_size
-  }
-  backend.mesh3d_volumetric_fog_buf
-}
-
-///|
-fn ensure_mesh3d_volumetric_fog_bind_group_layout(
-  backend : GpuBackend,
-  layout_index : Int,
-  descriptor : @render_resource.BindGroupLayoutDescriptor,
-) -> Unit raise GpuBackendError {
-  guard layout_index >= 0 &&
-    layout_index < MESH3D_VOLUMETRIC_FOG_BIND_GROUP_LAYOUT_COUNT else {
-    fatal("wgpu: invalid mesh3d volumetric fog bind group layout index")
-  }
-  if backend.mesh3d_volumetric_fog_bgls.length() !=
-    MESH3D_VOLUMETRIC_FOG_BIND_GROUP_LAYOUT_COUNT {
-    backend.mesh3d_volumetric_fog_bgls.clear()
-    for bits in 0..<MESH3D_VOLUMETRIC_FOG_BIND_GROUP_LAYOUT_COUNT {
-      backend.mesh3d_volumetric_fog_bgls.push(
-        mesh3d_create_empty_bind_group_layout(
-          backend,
-          "volumetric_fog_uninitialized_" + bits.to_string(),
-        ),
-      )
-    }
-  }
-  backend.mesh3d_volumetric_fog_bgls[layout_index] = mesh3d_create_bind_group_layout_from_descriptor(
-    backend,
-    descriptor,
-    "volumetric_fog_" + layout_index.to_string(),
-  )
-}
-
-///|
-pub fn GpuBackend::prepare_mesh3d_volumetric_fog_uniforms(
-  self : GpuBackend,
-  volumetric_fog_uniform_bytes : Bytes,
-) -> Unit {
-  let required_size = volumetric_fog_uniform_bytes.length().to_uint64()
-  guard ensure_mesh3d_volumetric_fog_buffer_capacity(self, required_size)
-    is Some(buffer) else {
-    return
-  }
-  self.queue.write_buffer(buffer, 0UL, volumetric_fog_uniform_bytes)
-}
-
-///|
-pub fn GpuBackend::prepare_mesh3d_light_probes(
-  self : GpuBackend,
-  light_probes_uniform_bytes : Bytes,
-  uniform_offset : UInt,
-  diffuse_texture_ids : Array[Int],
-  specular_texture_ids : Array[Int],
-  irradiance_volume_texture_ids : Array[Int],
-) -> Unit {
-  guard self.pass_state is Some(pass_state) else { return }
-  self.pass_state = Some({
-    ..pass_state,
-    environment_diffuse_texture_ids: diffuse_texture_ids,
-    environment_specular_texture_ids: specular_texture_ids,
-    irradiance_volume_texture_ids,
-    mesh3d_light_probes_uniform_bytes: Some(light_probes_uniform_bytes),
-    light_probes_uniform_offset: uniform_offset,
-  })
-  let write_offset = uniform_offset.to_uint64()
-  let required_size = write_offset +
-    light_probes_uniform_bytes.length().to_uint64()
-  if ensure_mesh3d_light_probes_buffer_capacity(self, required_size)
-    is Some(light_probes_buf) {
-    self.queue.write_buffer(
-      light_probes_buf, write_offset, light_probes_uniform_bytes,
-    )
-  }
-}
-
-///|
-pub fn GpuBackend::prepare_mesh3d_view_bind_group(
-  self : GpuBackend,
-  transmission_source_texture_id : Int,
-  point_shadow_texture_id : Int,
-  directional_shadow_texture_id : Int,
-  environment_diffuse_texture_id : Int,
-  environment_specular_texture_id : Int,
-  prepass_depth_texture_id : Int,
-  prepass_normal_texture_id : Int,
-  prepass_motion_vector_texture_id : Int,
-  prepass_deferred_texture_id : Int,
-) -> Unit raise GpuBackendError {
-  ensure_mesh3d_pipeline_layout_resources(self)
-  let resolved_transmission_source_texture_id = if transmission_source_texture_id <
-    0 {
-    ensure_transmission_source_fallback_texture(self).id
-  } else {
-    transmission_source_texture_id
-  }
-  let resolved_point_shadow_texture_id = if point_shadow_texture_id < 0 {
-    ensure_point_shadow_fallback_texture(self).id
-  } else {
-    point_shadow_texture_id
-  }
-  let resolved_directional_shadow_texture_id = if directional_shadow_texture_id <
-    0 {
-    ensure_directional_shadow_fallback_texture(self).id
-  } else {
-    directional_shadow_texture_id
-  }
-  let resolved_environment_diffuse_texture_id = if environment_diffuse_texture_id <
-    0 {
-    ensure_environment_map_fallback_texture(self).id
-  } else {
-    environment_diffuse_texture_id
-  }
-  let resolved_environment_specular_texture_id = if environment_specular_texture_id <
-    0 {
-    ensure_environment_map_fallback_texture(self).id
-  } else {
-    environment_specular_texture_id
-  }
-  guard resolve_mesh3d_texture(self, resolved_transmission_source_texture_id)
-    is Some(transmission_source_texture) else {
-    return
-  }
-  guard resolve_mesh3d_texture(self, resolved_point_shadow_texture_id)
-    is Some(point_shadow_texture) else {
-    return
-  }
-  guard resolve_mesh3d_texture(self, resolved_directional_shadow_texture_id)
-    is Some(directional_shadow_texture) else {
-    return
-  }
-  guard resolve_mesh3d_texture(self, resolved_environment_diffuse_texture_id)
-    is Some(environment_diffuse_texture) else {
-    return
-  }
-  guard resolve_mesh3d_texture(self, resolved_environment_specular_texture_id)
-    is Some(environment_specular_texture) else {
-    return
-  }
-  let (
-    tonemapping_mode,
-    agx_lut_texture_id,
-    tony_lut_texture_id,
-    blender_lut_texture_id,
-    pbr_blue_noise_texture_id,
-    pbr_area_light_luts_texture_id,
-    pbr_dfg_lut_texture_id,
-    default_view_layout_key,
-  ) = match self.pass_state {
-    Some(pass_state) =>
-      (
-        pass_state.tonemapping_mode,
-        pass_state.tonemapping_agx_lut_texture_id,
-        pass_state.tonemapping_tony_lut_texture_id,
-        pass_state.tonemapping_blender_lut_texture_id,
-        pass_state.pbr_blue_noise_texture_id,
-        pass_state.pbr_area_light_luts_texture_id,
-        pass_state.pbr_dfg_lut_texture_id,
-        mesh3d_pass_mesh_view_layout_key(
-          pass_state,
-          atmosphere=pass_state.prepass_deferred_texture_id >= 0 &&
-            self.mesh3d_atmosphere_resources is Some(_),
-        ),
-      )
-    None => (0, -1, -1, -1, -1, -1, -1, mesh3d_default_mesh_view_layout_key())
-  }
-  ignore(
-    mesh3d_view_bg_cache_get_or_create(
-      self,
-      MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-      None,
-      false,
-      transmission_source_texture,
-      point_shadow_texture,
-      directional_shadow_texture,
-      environment_diffuse_texture,
-      environment_specular_texture,
-      prepass_depth_texture_id,
-      prepass_normal_texture_id,
-      prepass_motion_vector_texture_id,
-      prepass_deferred_texture_id,
-      tonemapping_mode,
-      agx_lut_texture_id,
-      tony_lut_texture_id,
-      blender_lut_texture_id,
-      pbr_blue_noise_texture_id~,
-      pbr_area_light_luts_texture_id~,
-      pbr_dfg_lut_texture_id~,
-      default_view_layout_key~,
     ),
   )
 }

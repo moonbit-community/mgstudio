@@ -387,66 +387,6 @@ fn mesh3d_lights_uniform_bytes(pass_state : GpuPassState) -> Bytes {
 }
 
 ///|
-fn mesh3d_light_probes_uniform_bytes(
-  backend : GpuBackend,
-  pass_state : GpuPassState,
-) -> Bytes {
-  if pass_state.mesh3d_light_probes_uniform_bytes is Some(bytes) {
-    return bytes
-  }
-  let environment_map_enabled = pass_state.environment_map_intensity > 0.0F &&
-    pass_state.environment_diffuse_texture_id >= 0 &&
-    pass_state.environment_specular_texture_id >= 0
-  let specular_mip_level = if environment_map_enabled {
-    match find_texture(backend, pass_state.environment_specular_texture_id) {
-      Some(texture) =>
-        if texture.mip_level_count <= 0 {
-          0
-        } else {
-          texture.mip_level_count - 1
-        }
-      None => 0
-    }
-  } else {
-    0
-  }
-  let intensity = if environment_map_enabled {
-    pass_state.environment_map_intensity
-  } else {
-    1.0F
-  }
-  let (rotation_x, rotation_y, rotation_z, rotation_w) = if environment_map_enabled {
-    (
-      -pass_state.environment_map_rotation_x,
-      -pass_state.environment_map_rotation_y,
-      -pass_state.environment_map_rotation_z,
-      pass_state.environment_map_rotation_w,
-    )
-  } else {
-    (0.0F, 0.0F, 0.0F, 1.0F)
-  }
-  let view_cubemap_index : Int = if environment_map_enabled { 0 } else { -1 }
-  let words : Array[UInt] = []
-  for _ in 0..<448 {
-    words.push(0U)
-  }
-  words.push(0U)
-  words.push(0U)
-  words.push(view_cubemap_index.reinterpret_as_uint())
-  words.push(specular_mip_level.reinterpret_as_uint())
-  words.push(f32_bits(rotation_x))
-  words.push(f32_bits(rotation_y))
-  words.push(f32_bits(rotation_z))
-  words.push(f32_bits(rotation_w))
-  words.push(f32_bits(intensity))
-  words.push(1U)
-  while words.length() < MESH3D_LIGHT_PROBES_BUFFER_SIZE.to_int() / 4 {
-    words.push(0U)
-  }
-  u32le_pack(words)
-}
-
-///|
 fn mesh3d_quat_rotate_vec3(
   qx : Float,
   qy : Float,
@@ -1053,45 +993,6 @@ fn mesh3d_motion_vector_previous_view_uniform_bytes(
 }
 
 ///|
-fn mesh3d_motion_vector_globals_uniform_bytes() -> Bytes {
-  u32le_pack([0U, 0U, 0U, 0U])
-}
-
-///|
-fn mesh3d_motion_vector_visibility_ranges_bytes() -> Bytes {
-  u32le_pack([0U, 0U, 0U, 0U])
-}
-
-///|
-fn load_wgsl_required_mesh3d_motion_vector_prepass(
-  assets_base : String,
-  skinned : Bool,
-  has_previous_skin : Bool,
-  morphed : Bool,
-  has_previous_morph : Bool,
-) -> String raise GpuBackendError {
-  let defines : @hashmap.HashMap[String, Bool] = HashMap([])
-  defines.set("PREPASS_FRAGMENT", true)
-  defines.set("MOTION_VECTOR_PREPASS", true)
-  if skinned {
-    defines.set("SKINNED", true)
-    if has_previous_skin {
-      defines.set("HAS_PREVIOUS_SKIN", true)
-    }
-  }
-  if morphed {
-    defines.set("MORPH_TARGETS", true)
-    if has_previous_morph {
-      defines.set("HAS_PREVIOUS_MORPH", true)
-    }
-  }
-  let value_defines = default_wgsl_value_defines()
-  load_wgsl_preprocessed(
-    assets_base, "pbr/prepass/prepass.wgsl", defines, value_defines,
-  )
-}
-
-///|
 fn mesh3d_normalize_quat(
   x : Float,
   y : Float,
@@ -1473,102 +1374,6 @@ fn mesh3d_motion_vector_mesh_bytes(
 }
 
 ///|
-fn mesh3d_motion_vector_skin_buffers(
-  backend : GpuBackend,
-) -> (@wgpu.Buffer, @wgpu.Buffer)? {
-  if !ensure_mesh3d_skin_buffers(backend, MESH3D_SKINNING_STORAGE_STRIDE_BYTES) {
-    return None
-  }
-  guard backend.mesh3d_skin_current_buf is Some(current_skin_buf) else {
-    return None
-  }
-  guard backend.mesh3d_skin_prev_buf is Some(prev_skin_buf) else { return None }
-  Some((current_skin_buf, prev_skin_buf))
-}
-
-///|
-fn mesh3d_motion_vector_mesh_layout_descriptor(
-  skinned : Bool,
-  has_previous_skin : Bool,
-  morphed : Bool,
-  has_previous_morph : Bool,
-) -> @render_resource.BindGroupLayoutDescriptor {
-  let stage = @wgpu.SHADER_STAGE_VERTEX.to_uint()
-  let entries : Array[@render_resource.BindGroupLayoutEntry] = [
-    @render_resource.BindGroupLayoutEntry::new(
-      0,
-      stage,
-      BufferBinding(Storage(true), false, MESH3D_PREPASS_MESH_BUFFER_SIZE),
-    ),
-  ]
-  if skinned {
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        1,
-        stage,
-        BufferBinding(
-          Storage(true),
-          false,
-          MESH3D_SKINNING_STORAGE_STRIDE_BYTES,
-        ),
-      ),
-    )
-  }
-  if morphed {
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        2,
-        stage,
-        BufferBinding(Storage(true), false, MESH3D_MORPH_WEIGHT_STRIDE_BYTES),
-      ),
-    )
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        3,
-        stage,
-        BufferBinding(Storage(true), false, MESH3D_MORPH_ATTRIBUTE_STRIDE_BYTES),
-      ),
-    )
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        8,
-        stage,
-        BufferBinding(
-          Storage(true),
-          false,
-          MESH3D_MORPH_DESCRIPTOR_STRIDE_BYTES,
-        ),
-      ),
-    )
-  }
-  if skinned && has_previous_skin {
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        6,
-        stage,
-        BufferBinding(
-          Storage(true),
-          false,
-          MESH3D_SKINNING_STORAGE_STRIDE_BYTES,
-        ),
-      ),
-    )
-  }
-  if morphed && has_previous_morph {
-    entries.push(
-      @render_resource.BindGroupLayoutEntry::new(
-        7,
-        stage,
-        BufferBinding(Storage(true), false, MESH3D_MORPH_WEIGHT_STRIDE_BYTES),
-      ),
-    )
-  }
-  @render_resource.BindGroupLayoutDescriptor::new(
-    "motion_vector_mesh_layout", entries,
-  )
-}
-
-///|
 fn mesh3d_motion_vector_mesh_layout_mask(
   skinned : Bool,
   has_previous_skin : Bool,
@@ -1593,15 +1398,14 @@ fn mesh3d_motion_vector_mesh_layout_mask(
 
 ///|
 fn create_mesh3d_motion_vector_mesh_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
   mesh_buf : @wgpu.Buffer,
   mesh_buf_size : UInt64,
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
   label : String,
 ) -> @wgpu.BindGroup? {
   let entries = layout_descriptor.entries()
@@ -1612,34 +1416,17 @@ fn create_mesh3d_motion_vector_mesh_bind_group(
     let ok = match entry.binding() {
       0 => builder.add_buffer(0U, mesh_buf, size=mesh_buf_size)
       1 => {
-        guard mesh3d_motion_vector_skin_buffers(backend)
-          is Some((current_skin_buf, _)) else {
-          false
-        }
-        builder.add_buffer(
-          1U,
-          current_skin_buf,
-          size=backend.mesh3d_skin_capacity,
-        )
+        guard skin_binding is Some(binding) else { false }
+        builder.add_buffer(1U, binding.current_buffer, size=binding.capacity)
       }
       2 => {
-        guard ensure_mesh3d_morph_buffers(
-          backend,
-          MESH3D_MORPH_WEIGHT_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard backend.mesh3d_morph_current_buf is Some(current_morph_buf) else {
-          false
-        }
-        builder.add_buffer(
-          2U,
-          current_morph_buf,
-          size=backend.mesh3d_morph_capacity,
-        )
+        guard morph_binding is Some(binding) else { false }
+        builder.add_buffer(2U, binding.current_buffer, size=binding.capacity)
       }
       3 => {
-        guard find_mesh3d_morph_target_buffer(backend, morph_target_texture_id)
+        guard find_gpu_morph_target_buffer(
+            morph_binding, morph_target_texture_id,
+          )
           is Some(morph_target_buffer) else {
           false
         }
@@ -1650,42 +1437,19 @@ fn create_mesh3d_motion_vector_mesh_bind_group(
         )
       }
       6 => {
-        guard mesh3d_motion_vector_skin_buffers(backend)
-          is Some((_, prev_skin_buf)) else {
-          false
-        }
-        builder.add_buffer(6U, prev_skin_buf, size=backend.mesh3d_skin_capacity)
+        guard skin_binding is Some(binding) else { false }
+        builder.add_buffer(6U, binding.previous_buffer, size=binding.capacity)
       }
       7 => {
-        guard ensure_mesh3d_morph_buffers(
-          backend,
-          MESH3D_MORPH_WEIGHT_STRIDE_BYTES,
-        ) else {
-          false
-        }
-        guard backend.mesh3d_morph_prev_buf is Some(prev_morph_buf) else {
-          false
-        }
-        builder.add_buffer(
-          7U,
-          prev_morph_buf,
-          size=backend.mesh3d_morph_capacity,
-        )
+        guard morph_binding is Some(binding) else { false }
+        builder.add_buffer(7U, binding.previous_buffer, size=binding.capacity)
       }
       8 => {
-        guard backend.write_mesh3d_morph_descriptor(
-          morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-          morph_target_texture_id,
-        ) else {
-          false
-        }
-        guard backend.mesh3d_morph_descriptor_buf is Some(descriptor_buf) else {
-          false
-        }
+        guard morph_binding is Some(binding) else { false }
         builder.add_buffer(
           8U,
-          descriptor_buf,
-          size=backend.mesh3d_morph_descriptor_capacity,
+          binding.descriptors_buffer,
+          size=binding.descriptors_capacity,
         )
       }
       _ => false
@@ -1700,180 +1464,183 @@ fn create_mesh3d_motion_vector_mesh_bind_group(
 
 ///|
 fn ensure_mesh3d_motion_vector_mesh_slot(
-  backend : GpuBackend,
+  backend : RenderContext,
+  motion_resources : Mesh3dMotionVectorGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   slot_index : Int,
   bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
   layout_mask : Int,
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
 ) -> GpuStorageSlot? {
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
   let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
-  while backend.mesh3d_motion_vector_mesh_slots.length() <= slot_index {
+  while motion_resources.state.val.mesh3d_motion_vector_mesh_slots.length() <=
+        slot_index {
     let mesh_buf = backend.device.create_buffer(
       size=MESH3D_PREPASS_MESH_BUFFER_SIZE,
       usage~,
     )
     guard create_mesh3d_motion_vector_mesh_bind_group(
         backend,
+        skin_binding,
+        morph_binding,
         bgl,
         layout_descriptor,
         mesh_buf,
         MESH3D_PREPASS_MESH_BUFFER_SIZE,
         morph_target_texture_id,
-        morph_descriptor_index,
-        current_morph_weights_byte_offset,
-        previous_morph_weights_byte_offset,
         "mgstudio_motion_vector_mesh_slot_bg",
       )
       is Some(mesh_bg) else {
       return None
     }
-    backend.mesh3d_motion_vector_mesh_slots.push({
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slots.push({
       buffer: mesh_buf,
       bind_group: mesh_bg,
     })
-    backend.mesh3d_motion_vector_mesh_slot_skin_revisions.push(
-      backend.mesh3d_skin_revision,
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_skin_revisions.push(
+      skin_revision,
     )
-    backend.mesh3d_motion_vector_mesh_slot_morph_revisions.push(
-      mesh3d_draw_layout_morph_revision(backend, layout_descriptor),
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_revisions.push(
+      mesh3d_draw_layout_morph_revision(morph_binding, layout_descriptor),
     )
-    backend.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids.push(
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids.push(
       mesh3d_draw_layout_morph_target_texture_id(
         layout_descriptor, morph_target_texture_id,
       ),
     )
-    backend.mesh3d_motion_vector_mesh_slot_layout_masks.push(layout_mask)
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_layout_masks.push(
+      layout_mask,
+    )
   }
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    backend, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
-  if backend.mesh3d_motion_vector_mesh_slot_skin_revisions[slot_index] !=
-    backend.mesh3d_skin_revision ||
-    backend.mesh3d_motion_vector_mesh_slot_morph_revisions[slot_index] !=
+  if motion_resources.state.val.mesh3d_motion_vector_mesh_slot_skin_revisions[slot_index] !=
+    skin_revision ||
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_revisions[slot_index] !=
     morph_revision ||
-    backend.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids[slot_index] !=
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids[slot_index] !=
     resolved_morph_target_texture_id ||
-    backend.mesh3d_motion_vector_mesh_slot_layout_masks[slot_index] !=
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_layout_masks[slot_index] !=
     layout_mask {
-    let mesh_buf = backend.mesh3d_motion_vector_mesh_slots[slot_index].buffer
+    let mesh_buf = motion_resources.state.val.mesh3d_motion_vector_mesh_slots[slot_index].buffer
     guard create_mesh3d_motion_vector_mesh_bind_group(
         backend,
+        skin_binding,
+        morph_binding,
         bgl,
         layout_descriptor,
         mesh_buf,
         MESH3D_PREPASS_MESH_BUFFER_SIZE,
         morph_target_texture_id,
-        morph_descriptor_index,
-        current_morph_weights_byte_offset,
-        previous_morph_weights_byte_offset,
         "mgstudio_motion_vector_mesh_slot_bg",
       )
       is Some(mesh_bg) else {
       return None
     }
-    backend.mesh3d_motion_vector_mesh_slots[slot_index] = {
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slots[slot_index] = {
       buffer: mesh_buf,
       bind_group: mesh_bg,
     }
-    backend.mesh3d_motion_vector_mesh_slot_skin_revisions[slot_index] = backend.mesh3d_skin_revision
-    backend.mesh3d_motion_vector_mesh_slot_morph_revisions[slot_index] = morph_revision
-    backend.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids[slot_index] = resolved_morph_target_texture_id
-    backend.mesh3d_motion_vector_mesh_slot_layout_masks[slot_index] = layout_mask
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_skin_revisions[slot_index] = skin_revision
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_revisions[slot_index] = morph_revision
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_morph_target_texture_ids[slot_index] = resolved_morph_target_texture_id
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_layout_masks[slot_index] = layout_mask
   }
-  if mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-    guard backend.write_mesh3d_morph_descriptor(
-      morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-      morph_target_texture_id,
-    ) else {
-      return None
-    }
-  }
-  Some(backend.mesh3d_motion_vector_mesh_slots[slot_index])
+  Some(motion_resources.state.val.mesh3d_motion_vector_mesh_slots[slot_index])
 }
 
 ///|
 fn ensure_mesh3d_motion_vector_instance_mesh_binding(
-  backend : GpuBackend,
+  backend : RenderContext,
+  motion_resources : Mesh3dMotionVectorGpuResources,
+  skin_binding : GpuSkinBinding?,
+  morph_binding : GpuMorphBinding?,
   bgl : @wgpu.BindGroupLayout,
   layout_descriptor : @render_resource.BindGroupLayoutDescriptor,
   layout_mask : Int,
   required_size : UInt64,
   morph_target_texture_id : Int,
-  morph_descriptor_index : UInt,
-  current_morph_weights_byte_offset : Int,
-  previous_morph_weights_byte_offset : Int,
 ) -> (@wgpu.Buffer, @wgpu.BindGroup)? {
+  let skin_revision = match skin_binding {
+    Some(binding) => binding.revision
+    None => -1
+  }
   let morph_revision = mesh3d_draw_layout_morph_revision(
-    backend, layout_descriptor,
+    morph_binding, layout_descriptor,
   )
   let resolved_morph_target_texture_id = mesh3d_draw_layout_morph_target_texture_id(
     layout_descriptor, morph_target_texture_id,
   )
-  if backend.mesh3d_motion_vector_instance_mesh_buf is Some(mesh_buf) &&
-    backend.mesh3d_motion_vector_instance_mesh_bg is Some(mesh_bg) &&
-    backend.mesh3d_motion_vector_instance_mesh_capacity >= required_size &&
-    backend.mesh3d_motion_vector_instance_mesh_skin_revision ==
-    backend.mesh3d_skin_revision &&
-    backend.mesh3d_motion_vector_instance_mesh_morph_revision == morph_revision &&
-    backend.mesh3d_motion_vector_instance_mesh_morph_target_texture_id ==
+  if motion_resources.state.val.mesh3d_motion_vector_instance_mesh_buf
+    is Some(mesh_buf) &&
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_bg
+    is Some(mesh_bg) &&
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity >=
+    required_size &&
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_skin_revision ==
+    skin_revision &&
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_morph_revision ==
+    morph_revision &&
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_morph_target_texture_id ==
     resolved_morph_target_texture_id &&
-    backend.mesh3d_motion_vector_instance_mesh_layout_mask == layout_mask {
-    if mesh3d_draw_layout_has_binding(layout_descriptor, 8) {
-      guard backend.write_mesh3d_morph_descriptor(
-        morph_descriptor_index, current_morph_weights_byte_offset, previous_morph_weights_byte_offset,
-        morph_target_texture_id,
-      ) else {
-        return None
-      }
-    }
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_layout_mask ==
+    layout_mask {
     return Some((mesh_buf, mesh_bg))
   }
-  let mesh_buf = if backend.mesh3d_motion_vector_instance_mesh_buf
+  let mesh_buf = if motion_resources.state.val.mesh3d_motion_vector_instance_mesh_buf
     is Some(mesh_buf) &&
-    backend.mesh3d_motion_vector_instance_mesh_capacity >= required_size {
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity >=
+    required_size {
     mesh_buf
   } else {
-    let mut next_capacity = if backend.mesh3d_motion_vector_instance_mesh_capacity >
+    let mut next_capacity = if motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity >
       0UL {
-      backend.mesh3d_motion_vector_instance_mesh_capacity
+      motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity
     } else {
       MESH3D_PREPASS_MESH_BUFFER_SIZE * 16384UL
     }
     while next_capacity < required_size {
       next_capacity = next_capacity * 2UL
     }
-    backend.mesh3d_motion_vector_instance_mesh_capacity = next_capacity
+    motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity = next_capacity
     let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
     backend.device.create_buffer(size=next_capacity, usage~)
   }
   guard create_mesh3d_motion_vector_mesh_bind_group(
       backend,
+      skin_binding,
+      morph_binding,
       bgl,
       layout_descriptor,
       mesh_buf,
-      backend.mesh3d_motion_vector_instance_mesh_capacity,
+      motion_resources.state.val.mesh3d_motion_vector_instance_mesh_capacity,
       morph_target_texture_id,
-      morph_descriptor_index,
-      current_morph_weights_byte_offset,
-      previous_morph_weights_byte_offset,
       "mgstudio_motion_vector_instance_mesh_bg",
     )
     is Some(mesh_bg) else {
     return None
   }
-  backend.mesh3d_motion_vector_instance_mesh_buf = Some(mesh_buf)
-  backend.mesh3d_motion_vector_instance_mesh_bg = Some(mesh_bg)
-  backend.mesh3d_motion_vector_instance_mesh_skin_revision = backend.mesh3d_skin_revision
-  backend.mesh3d_motion_vector_instance_mesh_morph_revision = morph_revision
-  backend.mesh3d_motion_vector_instance_mesh_morph_target_texture_id = resolved_morph_target_texture_id
-  backend.mesh3d_motion_vector_instance_mesh_layout_mask = layout_mask
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_buf = Some(
+    mesh_buf,
+  )
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_bg = Some(
+    mesh_bg,
+  )
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_skin_revision = skin_revision
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_morph_revision = morph_revision
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_morph_target_texture_id
+  = resolved_morph_target_texture_id
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_layout_mask = layout_mask
   Some((mesh_buf, mesh_bg))
 }
 

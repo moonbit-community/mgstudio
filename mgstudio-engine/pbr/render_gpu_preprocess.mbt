@@ -891,17 +891,13 @@ fn render3d_host_preprocess_view(
     None => render3d_projection_matrix_identity()
   }
   {
-    clip_from_world: render3d_host_gpu_clip_matrix(clip_from_world),
-    unjittered_clip_from_world: render3d_host_gpu_clip_matrix(
-      unjittered_clip_from_world,
-    ),
-    world_from_clip: render3d_host_gpu_clip_matrix(world_from_clip),
-    world_from_view: render3d_host_gpu_clip_matrix(world_from_view),
-    view_from_world: render3d_host_gpu_clip_matrix(view_from_world),
-    clip_from_view: render3d_host_gpu_clip_matrix(
-      pass_projection.clip_from_view,
-    ),
-    view_from_clip: render3d_host_gpu_clip_matrix(view_from_clip),
+    clip_from_world: render3d_clip_matrix(clip_from_world),
+    unjittered_clip_from_world: render3d_clip_matrix(unjittered_clip_from_world),
+    world_from_clip: render3d_clip_matrix(world_from_clip),
+    world_from_view: render3d_clip_matrix(world_from_view),
+    view_from_world: render3d_clip_matrix(view_from_world),
+    clip_from_view: render3d_clip_matrix(pass_projection.clip_from_view),
+    view_from_clip: render3d_clip_matrix(view_from_clip),
     world_position_x: camera_transform.translation.x,
     world_position_y: camera_transform.translation.y,
     world_position_z: camera_transform.translation.z,
@@ -968,21 +964,11 @@ fn render3d_host_preprocess_previous_view(
     None => render3d_projection_matrix_identity()
   }
   {
-    view_from_world: render3d_host_gpu_clip_matrix(
-      resolved_previous_view_from_world,
-    ),
-    clip_from_world: render3d_host_gpu_clip_matrix(
-      resolved_previous_clip_from_world,
-    ),
-    clip_from_view: render3d_host_gpu_clip_matrix(
-      resolved_previous_clip_from_view,
-    ),
-    world_from_clip: render3d_host_gpu_clip_matrix(
-      resolved_previous_world_from_clip,
-    ),
-    view_from_clip: render3d_host_gpu_clip_matrix(
-      resolved_previous_view_from_clip,
-    ),
+    view_from_world: render3d_clip_matrix(resolved_previous_view_from_world),
+    clip_from_world: render3d_clip_matrix(resolved_previous_clip_from_world),
+    clip_from_view: render3d_clip_matrix(resolved_previous_clip_from_view),
+    world_from_clip: render3d_clip_matrix(resolved_previous_world_from_clip),
+    view_from_clip: render3d_clip_matrix(resolved_previous_view_from_clip),
   }
 }
 
@@ -1007,10 +993,8 @@ fn render3d_host_preprocess_mesh_culling_data(
 }
 
 ///|
-fn render3d_host_gpu_clip_matrix(
-  matrix : ProjectionMatrix3d,
-) -> @render.HostGpuClipMatrix {
-  @render.host_gpu_clip_matrix(
+fn render3d_clip_matrix(matrix : ProjectionMatrix3d) -> @render.ClipMatrix {
+  @render.clip_matrix(
     matrix.x_axis.x,
     matrix.x_axis.y,
     matrix.x_axis.z,

@@ -84,17 +84,10 @@ fn preprocess_shader_imports(
   path : String,
 ) -> (ShaderImport, Array[ShaderImport]) {
   let metadata = @wgsl_common.get_preprocessor_metadata(source) catch {
-    _ =>
-      PreprocessorMetaData(
-        None,
-        [],
-        Map([]),
-        Set([]),
-        @wgsl_common.WgslDirectives::default(),
-        source,
-      )
+    _ => return preprocess_shader_import_directives(source, path)
   }
-  let shader_import_path = match metadata.name {
+  let shader_import_path = match
+    @wgsl_common.wgsl_source_define_import_path(source) {
     Some(module_path) => ShaderImport::Custom(module_path)
     None => AssetPath(path)
   }
@@ -103,6 +96,52 @@ fn preprocess_shader_imports(
     shader_imports.push(
       shader_import_from_raw(import_definition.definition.import_path),
     )
+  }
+  (shader_import_path, shader_imports)
+}
+
+///|
+fn shader_import_module_for_target(
+  target : String,
+  module_paths : @hashmap.HashMap[String, String],
+) -> String? {
+  let mut resolved : String? = None
+  for entry in module_paths.iter() {
+    let module_path = entry.0
+    if target == module_path || target.has_prefix("\{module_path}::") {
+      match resolved {
+        Some(previous) if previous.length() >= module_path.length() => ()
+        _ => resolved = Some(module_path)
+      }
+    }
+  }
+  resolved
+}
+
+///|
+fn preprocess_shader_import_directives(
+  source : String,
+  path : String,
+) -> (ShaderImport, Array[ShaderImport]) {
+  let shader_import_path = match
+    @wgsl_common.wgsl_source_define_import_path(source) {
+    Some(module_path) => ShaderImport::Custom(module_path)
+    None => AssetPath(path)
+  }
+  let module_paths = @shader_source.copy_embedded_shader_import_module_paths()
+  let shader_imports : Array[ShaderImport] = []
+  for target in @shader_source.shader_source_import_targets(source) {
+    let shader_import = if target.has_prefix("\"") {
+      Some(shader_import_from_raw(target))
+    } else {
+      match shader_import_module_for_target(target, module_paths) {
+        Some(module_path) => Some(Custom(module_path))
+        None => None
+      }
+    }
+    if shader_import is Some(value) && !shader_imports.contains(value) {
+      shader_imports.push(value)
+    }
   }
   (shader_import_path, shader_imports)
 }

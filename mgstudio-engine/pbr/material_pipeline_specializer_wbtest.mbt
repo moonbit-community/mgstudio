@@ -99,6 +99,25 @@ fn pbr_material_specializer_test_skinned_layout() -> @mesh.MeshVertexBufferLayou
 }
 
 ///|
+fn pbr_material_specializer_test_shader_defs(
+  values : Array[@material.ShaderDefVal],
+) -> Array[@shader.ShaderDefVal] {
+  let result : Array[@shader.ShaderDefVal] = []
+  for value in values {
+    result.push(
+      match value {
+        Flag(name) => Bool(name, true)
+        Bool(name, enabled) => Bool(name, enabled)
+        Int(name, number) => Int(name, number)
+        UInt(name, number) => UInt(name, number)
+        String(name, text) => String(name, text)
+      },
+    )
+  }
+  result
+}
+
+///|
 fn pbr_material_specializer_test_render_mesh() -> @render_mesh.RenderMesh {
   @render_mesh.RenderMesh::new(
     vertex_count=3,
@@ -659,6 +678,63 @@ test "pbr material pipeline specializer inserts material bind group and override
     ),
     content="true",
   )
+}
+
+///|
+test "pbr material pipeline composes the bindless forward shader variant" {
+  @render.register_embedded_wgsl_sources()
+  let lifecycle_world = @ecs.World::new()
+  let app = @app.App::new(lifecycle_world)
+    .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@time.TimePlugin::TimePlugin())
+    .add_plugins(@shader.ShaderPlugin::ShaderPlugin())
+    .add_plugins(@render.RenderPlugin::RenderPlugin())
+    .add_plugins(@core_pipeline.CorePipelinePlugin::CorePipelinePlugin())
+    .add_plugins(PbrPlugin::PbrPlugin())
+    .finish()
+  defer app.shutdown() |> ignore
+  let properties = render3d_material_properties_for_standard_material(
+    StandardMaterial(),
+    None,
+    Forward,
+    true,
+  ).with_bindless(true)
+  let descriptor = try! PbrMaterialPipelineSpecializer::new(
+    properties,
+    binding_arrays_are_usable=true,
+  ).specialize(
+    pbr_material_specializer_test_key(),
+    pbr_material_specializer_test_layout(),
+  )
+  guard descriptor.fragment is Some(fragment) else {
+    abort("expected pbr material fragment state")
+  }
+  guard fragment.shader is Some(shader_path) else {
+    abort("expected pbr fragment shader path")
+  }
+  let shader_defs = pbr_material_specializer_test_shader_defs(
+    fragment.shader_defs,
+  )
+  let mut compiled : String? = None
+  for _ in 0..<12 {
+    compiled = @shader.shader_runtime_compile_source(
+      app.world(),
+      shader_path,
+      shader_defs,
+    ) catch {
+      err => abort(err.message())
+    }
+    if compiled is Some(_) {
+      break
+    }
+    @asset.asset_system(app.world())
+  }
+  guard compiled is Some(source) else {
+    abort(
+      "bindless pbr fragment shader import closure did not become available",
+    )
+  }
+  debug_inspect(source.contains("material_array"), content="true")
 }
 
 ///|

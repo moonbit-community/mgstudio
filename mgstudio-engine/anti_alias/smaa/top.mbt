@@ -463,10 +463,16 @@ pub fn smaa_plugin_with(
 ) -> @app.App[@ecs.World] {
   let world = app.world()
   if world.get_resource(ecs_key_smaa_luts) is None {
-    world.insert_resource(
-      ecs_key_smaa_luts,
-      SmaaLuts::from_asset_server(@asset.AssetServer::new()),
-    )
+    match world.get_resource(@asset.AssetServer::resource()) {
+      Some(asset_server) =>
+        world.insert_resource(
+          ecs_key_smaa_luts,
+          @asset.asset_with_world(world, fn() {
+            SmaaLuts::from_asset_server(asset_server)
+          }),
+        )
+      None => ()
+    }
   }
   app
   .init_resource(fn() { SmaaRuntimeState::SmaaRuntimeState() })

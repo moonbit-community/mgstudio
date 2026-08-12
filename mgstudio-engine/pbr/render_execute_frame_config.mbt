@@ -19,7 +19,6 @@ priv struct Render3dExecuteFrameConfig {
   gpu_instance_buffer_builder_enabled : Bool
   prepass_enabled : Bool
   deferred_lighting_enabled : Bool
-  delta_seconds : Float
   default_opaque_renderer_method : OpaqueRendererMethod
   point_light_shadow_map_size : Int
 }
@@ -35,26 +34,23 @@ fn render3d_execute_frame_config(
   let prepass_enabled = standard_material_prepass_enabled(source_world)
   let deferred_lighting_enabled = runtime_config.add_default_deferred_lighting_plugin &&
     deferred_pbr_lighting_enabled(source_world)
-  let gpu_culling_supported = @pbr_render.render3d_gpu_culling_supported()
+  let gpu_culling_supported = @pbr_render.render3d_gpu_culling_supported(
+    source_world,
+  )
   let gpu_instance_buffer_builder_enabled = gpu_instance_buffer_builder_requested &&
     gpu_culling_supported
-  @render.host_gpu_set_mesh3d_gpu_instance_builder_enabled(
-    gpu_instance_buffer_builder_enabled,
-  )
   let default_opaque_renderer_method = render3d_default_opaque_renderer_method(
     source_world, deferred_lighting_enabled,
   )
   let point_light_shadow_map_size = @pbr_render.render3d_point_light_shadow_map_size(
     source_world,
   )
-  let delta_seconds = @pbr_render.render3d_default_time_or_default(source_world).delta_seconds()
   {
     gpu_instance_buffer_builder_requested,
     gpu_culling_supported,
     gpu_instance_buffer_builder_enabled,
     prepass_enabled,
     deferred_lighting_enabled,
-    delta_seconds,
     default_opaque_renderer_method,
     point_light_shadow_map_size,
   }

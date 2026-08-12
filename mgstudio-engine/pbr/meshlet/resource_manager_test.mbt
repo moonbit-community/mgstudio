@@ -123,8 +123,9 @@ test "pbr/meshlet: resource fill counts layout follows remap dispatch branch" {
 
 ///|
 test "pbr/meshlet: per-frame prepare updates counters" {
+  let world = @ecs.World::new()
   let manager = ResourceManager::new(4)
-  prepare_meshlet_per_frame_resources(manager, 32)
+  prepare_meshlet_per_frame_resources(world, manager, 32)
   debug_inspect(manager.frame_index(), content="1")
   debug_inspect(manager.meshlet_buffer_count(), content="32")
   debug_inspect(manager.cull_queue_rightmost_slot(), content="3")
@@ -132,12 +133,14 @@ test "pbr/meshlet: per-frame prepare updates counters" {
 
 ///|
 test "pbr/meshlet: per-view bind groups are tracked by entity" {
+  let world = @ecs.World::new()
   let manager = ResourceManager::new(4)
   let view_a = @core.Entity::new(0, 1)
   let view_b = @core.Entity::new(0, 2)
-  ignore(prepare_meshlet_view_resources_for_view(manager, view_a, 5))
+  ignore(prepare_meshlet_view_resources_for_view(world, manager, view_a, 5))
   ignore(
     prepare_meshlet_view_resources_for_view(
+      world,
       manager,
       view_b,
       7,
@@ -151,7 +154,7 @@ test "pbr/meshlet: per-view bind groups are tracked by entity" {
   debug_inspect(manager.prepared_shadow_view_count(), content="0")
   debug_inspect(manager.prepared_material_depth_view_count(), content="2")
   debug_inspect(manager.prepared_max_bvh_depth(), content="3")
-  manager.clear_stale_prepared_view_resources([view_b])
+  manager.clear_stale_prepared_view_resources(world, [view_b])
   debug_inspect(manager.prepared_view_resources(view_a) is None, content="true")
   let view_b_resources = manager.prepared_view_resources(view_b)
   let view_b_summary = match view_b_resources {
@@ -184,11 +187,13 @@ test "pbr/meshlet: per-view bind groups are tracked by entity" {
 
 ///|
 test "pbr/meshlet: resource manager separates camera and shadow view resources" {
+  let world = @ecs.World::new()
   let manager = ResourceManager::new(16)
   let camera_view = @core.Entity::new(0, 10)
   let shadow_view = @core.Entity::new(0, 11)
   ignore(
     prepare_meshlet_view_resources_for_view(
+      world,
       manager,
       camera_view,
       8,
@@ -198,6 +203,7 @@ test "pbr/meshlet: resource manager separates camera and shadow view resources" 
   )
   ignore(
     prepare_meshlet_view_resources_for_view(
+      world,
       manager,
       shadow_view,
       8,

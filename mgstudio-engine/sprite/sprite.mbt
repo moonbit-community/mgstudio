@@ -235,14 +235,18 @@ pub fn Sprite::from_color(color : @color.Color, size : @math.Vec2) -> Sprite {
 ///|
 fn sprite_texture_rect_for_pixel_space(
   image : @asset.Handle[@asset.Image],
+  images : @asset.Assets[@asset.Image],
   texture_atlas : @asset.TextureAtlas?,
   rect : @math.Rect?,
   texture_atlases : @asset.Assets[@asset.TextureAtlasLayout],
 ) -> @math.Rect {
-  let image_size = @math.Vec2::new(
-    Float::from_int(@asset.asset_texture_width(image).max(1)),
-    Float::from_int(@asset.asset_texture_height(image).max(1)),
-  )
+  let image_size = match images.get(image) {
+    Some(value) => @math.Vec2::new(
+      Float::from_int(value.width().max(1)),
+      Float::from_int(value.height().max(1)),
+    )
+    None => @math.Vec2::new(1.0F, 1.0F)
+  }
   let atlas_rect = match texture_atlas {
     Some(atlas) =>
       atlas.texture_rect(texture_atlases).map(fn(value) { value.as_rect() })
@@ -281,6 +285,7 @@ pub fn SpritePixelSpacePoint::is_inside(self : SpritePixelSpacePoint) -> Bool {
 ///|
 fn sprite_compute_pixel_space_point(
   image : @asset.Handle[@asset.Image],
+  images : @asset.Assets[@asset.Image],
   texture_atlas : @asset.TextureAtlas?,
   rect : @math.Rect?,
   custom_size : @math.Vec2?,
@@ -291,7 +296,7 @@ fn sprite_compute_pixel_space_point(
   texture_atlases : @asset.Assets[@asset.TextureAtlasLayout],
 ) -> SpritePixelSpacePoint {
   let texture_rect = sprite_texture_rect_for_pixel_space(
-    image, texture_atlas, rect, texture_atlases,
+    image, images, texture_atlas, rect, texture_atlases,
   )
   let sprite_size = custom_size.unwrap_or(texture_rect.size())
   let sprite_center = @math.Vec2::new(
@@ -331,11 +336,12 @@ pub fn Sprite::compute_pixel_space_point(
   self : Sprite,
   point_relative_to_sprite : @math.Vec2,
   anchor : Anchor,
-  _images : @asset.Assets[@asset.Image],
+  images : @asset.Assets[@asset.Image],
   texture_atlases : @asset.Assets[@asset.TextureAtlasLayout],
 ) -> SpritePixelSpacePoint {
   sprite_compute_pixel_space_point(
     self.image,
+    images,
     self.texture_atlas,
     self.rect,
     self.custom_size,

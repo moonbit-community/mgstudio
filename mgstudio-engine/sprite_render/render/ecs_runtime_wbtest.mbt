@@ -66,6 +66,36 @@ fn sprite_test_close(a : Float, b : Float) -> Bool {
 }
 
 ///|
+test "sprite: ECS render target is a main-world Image asset" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let images_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
+  world.insert_resource(
+    @asset.AssetServer::resource(),
+    @asset.asset_with_world(world, fn() { @asset.AssetServer::new() }),
+  )
+  world.insert_resource(images_key, @asset.Assets::new())
+  let handle = render2d_create_render_target_ecs(world, 0, 7, true)
+  let summary = match world.get_resource(images_key) {
+    Some(images) =>
+      match images.get(handle) {
+        Some(image) =>
+          Some(
+            (
+              image.width(),
+              image.height(),
+              image.is_target_texture(),
+              image.texture_usage_bits(),
+            ),
+          )
+        None => None
+      }
+    None => None
+  }
+  debug_inspect(summary, content="Some((1, 7, true, 15))")
+}
+
+///|
 struct TestCustomMesh2d {}
 
 ///|
@@ -760,7 +790,7 @@ test "render2d: plain Mesh2d authoring extracts render mesh without gpu cache co
   )
   debug_inspect(mesh_query.count(), content="1")
   debug_inspect(
-    render2d_diagnostic_queued_draw_item_count() > 0,
+    render2d_diagnostic_queued_draw_item_count(app.world()) > 0,
     content="true",
   )
 }
@@ -774,70 +804,75 @@ test "render2d: bloom2d scene queues bright sprite and color material meshes" {
     .add_plugins(@mesh.MeshPlugin::MeshPlugin())
     .add_plugins(@renderer.RenderPlugin::RenderPlugin())
     .add_plugins(Render2dPlugin::Render2dPlugin())
-    .add_systems(
-      Startup,
-      @app.system_config_param3(fn(
-        commands : @app.Commands,
-        meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
-        materials : @app.ResMut[
-          @asset.Assets[@sprite_render_mesh2d_color_material.ColorMaterial],
-        ],
-      ) {
-        ignore(
-          commands.spawn_component(@camera_components2d.Camera2d::Camera2d()),
-        )
-        ignore(
-          commands.spawn_component(
-            @sprite.Sprite::from_image(@asset.Handle::new(12))
+  let bright_image = @asset.asset_with_world(app.world(), fn() {
+    @asset.asset_create_dynamic_texture(@math.UVec2::new(1, 1), true)
+  })
+  app = app.add_systems(
+    Startup,
+    @app.system_config_param3(fn(
+      commands : @app.Commands,
+      meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
+      materials : @app.ResMut[
+        @asset.Assets[@sprite_render_mesh2d_color_material.ColorMaterial],
+      ],
+    ) {
+      ignore(
+        commands.spawn_component(@camera_components2d.Camera2d::Camera2d()),
+      )
+      ignore(
+        commands.spawn(
+          (
+            @sprite.Sprite::from_image(bright_image)
             .with_color(@color.Color::srgb(5.0F, 5.0F, 5.0F))
             .with_custom_size(Some(@math.Vec2::new(160.0F, 160.0F))),
+            @transform.GlobalTransform::identity(),
+            @visibility.ViewVisibility::visible(),
+          ),
+        ),
+      )
+      let circle_mesh = meshes.modify(fn(mesh_assets) {
+        @mesh_primitives.add_mesh(mesh_assets, @math.Circle::new(100.0F))
+      })
+      let circle_material = materials.modify(fn(material_assets) {
+        material_assets.add(
+          @sprite_render_mesh2d_color_material.ColorMaterial::from_color(
+            @color.Color::srgb(7.5F, 0.0F, 7.5F),
           ),
         )
-        let circle_mesh = meshes.modify(fn(mesh_assets) {
-          @mesh_primitives.add_mesh(mesh_assets, @math.Circle::new(100.0F))
-        })
-        let circle_material = materials.modify(fn(material_assets) {
-          material_assets.add(
-            @sprite_render_mesh2d_color_material.ColorMaterial::from_color(
-              @color.Color::srgb(7.5F, 0.0F, 7.5F),
-            ),
-          )
-        })
-        ignore(
-          commands.spawn(
-            (
-              @mesh.Mesh2d::new(circle_mesh),
-              @sprite_render_mesh2d_material.MeshMaterial2d::new(
-                circle_material,
-              ),
-              @transform.Transform::from_xyz(-200.0F, 0.0F, 0.0F),
-            ),
+      })
+      ignore(
+        commands.spawn(
+          (
+            @mesh.Mesh2d::new(circle_mesh),
+            @sprite_render_mesh2d_material.MeshMaterial2d::new(circle_material),
+            @transform.Transform::from_xyz(-200.0F, 0.0F, 0.0F),
+          ),
+        ),
+      )
+      let hex_mesh = meshes.modify(fn(mesh_assets) {
+        @mesh_primitives.add_mesh(
+          mesh_assets,
+          @math.RegularPolygon::new(100.0F, 6),
+        )
+      })
+      let hex_material = materials.modify(fn(material_assets) {
+        material_assets.add(
+          @sprite_render_mesh2d_color_material.ColorMaterial::from_color(
+            @color.Color::srgb(6.25F, 9.4F, 9.1F),
           ),
         )
-        let hex_mesh = meshes.modify(fn(mesh_assets) {
-          @mesh_primitives.add_mesh(
-            mesh_assets,
-            @math.RegularPolygon::new(100.0F, 6),
-          )
-        })
-        let hex_material = materials.modify(fn(material_assets) {
-          material_assets.add(
-            @sprite_render_mesh2d_color_material.ColorMaterial::from_color(
-              @color.Color::srgb(6.25F, 9.4F, 9.1F),
-            ),
-          )
-        })
-        ignore(
-          commands.spawn(
-            (
-              @mesh.Mesh2d::new(hex_mesh),
-              @sprite_render_mesh2d_material.MeshMaterial2d::new(hex_material),
-              @transform.Transform::from_xyz(200.0F, 0.0F, 0.0F),
-            ),
+      })
+      ignore(
+        commands.spawn(
+          (
+            @mesh.Mesh2d::new(hex_mesh),
+            @sprite_render_mesh2d_material.MeshMaterial2d::new(hex_material),
+            @transform.Transform::from_xyz(200.0F, 0.0F, 0.0F),
           ),
-        )
-      }),
-    )
+        ),
+      )
+    }),
+  )
   ensure_camera2d_authoring_required_components(app.world())
 
   app = app.update()
@@ -846,7 +881,10 @@ test "render2d: bloom2d scene queues bright sprite and color material meshes" {
     app.world(),
   )
   debug_inspect(mesh_query.count(), content="2")
-  debug_inspect(render2d_diagnostic_queued_draw_item_count(), content="3")
+  debug_inspect(
+    render2d_diagnostic_queued_draw_item_count(app.world()),
+    content="3",
+  )
 }
 
 ///|
@@ -931,10 +969,9 @@ test "sprite: SpritePlugin calculate_bounds_2d inserts Aabb for Sprite" {
     .add_plugins(@mesh.MeshPlugin::MeshPlugin())
     .add_plugins(@sprite.SpritePlugin::SpritePlugin())
   let world = app.world()
-  let image = @asset.asset_create_dynamic_texture(
-    @math.UVec2::new(40, 20),
-    true,
-  )
+  let image = @asset.asset_with_world(world, fn() {
+    @asset.asset_create_dynamic_texture(@math.UVec2::new(40, 20), true)
+  })
   let entity = world.spawn()
   try! world.set_by_key(
     entity,
@@ -1140,10 +1177,9 @@ test "sprite: compute_pixel_space_point follows Bevy texture-coordinate conventi
     @asset.AssetPlugin::AssetPlugin(),
   )
   let world = app.world()
-  let image = @asset.asset_create_dynamic_texture(
-    @math.UVec2::new(10, 20),
-    true,
-  )
+  let image = @asset.asset_with_world(world, fn() {
+    @asset.asset_create_dynamic_texture(@math.UVec2::new(10, 20), true)
+  })
   let image_assets_key : @ecs.ResourceKey[@asset.Assets[@asset.Image]] = @asset.assets_resource_key()
   let atlas_assets_key : @ecs.ResourceKey[
     @asset.Assets[@asset.TextureAtlasLayout],
@@ -1241,10 +1277,12 @@ test "render2d: Material2dPlugin initializes generic material asset resources" {
     .with_fragment_shader("shaders/custom_material_2d.wgsl")
   let lifecycle_world_1138_0 = @ecs.World::new()
   defer lifecycle_world_1138_0.close()
-  let app = @app.App::new(lifecycle_world_1138_0)
+  let mut app = @app.App::new(lifecycle_world_1138_0)
     .add_plugins(@asset.AssetPlugin::AssetPlugin())
+    .add_plugins(@time.TimePlugin::TimePlugin())
     .add_plugins(@shader.ShaderPlugin::ShaderPlugin())
     .add_plugins(@renderer.RenderPlugin::RenderPlugin())
+    .add_plugins(Render2dPlugin::Render2dPlugin())
     .add_plugins(plugin)
   let render_world = app.get_sub_app(RenderApp).unwrap().world()
   let key : @ecs.ResourceKey[@asset.Assets[DummyMaterialAsset]] = @asset.assets_resource_key()
@@ -1286,6 +1324,73 @@ test "render2d: Material2dPlugin initializes generic material asset resources" {
     pipeline.fragment_shader,
     content="Some(\"shaders/custom_material_2d.wgsl\")",
   )
+  debug_inspect(pipeline.owns_vertex_shader_handle(), content="true")
+  debug_inspect(pipeline.owns_fragment_shader_handle(), content="true")
+  let embedded_vertex_bytes = @asset.asset_with_world(app.world(), fn() {
+    @asset.load_asset_source_bytes("sprite_render/mesh2d/mesh2d.wgsl")
+  })
+  debug_inspect(embedded_vertex_bytes.length() > 1, content="true")
+  app = app.update()
+  app = app.update()
+  app = app.update()
+  let shader_handle : @asset.Handle[@shader.Shader] = @asset.asset_with_world(
+    app.world(),
+    fn() {
+      app
+      .world()
+      .get_resource(@asset.AssetServer::resource())
+      .unwrap()
+      .load("shaders/custom_material_2d.wgsl")
+    },
+  )
+  let shader_assets_key : @ecs.ResourceKey[@asset.Assets[@shader.Shader]] = @asset.assets_resource_key()
+  debug_inspect(
+    app.world().get_resource(shader_assets_key).unwrap().contains(shader_handle),
+    content="true",
+  )
+  let mut compiled : String? = None
+  for _ in 0..<6 {
+    compiled = @shader.shader_runtime_compile_handle(
+      app.world(),
+      pipeline.fragment_shader_handle().unwrap(),
+      "shaders/custom_material_2d.wgsl",
+      [@shader.UInt("MATERIAL_BIND_GROUP", 2U)],
+    ) catch {
+      err => abort(err.message())
+    }
+    if compiled is Some(_) {
+      break
+    }
+    app = app.update()
+  }
+  let loaded_shader_paths = @shader.shader_runtime_loaded_wgsl_sources(
+    app.world(),
+  ).map(fn(entry) { entry.0 })
+  debug_inspect(
+    loaded_shader_paths.contains(
+      "sprite_render/mesh2d/mesh2d_vertex_output.wgsl",
+    ),
+    content="true",
+  )
+  debug_inspect(
+    loaded_shader_paths.contains("shaders/custom_material_import.wgsl"),
+    content="true",
+  )
+  let dependency_handle : @asset.Handle[@shader.Shader] = @asset.asset_with_world(
+    app.world(),
+    fn() {
+      app
+      .world()
+      .get_resource(@asset.AssetServer::resource())
+      .unwrap()
+      .load("shaders/custom_material_import.wgsl")
+    },
+  )
+  debug_inspect(
+    pipeline.fragment_shader_handle().unwrap().id() != dependency_handle.id(),
+    content="true",
+  )
+  debug_inspect(compiled is Some(_), content="true")
 }
 
 ///|
@@ -1316,7 +1421,7 @@ test "render2d: custom Mesh2d pipeline extraction writes entity slots" {
   debug_inspect(
     slots
     .get(entity)
-    .map(fn(value) { value.pipeline_id() == descriptor.pipeline_id() }),
+    .map(fn(value) { value.shader_path() == descriptor.shader_path() }),
     content="Some(true)",
   )
   debug_inspect(slots.contains(entity), content="true")

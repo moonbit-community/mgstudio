@@ -2773,8 +2773,13 @@ fn render_lightmaps_or_insert(world : @ecs.World) -> @lightmap.RenderLightmaps {
 
 ///|
 fn render_mesh_instances_frame_timestamp(world : @ecs.World) -> UInt {
-  ignore(world)
-  @render.host_gpu_frame_count()
+  match
+    @render.render_source_world(world).get_resource(
+      @frame_count.FrameCount::resource(),
+    ) {
+    Some(frame_count) => frame_count.value().reinterpret_as_uint()
+    None => 0U
+  }
 }
 
 ///|

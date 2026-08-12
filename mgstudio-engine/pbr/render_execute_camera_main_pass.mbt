@@ -98,7 +98,9 @@ fn render3d_uploaded_mesh_id_or_abort(
     abort("Missing Render3dMeshRuntimeState resource during pbr mesh draw")
   }
   match
-    @pbr_render.render3d_uploaded_mesh_id(mesh_runtime_state, mesh_asset_id) {
+    @pbr_render.render3d_uploaded_mesh_id(
+      world, mesh_runtime_state, mesh_asset_id,
+    ) {
     Some(mesh_id) => mesh_id
     None =>
       abort(
@@ -108,37 +110,39 @@ fn render3d_uploaded_mesh_id_or_abort(
 }
 
 ///|
-fn render3d_main_pass_use_view_cluster_buffers(
+fn render3d_main_pass_view_cluster_binding(
   world : @ecs.World,
   view_entity : @core.Entity,
-) -> Unit {
+) -> @render.GpuClusteredLightsBinding? {
   guard world.get_resource(GlobalClusterableObjectMeta::resource())
     is Some(global_clusterable_object_meta) else {
-    return
+    return None
   }
   guard global_clusterable_object_meta.gpu_clustered_lights_binding()
     is Some(clustered_lights_buffer) else {
-    return
+    return None
   }
   guard (try! world.get_by_key(view_entity, ViewClusterBindings::component()))
     is Some(view_cluster_bindings) else {
-    return
+    return None
   }
   guard view_cluster_bindings.clusterable_object_index_lists_gpu_buffer()
     is Some(clusterable_object_index_lists_buffer) else {
-    return
+    return None
   }
   guard view_cluster_bindings.cluster_offsets_and_counts_gpu_buffer()
     is Some(cluster_offsets_and_counts_buffer) else {
-    return
+    return None
   }
-  @render.host_gpu_use_mesh3d_cluster_buffers(
-    clustered_lights_buffer~,
-    clustered_lights_size=global_clusterable_object_meta.gpu_clustered_lights_gpu_capacity(),
-    clusterable_object_index_lists_buffer~,
-    clusterable_object_index_lists_size=view_cluster_bindings.clusterable_object_index_lists_gpu_capacity(),
-    cluster_offsets_and_counts_buffer~,
-    cluster_offsets_and_counts_size=view_cluster_bindings.cluster_offsets_and_counts_gpu_capacity(),
+  Some(
+    @render.new_gpu_clustered_lights_binding(
+      clustered_lights_buffer,
+      global_clusterable_object_meta.gpu_clustered_lights_gpu_capacity(),
+      clusterable_object_index_lists_buffer,
+      view_cluster_bindings.clusterable_object_index_lists_gpu_capacity(),
+      cluster_offsets_and_counts_buffer,
+      view_cluster_bindings.cluster_offsets_and_counts_gpu_capacity(),
+    ),
   )
 }
 
@@ -151,25 +155,14 @@ fn render3d_main_pass_deband_dither_enabled(
 }
 
 ///|
-fn render3d_ssao_quality_level_to_int(
-  quality_level : ScreenSpaceAmbientOcclusionQualityLevel,
-) -> Int {
-  match quality_level {
-    Low => 0
-    Medium => 1
-    High => 2
-    Ultra => 3
-    Custom(_, _) => 4
-  }
-}
-
-///|
 fn render3d_prepare_camera_screen_space_reflections_settings(
+  world : @ecs.World,
   camera : Camera3dViewPayload,
-) -> Unit {
+) -> @render.GpuScreenSpaceReflectionsResources? {
   match camera.screen_space_reflections {
     Some(settings) =>
-      @render.host_gpu_prepare_mesh3d_screen_space_reflections_settings(
+      @pbr_ssr.prepare_screen_space_reflections_settings(
+        world,
         min_perceptual_roughness_start=settings.min_perceptual_roughness_start,
         min_perceptual_roughness_end=settings.min_perceptual_roughness_end,
         max_perceptual_roughness_start=settings.max_perceptual_roughness_start,
@@ -182,7 +175,7 @@ fn render3d_prepare_camera_screen_space_reflections_settings(
         bisection_steps=settings.bisection_steps,
         use_secant=settings.use_secant,
       )
-    None => ()
+    None => None
   }
 }
 
@@ -196,14 +189,16 @@ fn render3d_main_pass_skips_deferred_opaque(
 
 ///|
 fn render3d_draw_gizmo_lines_3d(
+  world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
 ) -> Unit {
   ignore(camera_entity)
   ignore(camera)
   ignore(
-    @render.host_gpu_execute_queued_line_gizmo_phase_draws(
-      phase_kind=@render.HOST_GPU_LINE_GIZMO_PHASE_3D,
+    @render.execute_queued_line_gizmo_phase_draws(
+      world,
+      phase_kind=@render.LINE_GIZMO_PHASE_3D,
       view_layers_mask=camera.layers.mask(),
     ),
   )
@@ -270,11 +265,11 @@ fn render3d_prepare_scattering_medium_asset(
 fn render3d_prepare_camera_atmosphere_resources(
   world : @ecs.World,
   camera : Camera3dViewPayload,
-) -> Unit {
-  guard camera.atmosphere is Some(extracted_atmosphere) else { return }
+) -> @render.GpuAtmosphereResources? {
+  guard camera.atmosphere is Some(extracted_atmosphere) else { return None }
   guard render3d_resolve_scattering_medium(world, extracted_atmosphere.medium)
     is Some(medium) else {
-    return
+    return None
   }
   let gpu_settings = match camera.atmosphere_settings {
     Some(value) => value
@@ -285,7 +280,8 @@ fn render3d_prepare_camera_atmosphere_resources(
     extracted_atmosphere.medium,
     medium,
   )
-  @render.host_gpu_prepare_mesh3d_scattering_medium_resources(
+  @pbr_atmosphere.prepare_scattering_medium_gpu_resource(
+    world,
     density_width=gpu_medium.density_width(),
     density_height=gpu_medium.density_height(),
     density_bytes=gpu_medium.density_bytes(),
@@ -305,7 +301,8 @@ fn render3d_prepare_camera_atmosphere_resources(
     camera.transform.translation,
     world_to_atmosphere,
   )
-  @render.host_gpu_prepare_mesh3d_atmosphere_resources(
+  @pbr_atmosphere.prepare_atmosphere_gpu_resource(
+    world,
     atmosphere_uniform_bytes=gpu_atmosphere.as_uniform_bytes(),
     atmosphere_transform_bytes=atmosphere_transform.as_uniform_bytes(),
     atmosphere_settings_bytes=gpu_settings.as_uniform_bytes(textures),
@@ -323,6 +320,8 @@ fn render3d_prepare_camera_atmosphere_resources(
 
 ///|
 fn render3d_dispatch_camera_atmosphere_environment(
+  world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
 ) -> Unit {
@@ -338,15 +337,17 @@ fn render3d_dispatch_camera_atmosphere_environment(
   guard generated_environment_map_light.environment_map is Some(environment_map) else {
     return
   }
-  let environment_texture_id = environment_map.id()
-  if environment_texture_id < 0 ||
-    !@render.asset_is_texture_loaded(texture_id=environment_texture_id) {
+  let environment_asset_id = environment_map.id()
+  guard environment_asset_id >= 0 &&
+    image_assets.get(environment_asset_id) is Some(environment_gpu_image) else {
     return
   }
+  let environment_texture_id = environment_gpu_image.texture_id()
   let size = @pbr_atmosphere.pbr_validate_atmosphere_environment_map_size(
     atmosphere_environment_map_light.size,
   )
-  @render.host_gpu_dispatch_mesh3d_atmosphere_environment(
+  @pbr_atmosphere.dispatch_atmosphere_environment(
+    world,
     camera_key_hi=camera_entity.id,
     camera_key_lo=camera_entity.generation,
     environment_texture_id~,
@@ -357,6 +358,8 @@ fn render3d_dispatch_camera_atmosphere_environment(
 
 ///|
 fn render3d_generate_camera_environment_map_light(
+  world : @ecs.World,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   camera : Camera3dViewPayload,
   blue_noise_texture_id : Int,
 ) -> Unit {
@@ -367,25 +370,35 @@ fn render3d_generate_camera_environment_map_light(
   guard camera.environment_map_light is Some(environment_map_light) else {
     return
   }
-  guard render3d_loaded_image_texture_id(
-      generated_environment_map_light.environment_map,
-    )
-    is Some(source_texture_id) else {
+  guard generated_environment_map_light.environment_map is Some(source_handle) else {
     return
   }
-  guard render3d_loaded_image_texture_id(environment_map_light.diffuse_map)
+  guard image_assets.get(source_handle.id()) is Some(source_gpu_image) else {
+    return
+  }
+  let source_texture_id = source_gpu_image.texture_id()
+  let source_base_size = source_gpu_image.width()
+  guard render3d_loaded_image_texture_id(
+      image_assets,
+      environment_map_light.diffuse_map,
+    )
     is Some(diffuse_texture_id) else {
     return
   }
-  guard render3d_loaded_image_texture_id(environment_map_light.specular_map)
+  guard render3d_loaded_image_texture_id(
+      image_assets,
+      environment_map_light.specular_map,
+    )
     is Some(specular_texture_id) else {
     return
   }
   if blue_noise_texture_id < 0 {
     return
   }
-  @render.host_gpu_generate_environment_map_light(
+  @pbr_light_probe.execute_environment_map_light_generation(
+    world,
     source_texture_id~,
+    source_base_size~,
     diffuse_texture_id~,
     specular_texture_id~,
     blue_noise_texture_id~,
@@ -472,6 +485,12 @@ fn render3d_execute_camera_main_pass(
   prepass_deferred_texture_id~ : Int,
   prepass_deferred_lighting_pass_id_texture_id~ : Int,
 ) -> Unit {
+  let image_assets_key : @ecs.ResourceKey[
+    @render.RenderAssets[@render_texture.GpuImage],
+  ] = @render.RenderAssets::resource()
+  guard world.get_resource(image_assets_key) is Some(image_assets) else {
+    return
+  }
   ignore(draw_queue_entry)
   let retained_transparent_items = render3d_transparent_phase_items(
     world,
@@ -483,53 +502,36 @@ fn render3d_execute_camera_main_pass(
   )
   let point_shadow_binding = shadow_bindings.point
   let directional_shadow_binding = shadow_bindings.directional
-  let render_decals = match
-    world.get_resource(@pbr_decal.ecs_key_render_clustered_decals) {
-    Some(decals) => decals
-    None => RenderClusteredDecals()
-  }
-  let decals_buffer = match
-    world.get_resource(@pbr_decal.DecalsBuffer::resource()) {
-    Some(buffer) => buffer
-    None => DecalsBuffer()
-  }
-  @render.host_gpu_prepare_mesh3d_clustered_decals(
-    decal_words=decals_buffer.gpu_words(),
-    texture_ids=render_decals.texture_ids(),
+  let clustered_decals_binding = @pbr_decal.prepare_clustered_decals_gpu_binding(
+    world,
   )
-  fn prepare_light_probe_bindings() -> Unit {
-    @render.host_gpu_prepare_mesh3d_light_probes(
-      light_probes_uniform_bytes=light_probe_state.uniform_bytes,
-      uniform_offset=light_probe_state.uniform_offset,
-      diffuse_texture_ids=light_probe_state.diffuse_texture_ids,
-      specular_texture_ids=light_probe_state.specular_texture_ids,
-      irradiance_volume_texture_ids=light_probe_state.irradiance_volume_texture_ids,
-    )
-  }
-  fn prepare_view_bind_group(transmission_source_texture_id : Int) -> Unit {
-    @render.host_gpu_prepare_mesh3d_view_bind_group(
-      transmission_source_texture_id~,
-      point_shadow_texture_id=point_shadow_binding.texture_id,
-      directional_shadow_texture_id=directional_shadow_binding.texture_id,
-      environment_diffuse_texture_id=environment_map_state.diffuse_texture_id,
-      environment_specular_texture_id=environment_map_state.specular_texture_id,
-      prepass_depth_texture_id~,
-      prepass_normal_texture_id~,
-      prepass_motion_vector_texture_id~,
-      prepass_deferred_texture_id~,
-    )
-  }
-  render3d_prepare_camera_atmosphere_resources(world, camera)
-  let scene_view_bind_group_prepared = point_shadow_binding.texture_id >= 0 ||
-    directional_shadow_binding.texture_id >= 0
+  let clustered_lights_binding = render3d_main_pass_view_cluster_binding(
+    world,
+    extracted_camera.entity.render_entity,
+  )
+  let contact_shadows_binding = contact_shadows_gpu_binding_for_view(
+    world,
+    extracted_camera.entity.render_entity,
+  )
+  let fog_binding = @pbr_render.fog_gpu_binding_for_view(
+    world,
+    extracted_camera.entity.render_entity,
+  )
+  let light_probes_binding = @pbr_light_probe.light_probes_gpu_binding(
+    world,
+    uniform_offset=light_probe_state.uniform_offset,
+    diffuse_texture_ids=light_probe_state.diffuse_texture_ids,
+    specular_texture_ids=light_probe_state.specular_texture_ids,
+    irradiance_volume_texture_ids=light_probe_state.irradiance_volume_texture_ids,
+  )
+  let atmosphere_gpu_resources = render3d_prepare_camera_atmosphere_resources(
+    world, camera,
+  )
   if directional_shadow_binding.texture_id >= 0 &&
     directional_shadow_binding.cascade_count > 0 {
     @app.timeline_trace_emit_counter_int(
       "render_3d_main_pass_directional_shadow_resources", 1,
     )
-  }
-  if scene_view_bind_group_prepared {
-    prepare_view_bind_group(-1)
   }
   fn pass_viewport(target_id : Int) -> (Int, Int, Int, Int) {
     @pbr_render.render3d_pass_viewport_for_target(
@@ -547,24 +549,23 @@ fn render3d_execute_camera_main_pass(
     scene_viewport_width,
     scene_viewport_height,
   ) = pass_viewport(scene_target_id)
-  if camera.screen_space_ambient_occlusion is Some(ssao_settings) {
-    let (slice_count, samples_per_slice_side) = @pbr_ssao.ssao_quality_sample_counts(
-      ssao_settings.quality_level,
-    )
-    @render.host_gpu_prepare_mesh3d_ssao_resources(
-      width=viewport_width,
-      height=viewport_height,
-      constant_object_thickness=ssao_settings.constant_object_thickness,
-    )
-    @render.host_gpu_prepare_mesh3d_ssao_pipeline(
-      quality_level=render3d_ssao_quality_level_to_int(
-        ssao_settings.quality_level,
-      ),
-      custom_slice_count=slice_count,
-      custom_samples_per_slice_side=samples_per_slice_side,
-      temporal_jitter=camera.temporal_jitter is Some(_),
-    )
+  let ssao_gpu_resources = match camera.screen_space_ambient_occlusion {
+    Some(ssao_settings) =>
+      Some(
+        @pbr_ssao.prepare_screen_space_ambient_occlusion(
+          world,
+          width=viewport_width,
+          height=viewport_height,
+          constant_object_thickness=ssao_settings.constant_object_thickness,
+          quality_level=ssao_settings.quality_level,
+          temporal_jitter=camera.temporal_jitter is Some(_),
+        ),
+      )
+    None => None
   }
+  let ssr_gpu_resources = render3d_prepare_camera_screen_space_reflections_settings(
+    world, camera,
+  )
   let (agx_lut_texture_id, tony_lut_texture_id, blender_lut_texture_id) = render3d_main_pass_tonemapping_lut_ids(
     world, camera,
   )
@@ -572,6 +573,7 @@ fn render3d_execute_camera_main_pass(
     world,
   )
   @pbr_render.render3d_begin_pass_3d(
+    world,
     target_id=scene_target_id,
     width=view_width_logical,
     height=view_height_logical,
@@ -617,6 +619,14 @@ fn render3d_execute_camera_main_pass(
     prepass_motion_vector_texture_id~,
     prepass_deferred_texture_id~,
     prepass_deferred_lighting_pass_id_texture_id~,
+    ssao_gpu_resources~,
+    atmosphere_gpu_resources~,
+    clustered_decals_binding~,
+    clustered_lights_binding~,
+    contact_shadows_binding~,
+    fog_binding~,
+    light_probes_binding~,
+    ssr_gpu_resources~,
     screen_space_reflections=camera.screen_space_reflections is Some(_),
     msaa_sample_count~,
     point_shadow_near~,
@@ -637,27 +647,22 @@ fn render3d_execute_camera_main_pass(
       Load => 0
     },
   )
-  render3d_main_pass_use_view_cluster_buffers(
-    world,
-    extracted_camera.entity.render_entity,
-  )
-  prepare_light_probe_bindings()
-  render3d_prepare_camera_screen_space_reflections_settings(camera)
-  render3d_prepare_camera_fog_binding(
-    world,
-    extracted_camera.entity.render_entity,
-  )
-  prepare_view_bind_group(-1)
   if camera.atmosphere is Some(_) {
-    @render.host_gpu_dispatch_mesh3d_atmosphere_luts(
+    @pbr_atmosphere.dispatch_atmosphere_luts(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
     )
-    render3d_dispatch_camera_atmosphere_environment(camera_entity, camera)
+    render3d_dispatch_camera_atmosphere_environment(
+      world, image_assets, camera_entity, camera,
+    )
   }
-  render3d_generate_camera_environment_map_light(camera, blue_noise_texture_id)
+  render3d_generate_camera_environment_map_light(
+    world, image_assets, camera, blue_noise_texture_id,
+  )
   if camera_deferred_enabled {
-    @render.host_gpu_draw_mesh3d_deferred_lighting(
+    @pbr_deferred.draw_deferred_lighting(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
       screen_space_ambient_occlusion=camera.screen_space_ambient_occlusion
@@ -671,7 +676,8 @@ fn render3d_execute_camera_main_pass(
     let ssr_ping_target_id = render3d_postprocess_ping_target_get_or_create(
       world, camera_entity, view_width, view_height,
     )
-    @render.host_gpu_draw_mesh3d_screen_space_reflections(
+    @pbr_ssr.draw_screen_space_reflections(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
       source_texture_id=scene_target_id,
@@ -858,6 +864,7 @@ fn render3d_execute_camera_main_pass(
       continue
     }
     render3d_mesh_gpu_binned_phase_push(
+      world,
       main_phase,
       draw_payload,
       draw_item.draw_function,
@@ -897,14 +904,15 @@ fn render3d_execute_camera_main_pass(
     "render_3d_main_pass_construction",
     main_phase_trace_start_us,
   )
-  @render.host_gpu_prepare_mesh3d_main_pass_draw_batch(
+  @render.prepare_mesh3d_main_pass_draw_batch(
+    world,
     preprocess_camera_key_hi=camera_entity.id,
     preprocess_camera_key_lo=camera_entity.generation,
     pass_kind=scene_pass_kind,
     entries=batched_draw_entries,
   )
-  render3d_draw_mesh_gpu_binned_phase(main_phase)
-  render3d_draw_gizmo_lines_3d(camera_entity, camera)
+  render3d_draw_mesh_gpu_binned_phase(world, main_phase)
+  render3d_draw_gizmo_lines_3d(world, camera_entity, camera)
   let skybox_drawn = @core_pipeline.main_opaque_pass_3d_draw_skybox(
     world,
     extracted_camera.entity.render_entity,
@@ -915,12 +923,13 @@ fn render3d_execute_camera_main_pass(
     )
   }
   if camera.atmosphere is Some(_) {
-    @render.host_gpu_draw_mesh3d_atmosphere_sky(
+    @pbr_atmosphere.draw_atmosphere_sky(
+      world,
       camera_key_hi=camera_entity.id,
       camera_key_lo=camera_entity.generation,
     )
   }
-  @render.host_gpu_end_active_pass_preserving_state()
+  @render_phase.end_active_pass_preserving_state(world)
   let transmissive_draws = render3d_sort_transmissive_phase_items(
     transmissive_phase_items,
   )
@@ -944,7 +953,7 @@ fn render3d_execute_camera_main_pass(
     for transmission_range in transmission_ranges {
       if transmission_steps > 0 {
         render3d_copy_texture_to_texture(
-          scene_target_id, transmission_source_target_id,
+          world, scene_target_id, transmission_source_target_id,
         )
       }
       let (
@@ -954,6 +963,7 @@ fn render3d_execute_camera_main_pass(
         transmission_viewport_height,
       ) = pass_viewport(scene_target_id)
       @pbr_render.render3d_begin_pass_3d(
+        world,
         target_id=scene_target_id,
         width=view_width_logical,
         height=view_height_logical,
@@ -1004,21 +1014,23 @@ fn render3d_execute_camera_main_pass(
         prepass_motion_vector_texture_id~,
         prepass_deferred_texture_id~,
         prepass_deferred_lighting_pass_id_texture_id~,
+        ssao_gpu_resources~,
+        atmosphere_gpu_resources~,
+        clustered_decals_binding~,
+        clustered_lights_binding~,
+        contact_shadows_binding~,
+        fog_binding~,
+        light_probes_binding~,
+        ssr_gpu_resources~,
         msaa_sample_count~,
         point_shadow_near~,
         pass_kind=scene_pass_kind,
         clear_enabled=0,
       )
-      render3d_main_pass_use_view_cluster_buffers(
-        world,
-        extracted_camera.entity.render_entity,
-      )
-      prepare_light_probe_bindings()
-      prepare_view_bind_group(transmission_source_texture_id)
       for i in transmission_range.0..<transmission_range.1 {
         let transmissive_draw = transmissive_draws[i]
         transmissive_draw.entity |> ignore
-        @pbr_render.render3d_draw_mesh_gpu_payload({
+        @pbr_render.render3d_draw_mesh_gpu_payload(world, {
           ..transmissive_draw.payload,
           transmission_source_texture_id,
           transmission_blur_taps: Float::from_double(
@@ -1030,7 +1042,7 @@ fn render3d_execute_camera_main_pass(
           point_shadow_depth_bias: transmissive_draw.payload.point_shadow_depth_bias,
         })
       }
-      @render.host_gpu_end_active_pass_preserving_state()
+      @render_phase.end_active_pass_preserving_state(world)
     }
   }
   if transparent_draws.length() > 0 || retained_transparent_items.length() > 0 {
@@ -1041,6 +1053,7 @@ fn render3d_execute_camera_main_pass(
       transparent_viewport_height,
     ) = pass_viewport(scene_target_id)
     @pbr_render.render3d_begin_pass_3d(
+      world,
       target_id=scene_target_id,
       width=view_width_logical,
       height=view_height_logical,
@@ -1086,19 +1099,21 @@ fn render3d_execute_camera_main_pass(
       prepass_motion_vector_texture_id~,
       prepass_deferred_texture_id~,
       prepass_deferred_lighting_pass_id_texture_id~,
+      ssao_gpu_resources~,
+      atmosphere_gpu_resources~,
+      clustered_decals_binding~,
+      clustered_lights_binding~,
+      contact_shadows_binding~,
+      fog_binding~,
+      light_probes_binding~,
+      ssr_gpu_resources~,
       msaa_sample_count~,
       point_shadow_near~,
       pass_kind=scene_pass_kind,
       clear_enabled=0,
     )
-    render3d_main_pass_use_view_cluster_buffers(
-      world,
-      extracted_camera.entity.render_entity,
-    )
-    prepare_light_probe_bindings()
-    prepare_view_bind_group(-1)
     for draw_payload in transparent_draws {
-      @pbr_render.render3d_draw_mesh_gpu_payload(draw_payload)
+      @pbr_render.render3d_draw_mesh_gpu_payload(world, draw_payload)
     }
     let retained_transparent_draws = render3d_draw_transparent_phase(
       world, retained_transparent_items,
@@ -1106,6 +1121,6 @@ fn render3d_execute_camera_main_pass(
     @app.timeline_trace_emit_counter_int(
       "render_3d_main_pass_retained_transparent_draws", retained_transparent_draws,
     )
-    @render.host_gpu_end_active_pass_preserving_state()
+    @render_phase.end_active_pass_preserving_state(world)
   }
 }

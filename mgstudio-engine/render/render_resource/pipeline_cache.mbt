@@ -86,11 +86,27 @@ pub struct PipelineCache {
   pipelines : Array[CachedPipeline]
   waiting_pipelines : Array[UInt64]
   new_pipelines : Array[CachedPipeline]
+  mut released : Bool
 }
 
 ///|
 pub fn PipelineCache::new() -> PipelineCache {
-  { pipelines: [], waiting_pipelines: [], new_pipelines: [] }
+  { pipelines: [], waiting_pipelines: [], new_pipelines: [], released: false }
+}
+
+///|
+pub fn PipelineCache::release(self : PipelineCache) -> Unit {
+  if self.released {
+    return
+  }
+  self.released = true
+  for cached in self.pipelines {
+    match cached.state {
+      Ok(RenderPipeline(pipeline)) => pipeline.release()
+      Ok(ComputePipeline(pipeline)) => pipeline.release()
+      Queued | Creating | Err(_) => ()
+    }
+  }
 }
 
 ///|

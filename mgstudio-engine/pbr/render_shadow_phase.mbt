@@ -498,6 +498,7 @@ fn render3d_execute_shadow_phase_view(
     resolved_phase_items.length(),
   )
   render3d_shadow_view_begin_pass(
+    world,
     phase_view.shadow_view,
     pass_lighting,
     pass_kind,
@@ -511,11 +512,12 @@ fn render3d_execute_shadow_phase_view(
   let draw_count = render3d_resolved_shadow_phase_draw_count(
     resolved_phase_items,
   )
-  let draw_storage_base = @render.host_gpu_reserve_mesh3d_draw_storage(
+  let draw_storage_base = @render.reserve_mesh3d_draw_storage(
+    world,
     count=draw_count,
   )
   if draw_storage_base < 0 && draw_count > 0 {
-    @render.host_gpu_end_pass()
+    @render_phase.end_pass(world)
     return
   }
   let mut draw_storage_offset = 0
@@ -605,6 +607,7 @@ fn render3d_execute_shadow_phase_view(
       )
       let batch_draw_storage_index = draw_storage_base + draw_storage_offset
       render3d_mesh_gpu_binned_phase_push(
+        world,
         shadow_phase,
         {
           ..batch_payload,
@@ -634,14 +637,15 @@ fn render3d_execute_shadow_phase_view(
     "render_3d_shadow_binned_batches",
     render3d_mesh_gpu_binned_phase_batch_count(shadow_phase),
   )
-  @render.host_gpu_prepare_mesh3d_main_pass_draw_batch(
+  @render.prepare_mesh3d_main_pass_draw_batch(
+    world,
     preprocess_camera_key_hi=shadow_view_key_hi,
     preprocess_camera_key_lo=shadow_view_key_lo,
     pass_kind~,
     entries=render3d_mesh_gpu_binned_phase_entries(shadow_phase),
   )
-  render3d_draw_mesh_gpu_binned_phase(shadow_phase)
-  @render.host_gpu_end_pass()
+  render3d_draw_mesh_gpu_binned_phase(world, shadow_phase)
+  @render_phase.end_pass(world)
 }
 
 ///|

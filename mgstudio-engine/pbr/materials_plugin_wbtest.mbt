@@ -1768,6 +1768,68 @@ fn material_test_camera_payload() -> Camera3dViewPayload {
 }
 
 ///|
+test "render3d: extracted camera prepares source-owned view uniform" {
+  let source_world = @ecs.World::new()
+  defer source_world.close()
+  let render_world = @ecs.World::new()
+  defer render_world.close()
+  let main_entity = source_world.spawn()
+  let render_entity = render_world.spawn()
+  let base_payload = material_test_camera_payload()
+  let transform = @transform.Transform::from_xyz(3.0F, 4.0F, 5.0F)
+  let payload = {
+    ..base_payload,
+    exposure: Some(@camera_camera.Exposure::new(8.0F)),
+    temporal_jitter: Some(TemporalJitter::new(@math.Vec2::new(0.5F, -0.25F))),
+    transform,
+  }
+  let camera = ExtractedCamera3d::{
+    entity: phase_entity_ref3d(main_entity, render_entity),
+    payload,
+  }
+  render3d_sync_extracted_view_components(render_world, source_world, [camera])
+  let extracted_view = (try! render_world.get_by_key(
+    render_entity,
+    @render_view.ExtractedView::component(),
+  )).unwrap()
+  let world_from_view = extracted_view.world_from_view()
+  debug_inspect(world_from_view.w_axis.x, content="3")
+  debug_inspect(world_from_view.w_axis.y, content="4")
+  debug_inspect(world_from_view.w_axis.z, content="5")
+  let uniform = @render_view.ViewUniform::from_extracted_view(extracted_view)
+  debug_inspect(uniform.world_position.x, content="3")
+  debug_inspect(uniform.world_position.y, content="4")
+  debug_inspect(uniform.world_position.z, content="5")
+  debug_inspect(uniform.exposure > 0.0F, content="true")
+  debug_inspect(
+    uniform.clip_from_view.z_axis.x != extracted_view.clip_from_view().z_axis.x,
+    content="true",
+  )
+  let instance = @wgpu.Instance::create()
+  let adapter = instance.request_adapter_sync()
+  let device = adapter.request_device_sync(instance)
+  let queue = device.queue()
+  @render_view.init_view_uniforms(render_world)
+  @render_view.prepare_view_uniforms(render_world, device, queue)
+  let offset = (try! render_world.get_by_key(
+    render_entity,
+    @render_view.ViewUniformOffset::component(),
+  )).unwrap()
+  debug_inspect(offset.offset(), content="0")
+  debug_inspect(
+    render_world
+    .get_resource(@render_view.ViewUniforms::resource())
+    .unwrap()
+    .binding()
+    is Some(_),
+    content="true",
+  )
+  device.release()
+  adapter.release()
+  instance.release()
+}
+
+///|
 fn material_test_extracted_mesh_payload(
   mesh_id : Int,
   material_properties : @material.MaterialProperties,

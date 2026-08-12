@@ -109,6 +109,21 @@ let ecs_key_ssao_plugin_state : @ecs.ResourceKey[
 )
 
 ///|
+priv struct ScreenSpaceAmbientOcclusionGpuResources {
+  resources : @render.GpuScreenSpaceAmbientOcclusionResources
+}
+
+///|
+let screen_space_ambient_occlusion_gpu_resources_key : @ecs.ResourceKey[
+  ScreenSpaceAmbientOcclusionGpuResources,
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::ssao::ScreenSpaceAmbientOcclusionGpuResources",
+  finalizer=fn(resources : ScreenSpaceAmbientOcclusionGpuResources) {
+    resources.resources.release()
+  },
+)
+
+///|
 pub impl @app.Resource for ScreenSpaceAmbientOcclusionPluginState with fn resource() {
   ecs_key_ssao_plugin_state
 }
@@ -125,6 +140,52 @@ pub fn ssao_quality_sample_counts(
     Custom(slice_count, samples_per_slice_side) =>
       (slice_count, samples_per_slice_side)
   }
+}
+
+///|
+pub fn prepare_screen_space_ambient_occlusion(
+  world : @ecs.World,
+  width~ : Int,
+  height~ : Int,
+  constant_object_thickness~ : Float,
+  quality_level~ : ScreenSpaceAmbientOcclusionQualityLevel,
+  temporal_jitter~ : Bool,
+) -> @render.GpuScreenSpaceAmbientOcclusionResources {
+  if world.get_resource(screen_space_ambient_occlusion_gpu_resources_key)
+    is None {
+    world.insert_resource(screen_space_ambient_occlusion_gpu_resources_key, {
+      resources: @render.new_gpu_screen_space_ambient_occlusion_resources(),
+    })
+  }
+  let resources = world
+    .get_resource(screen_space_ambient_occlusion_gpu_resources_key)
+    .unwrap().resources
+  let (slice_count, samples_per_slice_side) = ssao_quality_sample_counts(
+    quality_level,
+  )
+  let quality_level = match quality_level {
+    Low => 0
+    Medium => 1
+    High => 2
+    Ultra => 3
+    Custom(_, _) => 4
+  }
+  @render.prepare_mesh3d_ssao_resources(
+    world,
+    resources,
+    width~,
+    height~,
+    constant_object_thickness~,
+  )
+  @render.prepare_mesh3d_ssao_pipeline(
+    world,
+    resources,
+    quality_level~,
+    custom_slice_count=slice_count,
+    custom_samples_per_slice_side=samples_per_slice_side,
+    temporal_jitter~,
+  )
+  resources
 }
 
 ///|

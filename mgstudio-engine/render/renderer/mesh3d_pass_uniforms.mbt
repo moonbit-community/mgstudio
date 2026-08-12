@@ -28,16 +28,17 @@ fn mesh3d_pass_uniform_state_matches(
 
 ///|
 fn mesh3d_pass_uniform_state_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
   pass_state : GpuPassState,
   camera_key_hi : Int,
   camera_key_lo : Int,
   pass_kind : Int,
 ) -> Mesh3dPassUniformState? {
-  for state in backend.mesh3d_pass_uniform_states {
+  guard backend.active_frame() is Some(frame) else { return None }
+  for state in frame.mesh3d.pass_uniform_states {
     if mesh3d_pass_uniform_state_matches(
         state,
-        backend.frame_count,
+        pass_state.frame_count,
         camera_key_hi,
         camera_key_lo,
         pass_kind,
@@ -45,7 +46,6 @@ fn mesh3d_pass_uniform_state_get_or_create(
       return Some(state)
     }
   }
-  guard backend.frame is Some(frame) else { return None }
   let usage = bu(@wgpu.BUFFER_USAGE_UNIFORM | @wgpu.BUFFER_USAGE_COPY_DST)
   let view_buffer = backend.device.create_buffer(
     size=MESH3D_VIEW_BUFFER_SIZE,
@@ -53,6 +53,14 @@ fn mesh3d_pass_uniform_state_get_or_create(
   )
   let lights_buffer = backend.device.create_buffer(
     size=MESH3D_LIGHTS_BUFFER_SIZE,
+    usage~,
+  )
+  let motion_view_buffer = backend.device.create_buffer(
+    size=MESH2D_VIEW_BUFFER_SIZE,
+    usage~,
+  )
+  let motion_previous_view_buffer = backend.device.create_buffer(
+    size=MESH3D_PREPASS_PREVIOUS_VIEW_BUFFER_SIZE,
     usage~,
   )
   backend.queue.write_buffer(
@@ -65,36 +73,60 @@ fn mesh3d_pass_uniform_state_get_or_create(
     0UL,
     mesh3d_lights_uniform_bytes(pass_state),
   )
+  backend.queue.write_buffer(
+    motion_view_buffer,
+    0UL,
+    mesh3d_motion_vector_view_uniform_bytes(pass_state),
+  )
+  backend.queue.write_buffer(
+    motion_previous_view_buffer,
+    0UL,
+    mesh3d_motion_vector_previous_view_uniform_bytes(pass_state),
+  )
   frame.transient_buffers.push(view_buffer)
   frame.transient_buffers.push(lights_buffer)
+  frame.transient_buffers.push(motion_view_buffer)
+  frame.transient_buffers.push(motion_previous_view_buffer)
   let state = Mesh3dPassUniformState::{
-    frame_count: backend.frame_count,
+    frame_count: pass_state.frame_count,
     camera_key_hi,
     camera_key_lo,
     pass_kind,
     view_buffer,
     lights_buffer,
+    motion_view_buffer,
+    motion_previous_view_buffer,
     shadow_view_bind_group: None,
   }
-  backend.mesh3d_pass_uniform_states.push(state)
+  frame.mesh3d.pass_uniform_states.push(state)
   Some(state)
 }
 
 ///|
 fn mesh3d_shadow_view_bind_group_for_pass_uniforms(
-  backend : GpuBackend,
+  backend : RenderContext,
+  mesh3d_resources : Mesh3dGpuResources,
   uniforms : Mesh3dPassUniformState,
-) -> @wgpu.BindGroup? raise GpuBackendError {
+) -> @wgpu.BindGroup? raise RenderContextError {
   match uniforms.shadow_view_bind_group {
     Some(bind_group) => return Some(bind_group)
     None => ()
   }
-  ensure_mesh3d_shadow_pipeline_layout_resources(backend)
-  ensure_mesh3d_view_binding_buffers(backend)
-  guard backend.frame is Some(frame) else { return None }
-  guard backend.mesh3d_shadow_bgl_view is Some(view_bgl) else { return None }
-  guard backend.mesh3d_globals_buf is Some(globals_buf) else { return None }
-  guard backend.mesh3d_visibility_ranges_buf is Some(visibility_ranges_buf) else {
+  ensure_mesh3d_shadow_pipeline_layout_resources(backend, mesh3d_resources)
+  guard backend.active_frame() is Some(frame) else { return None }
+  guard mesh3d_resources.state.val.mesh3d_shadow_bgl_view is Some(view_bgl) else {
+    return None
+  }
+  let globals_buf = match backend.active_pass_state() {
+    Some(pass_state) =>
+      match pass_state.globals_buffer {
+        Some(buffer) => buffer
+        None => uniforms.lights_buffer
+      }
+    None => uniforms.lights_buffer
+  }
+  guard backend.active_pass_state() is Some(pass_state) else { return None }
+  guard pass_state.visibility_ranges_binding is Some(visibility_ranges) else {
     return None
   }
   let builder = @wgpu.BindGroupBuilder::new(max_entries=3UL)
@@ -106,8 +138,8 @@ fn mesh3d_shadow_view_bind_group_for_pass_uniforms(
     builder.add_buffer(1U, globals_buf, size=MESH3D_GLOBALS_BUFFER_SIZE) &&
     builder.add_buffer(
       14U,
-      visibility_ranges_buf,
-      size=MESH3D_VISIBILITY_RANGES_BUFFER_SIZE,
+      visibility_ranges.buffer,
+      size=visibility_ranges.size,
     )
   if !ok {
     builder.free()

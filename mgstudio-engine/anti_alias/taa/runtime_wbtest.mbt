@@ -109,7 +109,7 @@ test "anti_alias/taa: prepare_taa_jitter follows Bevy Halton sequence" {
   let lifecycle_world_105_0 = @ecs.World::new()
   defer lifecycle_world_105_0.close()
   let app = @app.App::new(lifecycle_world_105_0)
-    .add_plugins(@diagnostic.FrameCountPlugin::FrameCountPlugin())
+    .add_plugins(@frame_count.FrameCountPlugin::FrameCountPlugin())
     .add_plugins(TemporalAntiAliasPlugin::TemporalAntiAliasPlugin())
   let entity = taa_test_spawn_camera(app.world())
   try! app
@@ -150,4 +150,41 @@ fn taa_test_abs(value : Float) -> Float {
 ///|
 fn taa_test_nearly_equal(lhs : Float, rhs : Float) -> Bool {
   taa_test_abs(lhs - rhs) <= 1.0e-5F
+}
+
+///|
+test "anti_alias/taa: RenderWorld owns history state and common pipeline ids" {
+  let lifecycle_world = @ecs.World::new()
+  defer lifecycle_world.close()
+  let app = @app.App::new(lifecycle_world)
+    .add_plugins(@render.RenderPlugin::RenderPlugin())
+    .add_plugins(TemporalAntiAliasPlugin::TemporalAntiAliasPlugin())
+  let render_world = app.sub_app(RenderApp).world()
+  let resources = render_world
+    .get_resource(taa_gpu_resources_resource_key)
+    .unwrap()
+  let pipeline_cache = @render_resource.PipelineCache::new()
+  let base = resources.pipeline_id(
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA16_FLOAT,
+    false,
+    false,
+  )
+  let base_again = resources.pipeline_id(
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA16_FLOAT,
+    false,
+    false,
+  )
+  let reset = resources.pipeline_id(
+    pipeline_cache,
+    @wgpu.TEXTURE_FORMAT_RGBA16_FLOAT,
+    false,
+    true,
+  )
+
+  inspect(base.id() == base_again.id(), content="true")
+  inspect(base.id() != reset.id(), content="true")
+  inspect(resources.histories.length(), content="0")
+  inspect(pipeline_cache.queued_pipeline_count(), content="2")
 }

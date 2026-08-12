@@ -18,13 +18,14 @@
 
 ///|
 pub struct ChromaticAberration {
+  color_lut : @asset.Handle[@asset.Image]?
   intensity : Float
   max_samples : Int
 } derive(ToJson, FromJson)
 
 ///|
 pub fn ChromaticAberration::ChromaticAberration() -> ChromaticAberration {
-  { intensity: 0.02F, max_samples: 8 }
+  { color_lut: None, intensity: 0.02F, max_samples: 8 }
 }
 
 ///|
@@ -34,7 +35,15 @@ pub fn ChromaticAberration::new(
 ) -> ChromaticAberration {
   let safe_intensity = if intensity < 0.0F { 0.0F } else { intensity }
   let safe_max_samples = if max_samples <= 0 { 1 } else { max_samples }
-  { intensity: safe_intensity, max_samples: safe_max_samples }
+  { color_lut: None, intensity: safe_intensity, max_samples: safe_max_samples }
+}
+
+///|
+pub fn ChromaticAberration::with_color_lut(
+  self : ChromaticAberration,
+  color_lut : @asset.Handle[@asset.Image]?,
+) -> ChromaticAberration {
+  { ..self, color_lut, }
 }
 
 ///|
@@ -42,7 +51,7 @@ pub fn ChromaticAberration::with_intensity(
   self : ChromaticAberration,
   intensity : Float,
 ) -> ChromaticAberration {
-  ChromaticAberration::new(intensity, self.max_samples)
+  { ..self, intensity: intensity.max(0.0F) }
 }
 
 ///|
@@ -50,7 +59,7 @@ pub fn ChromaticAberration::with_max_samples(
   self : ChromaticAberration,
   max_samples : Int,
 ) -> ChromaticAberration {
-  ChromaticAberration::new(self.intensity, max_samples)
+  { ..self, max_samples: max_samples.max(1) }
 }
 
 ///|

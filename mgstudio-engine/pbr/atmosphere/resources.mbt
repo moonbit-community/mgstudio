@@ -55,6 +55,182 @@ pub struct AtmosphereTransform {
 }
 
 ///|
+priv struct ScatteringMediumGpuResource {
+  mut resources : @render.GpuScatteringMediumResources
+}
+
+///|
+fn ScatteringMediumGpuResource::release(
+  self : ScatteringMediumGpuResource,
+) -> Unit {
+  self.resources.release()
+}
+
+///|
+let scattering_medium_gpu_resource_key : @ecs.ResourceKey[
+  ScatteringMediumGpuResource,
+] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::atmosphere::ScatteringMediumGpuResource",
+  finalizer=fn(resource : ScatteringMediumGpuResource) { resource.release() },
+)
+
+///|
+priv struct AtmosphereGpuResource {
+  mut resources : @render.GpuAtmosphereResources
+}
+
+///|
+let atmosphere_gpu_resource_key : @ecs.ResourceKey[AtmosphereGpuResource] = @ecs.register_resource(
+  debug_name="mgstudio_pbr::atmosphere::AtmosphereGpuResource",
+  finalizer=fn(resource : AtmosphereGpuResource) {
+    resource.resources.release()
+  },
+)
+
+///|
+pub fn prepare_scattering_medium_gpu_resource(
+  world : @ecs.World,
+  density_width~ : Int,
+  density_height~ : Int,
+  density_bytes~ : Bytes,
+  scattering_width~ : Int,
+  scattering_height~ : Int,
+  scattering_bytes~ : Bytes,
+) -> Unit {
+  let current = world
+    .get_resource(scattering_medium_gpu_resource_key)
+    .map(fn(resource) { resource.resources })
+  guard @render.prepare_scattering_medium_resources(
+      world,
+      current,
+      density_width~,
+      density_height~,
+      density_bytes~,
+      scattering_width~,
+      scattering_height~,
+      scattering_bytes~,
+    )
+    is Some(resources) else {
+    return
+  }
+  match world.get_resource(scattering_medium_gpu_resource_key) {
+    Some(resource) => resource.resources = resources
+    None =>
+      world.insert_resource(scattering_medium_gpu_resource_key, { resources, })
+  }
+}
+
+///|
+pub fn prepare_atmosphere_gpu_resource(
+  world : @ecs.World,
+  atmosphere_uniform_bytes~ : Bytes,
+  atmosphere_transform_bytes~ : Bytes,
+  atmosphere_settings_bytes~ : Bytes,
+  transmittance_width~ : Int,
+  transmittance_height~ : Int,
+  multiscattering_width~ : Int,
+  multiscattering_height~ : Int,
+  sky_view_width~ : Int,
+  sky_view_height~ : Int,
+  aerial_view_width~ : Int,
+  aerial_view_height~ : Int,
+  aerial_view_depth~ : Int,
+) -> @render.GpuAtmosphereResources? {
+  let current = world
+    .get_resource(atmosphere_gpu_resource_key)
+    .map(fn(resource) { resource.resources })
+  guard @render.prepare_mesh3d_atmosphere_resources(
+      world,
+      current,
+      atmosphere_uniform_bytes~,
+      atmosphere_transform_bytes~,
+      atmosphere_settings_bytes~,
+      transmittance_width~,
+      transmittance_height~,
+      multiscattering_width~,
+      multiscattering_height~,
+      sky_view_width~,
+      sky_view_height~,
+      aerial_view_width~,
+      aerial_view_height~,
+      aerial_view_depth~,
+    )
+    is Some(resources) else {
+    return None
+  }
+  match world.get_resource(atmosphere_gpu_resource_key) {
+    Some(resource) => resource.resources = resources
+    None => world.insert_resource(atmosphere_gpu_resource_key, { resources, })
+  }
+  Some(resources)
+}
+
+///|
+pub fn dispatch_atmosphere_luts(
+  world : @ecs.World,
+  camera_key_hi~ : Int,
+  camera_key_lo~ : Int,
+) -> Unit {
+  guard world.get_resource(scattering_medium_gpu_resource_key) is Some(medium) else {
+    return
+  }
+  guard world.get_resource(atmosphere_gpu_resource_key) is Some(atmosphere) else {
+    return
+  }
+  @render.dispatch_mesh3d_atmosphere_luts(
+    world,
+    atmosphere.resources,
+    medium.resources,
+    camera_key_hi~,
+    camera_key_lo~,
+  )
+}
+
+///|
+pub fn dispatch_atmosphere_environment(
+  world : @ecs.World,
+  camera_key_hi~ : Int,
+  camera_key_lo~ : Int,
+  environment_texture_id~ : Int,
+  environment_width~ : Int,
+  environment_height~ : Int,
+) -> Unit {
+  guard world.get_resource(atmosphere_gpu_resource_key) is Some(atmosphere) else {
+    return
+  }
+  @render.dispatch_mesh3d_atmosphere_environment(
+    world,
+    atmosphere.resources,
+    camera_key_hi~,
+    camera_key_lo~,
+    environment_texture_id~,
+    environment_width~,
+    environment_height~,
+  )
+}
+
+///|
+pub fn draw_atmosphere_sky(
+  world : @ecs.World,
+  camera_key_hi~ : Int,
+  camera_key_lo~ : Int,
+) -> Unit {
+  guard world.get_resource(scattering_medium_gpu_resource_key) is Some(medium) else {
+    return
+  }
+  guard world.get_resource(atmosphere_gpu_resource_key) is Some(atmosphere) else {
+    return
+  }
+  @render.draw_mesh3d_atmosphere_sky(
+    world,
+    atmosphere.resources,
+    medium.resources,
+    camera_key_hi~,
+    camera_key_lo~,
+  )
+}
+
+///|
 pub let ecs_key_gpu_atmosphere_settings : @ecs.ComponentKey[
   GpuAtmosphereSettings,
 ] = @ecs.register_component(debug_name="mgstudio_pbr::GpuAtmosphereSettings")

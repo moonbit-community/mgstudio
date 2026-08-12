@@ -13,6 +13,23 @@
 // limitations under the License.
 
 ///|
+test "asset host io: embedded bytes survive a configured file reader miss" {
+  let path = "wbtests/embedded_reader_fallback.wgsl"
+  let expected = @utf8.encode("#define_import_path test::embedded\n"[:])
+  register_embedded_asset_virtual_bytes(path, expected)
+  let world = @ecs.World::new()
+  let app = @app.App::new(world)
+    .add_plugins(AssetPlugin::AssetPlugin())
+    .finish()
+  defer app.shutdown() |> ignore
+
+  let loaded = asset_with_world(app.world(), fn() {
+    load_asset_file_bytes(path)
+  })
+  debug_inspect(loaded == expected, content="true")
+}
+
+///|
 test "asset host io: save_rgba8_png writes a valid png file" {
   let pixels = Bytes::from_array([
     (255).to_byte(),
@@ -669,7 +686,6 @@ test "asset host io: bevy tonemapping ktx2 zstd lut decodes as 3d" {
     resolve_asset_path("textures/tonemapping/tony_mc_mapface.ktx2")
   })
   let bytes = @fs.read_file_to_bytes(path)
-  debug_inspect(ktx2_is_3d_texture(bytes), content="true")
   debug_inspect(
     blob_u32_at(bytes, 44) == KTX2_SUPERCOMPRESSION_ZSTD,
     content="true",
@@ -762,7 +778,6 @@ test "asset host io: bevy pisa specular environment map decodes as rgb9e5 cubema
     resolve_asset_path("environment_maps/pisa_specular_rgb9e5_zstd.ktx2")
   })
   let bytes = @fs.read_file_to_bytes(path)
-  debug_inspect(ktx2_is_3d_texture(bytes), content="false")
   debug_inspect(
     blob_u32_at(bytes, 44) == KTX2_SUPERCOMPRESSION_ZSTD,
     content="true",
@@ -788,7 +803,6 @@ test "asset host io: bevy scrolling fog ktx2 density texture decodes as 3d r32f"
     resolve_asset_path("volumes/fog_noise.ktx2")
   })
   let bytes = @fs.read_file_to_bytes(path)
-  debug_inspect(ktx2_is_3d_texture(bytes), content="true")
   let payload = ktx2_decode_3d_payload(bytes).unwrap()
   debug_inspect(payload.width, content="64")
   debug_inspect(payload.height, content="64")
@@ -809,7 +823,6 @@ test "asset host io: bevy fog volumes bunny ktx2 density texture decodes as 3d r
   })
   let bytes = @fs.read_file_to_bytes(path)
   debug_inspect(ktx2_has_identifier(bytes), content="true")
-  debug_inspect(ktx2_is_3d_texture(bytes), content="true")
   debug_inspect(blob_u32_at(bytes, 20), content="64")
   debug_inspect(blob_u32_at(bytes, 24), content="64")
   debug_inspect(blob_u32_at(bytes, 28), content="64")

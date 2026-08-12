@@ -143,11 +143,14 @@ pub fn GpuLineGizmo::release(self : GpuLineGizmo) -> Unit {
 }
 
 ///|
-pub fn GpuLineGizmo::retire_or_release(self : GpuLineGizmo) -> Unit {
-  @render.host_gpu_retire_or_release_buffer(self.list_position_buffer)
-  @render.host_gpu_retire_or_release_buffer(self.list_color_buffer)
-  @render.host_gpu_retire_or_release_buffer(self.strip_position_buffer)
-  @render.host_gpu_retire_or_release_buffer(self.strip_color_buffer)
+pub fn GpuLineGizmo::retire_or_release(
+  self : GpuLineGizmo,
+  world : @ecs.World,
+) -> Unit {
+  @render.retire_or_release_buffer(world, self.list_position_buffer)
+  @render.retire_or_release_buffer(world, self.list_color_buffer)
+  @render.retire_or_release_buffer(world, self.strip_position_buffer)
+  @render.retire_or_release_buffer(world, self.strip_color_buffer)
 }
 
 ///|
@@ -1097,19 +1100,175 @@ fn line_gizmo_draw_buffer_kind_code(kind : LineGizmoDrawBufferKind) -> Int {
 ///|
 fn line_gizmo_host_phase_kind(dimension : LineGizmoRenderDimension) -> Int {
   match dimension {
-    Dim2 => @render.HOST_GPU_LINE_GIZMO_PHASE_2D
-    Dim3 => @render.HOST_GPU_LINE_GIZMO_PHASE_3D
+    Dim2 => @render.LINE_GIZMO_PHASE_2D
+    Dim3 => @render.LINE_GIZMO_PHASE_3D
   }
 }
 
 ///|
+priv struct LineGizmoSpecializedPipelineEntry {
+  key : String
+  id : @render_resource.CachedRenderPipelineId
+}
+
+///|
+priv struct LineGizmoPipeline {
+  specialized_pipelines : Array[LineGizmoSpecializedPipelineEntry]
+}
+
+///|
+let line_gizmo_pipeline_resource_key : @ecs.ResourceKey[LineGizmoPipeline] = @ecs.register_resource(
+  debug_name="mgstudio_gizmos_render::LineGizmoPipeline",
+)
+
+///|
+fn init_line_gizmo_pipeline(render_world : @ecs.World) -> Unit {
+  if render_world.get_resource(line_gizmo_pipeline_resource_key) is None {
+    render_world.insert_resource(line_gizmo_pipeline_resource_key, {
+      specialized_pipelines: [],
+    })
+  }
+}
+
+///|
+fn line_gizmo_shader_defs_cache_key(
+  defs : Array[@render_resource.ShaderDefVal],
+) -> String {
+  let mut key = ""
+  for def in defs {
+    if key != "" {
+      key = key + ","
+    }
+    let def_key = match def {
+      Flag(name) => "flag:\{name}"
+      Bool(name, value) => "bool:\{name}=\{value.to_string()}"
+      Int(name, value) => "int:\{name}=\{value.to_string()}"
+      UInt(name, value) => "uint:\{name}=\{value.to_string()}"
+      String(name, value) => "string:\{name}=\{value}"
+    }
+    key = key + def_key
+  }
+  key
+}
+
+///|
+fn line_gizmo_vertex_layouts_cache_key(
+  layouts : Array[@mesh.VertexBufferLayout],
+) -> String {
+  let mut key = ""
+  for layout in layouts {
+    key = key +
+      ";\{layout.array_stride.to_string()}:\{Repr(layout.step_mode).to_string()}"
+    for attribute in layout.attributes {
+      key = key +
+        "|\{attribute.offset.to_string()}:\{Repr(attribute.format).to_string()}:\{attribute.shader_location.to_string()}"
+    }
+  }
+  key
+}
+
+///|
+fn line_gizmo_pipeline_id(
+  render_world : @ecs.World,
+  plan : LineGizmoPipelinePlan,
+) -> @render_resource.CachedRenderPipelineId? {
+  guard render_world.get_resource(line_gizmo_pipeline_resource_key)
+    is Some(owner) else {
+    return None
+  }
+  guard render_world.get_resource(@render.pipeline_cache_resource_key)
+    is Some(cache) else {
+    return None
+  }
+  guard @render.line_gizmo_pipeline_bind_group_layouts(render_world)
+    is Some(native_layout) else {
+    return None
+  }
+  guard @render.active_tracked_render_pass(render_world) is Some(tracked_pass) else {
+    return None
+  }
+  guard tracked_pass.color_format_raw() is Some(target_format) else {
+    return None
+  }
+  let sample_count = tracked_pass.msaa_sample_count()
+  let with_depth = tracked_pass.has_depth()
+  let vertex_entry = match plan.vertex_entry_point() {
+    Some(entry) => entry
+    None => "vertex"
+  }
+  let shader_defs = plan.shader_defs()
+  let vertex_layouts = plan.vertex_buffer_layouts()
+  let key = "\{plan.shader_path()}:\{vertex_entry}:\{plan.fragment_entry_point()}:\{line_gizmo_shader_defs_cache_key(shader_defs)}:\{line_gizmo_vertex_layouts_cache_key(vertex_layouts)}:\{target_format.to_string()}:\{sample_count.to_string()}:\{with_depth.to_string()}:\{plan.depth_write_enabled().to_string()}:\{plan.depth_compare().to_string()}"
+  for entry in owner.specialized_pipelines {
+    if entry.key == key {
+      return Some(entry.id)
+    }
+  }
+  let base = @render.RenderPipelineDescriptor::RenderPipelineDescriptor()
+    .with_label(Some(plan.label()))
+    .with_native_layout(native_layout)
+    .with_vertex(
+      @render.VertexState::new(
+        Some(plan.shader_path()),
+        shader_defs.copy(),
+        Some(vertex_entry),
+        vertex_layouts,
+      ),
+    )
+    .with_fragment(
+      Some(
+        @render.FragmentState::new(
+          Some(plan.shader_path()),
+          shader_defs,
+          Some(plan.fragment_entry_point()),
+          [
+            Some(
+              @render_resource.ColorTargetState::new(
+                target_format,
+                @wgpu.COLOR_WRITE_MASK_ALL,
+                blend=Some(@render_resource.BlendState::alpha_blending()),
+              ),
+            ),
+          ],
+        ),
+      ),
+    )
+    .with_primitive(
+      @render.PrimitiveState::PrimitiveState()
+      .with_topology(@wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+      .with_cull_mode(Some(@wgpu.CULL_MODE_NONE)),
+    )
+    .with_multisample(@render_resource.MultisampleState::new(sample_count))
+  let descriptor = if with_depth {
+    base.with_depth_stencil(
+      Some(
+        @render_resource.DepthStencilState::new(
+          plan.depth_format(),
+          plan.depth_write_enabled(),
+          plan.depth_compare(),
+        ),
+      ),
+    )
+  } else {
+    base
+  }
+  let id = cache.queue_render_pipeline(descriptor)
+  owner.specialized_pipelines.push({ key, id })
+  Some(id)
+}
+
+///|
 fn queue_line_gizmo_render_command(
+  render_world : @ecs.World,
   dimension : LineGizmoRenderDimension,
   render_layers : @camera_render_layers.RenderLayers,
   command : LineGizmoRenderCommandPlan,
   gpu_line_gizmo : GpuLineGizmo,
 ) -> Unit {
   let pipeline = command.pipeline()
+  guard line_gizmo_pipeline_id(render_world, pipeline) is Some(pipeline_id) else {
+    return
+  }
   let bind_groups = command.bind_groups()
   let draw = command.draw()
   let binding_buffer_kinds : Array[Int] = []
@@ -1124,20 +1283,11 @@ fn queue_line_gizmo_render_command(
     binding_offsets.push(binding.offset_bytes())
     binding_sizes.push(binding.size_bytes())
   }
-  let vertex_entry = match pipeline.vertex_entry_point() {
-    Some(entry) => entry
-    None => "vertex"
-  }
-  @render.host_gpu_queue_line_gizmo_phase_draw(
+  @render.queue_line_gizmo_phase_draw(
+    render_world,
     phase_kind=line_gizmo_host_phase_kind(dimension),
     render_layers_mask=render_layers.mask(),
-    shader_path=pipeline.shader_path(),
-    vertex_entry~,
-    fragment_entry=pipeline.fragment_entry_point(),
-    shader_defs=pipeline.shader_defs(),
-    vertex_buffer_layouts=pipeline.vertex_buffer_layouts(),
-    depth_write_enabled=pipeline.depth_write_enabled(),
-    depth_compare=pipeline.depth_compare(),
+    pipeline_id=pipeline_id.id(),
     line_uniform_bytes=bind_groups.uniform_bytes(),
     list_position_buffer=gpu_line_gizmo.list_position_buffer(),
     list_color_buffer=gpu_line_gizmo.list_color_buffer(),
@@ -1157,7 +1307,8 @@ fn queue_line_gizmo_phase_draws(
   render_world : @ecs.World,
   dimension : LineGizmoRenderDimension,
 ) -> Int {
-  @render.host_gpu_clear_line_gizmo_phase_draws(
+  @render.clear_line_gizmo_phase_draws(
+    render_world,
     phase_kind=line_gizmo_host_phase_kind(dimension),
   )
   ignore(queue_line_gizmo_phase_items(render_world, dimension))
@@ -1194,6 +1345,7 @@ fn queue_line_gizmo_phase_draws(
       continue
     }
     queue_line_gizmo_render_command(
+      render_world,
       dimension,
       mesh_config.render_layers(),
       command,
@@ -1216,6 +1368,8 @@ pub fn queue_line_gizmo_phase_draws_2d(render_world : @ecs.World) -> Int {
 
 ///|
 pub fn init_line_gizmo_render_resources(render_world : @ecs.World) -> Unit {
+  @render.init_line_gizmo_gpu_resources(render_world)
+  init_line_gizmo_pipeline(render_world)
   ensure_line_gizmo_entities(render_world) |> ignore
   ensure_line_gizmo_draw_functions(render_world) |> ignore
   ensure_line_gizmo_phase_items(render_world) |> ignore
@@ -1227,7 +1381,11 @@ pub fn init_line_gizmo_render_resources(render_world : @ecs.World) -> Unit {
 
 ///|
 pub fn prepare_line_gizmo_render_assets(render_world : @ecs.World) -> Unit {
-  guard @render.host_gpu_current_wgpu_device() is Some(device) else { return }
+  guard render_world.get_resource(@render.render_device_resource_key)
+    is Some(render_device) else {
+    return
+  }
+  let device = render_device.wgpu_device()
   guard line_gizmo_assets(render_world) is Some(gizmo_assets) else { return }
   let render_assets_key : @ecs.ResourceKey[@render.RenderAssets[GpuLineGizmo]] = @render.RenderAssets::resource()
   if render_world.get_resource(render_assets_key) is None {
@@ -1240,7 +1398,7 @@ pub fn prepare_line_gizmo_render_assets(render_world : @ecs.World) -> Unit {
     let (handle, gizmo_asset) = entry
     let id = handle.id()
     match render_assets.remove(id) {
-      Some(previous) => previous.retire_or_release()
+      Some(previous) => previous.retire_or_release(render_world)
       None => ()
     }
     render_assets.insert(id, prepare_gpu_line_gizmo(device, gizmo_asset))

@@ -22,7 +22,7 @@ const LIGHT_PROBE_DOWNSAMPLING_CONSTANTS_SIZE : UInt64 = 16UL
 const LIGHT_PROBE_FILTERING_CONSTANTS_SIZE : UInt64 = 32UL
 
 ///|
-struct GpuLightProbeEnvironmentGenerator {
+pub struct GpuLightProbeEnvironmentGenerator {
   downsampling_first_bgl : @wgpu.BindGroupLayout
   downsampling_second_bgl : @wgpu.BindGroupLayout
   radiance_bgl : @wgpu.BindGroupLayout
@@ -37,7 +37,7 @@ struct GpuLightProbeEnvironmentGenerator {
 }
 
 ///|
-struct GpuLightProbeIntermediateTexture {
+pub struct GpuLightProbeIntermediateTexture {
   source_texture_id : Int
   base_size : Int
   mip_count : Int
@@ -46,7 +46,7 @@ struct GpuLightProbeIntermediateTexture {
 }
 
 ///|
-fn GpuLightProbeEnvironmentGenerator::release(
+pub fn GpuLightProbeEnvironmentGenerator::release(
   self : GpuLightProbeEnvironmentGenerator,
 ) -> Unit {
   self.copy_pipeline.release()
@@ -63,11 +63,23 @@ fn GpuLightProbeEnvironmentGenerator::release(
 }
 
 ///|
-fn GpuLightProbeIntermediateTexture::release(
+pub fn GpuLightProbeIntermediateTexture::release(
   self : GpuLightProbeIntermediateTexture,
 ) -> Unit {
   self.view.release()
   self.texture.release()
+}
+
+///|
+pub fn GpuLightProbeIntermediateTexture::matches(
+  self : GpuLightProbeIntermediateTexture,
+  source_texture_id : Int,
+  base_size : Int,
+  mip_count : Int,
+) -> Bool {
+  self.source_texture_id == source_texture_id &&
+  self.base_size == base_size &&
+  self.mip_count == mip_count
 }
 
 ///|
@@ -141,7 +153,7 @@ fn light_probe_generate_trailing_zero_bits(value : Int) -> UInt {
 
 ///|
 fn light_probe_generate_create_uniform_buffer(
-  backend : GpuBackend,
+  backend : RenderContext,
   bytes : Bytes,
   label : String,
 ) -> @wgpu.Buffer {
@@ -197,8 +209,8 @@ fn light_probe_generate_sample_array_view(
 
 ///|
 fn light_probe_generate_create_bgl_downsampling_first(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let format = tf(@wgpu.TEXTURE_FORMAT_RGBA16_FLOAT)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=9UL)
@@ -241,8 +253,8 @@ fn light_probe_generate_create_bgl_downsampling_first(
 
 ///|
 fn light_probe_generate_create_bgl_downsampling_second(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let format = tf(@wgpu.TEXTURE_FORMAT_RGBA16_FLOAT)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=9UL)
@@ -285,9 +297,9 @@ fn light_probe_generate_create_bgl_downsampling_second(
 
 ///|
 fn light_probe_generate_create_bgl_filtering(
-  backend : GpuBackend,
+  backend : RenderContext,
   label : String,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=5UL)
   let ok = builder.add_texture(
@@ -325,8 +337,8 @@ fn light_probe_generate_create_bgl_filtering(
 
 ///|
 fn light_probe_generate_create_bgl_copy(
-  backend : GpuBackend,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+  backend : RenderContext,
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=2UL)
   let ok = builder.add_texture(
@@ -352,7 +364,7 @@ fn light_probe_generate_create_bgl_copy(
 ///|
 fn light_probe_generate_downsample_source(
   shader_def : String,
-) -> String raise GpuBackendError {
+) -> String raise RenderContextError {
   let value_defines = default_wgsl_value_defines()
   value_defines.set("ARRAY_TEXTURE", Bool(true))
   value_defines.set(shader_def, Int(1))
@@ -365,13 +377,11 @@ fn light_probe_generate_downsample_source(
 }
 
 ///|
-fn light_probe_generate_filter_source(
-  backend : GpuBackend,
-) -> String raise GpuBackendError {
+fn light_probe_generate_filter_source() -> String raise RenderContextError {
   let value_defines = default_wgsl_value_defines()
   value_defines.set("ARRAY_TEXTURE", Bool(true))
   load_wgsl_preprocessed(
-    backend.assets_base,
+    "",
     "pbr/light_probe/environment_filter.wgsl",
     HashMap([]),
     value_defines,
@@ -380,12 +390,12 @@ fn light_probe_generate_filter_source(
 
 ///|
 fn light_probe_generate_create_compute_pipeline(
-  backend : GpuBackend,
+  backend : RenderContext,
   bgl : @wgpu.BindGroupLayout,
   source : String,
   entry : String,
   label : String,
-) -> @wgpu.ComputePipeline raise GpuBackendError {
+) -> @wgpu.ComputePipeline raise RenderContextError {
   let layout = backend.device.create_pipeline_layout_1(bgl)
   backend.device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
   let shader = backend.device.create_shader_module_wgsl(source)
@@ -430,7 +440,7 @@ fn light_probe_generate_create_compute_pipeline(
 
 ///|
 fn light_probe_generate_create_linear_mipmap_sampler(
-  backend : GpuBackend,
+  backend : RenderContext,
 ) -> @wgpu.Sampler {
   let sampler = backend.device.create_sampler_u32(
     @wgpu.ADDRESS_MODE_CLAMP_TO_EDGE,
@@ -445,117 +455,86 @@ fn light_probe_generate_create_linear_mipmap_sampler(
 }
 
 ///|
-fn ensure_light_probe_environment_generator(
-  backend : GpuBackend,
-) -> GpuLightProbeEnvironmentGenerator raise GpuBackendError {
-  match backend.light_probe_environment_generator {
-    Some(generator) => generator
-    None => {
-      let pending_bgls : Array[@wgpu.BindGroupLayout] = []
-      defer (for layout in pending_bgls {
-        layout.release()
-      })
-      let pending_pipelines : Array[@wgpu.ComputePipeline] = []
-      defer (for pipeline in pending_pipelines {
-        pipeline.release()
-      })
-      let downsampling_first_bgl = light_probe_generate_create_bgl_downsampling_first(
-        backend,
-      )
-      pending_bgls.push(downsampling_first_bgl)
-      let downsampling_second_bgl = light_probe_generate_create_bgl_downsampling_second(
-        backend,
-      )
-      pending_bgls.push(downsampling_second_bgl)
-      let radiance_bgl = light_probe_generate_create_bgl_filtering(
-        backend, "radiance",
-      )
-      pending_bgls.push(radiance_bgl)
-      let irradiance_bgl = light_probe_generate_create_bgl_filtering(
-        backend, "irradiance",
-      )
-      pending_bgls.push(irradiance_bgl)
-      let copy_bgl = light_probe_generate_create_bgl_copy(backend)
-      pending_bgls.push(copy_bgl)
-      let first_source = light_probe_generate_downsample_source("FIRST_PASS")
-      let second_source = light_probe_generate_downsample_source("SECOND_PASS")
-      let filter_source = light_probe_generate_filter_source(backend)
-      let copy_source = load_wgsl_preprocessed(
-        backend.assets_base,
-        "pbr/light_probe/copy.wgsl",
-        HashMap([]),
-        default_wgsl_value_defines(),
-      )
-      let downsampling_first_pipeline = light_probe_generate_create_compute_pipeline(
-        backend, downsampling_first_bgl, first_source, "downsample_first", "mgstudio_light_probe_downsampling_first_pipeline",
-      )
-      pending_pipelines.push(downsampling_first_pipeline)
-      let downsampling_second_pipeline = light_probe_generate_create_compute_pipeline(
-        backend, downsampling_second_bgl, second_source, "downsample_second", "mgstudio_light_probe_downsampling_second_pipeline",
-      )
-      pending_pipelines.push(downsampling_second_pipeline)
-      let radiance_pipeline = light_probe_generate_create_compute_pipeline(
-        backend, radiance_bgl, filter_source, "generate_radiance_map", "mgstudio_light_probe_radiance_pipeline",
-      )
-      pending_pipelines.push(radiance_pipeline)
-      let irradiance_pipeline = light_probe_generate_create_compute_pipeline(
-        backend, irradiance_bgl, filter_source, "generate_irradiance_map", "mgstudio_light_probe_irradiance_pipeline",
-      )
-      pending_pipelines.push(irradiance_pipeline)
-      let copy_pipeline = light_probe_generate_create_compute_pipeline(
-        backend, copy_bgl, copy_source, "copy", "mgstudio_light_probe_copy_pipeline",
-      )
-      pending_pipelines.push(copy_pipeline)
-      let sampler = light_probe_generate_create_linear_mipmap_sampler(backend)
-      let generator = GpuLightProbeEnvironmentGenerator::{
-        downsampling_first_bgl,
-        downsampling_second_bgl,
-        radiance_bgl,
-        irradiance_bgl,
-        copy_bgl,
-        downsampling_first_pipeline,
-        downsampling_second_pipeline,
-        radiance_pipeline,
-        irradiance_pipeline,
-        copy_pipeline,
-        sampler,
-      }
-      backend.light_probe_environment_generator = Some(generator)
-      pending_pipelines.clear()
-      pending_bgls.clear()
-      generator
-    }
+fn create_light_probe_environment_generator(
+  backend : RenderContext,
+) -> GpuLightProbeEnvironmentGenerator raise RenderContextError {
+  let pending_bgls : Array[@wgpu.BindGroupLayout] = []
+  defer (for layout in pending_bgls {
+    layout.release()
+  })
+  let pending_pipelines : Array[@wgpu.ComputePipeline] = []
+  defer (for pipeline in pending_pipelines {
+    pipeline.release()
+  })
+  let downsampling_first_bgl = light_probe_generate_create_bgl_downsampling_first(
+    backend,
+  )
+  pending_bgls.push(downsampling_first_bgl)
+  let downsampling_second_bgl = light_probe_generate_create_bgl_downsampling_second(
+    backend,
+  )
+  pending_bgls.push(downsampling_second_bgl)
+  let radiance_bgl = light_probe_generate_create_bgl_filtering(
+    backend, "radiance",
+  )
+  pending_bgls.push(radiance_bgl)
+  let irradiance_bgl = light_probe_generate_create_bgl_filtering(
+    backend, "irradiance",
+  )
+  pending_bgls.push(irradiance_bgl)
+  let copy_bgl = light_probe_generate_create_bgl_copy(backend)
+  pending_bgls.push(copy_bgl)
+  let first_source = light_probe_generate_downsample_source("FIRST_PASS")
+  let second_source = light_probe_generate_downsample_source("SECOND_PASS")
+  let filter_source = light_probe_generate_filter_source()
+  let copy_source = load_wgsl_preprocessed(
+    "",
+    "pbr/light_probe/copy.wgsl",
+    HashMap([]),
+    default_wgsl_value_defines(),
+  )
+  let downsampling_first_pipeline = light_probe_generate_create_compute_pipeline(
+    backend, downsampling_first_bgl, first_source, "downsample_first", "mgstudio_light_probe_downsampling_first_pipeline",
+  )
+  pending_pipelines.push(downsampling_first_pipeline)
+  let downsampling_second_pipeline = light_probe_generate_create_compute_pipeline(
+    backend, downsampling_second_bgl, second_source, "downsample_second", "mgstudio_light_probe_downsampling_second_pipeline",
+  )
+  pending_pipelines.push(downsampling_second_pipeline)
+  let radiance_pipeline = light_probe_generate_create_compute_pipeline(
+    backend, radiance_bgl, filter_source, "generate_radiance_map", "mgstudio_light_probe_radiance_pipeline",
+  )
+  pending_pipelines.push(radiance_pipeline)
+  let irradiance_pipeline = light_probe_generate_create_compute_pipeline(
+    backend, irradiance_bgl, filter_source, "generate_irradiance_map", "mgstudio_light_probe_irradiance_pipeline",
+  )
+  pending_pipelines.push(irradiance_pipeline)
+  let copy_pipeline = light_probe_generate_create_compute_pipeline(
+    backend, copy_bgl, copy_source, "copy", "mgstudio_light_probe_copy_pipeline",
+  )
+  pending_pipelines.push(copy_pipeline)
+  let sampler = light_probe_generate_create_linear_mipmap_sampler(backend)
+  let generator = GpuLightProbeEnvironmentGenerator::{
+    downsampling_first_bgl,
+    downsampling_second_bgl,
+    radiance_bgl,
+    irradiance_bgl,
+    copy_bgl,
+    downsampling_first_pipeline,
+    downsampling_second_pipeline,
+    radiance_pipeline,
+    irradiance_pipeline,
+    copy_pipeline,
+    sampler,
   }
-}
-
-///|
-fn ensure_light_probe_intermediate_texture(
-  backend : GpuBackend,
-  source_texture_id : Int,
-  base_size : Int,
-  mip_count : Int,
-) -> GpuLightProbeIntermediateTexture {
-  match backend.light_probe_environment_intermediate {
-    Some(texture) =>
-      if texture.source_texture_id == source_texture_id &&
-        texture.base_size == base_size &&
-        texture.mip_count == mip_count {
-        texture
-      } else {
-        light_probe_generate_create_intermediate_texture(
-          backend, source_texture_id, base_size, mip_count,
-        )
-      }
-    _ =>
-      light_probe_generate_create_intermediate_texture(
-        backend, source_texture_id, base_size, mip_count,
-      )
-  }
+  pending_pipelines.clear()
+  pending_bgls.clear()
+  generator
 }
 
 ///|
 fn light_probe_generate_create_intermediate_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   source_texture_id : Int,
   base_size : Int,
   mip_count : Int,
@@ -578,24 +557,12 @@ fn light_probe_generate_create_intermediate_texture(
   let view = light_probe_generate_sample_array_view(
     texture, format, 0, mip_count, "mgstudio_light_probe_intermediate_environment_map_view",
   )
-  let intermediate = GpuLightProbeIntermediateTexture::{
-    source_texture_id,
-    base_size,
-    mip_count,
-    texture,
-    view,
-  }
-  let previous = backend.light_probe_environment_intermediate
-  backend.light_probe_environment_intermediate = Some(intermediate)
-  if previous is Some(old) {
-    old.release()
-  }
-  intermediate
+  { source_texture_id, base_size, mip_count, texture, view }
 }
 
 ///|
 fn light_probe_generate_create_placeholder_storage_view(
-  backend : GpuBackend,
+  backend : RenderContext,
   label : String,
 ) -> @wgpu.TextureView {
   let format = tf(@wgpu.TEXTURE_FORMAT_RGBA16_FLOAT)
@@ -625,7 +592,7 @@ fn light_probe_generate_create_placeholder_storage_view(
 
 ///|
 fn light_probe_generate_mip_storage_or_placeholder(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture : @wgpu.Texture,
   mip : Int,
   last_mip : Int,
@@ -645,12 +612,12 @@ fn light_probe_generate_mip_storage_or_placeholder(
 
 ///|
 fn light_probe_generate_create_bind_group_first(
-  backend : GpuBackend,
+  backend : RenderContext,
   generator : GpuLightProbeEnvironmentGenerator,
   source : GpuTextureInfo,
   intermediate : GpuLightProbeIntermediateTexture,
   constants_buffer : @wgpu.Buffer,
-) -> (@wgpu.BindGroup, @wgpu.TextureView, Array[@wgpu.TextureView]) raise GpuBackendError {
+) -> (@wgpu.BindGroup, @wgpu.TextureView, Array[@wgpu.TextureView]) raise RenderContextError {
   let views : Array[@wgpu.TextureView] = []
   let input_view = light_probe_generate_sample_array_view(
     source.texture,
@@ -693,11 +660,11 @@ fn light_probe_generate_create_bind_group_first(
 
 ///|
 fn light_probe_generate_create_bind_group_second(
-  backend : GpuBackend,
+  backend : RenderContext,
   generator : GpuLightProbeEnvironmentGenerator,
   intermediate : GpuLightProbeIntermediateTexture,
   constants_buffer : @wgpu.Buffer,
-) -> (@wgpu.BindGroup, @wgpu.TextureView, Array[@wgpu.TextureView]) raise GpuBackendError {
+) -> (@wgpu.BindGroup, @wgpu.TextureView, Array[@wgpu.TextureView]) raise RenderContextError {
   let views : Array[@wgpu.TextureView] = []
   let last_mip = intermediate.mip_count - 1
   let input_mip = if last_mip < 6 { last_mip } else { 6 }
@@ -741,11 +708,11 @@ fn light_probe_generate_create_bind_group_second(
 
 ///|
 fn light_probe_generate_create_copy_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   generator : GpuLightProbeEnvironmentGenerator,
   source : GpuTextureInfo,
   intermediate : GpuLightProbeIntermediateTexture,
-) -> (@wgpu.BindGroup, @wgpu.TextureView, @wgpu.TextureView) raise GpuBackendError {
+) -> (@wgpu.BindGroup, @wgpu.TextureView, @wgpu.TextureView) raise RenderContextError {
   let src_view = light_probe_generate_sample_array_view(
     source.texture,
     source.format,
@@ -781,7 +748,7 @@ fn light_probe_generate_create_copy_bind_group(
 
 ///|
 fn light_probe_generate_create_filter_bind_group(
-  backend : GpuBackend,
+  backend : RenderContext,
   layout : @wgpu.BindGroupLayout,
   sampler : @wgpu.Sampler,
   input_view : @wgpu.TextureView,
@@ -790,7 +757,7 @@ fn light_probe_generate_create_filter_bind_group(
   constants_buffer : @wgpu.Buffer,
   blue_noise : GpuTextureInfo,
   label : String,
-) -> (@wgpu.BindGroup, @wgpu.TextureView, @wgpu.TextureView, Bool) raise GpuBackendError {
+) -> (@wgpu.BindGroup, @wgpu.TextureView, @wgpu.TextureView, Bool) raise RenderContextError {
   let output_view = light_probe_generate_storage_view(
     output_texture.texture,
     output_texture.format,
@@ -837,15 +804,17 @@ fn light_probe_generate_create_filter_bind_group(
 }
 
 ///|
-fn GpuBackend::generate_environment_map_light(
-  self : GpuBackend,
+fn RenderContext::generate_environment_map_light(
+  self : RenderContext,
+  generator : GpuLightProbeEnvironmentGenerator,
+  intermediate : GpuLightProbeIntermediateTexture,
   source_texture_id : Int,
   diffuse_texture_id : Int,
   specular_texture_id : Int,
   blue_noise_texture_id : Int,
-) -> Unit raise GpuBackendError {
-  guard self.frame is Some(frame) else { return }
-  guard self.pass_state is Some(pass_state) else { return }
+) -> Unit raise RenderContextError {
+  guard self.active_frame() is Some(frame) else { return }
+  guard self.active_pass_state() is Some(pass_state) else { return }
   guard find_texture(self, source_texture_id) is Some(source) else { return }
   guard find_texture(self, diffuse_texture_id) is Some(diffuse) else { return }
   guard find_texture(self, specular_texture_id) is Some(specular) else {
@@ -854,12 +823,11 @@ fn GpuBackend::generate_environment_map_light(
   guard find_texture(self, blue_noise_texture_id) is Some(blue_noise) else {
     return
   }
-  let generator = ensure_light_probe_environment_generator(self)
   let base_size = source.width
   let mip_count = light_probe_generate_mip_count(base_size)
-  let intermediate = ensure_light_probe_intermediate_texture(
-    self, source_texture_id, base_size, mip_count,
-  )
+  if !intermediate.matches(source_texture_id, base_size, mip_count) {
+    return
+  }
   let downsampling_constants = light_probe_generate_create_uniform_buffer(
     self,
     light_probe_generate_downsampling_constants_bytes(mip_count, base_size),
@@ -1014,18 +982,52 @@ fn GpuBackend::generate_environment_map_light(
 }
 
 ///|
-pub fn host_gpu_generate_environment_map_light(
+pub fn create_light_probe_environment_generator_for_world(
+  world : @ecs.World,
+) -> GpuLightProbeEnvironmentGenerator? {
+  try {
+    guard render_context_for_world(world) is Some(backend) else { return None }
+    Some(create_light_probe_environment_generator(backend))
+  } catch {
+    err => {
+      debug_runtime_error("create_light_probe_environment_generator", err)
+      None
+    }
+  }
+}
+
+///|
+pub fn create_light_probe_intermediate_texture_for_world(
+  world : @ecs.World,
+  source_texture_id~ : Int,
+  base_size~ : Int,
+  mip_count~ : Int,
+) -> GpuLightProbeIntermediateTexture? {
+  guard render_context_for_world(world) is Some(backend) else { return None }
+  Some(
+    light_probe_generate_create_intermediate_texture(
+      backend, source_texture_id, base_size, mip_count,
+    ),
+  )
+}
+
+///|
+pub fn execute_environment_map_light_generation_for_world(
+  world : @ecs.World,
+  generator : GpuLightProbeEnvironmentGenerator,
+  intermediate : GpuLightProbeIntermediateTexture,
   source_texture_id~ : Int,
   diffuse_texture_id~ : Int,
   specular_texture_id~ : Int,
   blue_noise_texture_id~ : Int,
 ) -> Unit {
   try {
-    guard ensure_backend() is Some(backend) else { return }
+    guard render_context_for_world(world) is Some(backend) else { return }
     backend.generate_environment_map_light(
-      source_texture_id, diffuse_texture_id, specular_texture_id, blue_noise_texture_id,
+      generator, intermediate, source_texture_id, diffuse_texture_id, specular_texture_id,
+      blue_noise_texture_id,
     )
   } catch {
-    err => debug_runtime_error("generate_environment_map_light", err)
+    err => debug_runtime_error("execute_environment_map_light_generation", err)
   }
 }

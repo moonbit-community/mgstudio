@@ -26,8 +26,9 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     "pbr/meshlet/cull_instances.wgsl",
     @asset.asset_text_to_bytes(cull_instances_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
+  @shader_source.load_embedded_shader_source_with_import_path(
     "pbr/meshlet/dummy_visibility_buffer_resolve.wgsl", dummy_visibility_buffer_resolve_wgsl_source,
+    "bevy_pbr::meshlet_visibility_buffer_resolve",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "pbr/meshlet/dummy_visibility_buffer_resolve.wgsl",
@@ -40,15 +41,15 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     "pbr/meshlet/fill_counts.wgsl",
     @asset.asset_text_to_bytes(fill_counts_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
-    "pbr/meshlet/meshlet_bindings.wgsl", meshlet_bindings_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "pbr/meshlet/meshlet_bindings.wgsl", meshlet_bindings_wgsl_source, "bevy_pbr::meshlet_bindings",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "pbr/meshlet/meshlet_bindings.wgsl",
     @asset.asset_text_to_bytes(meshlet_bindings_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
-    "pbr/meshlet/meshlet_cull_shared.wgsl", meshlet_cull_shared_wgsl_source,
+  @shader_source.load_embedded_shader_source_with_import_path(
+    "pbr/meshlet/meshlet_cull_shared.wgsl", meshlet_cull_shared_wgsl_source, "bevy_pbr::meshlet_cull_shared",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "pbr/meshlet/meshlet_cull_shared.wgsl",
@@ -82,8 +83,9 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     "pbr/meshlet/visibility_buffer_hardware_raster.wgsl",
     @asset.asset_text_to_bytes(visibility_buffer_hardware_raster_wgsl_source),
   )
-  @shader_source.load_embedded_shader_source(
+  @shader_source.load_embedded_shader_source_with_import_path(
     "pbr/meshlet/visibility_buffer_resolve.wgsl", visibility_buffer_resolve_wgsl_source,
+    "bevy_pbr::meshlet_visibility_buffer_resolve",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "pbr/meshlet/visibility_buffer_resolve.wgsl",

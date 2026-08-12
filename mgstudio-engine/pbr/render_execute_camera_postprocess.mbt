@@ -45,10 +45,8 @@ fn render3d_execute_camera_postprocess(
   viewport_depth_min : Float,
   viewport_depth_max : Float,
   clear_enabled : Bool,
-  delta_seconds : Float,
   cleared_targets_this_frame : Array[Int],
 ) -> Unit {
-  let source_world = @render.render_source_world(world)
   fn pass_viewport(target_id : Int) -> (Int, Int, Int, Int) {
     @pbr_render.render3d_pass_viewport_for_target(
       target_id,
@@ -66,7 +64,7 @@ fn render3d_execute_camera_postprocess(
     @post_process_motion_blur.motion_blur_render_resources_for_view(
       world, camera_render_entity,
     )
-    is Some(motion_blur_render_resources) {
+    is Some(_) {
     if bloom_enabled || tonemap_postprocess_enabled {
       let post_motion_blur_target_id = render3d_transmission_source_target_get_or_create(
         world, camera_entity, view_width, view_height,
@@ -77,7 +75,8 @@ fn render3d_execute_camera_postprocess(
         post_motion_blur_viewport_width,
         post_motion_blur_viewport_height,
       ) = pass_viewport(post_motion_blur_target_id)
-      @render.host_gpu_begin_pass(
+      @render.begin_pass_for_world(
+        world,
         target_id=post_motion_blur_target_id,
         width=view_width_logical,
         height=view_height_logical,
@@ -99,16 +98,12 @@ fn render3d_execute_camera_postprocess(
           cleared_targets_this_frame, post_motion_blur_target_id, clear_enabled,
         ),
       )
-      @render.host_gpu_draw_motion_blur(
-        scene_texture_id=scene_target_id,
-        velocity_texture_id=velocity_target_id,
-        pipeline=motion_blur_render_resources.pipeline,
-        sampler=motion_blur_render_resources.sampler,
-        settings_buffer=motion_blur_render_resources.settings_buffer,
-        settings_offset=motion_blur_render_resources.settings_offset,
-        globals_buffer=motion_blur_render_resources.globals_buffer,
+      ignore(
+        @post_process_motion_blur.draw_motion_blur_for_view(
+          world, camera_render_entity, scene_target_id, velocity_target_id,
+        ),
       )
-      @render.host_gpu_end_pass()
+      @render.end_pass_for_world(world)
       final_source_texture_id = post_motion_blur_target_id
     } else {
       let (
@@ -117,7 +112,8 @@ fn render3d_execute_camera_postprocess(
         motion_blur_present_viewport_width,
         motion_blur_present_viewport_height,
       ) = pass_viewport(camera.target_id)
-      @render.host_gpu_begin_pass(
+      @render.begin_pass_for_world(
+        world,
         target_id=camera.target_id,
         width=view_width_logical,
         height=view_height_logical,
@@ -141,16 +137,12 @@ fn render3d_execute_camera_postprocess(
           clear_enabled,
         ),
       )
-      @render.host_gpu_draw_motion_blur(
-        scene_texture_id=scene_target_id,
-        velocity_texture_id=velocity_target_id,
-        pipeline=motion_blur_render_resources.pipeline,
-        sampler=motion_blur_render_resources.sampler,
-        settings_buffer=motion_blur_render_resources.settings_buffer,
-        settings_offset=motion_blur_render_resources.settings_offset,
-        globals_buffer=motion_blur_render_resources.globals_buffer,
+      ignore(
+        @post_process_motion_blur.draw_motion_blur_for_view(
+          world, camera_render_entity, scene_target_id, velocity_target_id,
+        ),
       )
-      @render.host_gpu_end_pass()
+      @render.end_pass_for_world(world)
     }
   } else if scene_target_id != camera.target_id {
     final_source_texture_id = scene_target_id
@@ -182,7 +174,8 @@ fn render3d_execute_camera_postprocess(
         taa_viewport_width,
         taa_viewport_height,
       ) = pass_viewport(taa_target_id)
-      @render.host_gpu_begin_pass(
+      @render.begin_pass_for_world(
+        world,
         target_id=taa_target_id,
         width=view_width_logical,
         height=view_height_logical,
@@ -204,21 +197,24 @@ fn render3d_execute_camera_postprocess(
           cleared_targets_this_frame, taa_target_id, clear_enabled,
         ),
       )
-      @render.host_gpu_draw_taa(
-        camera_key_hi=camera_entity.id,
-        camera_key_lo=camera_entity.generation,
-        scene_texture_id=taa_source_texture_id,
-        motion_vector_texture_id=prepass_motion_vector_texture_id,
-        depth_texture_id=prepass_depth_texture_id,
-        reset=match camera.temporal_anti_aliasing {
-          Some(taa) => taa.reset
-          None => false
-        },
-        tonemap=camera.hdr_enabled,
-        view_width~,
-        view_height~,
+      ignore(
+        @taa.draw_temporal_anti_aliasing(
+          world,
+          camera_entity.id,
+          camera_entity.generation,
+          taa_source_texture_id,
+          prepass_motion_vector_texture_id,
+          prepass_depth_texture_id,
+          match camera.temporal_anti_aliasing {
+            Some(taa) => taa.reset
+            None => false
+          },
+          camera.hdr_enabled,
+          view_width,
+          view_height,
+        ),
       )
-      @render.host_gpu_end_pass()
+      @render.end_pass_for_world(world)
       final_source_texture_id = if taa_has_later_postprocess {
         taa_target_id
       } else {
@@ -243,7 +239,8 @@ fn render3d_execute_camera_postprocess(
           auto_exposure_viewport_width,
           auto_exposure_viewport_height,
         ) = pass_viewport(camera.target_id)
-        @render.host_gpu_begin_pass(
+        @render.begin_pass_for_world(
+          world,
           target_id=camera.target_id,
           width=view_width_logical,
           height=view_height_logical,
@@ -268,16 +265,10 @@ fn render3d_execute_camera_postprocess(
           ),
         )
         render3d_apply_camera_auto_exposure(
-          world,
-          camera_entity,
-          auto_exposure_settings,
-          camera.color_grading,
-          postprocess_source_texture_id,
-          view_width_logical,
-          view_height_logical,
-          delta_seconds,
+          world, camera_render_entity, auto_exposure_settings, postprocess_source_texture_id,
+          view_width_logical, view_height_logical,
         )
-        @render.host_gpu_end_pass()
+        @render.end_pass_for_world(world)
       }
       if bloom_enabled && camera.bloom is Some(bloom) {
         @app.timeline_trace_emit_counter_int(
@@ -289,8 +280,9 @@ fn render3d_execute_camera_postprocess(
           bloom_viewport_width,
           bloom_viewport_height,
         ) = pass_viewport(camera.target_id)
-        @render.host_gpu_begin_pass(
-          target_id=camera.target_id,
+        @render.begin_pass_for_world(
+          world,
+          target_id=postprocess_source_texture_id,
           width=view_width_logical,
           height=view_height_logical,
           clear_r=clear_color.r,
@@ -307,16 +299,13 @@ fn render3d_execute_camera_postprocess(
           viewport_height=bloom_viewport_height,
           viewport_depth_min~,
           viewport_depth_max~,
-          clear_enabled=@pbr_render.render3d_pass_clear_enabled_for_target(
-            cleared_targets_this_frame,
-            camera.target_id,
-            clear_enabled,
-          ),
+          clear_enabled=0,
         )
         render3d_draw_camera_bloom_stage(
-          postprocess_source_texture_id, bloom, view_width_logical, view_height_logical,
+          world, camera_entity, postprocess_source_texture_id, bloom, view_width_logical,
+          view_height_logical,
         )
-        @render.host_gpu_end_pass()
+        @render.end_pass_for_world(world)
       }
       let postprocess_stage_count = (if effect_stack_postprocess_enabled {
           1
@@ -351,7 +340,8 @@ fn render3d_execute_camera_postprocess(
             effect_stack_viewport_width,
             effect_stack_viewport_height,
           ) = pass_viewport(stage_target_id)
-          @render.host_gpu_begin_pass(
+          @render.begin_pass_for_world(
+            world,
             target_id=stage_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -374,13 +364,13 @@ fn render3d_execute_camera_postprocess(
             ),
           )
           render3d_draw_camera_effect_stack_stage(
+            world,
+            camera_render_entity,
             current_source_texture_id,
             camera.chromatic_aberration,
             camera.vignette,
-            view_width_logical,
-            view_height_logical,
           )
-          @render.host_gpu_end_pass()
+          @render.end_pass_for_world(world)
           current_source_texture_id = stage_target_id
           stage_index = stage_index + 1
         }
@@ -399,7 +389,8 @@ fn render3d_execute_camera_postprocess(
             custom_postprocess_viewport_width,
             custom_postprocess_viewport_height,
           ) = pass_viewport(stage_target_id)
-          @render.host_gpu_begin_pass(
+          @render.begin_pass_for_world(
+            world,
             target_id=stage_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -422,13 +413,12 @@ fn render3d_execute_camera_postprocess(
             ),
           )
           render3d_draw_camera_custom_post_process_stage(
-            source_world,
+            world,
+            camera_render_entity,
             current_source_texture_id,
             camera.custom_post_process3d,
-            view_width_logical,
-            view_height_logical,
           )
-          @render.host_gpu_end_pass()
+          @render.end_pass_for_world(world)
           current_source_texture_id = stage_target_id
           stage_index = stage_index + 1
         }
@@ -483,7 +473,8 @@ fn render3d_execute_camera_postprocess(
             tonemapping_viewport_width,
             tonemapping_viewport_height,
           ) = pass_viewport(stage_target_id)
-          @render.host_gpu_begin_pass(
+          @render.begin_pass_for_world(
+            world,
             target_id=stage_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -505,14 +496,9 @@ fn render3d_execute_camera_postprocess(
               cleared_targets_this_frame, stage_target_id, clear_enabled,
             ),
           )
-          if camera.auto_exposure is Some(_) {
-            @render.host_gpu_activate_auto_exposure_view_state(
-              view_key_hi=camera_entity.id,
-              view_key_lo=camera_entity.generation,
-            )
-          }
           render3d_draw_camera_tonemapping_stage(
             world,
+            camera_render_entity,
             current_source_texture_id,
             effective_exposure,
             camera.tonemapping,
@@ -522,7 +508,7 @@ fn render3d_execute_camera_postprocess(
             view_width_logical,
             view_height_logical,
           )
-          @render.host_gpu_end_pass()
+          @render.end_pass_for_world(world)
           current_source_texture_id = stage_target_id
           stage_index = stage_index + 1
         }
@@ -541,7 +527,8 @@ fn render3d_execute_camera_postprocess(
             fxaa_viewport_width,
             fxaa_viewport_height,
           ) = pass_viewport(stage_target_id)
-          @render.host_gpu_begin_pass(
+          @render.begin_pass_for_world(
+            world,
             target_id=stage_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -564,12 +551,13 @@ fn render3d_execute_camera_postprocess(
             ),
           )
           render3d_draw_camera_fxaa_stage(
+            world,
             current_source_texture_id,
             camera.fxaa,
             view_width_logical,
             view_height_logical,
           )
-          @render.host_gpu_end_pass()
+          @render.end_pass_for_world(world)
           current_source_texture_id = stage_target_id
           stage_index = stage_index + 1
         }
@@ -588,7 +576,8 @@ fn render3d_execute_camera_postprocess(
             cas_viewport_width,
             cas_viewport_height,
           ) = pass_viewport(stage_target_id)
-          @render.host_gpu_begin_pass(
+          @render.begin_pass_for_world(
+            world,
             target_id=stage_target_id,
             width=view_width_logical,
             height=view_height_logical,
@@ -611,12 +600,50 @@ fn render3d_execute_camera_postprocess(
             ),
           )
           render3d_draw_camera_cas_stage(
+            world,
             current_source_texture_id,
             camera.contrast_adaptive_sharpening,
             view_width_logical,
             view_height_logical,
           )
-          @render.host_gpu_end_pass()
+          @render.end_pass_for_world(world)
+          current_source_texture_id = stage_target_id
+          stage_index = stage_index + 1
+        }
+        if current_source_texture_id != camera.target_id {
+          let (
+            upscaling_viewport_x,
+            upscaling_viewport_y,
+            upscaling_viewport_width,
+            upscaling_viewport_height,
+          ) = pass_viewport(camera.target_id)
+          @render.begin_pass_for_world(
+            world,
+            target_id=camera.target_id,
+            width=view_width_logical,
+            height=view_height_logical,
+            clear_r=clear_color.r,
+            clear_g=clear_color.g,
+            clear_b=clear_color.b,
+            clear_a=clear_color.a,
+            camera_x=0.0F,
+            camera_y=0.0F,
+            camera_rotation=0.0F,
+            camera_scale=1.0F,
+            viewport_x=upscaling_viewport_x,
+            viewport_y=upscaling_viewport_y,
+            viewport_width=upscaling_viewport_width,
+            viewport_height=upscaling_viewport_height,
+            viewport_depth_min~,
+            viewport_depth_max~,
+            clear_enabled=@pbr_render.render3d_pass_clear_enabled_for_target(
+              cleared_targets_this_frame,
+              camera.target_id,
+              clear_enabled,
+            ),
+          )
+          ignore(@blit.blit_draw(world, current_source_texture_id))
+          @render.end_pass_for_world(world)
         }
       } else if postprocess_source_texture_id != camera.target_id {
         let (
@@ -625,7 +652,8 @@ fn render3d_execute_camera_postprocess(
           postprocess_present_viewport_width,
           postprocess_present_viewport_height,
         ) = pass_viewport(camera.target_id)
-        @render.host_gpu_begin_pass(
+        @render.begin_pass_for_world(
+          world,
           target_id=camera.target_id,
           width=view_width_logical,
           height=view_height_logical,
@@ -658,6 +686,7 @@ fn render3d_execute_camera_postprocess(
           // shader to avoid dark fp16->surface blits on this path.
           render3d_draw_camera_tonemapping_stage(
             world,
+            camera_render_entity,
             postprocess_source_texture_id,
             Some(Exposure::new(0.0F)),
             None,
@@ -671,24 +700,9 @@ fn render3d_execute_camera_postprocess(
           @app.timeline_trace_emit_counter_int(
             "render_3d_camera_postprocess_final_copy_sprite_uv", 1,
           )
-          @render.host_gpu_draw_sprite_uv(
-            texture_id=postprocess_source_texture_id,
-            x=0.0F,
-            y=0.0F,
-            rotation=0.0F,
-            scale_x=Float::from_double(view_width_logical.to_double()) / 128.0F,
-            scale_y=Float::from_double(view_height_logical.to_double()) / 128.0F,
-            color_r=1.0F,
-            color_g=1.0F,
-            color_b=1.0F,
-            color_a=1.0F,
-            uv_min_x=0.0F,
-            uv_min_y=0.0F,
-            uv_max_x=1.0F,
-            uv_max_y=1.0F,
-          )
+          ignore(@blit.blit_draw(world, postprocess_source_texture_id))
         }
-        @render.host_gpu_end_pass()
+        @render.end_pass_for_world(world)
       }
     }
   } else if final_source_texture_id >= 0 {
@@ -701,7 +715,8 @@ fn render3d_execute_camera_postprocess(
       final_present_viewport_width,
       final_present_viewport_height,
     ) = pass_viewport(camera.target_id)
-    @render.host_gpu_begin_pass(
+    @render.begin_pass_for_world(
+      world,
       target_id=camera.target_id,
       width=view_width_logical,
       height=view_height_logical,
@@ -725,23 +740,8 @@ fn render3d_execute_camera_postprocess(
         clear_enabled,
       ),
     )
-    @render.host_gpu_draw_sprite_uv(
-      texture_id=final_source_texture_id,
-      x=0.0F,
-      y=0.0F,
-      rotation=0.0F,
-      scale_x=Float::from_double(view_width_logical.to_double()) / 128.0F,
-      scale_y=Float::from_double(view_height_logical.to_double()) / 128.0F,
-      color_r=1.0F,
-      color_g=1.0F,
-      color_b=1.0F,
-      color_a=1.0F,
-      uv_min_x=0.0F,
-      uv_min_y=0.0F,
-      uv_max_x=1.0F,
-      uv_max_y=1.0F,
-    )
-    @render.host_gpu_end_pass()
+    ignore(@blit.blit_draw(world, final_source_texture_id))
+    @render.end_pass_for_world(world)
   }
 }
 
@@ -836,96 +836,22 @@ fn render3d_tonemapping_lut_handles(
 }
 
 ///|
-priv struct Render3dAutoExposureCurveGpuData {
-  lut : Bytes
-  min_log_lum : Float
-  max_log_lum : Float
-  min_compensation : Float
-  max_compensation : Float
-}
-
-///|
-fn render3d_default_auto_exposure_curve_gpu_data() -> Render3dAutoExposureCurveGpuData {
-  {
-    lut: Bytes::makei(256, _ => 0),
-    min_log_lum: 0.0F,
-    max_log_lum: 0.0F,
-    min_compensation: 0.0F,
-    max_compensation: 0.0F,
-  }
-}
-
-///|
-fn render3d_auto_exposure_curve_gpu_data(
-  world : @ecs.World,
-  curve_handle : @asset.Handle[AutoExposureCompensationCurve]?,
-) -> Render3dAutoExposureCurveGpuData {
-  let key : @ecs.ResourceKey[@asset.Assets[AutoExposureCompensationCurve]] = @asset.assets_resource_key()
-  guard world.get_resource(key) is Some(curves) else {
-    return render3d_default_auto_exposure_curve_gpu_data()
-  }
-  let resolved_handle = match curve_handle {
-    Some(handle) => handle
-    None => @asset.Handle::new(0)
-  }
-  match curves.get(resolved_handle) {
-    Some(curve) =>
-      {
-        lut: curve.lut,
-        min_log_lum: curve.min_log_lum,
-        max_log_lum: curve.max_log_lum,
-        min_compensation: curve.min_compensation,
-        max_compensation: curve.max_compensation,
-      }
-    None => render3d_default_auto_exposure_curve_gpu_data()
-  }
-}
-
-///|
 fn render3d_apply_camera_auto_exposure(
   world : @ecs.World,
-  camera_entity : @core.Entity,
+  camera_render_entity : @core.Entity,
   auto_exposure : AutoExposure,
-  color_grading : @post_process.ColorGrading?,
   scene_texture_id : Int,
   view_width_logical : Int,
   view_height_logical : Int,
-  delta_time : Float,
 ) -> Unit {
   if scene_texture_id < 0 || view_width_logical <= 0 || view_height_logical <= 0 {
     return
   }
-  let curve = render3d_auto_exposure_curve_gpu_data(
-    world,
-    auto_exposure.compensation_curve,
-  )
-  let color_grading_uniform = @render.host_color_grading_from_post_process(
-    color_grading,
-  )
-  @render.host_gpu_apply_auto_exposure(
-    view_key_hi=camera_entity.id,
-    view_key_lo=camera_entity.generation,
-    scene_texture_id~,
-    min_ev100=auto_exposure.min_ev100,
-    max_ev100=auto_exposure.max_ev100,
-    low_percent=auto_exposure.low_percent,
-    high_percent=auto_exposure.high_percent,
-    speed_brighten=auto_exposure.speed_brighten,
-    speed_darken=auto_exposure.speed_darken,
-    exponential_transition_distance=auto_exposure.exponential_transition_distance,
-    delta_time~,
-    color_grading=color_grading_uniform,
-    metering_mask_texture_id=match auto_exposure.metering_mask {
-      Some(mask) => mask.id()
-      None => -1
-    },
-    compensation_curve_lut=curve.lut,
-    compensation_curve_min_log_lum=curve.min_log_lum,
-    compensation_curve_max_log_lum=curve.max_log_lum,
-    compensation_curve_min_compensation=curve.min_compensation,
-    compensation_curve_max_compensation=curve.max_compensation,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  ignore(
+    @post_process_auto_exposure.draw_auto_exposure(
+      world, camera_render_entity, scene_texture_id, auto_exposure, view_width_logical,
+      view_height_logical,
+    ),
   )
 }
 
@@ -1012,138 +938,6 @@ fn render3d_tonemapping_mode_to_int(mode : Tonemapping) -> Int {
 }
 
 ///|
-fn render3d_fxaa_sensitivity_mode_int(sensitivity : FxaaSensitivity) -> Int {
-  match sensitivity {
-    Low => 0
-    Medium => 1
-    High => 2
-    Ultra => 3
-    Extreme => 4
-  }
-}
-
-///|
-fn render3d_fxaa_postprocess_values(fxaa : Fxaa?) -> (Int, Int, Int) {
-  match fxaa {
-    Some(value) =>
-      (
-        if value.enabled {
-          1
-        } else {
-          0
-        },
-        render3d_fxaa_sensitivity_mode_int(value.edge_threshold),
-        render3d_fxaa_sensitivity_mode_int(value.edge_threshold_min),
-      )
-    None =>
-      (
-        0,
-        render3d_fxaa_sensitivity_mode_int(FxaaSensitivity::default()),
-        render3d_fxaa_sensitivity_mode_int(FxaaSensitivity::default()),
-      )
-  }
-}
-
-///|
-fn render3d_chromatic_aberration_postprocess_values(
-  chromatic_aberration : ChromaticAberration?,
-) -> (Float, Int) {
-  match chromatic_aberration {
-    Some(value) =>
-      (
-        if value.intensity < 0.0F {
-          0.0F
-        } else {
-          value.intensity
-        },
-        if value.max_samples <= 0 {
-          1
-        } else {
-          value.max_samples
-        },
-      )
-    None => {
-      let defaults = @post_process.ChromaticAberration::ChromaticAberration()
-      (0.0F, defaults.max_samples)
-    }
-  }
-}
-
-///|
-fn render3d_vignette_postprocess_values(
-  vignette : Vignette?,
-) -> (
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-  Float,
-) {
-  match vignette {
-    Some(value) => {
-      let safe_edge_compensation = if value.edge_compensation < 0.0F {
-        0.0F
-      } else if value.edge_compensation > 1.0F {
-        1.0F
-      } else {
-        value.edge_compensation
-      }
-      (
-        if value.intensity < 0.0F {
-          0.0F
-        } else {
-          value.intensity
-        },
-        if value.radius < 0.0F {
-          0.0F
-        } else {
-          value.radius
-        },
-        if value.smoothness <= 0.01F {
-          0.01F
-        } else {
-          value.smoothness
-        },
-        if value.roundness <= 0.01F {
-          0.01F
-        } else {
-          value.roundness
-        },
-        value.center.x,
-        value.center.y,
-        safe_edge_compensation,
-        value.color.r,
-        value.color.g,
-        value.color.b,
-        value.color.a,
-      )
-    }
-    None => {
-      let defaults = @post_process.Vignette::Vignette()
-      (
-        0.0F,
-        defaults.radius,
-        defaults.smoothness,
-        defaults.roundness,
-        defaults.center.x,
-        defaults.center.y,
-        defaults.edge_compensation,
-        defaults.color.r,
-        defaults.color.g,
-        defaults.color.b,
-        defaults.color.a,
-      )
-    }
-  }
-}
-
-///|
 fn render3d_postprocess_stage_target(
   source_texture_id : Int,
   scene_texture_id : Int,
@@ -1152,9 +946,10 @@ fn render3d_postprocess_stage_target(
   stage_index : Int,
   stage_count : Int,
 ) -> Int {
-  if stage_index >= stage_count - 1 {
-    camera_target_id
-  } else if source_texture_id == ping_texture_id {
+  camera_target_id |> ignore
+  stage_index |> ignore
+  stage_count |> ignore
+  if source_texture_id == ping_texture_id {
     scene_texture_id
   } else {
     ping_texture_id
@@ -1163,100 +958,44 @@ fn render3d_postprocess_stage_target(
 
 ///|
 fn render3d_draw_camera_effect_stack_stage(
+  world : @ecs.World,
+  camera_render_entity : @core.Entity,
   scene_texture_id : Int,
   chromatic_aberration : ChromaticAberration?,
   vignette : Vignette?,
-  view_width_logical : Int,
-  view_height_logical : Int,
 ) -> Unit {
   if !render3d_effect_stack_enabled(chromatic_aberration, vignette) {
     return
   }
-  let (chromatic_aberration_intensity, chromatic_aberration_max_samples) = render3d_chromatic_aberration_postprocess_values(
-    chromatic_aberration,
-  )
-  let (
-    vignette_intensity,
-    vignette_radius,
-    vignette_smoothness,
-    vignette_roundness,
-    vignette_center_x,
-    vignette_center_y,
-    vignette_edge_compensation,
-    vignette_color_r,
-    vignette_color_g,
-    vignette_color_b,
-    vignette_color_a,
-  ) = render3d_vignette_postprocess_values(vignette)
-  @render.host_gpu_draw_effect_stack(
-    scene_texture_id~,
-    chromatic_aberration_intensity~,
-    chromatic_aberration_max_samples~,
-    vignette_intensity~,
-    vignette_radius~,
-    vignette_smoothness~,
-    vignette_roundness~,
-    vignette_center_x~,
-    vignette_center_y~,
-    vignette_edge_compensation~,
-    vignette_color_r~,
-    vignette_color_g~,
-    vignette_color_b~,
-    vignette_color_a~,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  ignore(
+    @post_process_effect_stack.draw_effect_stack(
+      world, camera_render_entity, scene_texture_id, chromatic_aberration, vignette,
+    ),
   )
 }
 
 ///|
 fn render3d_draw_camera_custom_post_process_stage(
-  source_world : @ecs.World,
+  world : @ecs.World,
+  camera_render_entity : @core.Entity,
   scene_texture_id : Int,
   custom_post_process3d : CustomPostProcess3d?,
-  view_width_logical : Int,
-  view_height_logical : Int,
 ) -> Unit {
   if !render3d_custom_post_process_enabled(custom_post_process3d) {
     return
   }
   guard custom_post_process3d is Some(custom_post_process) else { return }
-  let shader_path = custom_post_process.shader_path.trim().to_owned()
-  if @shader.shader_path_is_wesl(shader_path) {
-    @shader_runtime_render.shader_register_wesl_runtime_source(
-      source_world,
-      shader_path,
-      [],
-    ) catch {
-      err =>
-        abort(
-          "failed to compile render3d wesl postprocess shader: \{shader_path}: \{err.message()}",
-        )
-    }
-  } else {
-    @shader_runtime_render.shader_register_wgsl_runtime_source(
-      source_world, shader_path,
-    )
-  }
-  @render.host_gpu_draw_custom_postprocess3d(
-    scene_texture_id~,
-    shader_path~,
-    fragment_entry=if custom_post_process.fragment_entry.trim().to_owned() == "" {
-      "fragment_main"
-    } else {
-      custom_post_process.fragment_entry.trim().to_owned()
-    },
-    uniform_x=custom_post_process.uniform_x,
-    uniform_y=custom_post_process.uniform_y,
-    uniform_z=custom_post_process.uniform_z,
-    uniform_w=custom_post_process.uniform_w,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  ignore(
+    @post_process.draw_custom_post_process3d(
+      world, camera_render_entity, scene_texture_id, custom_post_process,
+    ),
   )
 }
 
 ///|
 fn render3d_draw_camera_tonemapping_stage(
   world : @ecs.World,
+  view_entity : @core.Entity,
   scene_texture_id : Int,
   exposure : Exposure?,
   tonemapping : Tonemapping?,
@@ -1272,59 +1011,36 @@ fn render3d_draw_camera_tonemapping_stage(
     ) {
     return
   }
-  let exposure_value = match exposure {
-    Some(value) => value.exposure()
-    None => Exposure::Exposure().exposure()
-  }
-  let luts = render3d_tonemapping_lut_handles(world)
-  let color_grading_uniform = @render.host_color_grading_from_post_process(
-    color_grading,
-  )
-  @render.host_gpu_draw_tonemapping3d(
-    scene_texture_id~,
-    exposure=exposure_value,
-    tonemapping_mode=match tonemapping {
-      Some(mode) => render3d_tonemapping_mode_to_int(mode)
-      None => 0
-    },
-    deband_dither_enabled=match deband_dither {
-      Some(Enabled) => 1
-      _ => 0
-    },
-    view_width=view_width_logical,
-    view_height=view_height_logical,
-    agx_lut_texture_id=luts.agx.id(),
-    tony_lut_texture_id=luts.tony_mc_mapface.id(),
-    blender_lut_texture_id=luts.blender_filmic.id(),
-    color_grading=color_grading_uniform,
+  exposure |> ignore
+  view_width_logical |> ignore
+  view_height_logical |> ignore
+  ignore(
+    @tonemapping.draw_tonemapping(
+      world,
+      view_entity,
+      scene_texture_id,
+      tonemapping.unwrap_or(None),
+    ),
   )
 }
 
 ///|
 fn render3d_draw_camera_fxaa_stage(
+  world : @ecs.World,
   scene_texture_id : Int,
   fxaa : Fxaa?,
   view_width_logical : Int,
   view_height_logical : Int,
 ) -> Unit {
-  let (fxaa_enabled, fxaa_edge_threshold_mode, fxaa_edge_threshold_min_mode) = render3d_fxaa_postprocess_values(
-    fxaa,
-  )
-  if fxaa_enabled == 0 {
-    return
-  }
-  @render.host_gpu_draw_fxaa(
-    scene_texture_id~,
-    fxaa_enabled~,
-    fxaa_edge_threshold_mode~,
-    fxaa_edge_threshold_min_mode~,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
-  )
+  guard fxaa is Some(value) && value.enabled else { return }
+  view_width_logical |> ignore
+  view_height_logical |> ignore
+  ignore(@fxaa.draw_fxaa(world, scene_texture_id, value))
 }
 
 ///|
 fn render3d_draw_camera_cas_stage(
+  world : @ecs.World,
   scene_texture_id : Int,
   cas : @cas.ContrastAdaptiveSharpening?,
   view_width_logical : Int,
@@ -1332,17 +1048,22 @@ fn render3d_draw_camera_cas_stage(
 ) -> Unit {
   guard render3d_cas_enabled(cas) else { return }
   guard cas is Some(value) else { return }
-  @render.host_gpu_draw_contrast_adaptive_sharpening(
-    scene_texture_id~,
-    sharpness=value.sharpening_strength,
-    denoise=value.denoise,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  view_width_logical |> ignore
+  view_height_logical |> ignore
+  ignore(
+    @cas.draw_contrast_adaptive_sharpening(
+      world,
+      scene_texture_id,
+      value.sharpening_strength,
+      value.denoise,
+    ),
   )
 }
 
 ///|
 fn render3d_draw_camera_bloom_stage(
+  world : @ecs.World,
+  camera_render_entity : @core.Entity,
   scene_texture_id : Int,
   bloom : Bloom,
   view_width_logical : Int,
@@ -1352,22 +1073,9 @@ fn render3d_draw_camera_bloom_stage(
     return
   }
   let settings = render3d_bloom_sanitize(bloom)
-  @render.host_gpu_apply_bloom(
-    scene_texture_id~,
-    intensity=settings.intensity,
-    low_frequency_boost=settings.low_frequency_boost,
-    low_frequency_boost_curvature=settings.low_frequency_boost_curvature,
-    high_pass_frequency=settings.high_pass_frequency,
-    threshold=settings.prefilter.threshold,
-    threshold_softness=settings.prefilter.threshold_softness,
-    composite_mode=match settings.composite_mode {
-      EnergyConserving => 0
-      Additive => 1
-    },
-    max_mip_dimension=settings.max_mip_dimension,
-    scale_x=settings.scale.x,
-    scale_y=settings.scale.y,
-    view_width=view_width_logical,
-    view_height=view_height_logical,
+  ignore(
+    @post_process_bloom.draw_bloom(
+      world, camera_render_entity, scene_texture_id, settings,
+    ),
   )
 }

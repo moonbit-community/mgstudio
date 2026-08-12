@@ -30,12 +30,12 @@ fn scattering_medium_expected_bytes(width : Int, height : Int) -> Int {
 
 ///|
 fn scattering_medium_upload_rgba32f_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   width : Int,
   height : Int,
   bytes : Bytes,
   label : String,
-) -> (@wgpu.Texture, @wgpu.TextureView) raise GpuBackendError {
+) -> (@wgpu.Texture, @wgpu.TextureView) raise RenderContextError {
   let safe_width = scattering_medium_safe_extent(width)
   let safe_height = scattering_medium_safe_extent(height)
   let format = tf(@wgpu.TEXTURE_FORMAT_RGBA32_FLOAT)
@@ -68,13 +68,13 @@ fn scattering_medium_upload_rgba32f_texture(
 
 ///|
 fn scattering_medium_write_rgba32f_texture(
-  backend : GpuBackend,
+  backend : RenderContext,
   texture : @wgpu.Texture,
   width : Int,
   height : Int,
   bytes : Bytes,
   label : String,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let safe_width = scattering_medium_safe_extent(width)
   let safe_height = scattering_medium_safe_extent(height)
   let expected = scattering_medium_expected_bytes(width, height)
@@ -146,7 +146,7 @@ fn scattering_medium_resource_shape_matches(
 }
 
 ///|
-fn GpuScatteringMediumResources::release(
+pub fn GpuScatteringMediumResources::release(
   self : GpuScatteringMediumResources,
 ) -> Unit {
   self.sampler.release()
@@ -167,19 +167,19 @@ fn scattering_medium_resources_keepalive(
   ignore(resources.sampler)
   ignore(resources.density_bytes)
   ignore(resources.scattering_bytes)
-  ignore(resources.revision)
 }
 
 ///|
-fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
-  self : GpuBackend,
+fn RenderContext::prepare_scattering_medium_resources(
+  self : RenderContext,
+  current : GpuScatteringMediumResources?,
   density_width~ : Int,
   density_height~ : Int,
   density_bytes~ : Bytes,
   scattering_width~ : Int,
   scattering_height~ : Int,
   scattering_bytes~ : Bytes,
-) -> Unit raise GpuBackendError {
+) -> GpuScatteringMediumResources raise RenderContextError {
   let safe_density_width = if density_width <= 0 { 1 } else { density_width }
   let safe_density_height = if density_height <= 0 { 1 } else { density_height }
   let safe_scattering_width = if scattering_width <= 0 {
@@ -192,7 +192,7 @@ fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
   } else {
     scattering_height
   }
-  let needs_recreate = match self.mesh3d_scattering_medium_resources {
+  let needs_recreate = match current {
     Some(resources) => {
       scattering_medium_resources_keepalive(resources)
       !scattering_medium_resource_shape_matches(
@@ -202,12 +202,11 @@ fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
     }
     None => true
   }
-  if !needs_recreate &&
-    self.mesh3d_scattering_medium_resources is Some(resources) {
+  if !needs_recreate && current is Some(resources) {
     let needs_density_upload = resources.density_bytes != density_bytes
     let needs_scattering_upload = resources.scattering_bytes != scattering_bytes
     if !needs_density_upload && !needs_scattering_upload {
-      return
+      return resources
     }
     if needs_density_upload {
       scattering_medium_write_rgba32f_texture(
@@ -229,17 +228,10 @@ fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
         "mgstudio_scattering_medium_scattering_lut",
       )
     }
-    self.mesh3d_scattering_medium_resource_revision += 1
-    self.mesh3d_scattering_medium_resources = Some({
-      ..resources,
-      density_bytes,
-      scattering_bytes,
-      revision: self.mesh3d_scattering_medium_resource_revision,
-    })
-    return
+    return { ..resources, density_bytes, scattering_bytes }
   }
   if !needs_recreate {
-    return
+    return current.unwrap()
   }
   let (density_texture, density_view) = scattering_medium_upload_rgba32f_texture(
     self, safe_density_width, safe_density_height, density_bytes, "mgstudio_scattering_medium_density_lut",
@@ -249,7 +241,6 @@ fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
   )
   let sampler = self.device.create_sampler_linear_clamp()
   sampler.set_label("mgstudio_scattering_medium_sampler")
-  let next_revision = self.mesh3d_scattering_medium_resource_revision + 1
   let replacement = GpuScatteringMediumResources::{
     density_texture,
     density_view,
@@ -262,36 +253,42 @@ fn GpuBackend::mesh3d_prepare_scattering_medium_resources(
     density_height: safe_density_height,
     scattering_width: safe_scattering_width,
     scattering_height: safe_scattering_height,
-    revision: next_revision,
   }
-  let previous = self.mesh3d_scattering_medium_resources
-  self.mesh3d_scattering_medium_resources = Some(replacement)
-  self.mesh3d_scattering_medium_resource_revision = next_revision
-  if previous is Some(resources) {
+  if current is Some(resources) {
     resources.release()
   }
+  replacement
 }
 
 ///|
-pub fn prepare_mesh3d_scattering_medium_resources(
+pub fn prepare_scattering_medium_resources_for_world(
+  world : @ecs.World,
+  current : GpuScatteringMediumResources?,
   density_width~ : Int,
   density_height~ : Int,
   density_bytes~ : Bytes,
   scattering_width~ : Int,
   scattering_height~ : Int,
   scattering_bytes~ : Bytes,
-) -> Unit {
-  if ensure_backend() is Some(backend) {
-    backend.mesh3d_prepare_scattering_medium_resources(
-      density_width~,
-      density_height~,
-      density_bytes~,
-      scattering_width~,
-      scattering_height~,
-      scattering_bytes~,
+) -> GpuScatteringMediumResources? {
+  if render_context_for_world(world) is Some(backend) {
+    Some(
+      backend.prepare_scattering_medium_resources(
+        current,
+        density_width~,
+        density_height~,
+        density_bytes~,
+        scattering_width~,
+        scattering_height~,
+        scattering_bytes~,
+      ),
     ) catch {
-      err =>
-        debug_runtime_error("prepare_mesh3d_scattering_medium_resources", err)
+      err => {
+        debug_runtime_error("prepare_scattering_medium_resources", err)
+        None
+      }
     }
+  } else {
+    None
   }
 }

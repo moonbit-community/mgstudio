@@ -147,11 +147,11 @@ test "examples ui button: scheduled update queues ui draw items" {
     .unwrap()
   let layout_size = layout.rect.size()
   debug_inspect(
-    @sprite_render.render2d_diagnostic_prepared_camera_count(),
+    @sprite_render.render2d_diagnostic_prepared_camera_count(world),
     content="1",
   )
   debug_inspect(
-    @sprite_render.render2d_diagnostic_queued_draw_item_count() > 0,
+    @sprite_render.render2d_diagnostic_queued_draw_item_count(world) > 0,
     content="true",
   )
   debug_inspect(

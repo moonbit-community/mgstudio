@@ -240,7 +240,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
   if items.length() == 0 {
     return
   }
-  @render.host_gpu_begin_pass(
+  @render_phase.begin_pass(
+    world,
     target_id~,
     width=width_logical,
     height=height_logical,
@@ -265,14 +266,14 @@ pub fn draw_extracted_ui_overlay_for_camera(
     match rect_opt {
       None =>
         if scissor_active {
-          @render.host_gpu_clear_scissor()
+          @render.clear_scissor(world)
           scissor_active = false
         }
       Some(rect) => {
         let (sx, sy, sw, sh) = ui_overlay_physical_scissor_for_camera(
           rect, viewport_x, viewport_y, viewport_width, viewport_height, scale_factor,
         )
-        @render.host_gpu_set_scissor(x=sx, y=sy, width=sw, height=sh)
+        @render.set_scissor(world, x=sx, y=sy, width=sw, height=sh)
         scissor_active = true
       }
     }
@@ -282,7 +283,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
       Sprite(i) => {
         let sprite = nodes.sprites[i].payload
         apply_scissor(sprite.scissor)
-        @render.host_gpu_draw_sprite_uv(
+        @sprite_render_render.draw_sprite_uv(
+          world,
           texture_id=sprite.texture.id(),
           x=sprite.transform.translation.x + sprite.anchor_offset.x,
           y=sprite.transform.translation.y + sprite.anchor_offset.y,
@@ -302,7 +304,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
       SpriteSliceBatch(i) => {
         let batch = nodes.sprite_slice_batches[i].payload
         apply_scissor(batch.scissor)
-        @render.host_gpu_draw_sprite_uv_slices(
+        @sprite_render_render.draw_sprite_uv_slices(
+          world,
           texture_id=batch.texture.id(),
           rotation=batch.rotation,
           scale_x=batch.draw_scale.x,
@@ -319,7 +322,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
         apply_scissor(rect.scissor)
         let transform = rect.transform
         let pos = ui_overlay_item_position(transform, rect.anchor_offset)
-        @render.host_gpu_draw_ui_rect(
+        @ui_render_runtime.draw_ui_rect(
+          world,
           texture_id=rect.texture.id(),
           x=pos.x,
           y=pos.y,
@@ -350,7 +354,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
         apply_scissor(shadow.scissor)
         let transform = shadow.transform
         let pos = ui_overlay_item_position(transform, shadow.anchor_offset)
-        @render.host_gpu_draw_ui_box_shadow(
+        @ui_render_runtime.draw_ui_box_shadow(
+          world,
           texture_id=shadow.texture.id(),
           x=pos.x,
           y=pos.y,
@@ -376,7 +381,8 @@ pub fn draw_extracted_ui_overlay_for_camera(
         apply_scissor(slice.scissor)
         let transform = slice.transform
         let pos = ui_overlay_item_position(transform, slice.anchor_offset)
-        @render.host_gpu_draw_ui_texture_slice(
+        @ui_render_runtime.draw_ui_texture_slice(
+          world,
           texture_id=slice.texture.id(),
           x=pos.x,
           y=pos.y,
@@ -408,7 +414,7 @@ pub fn draw_extracted_ui_overlay_for_camera(
     }
   }
   if scissor_active {
-    @render.host_gpu_clear_scissor()
+    @render.clear_scissor(world)
   }
-  @render.host_gpu_end_pass()
+  @render_phase.end_pass(world)
 }

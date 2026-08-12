@@ -1290,13 +1290,14 @@ pub fn gizmos_reset() -> Unit {
 }
 
 ///|
-pub fn gizmos_draw_lines(layers : RenderLayers) -> Unit {
+pub fn gizmos_draw_lines(world : @ecs.World, layers : RenderLayers) -> Unit {
   for line in gizmo_state.val.lines {
     if line.layers.matches(layers) {
       let (style_kind, gap_scale, line_scale) = gizmo_line_style_parts(
         line.style,
       )
-      @render.host_gpu_draw_gizmo_line(
+      @render.draw_gizmo_line(
+        world,
         start_x=line.start.x,
         start_y=line.start.y,
         start_r=line.start_color.r,
@@ -1319,7 +1320,10 @@ pub fn gizmos_draw_lines(layers : RenderLayers) -> Unit {
 }
 
 ///|
-pub fn gizmos_mesh_id_3d(layers : RenderLayers) -> Int? {
+pub fn gizmos_mesh_id_3d(
+  world : @ecs.World,
+  layers : RenderLayers,
+) -> Int? {
   let positions : Array[@math.Vec3] = []
   let uvs : Array[@math.Vec2] = []
   let colors : Array[@math.Vec4] = []
@@ -1351,15 +1355,17 @@ pub fn gizmos_mesh_id_3d(layers : RenderLayers) -> Int? {
   let vertices = vertices_double.map(fn(value) { Float::from_double(value) })
   let topology = @mesh.Mesh3dPrimitiveTopology::LineList.to_int()
   let mesh_id = if gizmo_state.val.mesh_id_3d > 0 &&
-    @render.host_gpu_mesh_info(gizmo_state.val.mesh_id_3d) is Some(_) &&
-    @render.host_gpu_update_mesh3d_xyznuvrgba(
+    @render.mesh_info(world, gizmo_state.val.mesh_id_3d) is Some(_) &&
+    @render.update_mesh3d_xyznuvrgba(
+      world,
       mesh_id=gizmo_state.val.mesh_id_3d,
       vertices_xyznuvrgba=vertices,
       primitive_topology=topology,
     ) {
     gizmo_state.val.mesh_id_3d
   } else {
-    let created = @render.host_gpu_create_mesh3d_xyznuvrgba(
+    let created = @render.create_mesh3d_xyznuvrgba(
+      world,
       vertices_xyznuvrgba=vertices,
       primitive_topology=topology,
     )

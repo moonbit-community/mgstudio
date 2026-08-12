@@ -28,9 +28,6 @@ const MESH3D_SHADOW_ALPHA_MODE_PREMULTIPLIED : UInt = 3U << 29
 const MESH3D_SHADOW_ALPHA_MODE_ADD : UInt = 4U << 29
 
 ///|
-const MESH3D_SHADOW_ALPHA_MODE_MULTIPLY : UInt = 5U << 29
-
-///|
 const MESH3D_SHADOW_ALPHA_MODE_ALPHA_TO_COVERAGE : UInt = 6U << 29
 
 ///|
@@ -44,8 +41,10 @@ fn mesh3d_shadow_material_path_from_flags(material_flags : UInt) -> Bool {
 }
 
 ///|
-pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
-  self : GpuBackend,
+pub fn RenderContext::draw_mesh3d_shadow_depth_pass(
+  self : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  mesh3d_resources : Mesh3dGpuResources,
   pass : @wgpu.RenderPass,
   ps : GpuPassState,
   mesh : GpuMeshInfo,
@@ -110,34 +109,20 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
   lightmap_exposure : Float,
   deferred_lighting_pass_id : Int,
   mesh_flags : UInt,
-  cull_mode : Int,
   skinning_key_hi : Int,
   skinning_key_lo : Int,
   morph_weights_index : Int,
   previous_morph_weights_index : Int,
   morph_target_texture_id : Int,
   material_pipeline_id : UInt64,
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor?,
+  material_render_pipeline : @wgpu.RenderPipeline?,
   material_extension_bind_group_data : @render_resource.MaterialBindGroupResolvedData,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   let material_path = mesh3d_shadow_material_path_from_flags(material_flags)
-  let skinned = skinning_key_hi >= 0
-  guard mesh3d_shadow_depth_pipeline_for_draw(
-      self,
-      mesh.primitive_topology,
-      material_pipeline_id,
-      cull_mode,
-      material_path,
-      skinned,
-      directional_light,
-    )
-    is Some(pipeline) else {
-    return
-  }
-  let material_descriptor = mesh3d_material_pipeline_descriptor_find(
-    self, material_pipeline_id,
-  )
+  guard material_render_pipeline is Some(pipeline) else { return }
   let material_layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-    self, material_pipeline_id, material_descriptor,
+    self, mesh3d_resources, material_pipeline_id, material_pipeline_descriptor,
   )
   let emulate_unclipped_depth = mesh3d_shadow_depth_should_emulate_unclipped_depth(
     self, directional_light,
@@ -152,14 +137,16 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
   let mut draw_bind_group : @wgpu.BindGroup? = None
   let mut draw_write_offset = 0UL
   let mut draw_index = 0U
-  let mut morph_descriptor_index = 0U
-  if draw_storage_index >= 0 ||
-    self.mesh3d_gpu_instance_builder_enabled ||
-    use_indirect {
+  let morph_descriptor_index = gpu_morph_descriptor_index(
+    ps.morph_binding,
+    morph_weights_index,
+  )
+  if draw_storage_index >= 0 || use_indirect {
     let desired_draw_index = if draw_storage_index >= 0 {
       draw_storage_index
     } else {
-      self.mesh3d_instance_draw_used / MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
+      mesh3d_resources.state.val.mesh3d_instance_draw_used /
+      MESH3D_DRAW_STORAGE_STRIDE_BYTES.to_int()
     }
     let draw_count = if indirect_draw_count <= 0 {
       1
@@ -173,6 +160,9 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
     }
     let required_size = next_used_int.to_uint64()
     guard self.ensure_mesh3d_instance_draw_binding_with_layout(
+        mesh3d_resources,
+        ps.skin_binding,
+        ps.morph_binding,
         material_pipeline_id,
         material_layout_entry.draw_bind_group_layout,
         material_layout_entry.draw_bind_group_layout_descriptor,
@@ -181,25 +171,24 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
         -1,
         [],
         morph_target_texture_id,
-        desired_draw_index.reinterpret_as_uint(),
-        morph_weights_index,
-        previous_morph_weights_index,
       )
       is Some((instance_draw_buf, instance_draw_bg)) else {
       return
     }
     draw_index = desired_draw_index.reinterpret_as_uint()
-    morph_descriptor_index = desired_draw_index.reinterpret_as_uint()
     draw_buffer = Some(instance_draw_buf)
     draw_bind_group = Some(instance_draw_bg)
     draw_write_offset = desired_draw_index.to_uint64() *
       MESH3D_DRAW_STORAGE_STRIDE_BYTES
-    if self.mesh3d_instance_draw_used < next_used_int {
-      self.mesh3d_instance_draw_used = next_used_int
+    if mesh3d_resources.state.val.mesh3d_instance_draw_used < next_used_int {
+      mesh3d_resources.state.val.mesh3d_instance_draw_used = next_used_int
     }
   } else {
-    let mesh3d_draw_slot_index = self.mesh3d_draw_slot_used
+    let mesh3d_draw_slot_index = mesh3d_resources.state.val.mesh3d_draw_slot_used
     guard self.ensure_mesh3d_draw_slot_with_layout(
+        mesh3d_resources,
+        ps.skin_binding,
+        ps.morph_binding,
         mesh3d_draw_slot_index,
         material_pipeline_id,
         material_layout_entry.draw_bind_group_layout,
@@ -208,19 +197,16 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
         -1,
         [],
         morph_target_texture_id,
-        mesh3d_draw_slot_index.reinterpret_as_uint(),
-        morph_weights_index,
-        previous_morph_weights_index,
       )
       is Some(draw_slot) else {
       return
     }
-    self.mesh3d_draw_slot_used = mesh3d_draw_slot_index + 1
+    mesh3d_resources.state.val.mesh3d_draw_slot_used = mesh3d_draw_slot_index +
+      1
     draw_buffer = Some(draw_slot.buffer)
     draw_bind_group = Some(draw_slot.bind_group)
     draw_write_offset = 0UL
     draw_index = 0U
-    morph_descriptor_index = mesh3d_draw_slot_index.reinterpret_as_uint()
   }
   guard mesh3d_pass_uniform_state_get_or_create(
       self, ps, preprocess_camera_key_hi, preprocess_camera_key_lo, pass_kind,
@@ -232,10 +218,12 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
   guard draw_bind_group is Some(active_draw_bg) else { return }
   ignore(skinning_key_lo)
   let draw_preuploaded = draw_storage_index >= 0 &&
-    self.mesh3d_prepared_draw_pass_kind == ps.pass_kind &&
-    self.mesh3d_prepared_draw_camera_key_hi == preprocess_camera_key_hi &&
-    self.mesh3d_prepared_draw_camera_key_lo == preprocess_camera_key_lo &&
-    draw_storage_index < self.mesh3d_prepared_draw_count
+    mesh3d_resources.state.val.mesh3d_prepared_draw_pass_kind == ps.pass_kind &&
+    mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_hi ==
+    preprocess_camera_key_hi &&
+    mesh3d_resources.state.val.mesh3d_prepared_draw_camera_key_lo ==
+    preprocess_camera_key_lo &&
+    draw_storage_index < mesh3d_resources.state.val.mesh3d_prepared_draw_count
   if !use_indirect &&
     draw_storage_index >= 0 &&
     indirect_draw_count > 1 &&
@@ -305,18 +293,19 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
     )
     self.queue.write_buffer(active_draw_buffer, draw_write_offset, draw_bytes)
   }
-  guard mesh3d_shadow_view_bind_group_for_pass_uniforms(self, pass_uniforms)
+  guard mesh3d_shadow_view_bind_group_for_pass_uniforms(
+      self, mesh3d_resources, pass_uniforms,
+    )
     is Some(view_bg) else {
     return
   }
-  guard self.mesh3d_shadow_empty_bg is Some(empty_bg) else { return }
-  let material_descriptor = mesh3d_material_pipeline_descriptor_find(
-    self, material_pipeline_id,
-  )
+  guard mesh3d_resources.state.val.mesh3d_shadow_empty_bg is Some(empty_bg) else {
+    return
+  }
   let material_bg = if (material_path || emulate_unclipped_depth) &&
     (
-      material_descriptor is None ||
-      mesh3d_descriptor_material_layout(material_descriptor) is Some(_)
+      material_pipeline_descriptor is None ||
+      mesh3d_descriptor_material_layout(material_pipeline_descriptor) is Some(_)
     ) {
     let default_texture = ensure_default_texture(self)
     guard resolve_mesh3d_texture(self, texture_id) is Some(base_color_texture) else {
@@ -325,8 +314,9 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
     let normal_texture = ensure_normal_map_fallback_texture(self)
     mesh3d_material_cache_get_or_create(
       self,
+      mesh3d_resources,
       material_pipeline_id,
-      material_descriptor,
+      material_pipeline_descriptor,
       base_color_texture,
       normal_texture,
       default_texture,
@@ -369,10 +359,10 @@ pub fn GpuBackend::draw_mesh3d_shadow_depth_pass(
   )
   pass.set_bind_group(3U, material_bg, [])
   pass.set_vertex_buffer(0U, mesh.vertex_buf, 0UL, mesh.vertex_buf.size())
-  render_diagnostics_record_mesh3d_executed_draw()
+  render_diagnostics_record_mesh3d_executed_draw(self)
   if use_indirect &&
     mesh3d_preprocess_camera_upload_state(
-      self, preprocess_camera_key_hi, preprocess_camera_key_lo,
+      preprocess_resources, preprocess_camera_key_hi, preprocess_camera_key_lo,
     )
     is Some(preprocess_state) {
     if indirect_kind == MESH3D_DRAW_INDIRECT_KIND_NON_INDEXED &&

@@ -28,6 +28,43 @@ pub let ecs_key_fxaa : @ecs.ComponentKey[Fxaa] = @post_process.ecs_key_fxaa
 const FXAA_PLUGIN_NAME : String = "mgstudio.anti_alias.fxaa.FxaaPlugin"
 
 ///|
+const FXAA_SHADER_PATH : String = "anti_alias/fxaa/fxaa.wgsl"
+
+///|
+priv struct FxaaPipelineEntry {
+  format_raw : UInt
+  edge_threshold : FxaaSensitivity
+  edge_threshold_min : FxaaSensitivity
+  pipeline_id : @render_resource.CachedRenderPipelineId
+}
+
+///|
+priv struct FxaaGpuResources {
+  mut sampler : @wgpu.Sampler?
+  pipelines : Array[FxaaPipelineEntry]
+}
+
+///|
+fn FxaaGpuResources::FxaaGpuResources() -> FxaaGpuResources {
+  { sampler: None, pipelines: [] }
+}
+
+///|
+fn FxaaGpuResources::release(self : FxaaGpuResources) -> Unit {
+  if self.sampler is Some(sampler) {
+    sampler.release()
+    self.sampler = None
+  }
+  self.pipelines.clear()
+}
+
+///|
+let fxaa_gpu_resources_resource_key : @ecs.ResourceKey[FxaaGpuResources] = @ecs.register_resource(
+  debug_name="mgstudio_anti_alias::FxaaGpuResources",
+  finalizer=fn(resources : FxaaGpuResources) { resources.release() },
+)
+
+///|
 pub struct FxaaPlugin {}
 
 ///|
@@ -85,9 +122,150 @@ fn fxaa_plugin_install_with(
   app : @app.App[@ecs.World],
   _plugin : FxaaPlugin,
 ) -> @app.App[@ecs.World] {
-  app
-  .init_resource(fn() { FxaaRuntimeState::FxaaRuntimeState() })
-  .add_system(fxaa_update_runtime_state)
+  let next = app
+    .init_resource(fn() { FxaaRuntimeState::FxaaRuntimeState() })
+    .add_system(fxaa_update_runtime_state)
+  @render.try_with_render_app(next, fn(sub_app) {
+    if sub_app.world().get_resource(fxaa_gpu_resources_resource_key) is None {
+      sub_app
+      .world()
+      .insert_resource(fxaa_gpu_resources_resource_key, FxaaGpuResources())
+    }
+    sub_app
+  })
+}
+
+///|
+fn fxaa_bind_group_layout_descriptor() -> @render_resource.BindGroupLayoutDescriptor {
+  let fragment = @wgpu.SHADER_STAGE_FRAGMENT.to_uint()
+  @render_resource.BindGroupLayoutDescriptor::new("fxaa_bind_group_layout", [
+    @render_resource.BindGroupLayoutEntry::new(
+      0,
+      fragment,
+      TextureBinding(Float(true), D2, false),
+    ),
+    @render_resource.BindGroupLayoutEntry::new(
+      1,
+      fragment,
+      SamplerBinding(Filtering),
+    ),
+  ])
+}
+
+///|
+fn fxaa_pipeline_descriptor(
+  format_raw : UInt,
+  edge_threshold : FxaaSensitivity,
+  edge_threshold_min : FxaaSensitivity,
+) -> @render_resource.RenderPipelineDescriptor {
+  let shader_defs : Array[@render_resource.ShaderDefVal] = [
+    Flag("EDGE_THRESH_\{edge_threshold.get_str()}"),
+    Flag("EDGE_THRESH_MIN_\{edge_threshold_min.get_str()}"),
+  ]
+  @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor()
+  .with_label(Some("fxaa"))
+  .with_layout([fxaa_bind_group_layout_descriptor()])
+  .with_vertex(
+    @render_resource.VertexState::new(
+      Some(FXAA_SHADER_PATH),
+      shader_defs,
+      Some("fullscreen_vertex_shader"),
+      [],
+    ),
+  )
+  .with_primitive(
+    @render_resource.PrimitiveState::PrimitiveState().with_cull_mode(None),
+  )
+  .with_multisample(@render_resource.MultisampleState::new(1U))
+  .with_fragment(
+    Some(
+      @render_resource.FragmentState::new(
+        Some(FXAA_SHADER_PATH),
+        shader_defs,
+        Some("fragment"),
+        [
+          Some(
+            @render_resource.ColorTargetState::new(
+              format_raw,
+              @wgpu.COLOR_WRITE_MASK_ALL,
+            ),
+          ),
+        ],
+      ),
+    ),
+  )
+}
+
+///|
+fn fxaa_pipeline_id(
+  resources : FxaaGpuResources,
+  pipeline_cache : @render_resource.PipelineCache,
+  format_raw : UInt,
+  edge_threshold : FxaaSensitivity,
+  edge_threshold_min : FxaaSensitivity,
+) -> @render_resource.CachedRenderPipelineId {
+  for entry in resources.pipelines {
+    if entry.format_raw == format_raw &&
+      entry.edge_threshold == edge_threshold &&
+      entry.edge_threshold_min == edge_threshold_min {
+      return entry.pipeline_id
+    }
+  }
+  let pipeline_id = pipeline_cache.queue_render_pipeline(
+    fxaa_pipeline_descriptor(format_raw, edge_threshold, edge_threshold_min),
+  )
+  resources.pipelines.push({
+    format_raw,
+    edge_threshold,
+    edge_threshold_min,
+    pipeline_id,
+  })
+  pipeline_id
+}
+
+///|
+pub fn draw_fxaa(
+  world : @ecs.World,
+  scene_texture_id : Int,
+  fxaa : Fxaa,
+) -> Bool {
+  guard fxaa.enabled && scene_texture_id >= 0 else { return false }
+  guard @render.active_tracked_render_pass(world) is Some(tracked_pass) else {
+    return false
+  }
+  guard tracked_pass.color_format_raw() is Some(format_raw) else {
+    return false
+  }
+  guard world.get_resource(@render.pipeline_cache_resource_key)
+    is Some(pipeline_cache) else {
+    return false
+  }
+  guard world.get_resource(fxaa_gpu_resources_resource_key) is Some(resources) else {
+    return false
+  }
+  let pipeline_id = fxaa_pipeline_id(
+    resources,
+    pipeline_cache,
+    format_raw,
+    fxaa.edge_threshold,
+    fxaa.edge_threshold_min,
+  )
+  guard pipeline_cache.get_render_pipeline(pipeline_id) is Some(pipeline) else {
+    return false
+  }
+  if resources.sampler is None {
+    guard world.get_resource(@render.render_device_resource_key)
+      is Some(render_device) else {
+      return false
+    }
+    resources.sampler = Some(
+      render_device.wgpu_device().create_sampler_linear_clamp(),
+    )
+  }
+  guard resources.sampler is Some(sampler) else { return false }
+  @render.execute_fxaa_pass(tracked_pass, scene_texture_id, pipeline, sampler) catch {
+    _ => false
+  }
 }
 
 ///|

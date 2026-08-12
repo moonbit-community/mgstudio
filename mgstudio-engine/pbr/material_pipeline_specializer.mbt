@@ -1164,12 +1164,14 @@ pub impl @app.Resource for MeshPipeline with fn resource() {
 
 ///|
 fn init_mesh_pipeline(world : @ecs.World) -> Unit {
-  let binding_arrays_are_usable = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let binding_arrays_are_usable = @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=(@pbr_light_probe.STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
     @pbr_light_probe.MAX_VIEW_LIGHT_PROBES).reinterpret_as_uint(),
     required_binding_array_sampler_elements_per_shader_stage=@pbr_render.RENDER3D_LIGHTMAPS_PER_SLAB.reinterpret_as_uint(),
   )
-  let clustered_decals_are_usable = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let clustered_decals_are_usable = @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=0U,
   )
   world.insert_resource(
@@ -1594,18 +1596,10 @@ fn pbr_prepass_depth_clip_control_supported(world : @ecs.World) -> Bool {
 }
 
 ///|
-fn pbr_register_pipeline_descriptor_for_same_frame_draw(
+fn pbr_process_pipeline_for_same_frame_draw(
   pipeline_cache : @render_resource.PipelineCache,
-  pipeline_id : @material.CachedRenderPipelineId,
 ) -> Unit {
   pipeline_cache.process_queue()
-  let descriptor = pipeline_cache.get_render_pipeline_descriptor(pipeline_id) catch {
-    _ => return
-  }
-  @render.host_gpu_register_mesh3d_material_pipeline_descriptor(
-    material_pipeline_id=pipeline_id.id(),
-    descriptor~,
-  )
 }
 
 ///|
@@ -1641,7 +1635,7 @@ fn pbr_material_base_specialize(
     layout,
   )
   state.set(state_value)
-  pbr_register_pipeline_descriptor_for_same_frame_draw(pipeline_cache, result)
+  pbr_process_pipeline_for_same_frame_draw(pipeline_cache)
   result
 }
 
@@ -1669,7 +1663,7 @@ fn pbr_material_prepass_specialize(
     layout,
   )
   state.set(state_value)
-  pbr_register_pipeline_descriptor_for_same_frame_draw(pipeline_cache, result)
+  pbr_process_pipeline_for_same_frame_draw(pipeline_cache)
   result
 }
 

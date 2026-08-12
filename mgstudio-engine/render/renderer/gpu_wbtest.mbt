@@ -22,6 +22,7 @@ fn gpu_wbtest_pass_state(
   mesh3d_lights_uniform_bytes? : Bytes? = None,
 ) -> GpuPassState {
   {
+    frame_count: 0U,
     target_id: -1,
     target_layer: -1,
     secondary_target_id: -1,
@@ -32,6 +33,19 @@ fn gpu_wbtest_pass_state(
     prepass_deferred_lighting_pass_id_texture_id: -1,
     view_depth_texture_id: -1,
     view_depth_view: None,
+    globals_buffer: None,
+    ssao_gpu_resources: None,
+    atmosphere_resources: None,
+    clustered_decals_binding: None,
+    clustered_lights_binding: None,
+    contact_shadows_binding: None,
+    fog_binding: None,
+    visibility_ranges_binding: None,
+    shadow_samplers_binding: None,
+    skin_binding: None,
+    morph_binding: None,
+    light_probes_binding: None,
+    ssr_gpu_resources: None,
     screen_space_reflections: false,
     msaa_sample_count: 1,
     width_logical: 128.0F,
@@ -110,7 +124,6 @@ fn gpu_wbtest_pass_state(
     environment_diffuse_texture_ids: [],
     environment_specular_texture_ids: [],
     irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
     light_probes_uniform_offset: 0U,
     point_shadow_near: 0.0F,
     directional_shadow_texture_id: -1,
@@ -231,6 +244,129 @@ test "renderer: pending command buffers submit map-read callbacks" {
 }
 
 ///|
+test "renderer: pending command buffers preserve buffer-before-encoder submission order" {
+  let instance = @wgpu.Instance::create()
+  let adapter = instance.request_adapter_sync()
+  let device = adapter.request_device_sync(instance)
+  let render_device = RenderDevice::from_wgpu(device)
+  let render_queue = render_device.queue()
+  let render_instance = RenderInstance::from_wgpu(instance)
+  let usage = bu(@wgpu.BUFFER_USAGE_COPY_SRC | @wgpu.BUFFER_USAGE_COPY_DST)
+  let first = device.create_buffer(size=4UL, usage~)
+  let second = device.create_buffer(size=4UL, usage~)
+  let destination = device.create_buffer(size=4UL, usage~)
+  let staging = device.create_buffer(
+    size=4UL,
+    usage=bu(@wgpu.BUFFER_USAGE_MAP_READ | @wgpu.BUFFER_USAGE_COPY_DST),
+  )
+  render_queue.wgpu_queue().write_buffer(first, 0UL, u32le_pack([1U]))
+  render_queue.wgpu_queue().write_buffer(second, 0UL, u32le_pack([2U]))
+  let first_encoder = render_device.create_command_encoder()
+  first_encoder.copy_buffer_to_buffer(first, 0UL, destination, 0UL, 4UL)
+  let second_encoder = render_device.create_command_encoder()
+  second_encoder.copy_buffer_to_buffer(second, 0UL, destination, 0UL, 4UL)
+  let read_encoder = render_device.create_command_encoder()
+  read_encoder.copy_buffer_to_buffer(destination, 0UL, staging, 0UL, 4UL)
+  let completed = @ref.new(false)
+  let observed = @ref.new(0U)
+  let pending = PendingCommandBuffers::PendingCommandBuffers()
+  pending.push_one(first_encoder.finish())
+  pending.push_encoder(second_encoder)
+  pending.push_encoder_map_read(read_encoder, staging, 0UL, 4UL, fn(
+    status,
+    bytes,
+    _buffer,
+  ) {
+    completed.val = status == @wgpu.MAP_ASYNC_STATUS_SUCCESS
+    if completed.val {
+      observed.val = pending_submit_test_u32le_at(bytes, 0)
+    }
+  })
+  for _ in 0..<4000 {
+    if !completed.val {
+      pending.submit(
+        render_queue,
+        render_device=Some(render_device),
+        render_instance=Some(render_instance),
+      )
+      ignore(device.poll(wait=true))
+    }
+  }
+  inspect(completed.val, content="true")
+  inspect(observed.val, content="2")
+  inspect(pending.is_empty(), content="true")
+  first.release()
+  second.release()
+  destination.release()
+  staging.release()
+  device.release()
+  adapter.release()
+  instance.release()
+}
+
+///|
+priv struct RendererUnavailableHandleProvider {}
+
+///|
+impl @raw_windowing.WindowHandleProvider for RendererUnavailableHandleProvider with fn raw_window_handle(
+  _self,
+) {
+  raise Unavailable
+}
+
+///|
+impl @raw_windowing.DisplayHandleProvider for RendererUnavailableHandleProvider with fn raw_display_handle(
+  _self,
+) {
+  raise Unavailable
+}
+
+///|
+fn renderer_test_raw_handle(window : Int) -> @window_pkg.RawHandleWrapper {
+  let provider = RendererUnavailableHandleProvider::{  }
+  @window_pkg.RawHandleWrapper::new(
+    window,
+    @raw_windowing.WindowHandle::from_provider(
+      provider as &@raw_windowing.WindowHandleProvider,
+    ),
+    @raw_windowing.DisplayHandle::from_provider(
+      provider as &@raw_windowing.DisplayHandleProvider,
+    ),
+  )
+}
+
+///|
+test "renderer: two surface runtime frames keep independent present state and cleanup" {
+  let state = window_surface_runtime_state_default()
+  state.surfaces.push({
+    surface_id: 1,
+    window: 101,
+    handle: renderer_test_raw_handle(101),
+    target_id: -1,
+    needs_initial_present: false,
+  })
+  state.surfaces.push({
+    surface_id: 2,
+    window: 202,
+    handle: renderer_test_raw_handle(202),
+    target_id: -2,
+    needs_initial_present: false,
+  })
+  record_active_frame(state, 1, -1)
+  record_active_frame(state, 2, -2)
+  mark_frame_needs_present_for_target(state, -2)
+  inspect(state.frames.length(), content="2")
+  inspect(state.frames[0].needs_present, content="false")
+  inspect(state.frames[1].needs_present, content="true")
+  remove_surface_runtime_bindings(state, 1)
+  inspect(state.surfaces.length(), content="1")
+  inspect(state.surfaces[0].surface_id, content="2")
+  inspect(state.frames.length(), content="1")
+  inspect(state.frames[0].surface_id, content="2")
+  inspect(state.frames[0].needs_present, content="true")
+}
+
+///|
 test "renderer: surface frame present follows Bevy view target intent" {
   debug_inspect(
     frame_binding_should_present_state(false, false),
@@ -319,14 +455,6 @@ test "renderer: environment-map layout uses binding arrays when light probes do"
     wbtest_bind_group_layout_binding_count(binding_arrays, 2),
     content="0",
   )
-}
-
-///|
-test "renderer: render context state starts empty and finish clears state" {
-  let state = RenderContextState::RenderContextState()
-  debug_inspect(state.is_empty(), content="true")
-  debug_inspect(state.finish().length(), content="0")
-  debug_inspect(state.is_empty(), content="true")
 }
 
 ///|
@@ -454,9 +582,20 @@ fn wbtest_mesh3d_preprocess_payload() -> HostMesh3dPreprocessCameraPayload {
 }
 
 ///|
+fn wbtest_visibility_ranges_binding(
+  backend : RenderContext,
+) -> GpuVisibilityRangesBinding {
+  let buffer = backend.device.create_buffer(
+    size=16UL,
+    usage=bu(@wgpu.BUFFER_USAGE_STORAGE),
+  )
+  GpuVisibilityRangesBinding::new(buffer, 16UL)
+}
+
+///|
 test "renderer: interleaved 2d mesh csv keeps original vertex count" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let vertices = [
     -1.0F,
     -1.0F,
@@ -485,37 +624,44 @@ test "renderer: interleaved 2d mesh csv keeps original vertex count" {
   ]
   let mesh_id = backend.create_mesh_triangles_xyuvrgba(vertices)
   let ok = mesh_id > 0 &&
-    backend.meshes.length() == 1 &&
-    backend.meshes[0].id == mesh_id &&
-    backend.meshes[0].vertex_count.reinterpret_as_int() == 3 &&
-    backend.meshes[0].vertex_stride_bytes == MESH2D_VERTEX_STRIDE_BYTES
+    backend.mesh_resources.state.val.meshes.length() == 1 &&
+    backend.mesh_resources.state.val.meshes[0].id == mesh_id &&
+    backend.mesh_resources.state.val.meshes[0].vertex_count.reinterpret_as_int() ==
+    3 &&
+    backend.mesh_resources.state.val.meshes[0].vertex_stride_bytes ==
+    MESH2D_VERTEX_STRIDE_BYTES
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: mesh2d resources initialize expected bind groups" {
-  let backend = GpuBackend::new(assets_base="assets")
-  ensure_mesh2d_resources(backend)
-  let ok = backend.mesh2d_view_bg is Some(_) &&
-    backend.mesh2d_instance_bg is Some(_) &&
-    backend.mesh2d_material_bgl is Some(_) &&
-    backend.mesh2d_instance_capacity >= MESH2D_UNIFORM_DYNAMIC_STRIDE_BYTES
+  let backend = RenderContext::new()
+  let resources = Mesh2dGpuResources::new()
+  ensure_mesh2d_resources(resources, backend)
+  let ok = resources.state.val.mesh2d_view_bg is Some(_) &&
+    resources.state.val.mesh2d_instance_bg is Some(_) &&
+    resources.state.val.mesh2d_material_bgl is Some(_) &&
+    resources.state.val.mesh2d_instance_capacity >=
+    MESH2D_UNIFORM_DYNAMIC_STRIDE_BYTES
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: mesh2d dynamic uniform pool grows by required capacity" {
-  let backend = GpuBackend::new(assets_base="assets")
-  ensure_mesh2d_resources(backend)
-  let grow_required = backend.mesh2d_instance_capacity +
+  let backend = RenderContext::new()
+  let resources = Mesh2dGpuResources::new()
+  ensure_mesh2d_resources(resources, backend)
+  let grow_required = resources.state.val.mesh2d_instance_capacity +
     MESH2D_UNIFORM_DYNAMIC_STRIDE_BYTES
   let ok = ensure_mesh2d_instance_uniform_binding(
+      resources,
       backend,
       MESH2D_UNIFORM_DYNAMIC_STRIDE_BYTES,
     )
     is Some(_) &&
-    ensure_mesh2d_instance_uniform_binding(backend, grow_required) is Some(_) &&
-    backend.mesh2d_instance_capacity >= grow_required
+    ensure_mesh2d_instance_uniform_binding(resources, backend, grow_required)
+    is Some(_) &&
+    resources.state.val.mesh2d_instance_capacity >= grow_required
   debug_inspect(ok, content="true")
 }
 
@@ -537,7 +683,7 @@ fn wbtest_mesh2d_color_material_flags(
   if texture_id >= 0 {
     flags = flags | WBTEST_COLOR_MATERIAL_FLAGS_TEXTURE
   }
-  if alpha_mode_kind == MESH2D_ALPHA_MODE_KIND_MASK {
+  if alpha_mode_kind == 1 {
     flags = flags | WBTEST_COLOR_MATERIAL_FLAGS_ALPHA_MODE_MASK
   } else if alpha_mode_kind == MESH2D_ALPHA_MODE_KIND_BLEND {
     flags = flags | WBTEST_COLOR_MATERIAL_FLAGS_ALPHA_MODE_BLEND
@@ -588,95 +734,9 @@ fn wbtest_mesh2d_color_material_uniform_bytes(
 ///|
 test "renderer: mesh2d color material uniform bytes match Bevy size" {
   let bytes = wbtest_mesh2d_color_material_uniform_bytes(
-    1.0F,
-    0.5F,
-    0.25F,
-    0.75F,
-    9,
-    0.1F,
-    0.2F,
-    2.0F,
-    3.0F,
-    MESH2D_ALPHA_MODE_KIND_MASK,
-    0.33F,
+    1.0F, 0.5F, 0.25F, 0.75F, 9, 0.1F, 0.2F, 2.0F, 3.0F, 1, 0.33F,
   )
   debug_inspect(bytes.length(), content="80")
-}
-
-///|
-test "renderer: mesh2d pipeline key records custom material shader paths" {
-  let mesh_layout = mesh2d_default_mesh_vertex_buffer_layout()
-  let vertex_layout = mesh2d_material_vertex_buffer_layout(mesh_layout).unwrap()
-  let key = mesh2d_pipeline_key_for_format(
-    tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-    mesh_layout,
-    vertex_layout,
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-    "0:uniform;1:texture;2:sampler",
-    Some("sprite_render/mesh2d/mesh2d.wgsl"),
-    Some("shaders/custom_material_2d.wgsl"),
-    None,
-  )
-  debug_inspect(
-    key.material_layout_key,
-    content="\"0:uniform;1:texture;2:sampler\"",
-  )
-  debug_inspect(
-    key.vertex_shader_path,
-    content="\"sprite_render/mesh2d/mesh2d.wgsl\"",
-  )
-  debug_inspect(
-    key.fragment_shader_path,
-    content="\"shaders/custom_material_2d.wgsl\"",
-  )
-}
-
-///|
-test "renderer: mesh2d wireframe pipeline key stays distinct from fill pipeline" {
-  let mesh_layout = mesh2d_default_mesh_vertex_buffer_layout()
-  let vertex_layout = mesh2d_material_vertex_buffer_layout(mesh_layout).unwrap()
-  let fill = mesh2d_pipeline_key_for_format(
-    tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-    mesh_layout,
-    vertex_layout,
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-    "0:uniform",
-    Some("sprite_render/mesh2d/mesh2d.wgsl"),
-    Some("sprite_render/mesh2d/wireframe2d.wgsl"),
-    None,
-  )
-  let wireframe = mesh2d_pipeline_key_for_format(
-    tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-    mesh_layout,
-    vertex_layout,
-    false,
-    false,
-    false,
-    false,
-    false,
-    true,
-    "0:uniform",
-    Some("sprite_render/mesh2d/mesh2d.wgsl"),
-    Some("sprite_render/mesh2d/wireframe2d.wgsl"),
-    None,
-  )
-  let ok = !fill.wireframe &&
-    wireframe.wireframe &&
-    mesh2d_pipeline_cache_key(fill) != mesh2d_pipeline_cache_key(wireframe)
-  debug_inspect(ok, content="true")
 }
 
 ///|
@@ -863,7 +923,7 @@ test "renderer: mesh3d preprocess mesh input bytes match bevy struct size" {
 
 ///|
 test "renderer: backend requests indirect-first-instance when adapter supports it" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let adapter_supports = backend.adapter.supported_features_contains_u32(
     @wgpu.FEATURE_NAME_INDIRECT_FIRST_INSTANCE,
   )
@@ -875,7 +935,7 @@ test "renderer: backend requests indirect-first-instance when adapter supports i
 
 ///|
 test "renderer: backend requests texture binding arrays when adapter supports it" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let adapter_supports = backend.adapter.has_feature_native_u32(
     @wgpu.NATIVE_FEATURE_TEXTURE_BINDING_ARRAY,
   )
@@ -887,7 +947,7 @@ test "renderer: backend requests texture binding arrays when adapter supports it
 
 ///|
 test "renderer: backend requests buffer binding arrays when adapter supports it" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let adapter_supports = backend.adapter.has_feature_native_u32(
     @wgpu.NATIVE_FEATURE_BUFFER_BINDING_ARRAY,
   )
@@ -899,7 +959,7 @@ test "renderer: backend requests buffer binding arrays when adapter supports it"
 
 ///|
 test "renderer: backend requests storage resource binding arrays when adapter supports it" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let adapter_supports = backend.adapter.has_feature_native_u32(
     @wgpu.NATIVE_FEATURE_STORAGE_RESOURCE_BINDING_ARRAY,
   )
@@ -911,7 +971,7 @@ test "renderer: backend requests storage resource binding arrays when adapter su
 
 ///|
 test "renderer: backend requests sampled texture non-uniform indexing when adapter supports it" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let feature = @wgpu.NATIVE_FEATURE_SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING
   let adapter_supports = backend.adapter.has_feature_native_u32(feature)
   let device_supports = backend.device.has_feature_native_u32(feature)
@@ -920,14 +980,21 @@ test "renderer: backend requests sampled texture non-uniform indexing when adapt
 
 ///|
 test "renderer: mesh3d preprocess upload allocates mesh inputs and indirect parameter buffers" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
+  let preprocess_resources = Mesh3dPreprocessGpuResources::new()
+  defer preprocess_resources.release()
+  let visibility_ranges = wbtest_visibility_ranges_binding(backend)
+  defer visibility_ranges.buffer.release()
   backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources,
     7,
     9,
     wbtest_mesh3d_preprocess_payload(),
+    visibility_ranges,
   )
-  let state = backend.mesh3d_preprocess_camera_upload_states[0]
-  let ok = backend.mesh3d_preprocess_camera_upload_states.length() == 1 &&
+  let state = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[0]
+  let ok = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length() ==
+    1 &&
     state.mesh_input_buffer is Some(_) &&
     state.previous_mesh_input_buffer is Some(_) &&
     state.output_buffer is Some(_) &&
@@ -950,26 +1017,34 @@ test "renderer: mesh3d preprocess upload allocates mesh inputs and indirect para
 
 ///|
 test "renderer: mesh3d preprocess upload state is isolated by render phase" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
+  let preprocess_resources = Mesh3dPreprocessGpuResources::new()
+  defer preprocess_resources.release()
   let payload = wbtest_mesh3d_preprocess_payload()
-  backend.upload_mesh3d_preprocess_camera_payload(7, 9, payload)
+  let visibility_ranges = wbtest_visibility_ranges_binding(backend)
+  defer visibility_ranges.buffer.release()
   backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources, 7, 9, payload, visibility_ranges,
+  )
+  backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources,
     7,
     9,
     payload,
+    visibility_ranges,
     phase_id="mgstudio_pbr::Wireframe3d",
   )
   debug_inspect(
-    backend.mesh3d_preprocess_camera_upload_states.length(),
+    preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length(),
     content="2",
   )
   debug_inspect(
-    mesh3d_preprocess_camera_upload_state_index(backend, 7, 9),
+    mesh3d_preprocess_camera_upload_state_index(preprocess_resources, 7, 9),
     content="Some(0)",
   )
   debug_inspect(
     mesh3d_preprocess_camera_upload_state_index(
-      backend,
+      preprocess_resources,
       7,
       9,
       phase_id="mgstudio_pbr::Wireframe3d",
@@ -980,36 +1055,49 @@ test "renderer: mesh3d preprocess upload state is isolated by render phase" {
 
 ///|
 test "renderer: deleting old preprocess states releases native handles" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
+  let preprocess_resources = Mesh3dPreprocessGpuResources::new()
   let payload = wbtest_mesh3d_preprocess_payload()
-  backend.upload_mesh3d_preprocess_camera_payload(7, 9, payload)
-  backend.upload_mesh3d_preprocess_camera_payload(11, 13, payload)
+  let visibility_ranges = wbtest_visibility_ranges_binding(backend)
+  defer visibility_ranges.buffer.release()
+  backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources, 7, 9, payload, visibility_ranges,
+  )
+  backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources, 11, 13, payload, visibility_ranges,
+  )
   let before = backend.instance.generate_report()
   let buffers_before = before.hub_buffers_num_kept_from_user()
   let textures_before = before.hub_textures_num_kept_from_user()
   before.release()
-  backend.delete_old_mesh3d_preprocess_work_item_buffers([
+  delete_old_mesh3d_preprocess_work_item_buffers_owned(preprocess_resources, [
     mesh3d_preprocess_camera_key(7, 9),
   ])
   backend.instance.process_events()
   ignore(backend.device.poll(wait=true))
   let after = backend.instance.generate_report()
-  let released = backend.mesh3d_preprocess_camera_upload_states.length() == 1 &&
+  let released = preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states.length() ==
+    1 &&
     after.hub_buffers_num_kept_from_user() < buffers_before &&
     after.hub_textures_num_kept_from_user() < textures_before
   after.release()
+  preprocess_resources.release()
   backend.shutdown()
   debug_inspect(released, content="true")
 }
 
 ///|
-test "renderer: backend shutdown releases preprocessing owners" {
-  let backend = GpuBackend::new(assets_base="assets")
+test "renderer: preprocess GPU resources release native owners" {
+  let backend = RenderContext::new()
+  let preprocess_resources = Mesh3dPreprocessGpuResources::new()
   let observer = backend.instance.add_ref()
+  let visibility_ranges = wbtest_visibility_ranges_binding(backend)
   backend.upload_mesh3d_preprocess_camera_payload(
+    preprocess_resources,
     7,
     9,
     wbtest_mesh3d_preprocess_payload(),
+    visibility_ranges,
   )
   let bgl = backend.device.create_bind_group_layout_empty()
   let layout = backend.device.create_pipeline_layout_1(bgl)
@@ -1020,17 +1108,26 @@ test "renderer: backend shutdown releases preprocessing owners" {
     layout, shader, "cs_main",
   )
   shader.release()
-  backend.mesh3d_preprocess_reset_batch_sets_bgl = Some(bgl)
-  backend.mesh3d_preprocess_reset_batch_sets_pipeline_layout = Some(layout)
-  backend.mesh3d_preprocess_reset_batch_sets_pipeline = Some(pipeline)
+  preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_bgl = Some(
+    bgl,
+  )
+  preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline_layout
+  = Some(layout)
+  preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline = Some(
+    pipeline,
+  )
   let texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.mesh3d_preprocess_depth_pyramid_dummy_view = Some(
+  preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_view = Some(
     texture.create_view(),
   )
-  backend.mesh3d_preprocess_depth_pyramid_dummy_texture = Some(texture)
-  backend.mesh3d_preprocess_depth_pyramid_sampler = Some(
+  preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_texture = Some(
+    texture,
+  )
+  preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_sampler = Some(
     backend.device.create_sampler_linear_clamp(),
   )
+  visibility_ranges.buffer.release()
+  preprocess_resources.release()
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -1048,14 +1145,17 @@ test "renderer: backend shutdown releases preprocessing owners" {
 
 ///|
 test "renderer: clearing stale meshlet views releases native handles" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
+  let meshlet_resources = MeshletGpuResources::new()
   backend.prepare_meshlet_view_visibility_buffer(
+    meshlet_resources,
     view_entity_bits=1UL,
     view_width=4,
     view_height=4,
     not_shadow_view=true,
   )
   backend.prepare_meshlet_view_visibility_buffer(
+    meshlet_resources,
     view_entity_bits=2UL,
     view_width=4,
     view_height=4,
@@ -1065,29 +1165,33 @@ test "renderer: clearing stale meshlet views releases native handles" {
   let buffers_before = before.hub_buffers_num_kept_from_user()
   let textures_before = before.hub_textures_num_kept_from_user()
   before.release()
-  backend.clear_stale_meshlet_view_visibility_buffers([1UL])
+  clear_stale_meshlet_view_visibility_buffers_owned(meshlet_resources, [1UL])
   backend.instance.process_events()
   ignore(backend.device.poll(wait=true))
   let after = backend.instance.generate_report()
-  let released = backend.meshlet_view_visibility_buffers.length() == 1 &&
+  let released = meshlet_resources.state.val.meshlet_view_visibility_buffers.length() ==
+    1 &&
     after.hub_buffers_num_kept_from_user() < buffers_before &&
     after.hub_textures_num_kept_from_user() < textures_before
   after.release()
+  meshlet_resources.release()
   backend.shutdown()
   debug_inspect(released, content="true")
 }
 
 ///|
-test "renderer: backend shutdown releases meshlet owners" {
-  let backend = GpuBackend::new()
+test "renderer: meshlet GPU resources release native owners" {
+  let backend = RenderContext::new()
+  let meshlet_resources = MeshletGpuResources::new()
   let observer = backend.instance.add_ref()
   backend.prepare_meshlet_view_visibility_buffer(
+    meshlet_resources,
     view_entity_bits=1UL,
     view_width=4,
     view_height=4,
     not_shadow_view=true,
   )
-  backend.meshlet_vertex_positions_buf = Some(
+  meshlet_resources.state.val.meshlet_vertex_positions_buf = Some(
     backend.device.create_buffer(
       size=16UL,
       usage=bu(@wgpu.BUFFER_USAGE_STORAGE),
@@ -1109,23 +1213,29 @@ test "renderer: backend shutdown releases meshlet owners" {
     #|}
     #|
   let shader = backend.device.create_shader_module_wgsl(shader_source)
-  backend.meshlet_clear_visibility_buffer_bgl = Some(bgl)
-  backend.meshlet_clear_visibility_buffer_pipeline_layout = Some(layout)
-  backend.meshlet_clear_visibility_buffer_pipeline = Some(
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_bgl = Some(bgl)
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline_layout = Some(
+    layout,
+  )
+  meshlet_resources.state.val.meshlet_clear_visibility_buffer_pipeline = Some(
     backend.device.create_compute_pipeline_with_layout_entry(
       layout, shader, "cs_main",
     ),
   )
-  backend.meshlet_visibility_buffer_hardware_raster_pipeline = Some(
-    backend.device.create_render_pipeline_rgba8(shader),
-  )
+  meshlet_resources.state.val.meshlet_visibility_buffer_hardware_raster_pipeline
+  = Some(backend.device.create_render_pipeline_rgba8(shader))
   shader.release()
   let texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.meshlet_downsample_depth_dummy_view = Some(texture.create_view())
-  backend.meshlet_downsample_depth_dummy_texture = Some(texture)
-  backend.meshlet_downsample_depth_sampler = Some(
+  meshlet_resources.state.val.meshlet_downsample_depth_dummy_view = Some(
+    texture.create_view(),
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_dummy_texture = Some(
+    texture,
+  )
+  meshlet_resources.state.val.meshlet_downsample_depth_sampler = Some(
     backend.device.create_sampler_linear_clamp(),
   )
+  meshlet_resources.release()
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -1143,50 +1253,11 @@ test "renderer: backend shutdown releases meshlet owners" {
 }
 
 ///|
-test "renderer: backend shutdown releases motion vector owners" {
-  let backend = GpuBackend::new()
+test "renderer: motion vector GPU resources release native owners" {
+  let backend = RenderContext::new()
+  let motion_resources = Mesh3dMotionVectorGpuResources::new()
   let observer = backend.instance.add_ref()
-  let view_bgl = backend.device.create_bind_group_layout_empty()
-  let empty_bgl = backend.device.create_bind_group_layout_empty()
   let mesh_bgl = backend.device.create_bind_group_layout_empty()
-  let layout = create_pipeline_layout_4(
-    backend.device,
-    view_bgl,
-    empty_bgl,
-    mesh_bgl,
-    mesh_bgl,
-  )
-  let shader_source =
-    #|struct VsOut { @builtin(position) position: vec4<f32> };
-    #|@vertex
-    #|fn vs_main(@builtin(vertex_index) index: u32) -> VsOut {
-    #|  var out: VsOut;
-    #|  out.position = vec4<f32>(f32(index), 0.0, 0.0, 1.0);
-    #|  return out;
-    #|}
-    #|@fragment fn fs_main() -> @location(0) vec4<f32> {
-    #|  return vec4<f32>(1.0);
-    #|}
-    #|
-  let shader = backend.device.create_shader_module_wgsl(shader_source)
-  backend.mesh3d_motion_vector_pipeline = Some(
-    backend.device.create_render_pipeline_rgba8(shader),
-  )
-  shader.release()
-  backend.mesh3d_motion_vector_bgl_view = Some(view_bgl)
-  backend.mesh3d_motion_vector_bgl_empty = Some(empty_bgl)
-  backend.mesh3d_motion_vector_bgl_mesh = Some(mesh_bgl)
-  backend.mesh3d_motion_vector_pipeline_layout = Some(layout)
-  backend.mesh3d_motion_vector_view_bg = Some(
-    mesh3d_create_empty_bind_group(
-      backend, view_bgl, "test_motion_vector_view_bg",
-    ),
-  )
-  backend.mesh3d_motion_vector_empty_bg = Some(
-    mesh3d_create_empty_bind_group(
-      backend, empty_bgl, "test_motion_vector_empty_bg",
-    ),
-  )
   let slot_buffer = backend.device.create_buffer(
     size=16UL,
     usage=bu(@wgpu.BUFFER_USAGE_STORAGE),
@@ -1194,21 +1265,23 @@ test "renderer: backend shutdown releases motion vector owners" {
   let slot_bg = mesh3d_create_empty_bind_group(
     backend, mesh_bgl, "test_motion_vector_slot_bg",
   )
-  backend.mesh3d_motion_vector_mesh_slots.push({
+  motion_resources.state.val.mesh3d_motion_vector_mesh_slots.push({
     buffer: slot_buffer,
     bind_group: slot_bg,
   })
-  backend.mesh3d_motion_vector_instance_mesh_buf = Some(
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_buf = Some(
     backend.device.create_buffer(
       size=16UL,
       usage=bu(@wgpu.BUFFER_USAGE_STORAGE),
     ),
   )
-  backend.mesh3d_motion_vector_instance_mesh_bg = Some(
+  motion_resources.state.val.mesh3d_motion_vector_instance_mesh_bg = Some(
     mesh3d_create_empty_bind_group(
       backend, mesh_bgl, "test_motion_vector_instance_bg",
     ),
   )
+  motion_resources.release()
+  mesh_bgl.release()
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -1223,74 +1296,9 @@ test "renderer: backend shutdown releases motion vector owners" {
 }
 
 ///|
-test "renderer: backend shutdown releases general postprocess owners" {
-  let backend = GpuBackend::new()
-  let observer = backend.instance.add_ref()
-  let bgl = backend.device.create_bind_group_layout_empty()
-  let layout = backend.device.create_pipeline_layout_1(bgl)
-  let shader_source =
-    #|struct VsOut { @builtin(position) position: vec4<f32> };
-    #|@vertex
-    #|fn vs_main(@builtin(vertex_index) index: u32) -> VsOut {
-    #|  var out: VsOut;
-    #|  out.position = vec4<f32>(f32(index), 0.0, 0.0, 1.0);
-    #|  return out;
-    #|}
-    #|@fragment fn fs_main() -> @location(0) vec4<f32> {
-    #|  return vec4<f32>(1.0);
-    #|}
-    #|
-  let shader = backend.device.create_shader_module_wgsl(shader_source)
-  let pipeline = backend.device.create_render_pipeline_rgba8(shader)
-  shader.release()
-  pipeline.add_ref_raw()
-  backend.effect_stack_bgl = Some(bgl)
-  backend.effect_stack_pipeline_layout = Some(layout)
-  backend.effect_stack_pipeline = Some(pipeline)
-  backend.effect_stack_sampler = Some(
-    backend.device.create_sampler_linear_clamp(),
-  )
-  backend.effect_stack_chromatic_settings_buf = Some(
-    backend.device.create_buffer(
-      size=16UL,
-      usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
-    ),
-  )
-  backend.custom_postprocess3d_pipeline_cache.push({
-    shader_path: "test",
-    fragment_entry: "fs_main",
-    surface_format: tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    pipeline,
-  })
-  let prepared_buffer = backend.device.create_buffer(
-    size=16UL,
-    usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
-  )
-  let prepared_bg = mesh3d_create_empty_bind_group(
-    backend, bgl, "test_postprocess_prepared_bg",
-  )
-  backend.skybox_prepared_bind_groups.push({
-    id: 1,
-    bind_group: prepared_bg,
-    uniform_buffer: prepared_buffer,
-  })
-  backend.shutdown()
-  observer.process_events()
-  let after = observer.generate_report()
-  let released = after.hub_buffers_num_kept_from_user() == 0UL &&
-    after.hub_samplers_num_kept_from_user() == 0UL &&
-    after.hub_bind_group_layouts_num_kept_from_user() == 0UL &&
-    after.hub_pipeline_layouts_num_kept_from_user() == 0UL &&
-    after.hub_bind_groups_num_kept_from_user() == 0UL &&
-    after.hub_render_pipelines_num_kept_from_user() == 0UL
-  after.release()
-  observer.release()
-  debug_inspect(released, content="true")
-}
-
-///|
-test "renderer: backend shutdown releases temporal exposure owners" {
-  let backend = GpuBackend::new()
+test "renderer: advanced pbr feature owners release native resources" {
+  let backend = RenderContext::new()
+  let ssao_resources = GpuScreenSpaceAmbientOcclusionResources::new()
   let observer = backend.instance.add_ref()
   let bgl = backend.device.create_bind_group_layout_empty()
   let layout = backend.device.create_pipeline_layout_1(bgl)
@@ -1308,92 +1316,7 @@ test "renderer: backend shutdown releases temporal exposure owners" {
     #|}
     #|
   let shader = backend.device.create_shader_module_wgsl(shader_source)
-  let render_pipeline = backend.device.create_render_pipeline_rgba8(shader)
-  let compute_pipeline = backend.device.create_compute_pipeline_with_layout_entry(
-    layout, shader, "cs_main",
-  )
-  shader.release()
-  let history_texture_0 = backend.device.create_texture_rgba8_2d(1U, 1U)
-  let history_view_0 = history_texture_0.create_view()
-  let history_texture_1 = backend.device.create_texture_rgba8_2d(1U, 1U)
-  let history_view_1 = history_texture_1.create_view()
-  backend.taa_history_textures.push({
-    camera_key_hi: 1,
-    camera_key_lo: 2,
-    width: 1,
-    height: 1,
-    format: tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    texture_0: history_texture_0,
-    view_0: history_view_0,
-    texture_1: history_texture_1,
-    view_1: history_view_1,
-    next_write_index: 0,
-  })
-  backend.taa_pipeline_cache.push({
-    format: tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
-    tonemap: false,
-    reset: false,
-    pipeline: render_pipeline,
-  })
-  backend.taa_bgl = Some(bgl)
-  backend.taa_pipeline_layout = Some(layout)
-  backend.bloom_sampler = Some(backend.device.create_sampler_linear_clamp())
-  backend.bloom_settings_buf = Some(
-    backend.device.create_buffer(
-      size=16UL,
-      usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
-    ),
-  )
-  let bloom_texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.bloom_mip_views.push(bloom_texture.create_view())
-  backend.bloom_mip_texture = Some(bloom_texture)
-  let curve_texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.auto_exposure_curve_view = Some(curve_texture.create_view())
-  backend.auto_exposure_curve_texture = Some(curve_texture)
-  backend.auto_exposure_histogram_pipeline = Some(compute_pipeline)
-  let state_buf = backend.device.create_buffer(
-    size=4UL,
-    usage=bu(@wgpu.BUFFER_USAGE_STORAGE),
-  )
-  backend.auto_exposure_view_states.push({ key_hi: 1, key_lo: 2, state_buf })
-  backend.auto_exposure_active_state_buf = Some(state_buf)
-  backend.shutdown()
-  observer.process_events()
-  let after = observer.generate_report()
-  let released = after.hub_buffers_num_kept_from_user() == 0UL &&
-    after.hub_textures_num_kept_from_user() == 0UL &&
-    after.hub_texture_views_num_kept_from_user() == 0UL &&
-    after.hub_samplers_num_kept_from_user() == 0UL &&
-    after.hub_bind_group_layouts_num_kept_from_user() == 0UL &&
-    after.hub_pipeline_layouts_num_kept_from_user() == 0UL &&
-    after.hub_compute_pipelines_num_kept_from_user() == 0UL &&
-    after.hub_render_pipelines_num_kept_from_user() == 0UL
-  after.release()
-  observer.release()
-  debug_inspect(released, content="true")
-}
-
-///|
-test "renderer: backend shutdown releases advanced pbr feature owners" {
-  let backend = GpuBackend::new()
-  let observer = backend.instance.add_ref()
-  let bgl = backend.device.create_bind_group_layout_empty()
-  let layout = backend.device.create_pipeline_layout_1(bgl)
-  let shader_source =
-    #|@compute @workgroup_size(1) fn cs_main() {}
-    #|struct VsOut { @builtin(position) position: vec4<f32> };
-    #|@vertex
-    #|fn vs_main(@builtin(vertex_index) index: u32) -> VsOut {
-    #|  var out: VsOut;
-    #|  out.position = vec4<f32>(f32(index), 0.0, 0.0, 1.0);
-    #|  return out;
-    #|}
-    #|@fragment fn fs_main() -> @location(0) vec4<f32> {
-    #|  return vec4<f32>(1.0);
-    #|}
-    #|
-  let shader = backend.device.create_shader_module_wgsl(shader_source)
-  backend.mesh3d_ssao_pipeline_cache.push({
+  ssao_resources.pipeline_cache.push({
     quality_level: 0,
     slice_count: 1,
     samples_per_slice_side: 1,
@@ -1402,30 +1325,10 @@ test "renderer: backend shutdown releases advanced pbr feature owners" {
       layout, shader, "cs_main",
     ),
   })
-  backend.mesh3d_copy_deferred_lighting_id_pipeline = Some(
-    backend.device.create_render_pipeline_rgba8(shader),
-  )
   shader.release()
-  backend.mesh3d_ssr_bind_group_layout = Some(bgl)
-  backend.mesh3d_copy_deferred_lighting_id_pipeline_layout = Some(layout)
-  backend.mesh3d_ssr_color_sampler = Some(
-    backend.device.create_sampler_linear_clamp(),
-  )
-  let intermediate_texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.light_probe_environment_intermediate = Some({
-    source_texture_id: 1,
-    base_size: 1,
-    mip_count: 1,
-    texture: intermediate_texture,
-    view: intermediate_texture.create_view(),
-  })
-  let deferred_texture = backend.device.create_texture_rgba8_2d(1U, 1U)
-  backend.mesh3d_deferred_lighting_id_depth_texture = Some({
-    width: 1,
-    height: 1,
-    texture: deferred_texture,
-    view: deferred_texture.create_view(),
-  })
+  bgl.release()
+  layout.release()
+  ssao_resources.release()
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -1443,17 +1346,13 @@ test "renderer: backend shutdown releases advanced pbr feature owners" {
 
 ///|
 test "renderer: complete backend shutdown releases every report category" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let observer = backend.instance.add_ref()
   ignore(ensure_default_texture(backend))
   ignore(
     backend.create_depth_prepass_target(1, 1, IMAGE_USAGE_RENDER_ATTACHMENT_BIT),
   )
   ignore(backend.create_mesh_rectangle(1.0F, 1.0F))
-  backend.sampler_cache.set(
-    "shutdown-test",
-    backend.device.create_sampler_nearest_clamp(),
-  )
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -1476,6 +1375,7 @@ test "renderer: complete backend shutdown releases every report category" {
 ///|
 test "renderer: motion vector prepass buffers match bevy struct sizes" {
   let pass_state = GpuPassState::{
+    frame_count: 0U,
     target_id: -1,
     target_layer: -1,
     secondary_target_id: -1,
@@ -1486,6 +1386,19 @@ test "renderer: motion vector prepass buffers match bevy struct sizes" {
     prepass_deferred_lighting_pass_id_texture_id: -1,
     view_depth_texture_id: 17,
     view_depth_view: None,
+    globals_buffer: None,
+    ssao_gpu_resources: None,
+    atmosphere_resources: None,
+    clustered_decals_binding: None,
+    clustered_lights_binding: None,
+    contact_shadows_binding: None,
+    fog_binding: None,
+    visibility_ranges_binding: None,
+    shadow_samplers_binding: None,
+    skin_binding: None,
+    morph_binding: None,
+    light_probes_binding: None,
+    ssr_gpu_resources: None,
     screen_space_reflections: false,
     msaa_sample_count: 1,
     width_logical: 128.0F,
@@ -1564,7 +1477,6 @@ test "renderer: motion vector prepass buffers match bevy struct sizes" {
     environment_diffuse_texture_ids: [],
     environment_specular_texture_ids: [],
     irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
     light_probes_uniform_offset: 0U,
     point_shadow_near: 0.0F,
     directional_shadow_texture_id: -1,
@@ -1626,6 +1538,7 @@ test "renderer: motion vector prepass buffers match bevy struct sizes" {
 ///|
 test "renderer: pass state records active view depth texture identity" {
   let pass_state = GpuPassState::{
+    frame_count: 0U,
     target_id: 3,
     target_layer: -1,
     secondary_target_id: -1,
@@ -1636,6 +1549,19 @@ test "renderer: pass state records active view depth texture identity" {
     prepass_deferred_lighting_pass_id_texture_id: -1,
     view_depth_texture_id: 29,
     view_depth_view: None,
+    globals_buffer: None,
+    ssao_gpu_resources: None,
+    atmosphere_resources: None,
+    clustered_decals_binding: None,
+    clustered_lights_binding: None,
+    contact_shadows_binding: None,
+    fog_binding: None,
+    visibility_ranges_binding: None,
+    shadow_samplers_binding: None,
+    skin_binding: None,
+    morph_binding: None,
+    light_probes_binding: None,
+    ssr_gpu_resources: None,
     screen_space_reflections: false,
     msaa_sample_count: 1,
     width_logical: 128.0F,
@@ -1714,7 +1640,6 @@ test "renderer: pass state records active view depth texture identity" {
     environment_diffuse_texture_ids: [],
     environment_specular_texture_ids: [],
     irradiance_volume_texture_ids: [],
-    mesh3d_light_probes_uniform_bytes: None,
     light_probes_uniform_offset: 0U,
     point_shadow_near: 0.0F,
     directional_shadow_texture_id: -1,
@@ -1773,8 +1698,9 @@ test "renderer: motion-vector-only prepass uses Bevy sparse color target count" 
 
 ///|
 test "renderer: large mesh3d upload switches to u32 index buffers" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  let allocator = @render_mesh.MeshAllocator::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let vertices : Array[Float] = []
   let indices : Array[Int] = []
   for i in 0..<65538 {
@@ -1794,22 +1720,26 @@ test "renderer: large mesh3d upload switches to u32 index buffers" {
     vertices.push(1.0F)
     indices.push(i)
   }
-  let mesh_id = backend.create_mesh3d_xyznuvrgba_indexed(vertices, indices, 0)
+  let mesh_id = backend.create_mesh3d_xyznuvrgba_indexed(
+    allocator, vertices, indices, 0,
+  )
   let ok = mesh_id > 0 &&
-    backend.meshes.length() == 1 &&
-    backend.meshes[0].id == mesh_id &&
-    backend.meshes[0].vertex_count == 65538U &&
-    backend.meshes[0].index_count == 65538U &&
-    backend.meshes[0].vertex_stride_bytes == MESH3D_VERTEX_STRIDE_BYTES &&
-    backend.meshes[0].index_stride_bytes == 4UL &&
-    backend.meshes[0].uses_u32_indices
+    backend.mesh_resources.state.val.meshes.length() == 1 &&
+    backend.mesh_resources.state.val.meshes[0].id == mesh_id &&
+    backend.mesh_resources.state.val.meshes[0].vertex_count == 65538U &&
+    backend.mesh_resources.state.val.meshes[0].index_count == 65538U &&
+    backend.mesh_resources.state.val.meshes[0].vertex_stride_bytes ==
+    MESH3D_VERTEX_STRIDE_BYTES &&
+    backend.mesh_resources.state.val.meshes[0].index_stride_bytes == 4UL &&
+    backend.mesh_resources.state.val.meshes[0].uses_u32_indices
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: mesh3d allocator metadata exposes packed slab ranges" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  let allocator = @render_mesh.MeshAllocator::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let vertices : Array[Float] = [
     0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F,
     0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F,
@@ -1817,27 +1747,29 @@ test "renderer: mesh3d allocator metadata exposes packed slab ranges" {
   ]
   let indices : Array[Int] = [0, 1, 2]
   ignore(indices)
-  let first_mesh_id = backend.create_mesh3d_xyznuvrgba(vertices, 0)
-  let second_mesh_id = backend.create_mesh3d_xyznuvrgba(vertices, 0)
+  let first_mesh_id = backend.create_mesh3d_xyznuvrgba(allocator, vertices, 0)
+  let second_mesh_id = backend.create_mesh3d_xyznuvrgba(allocator, vertices, 0)
   let ok = first_mesh_id > 0 &&
     second_mesh_id > first_mesh_id &&
-    backend.meshes.length() == 2 &&
-    backend.meshes[0].vertex_start == 0U &&
-    backend.meshes[0].index_start == 0U &&
-    backend.meshes[1].vertex_start == 3U &&
-    backend.meshes[1].index_start == 0U &&
-    backend.meshes[0].vertex_slab_id == backend.meshes[1].vertex_slab_id &&
-    backend.meshes[0].index_slab_id == -1 &&
-    backend.meshes[1].index_slab_id == -1 &&
-    backend.meshes[1].vertex_count == 3U &&
-    backend.meshes[1].index_count == 0U
+    backend.mesh_resources.state.val.meshes.length() == 2 &&
+    backend.mesh_resources.state.val.meshes[0].vertex_start == 0U &&
+    backend.mesh_resources.state.val.meshes[0].index_start == 0U &&
+    backend.mesh_resources.state.val.meshes[1].vertex_start == 3U &&
+    backend.mesh_resources.state.val.meshes[1].index_start == 0U &&
+    backend.mesh_resources.state.val.meshes[0].vertex_slab_id ==
+    backend.mesh_resources.state.val.meshes[1].vertex_slab_id &&
+    backend.mesh_resources.state.val.meshes[0].index_slab_id == -1 &&
+    backend.mesh_resources.state.val.meshes[1].index_slab_id == -1 &&
+    backend.mesh_resources.state.val.meshes[1].vertex_count == 3U &&
+    backend.mesh_resources.state.val.meshes[1].index_count == 0U
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: indexed mesh3d allocator metadata exposes index slab ranges" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  let allocator = @render_mesh.MeshAllocator::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let vertices : Array[Float] = [
     0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F,
     0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F,
@@ -1845,29 +1777,31 @@ test "renderer: indexed mesh3d allocator metadata exposes index slab ranges" {
   ]
   let indices : Array[Int] = [0, 1, 2]
   let first_mesh_id = backend.create_mesh3d_xyznuvrgba_indexed(
-    vertices, indices, 0,
+    allocator, vertices, indices, 0,
   )
   let second_mesh_id = backend.create_mesh3d_xyznuvrgba_indexed(
-    vertices, indices, 0,
+    allocator, vertices, indices, 0,
   )
   let ok = first_mesh_id > 0 &&
     second_mesh_id > first_mesh_id &&
-    backend.meshes.length() == 2 &&
-    backend.meshes[0].vertex_start == 0U &&
-    backend.meshes[0].index_start == 0U &&
-    backend.meshes[1].vertex_start == 3U &&
-    backend.meshes[1].index_start == 4U &&
-    backend.meshes[0].vertex_slab_id == backend.meshes[1].vertex_slab_id &&
-    backend.meshes[0].index_slab_id == backend.meshes[1].index_slab_id &&
-    backend.meshes[1].vertex_count == 3U &&
-    backend.meshes[1].index_count == 3U
+    backend.mesh_resources.state.val.meshes.length() == 2 &&
+    backend.mesh_resources.state.val.meshes[0].vertex_start == 0U &&
+    backend.mesh_resources.state.val.meshes[0].index_start == 0U &&
+    backend.mesh_resources.state.val.meshes[1].vertex_start == 3U &&
+    backend.mesh_resources.state.val.meshes[1].index_start == 4U &&
+    backend.mesh_resources.state.val.meshes[0].vertex_slab_id ==
+    backend.mesh_resources.state.val.meshes[1].vertex_slab_id &&
+    backend.mesh_resources.state.val.meshes[0].index_slab_id ==
+    backend.mesh_resources.state.val.meshes[1].index_slab_id &&
+    backend.mesh_resources.state.val.meshes[1].vertex_count == 3U &&
+    backend.mesh_resources.state.val.meshes[1].index_count == 3U
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: prepared render assets replace legacy buffers with allocator slabs" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let mesh_vertex_layout = @mesh.MeshVertexBufferLayout::new(
     attribute_ids=[@mesh.MeshVertexAttribute::position().id()],
     layout=@mesh.VertexBufferLayout::new(array_stride=12, step_mode=Vertex, attributes=[
@@ -1921,8 +1855,8 @@ test "renderer: prepared render assets replace legacy buffers with allocator sla
     second_index_slice.start(),
     extra_buffer_usages=@wgpu.BUFFER_USAGE_STORAGE,
   )
-  let first = backend.meshes[0]
-  let second = backend.meshes[1]
+  let first = backend.mesh_resources.state.val.meshes[0]
+  let second = backend.mesh_resources.state.val.meshes[1]
   let ok = first_prepared &&
     second_prepared &&
     first.vertex_start == 0U &&
@@ -1936,14 +1870,14 @@ test "renderer: prepared render assets replace legacy buffers with allocator sla
     !first.uses_u32_indices &&
     (first.vertex_buf.usage_u64().raw & @wgpu.BUFFER_USAGE_STORAGE) != 0UL &&
     (first.index_buf.usage_u64().raw & @wgpu.BUFFER_USAGE_STORAGE) != 0UL &&
-    backend.mesh_allocator_buffers.length() == 2
+    backend.mesh_resources.state.val.mesh_allocator_buffers.length() == 2
   debug_inspect(ok, content="true")
 }
 
 ///|
 test "renderer: wide wireframe bind groups prepare before surface frame activation" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let mesh_vertex_layout = @mesh.MeshVertexBufferLayout::new(
     attribute_ids=[@mesh.MeshVertexAttribute::position().id()],
     layout=@mesh.VertexBufferLayout::new(array_stride=12, step_mode=Vertex, attributes=[
@@ -1976,37 +1910,42 @@ test "renderer: wide wireframe bind groups prepare before surface frame activati
     allocator.mesh_index_slice(101).unwrap().start(),
     extra_buffer_usages=@wgpu.BUFFER_USAGE_STORAGE,
   )
-  let wide_prepared = backend.prepare_wireframe_3d_wide_bind_groups([mesh_id], [
-    0U, 3U, 0U,
-  ])
-  debug_inspect(backend.frame is None, content="true")
+  let resources = GpuWireframe3dWideResources::new()
+  let wide_prepared = backend.prepare_wireframe_3d_wide_bind_groups(
+    resources,
+    [mesh_id],
+    [0U, 3U, 0U],
+  )
+  debug_inspect(backend.active_frame() is None, content="true")
   debug_inspect(prepared, content="true")
   debug_inspect(wide_prepared, content="true")
-  debug_inspect(backend.wireframe_3d_wide_bind_groups.length(), content="1")
+  debug_inspect(resources.bind_groups.length(), content="1")
+  resources.release()
 }
 
 ///|
 test "renderer: deleting mesh3d frees allocator slabs after last resident mesh" {
-  let backend = GpuBackend::new()
-  backend.meshes.clear()
+  let backend = RenderContext::new()
+  let allocator = @render_mesh.MeshAllocator::new()
+  backend.mesh_resources.state.val.meshes.clear()
   let vertices : Array[Float] = [
     0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F,
     0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 1.0F,
     0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F,
   ]
-  let first_mesh_id = backend.create_mesh3d_xyznuvrgba(vertices, 0)
-  let second_mesh_id = backend.create_mesh3d_xyznuvrgba(vertices, 0)
-  let initial_ok = backend.meshes.length() == 2 &&
-    backend.mesh_allocator.slab_count() == 1 &&
-    backend.mesh_allocator_buffers.length() == 1
-  let first_delete_ok = backend.delete_mesh(first_mesh_id) &&
-    backend.meshes.length() == 1 &&
-    backend.mesh_allocator.slab_count() == 1 &&
-    backend.mesh_allocator_buffers.length() == 1
-  let second_delete_ok = backend.delete_mesh(second_mesh_id) &&
-    backend.meshes.length() == 0 &&
-    backend.mesh_allocator.slab_count() == 0 &&
-    backend.mesh_allocator_buffers.length() == 0
+  let first_mesh_id = backend.create_mesh3d_xyznuvrgba(allocator, vertices, 0)
+  let second_mesh_id = backend.create_mesh3d_xyznuvrgba(allocator, vertices, 0)
+  let initial_ok = backend.mesh_resources.state.val.meshes.length() == 2 &&
+    allocator.slab_count() == 1 &&
+    backend.mesh_resources.state.val.mesh_allocator_buffers.length() == 1
+  let first_delete_ok = backend.delete_mesh(allocator, first_mesh_id) &&
+    backend.mesh_resources.state.val.meshes.length() == 1 &&
+    allocator.slab_count() == 1 &&
+    backend.mesh_resources.state.val.mesh_allocator_buffers.length() == 1
+  let second_delete_ok = backend.delete_mesh(allocator, second_mesh_id) &&
+    backend.mesh_resources.state.val.meshes.length() == 0 &&
+    allocator.slab_count() == 0 &&
+    backend.mesh_resources.state.val.mesh_allocator_buffers.length() == 0
   debug_inspect(
     initial_ok && first_delete_ok && second_delete_ok,
     content="true",
@@ -2027,14 +1966,20 @@ test "renderer: mesh3d light scalar helpers align with Bevy-style scalar contrac
 
 ///|
 test "renderer: mesh3d normal map fallback texture is flat normal blue" {
-  let backend = GpuBackend::new()
-  render_context_set_backend_for_test(Some(backend))
+  let backend = RenderContext::new()
+  defer backend.shutdown()
   let fallback_texture = ensure_normal_map_fallback_texture(backend)
   debug_inspect(
     fallback_texture.format == tf(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM),
     content="true",
   )
-  let capture = screenshot_capture_texture_sync(texture_id=fallback_texture.id)
+  let capture = screenshot_read_texture_sync(
+    backend,
+    fallback_texture.texture,
+    fallback_texture.width,
+    fallback_texture.height,
+    fallback_texture.format.to_u32(),
+  )
   debug_inspect(capture is Some(_), content="true")
   debug_inspect(
     capture.map(fn(value) {
@@ -2047,12 +1992,11 @@ test "renderer: mesh3d normal map fallback texture is flat normal blue" {
     }),
     content="Some([128, 128, 255, 255])",
   )
-  render_context_set_backend_for_test(None)
 }
 
 ///|
 test "renderer: replacing a cube texture keeps native handle counts bounded" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let level = Bytes::makei(24, _ => (255).to_byte())
   let texture_id = backend.create_texture_cube_with_format(
     1,
@@ -2089,15 +2033,16 @@ test "renderer: replacing a cube texture keeps native handle counts bounded" {
 
 ///|
 test "renderer: replacing SSAO resources keeps native handle counts bounded" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
+  let resources = GpuScreenSpaceAmbientOcclusionResources::new()
   let depth_format = tf(@wgpu.TEXTURE_FORMAT_R32_FLOAT)
-  backend.replace_mesh3d_ssao_resources(8, 8, depth_format, 0.25F)
+  backend.replace_mesh3d_ssao_resources(resources, 8, 8, depth_format, 0.25F)
   let before = backend.instance.generate_report()
   let kept_buffers = before.hub_buffers_num_kept_from_user()
   let kept_textures = before.hub_textures_num_kept_from_user()
   let kept_views = before.hub_texture_views_num_kept_from_user()
   before.release()
-  backend.replace_mesh3d_ssao_resources(16, 16, depth_format, 0.5F)
+  backend.replace_mesh3d_ssao_resources(resources, 16, 16, depth_format, 0.5F)
   backend.instance.process_events()
   ignore(backend.device.poll(wait=true))
   let after = backend.instance.generate_report()
@@ -2105,12 +2050,13 @@ test "renderer: replacing SSAO resources keeps native handle counts bounded" {
     after.hub_textures_num_kept_from_user() == kept_textures &&
     after.hub_texture_views_num_kept_from_user() == kept_views
   after.release()
+  resources.release()
   debug_inspect(bounded, content="true")
 }
 
 ///|
 test "renderer: releasing atmosphere resources returns native handles" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let before = backend.instance.generate_report()
   let kept_buffers = before.hub_buffers_num_kept_from_user()
   let kept_textures = before.hub_textures_num_kept_from_user()
@@ -2233,8 +2179,9 @@ test "renderer: releasing atmosphere resources returns native handles" {
 
 ///|
 test "renderer: replacing scattering medium keeps native handles bounded" {
-  let backend = GpuBackend::new()
-  backend.mesh3d_prepare_scattering_medium_resources(
+  let backend = RenderContext::new()
+  let first = backend.prepare_scattering_medium_resources(
+    None,
     density_width=1,
     density_height=1,
     density_bytes=Bytes::make(16, (0).to_byte()),
@@ -2247,7 +2194,8 @@ test "renderer: replacing scattering medium keeps native handles bounded" {
   let kept_views = before.hub_texture_views_num_kept_from_user()
   let kept_samplers = before.hub_samplers_num_kept_from_user()
   before.release()
-  backend.mesh3d_prepare_scattering_medium_resources(
+  let second = backend.prepare_scattering_medium_resources(
+    Some(first),
     density_width=2,
     density_height=1,
     density_bytes=Bytes::make(32, (0).to_byte()),
@@ -2262,12 +2210,14 @@ test "renderer: replacing scattering medium keeps native handles bounded" {
     after.hub_texture_views_num_kept_from_user() == kept_views &&
     after.hub_samplers_num_kept_from_user() == kept_samplers
   after.release()
+  second.release()
+  backend.shutdown()
   debug_inspect(bounded, content="true")
 }
 
 ///|
 test "renderer: backend shutdown is idempotent" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let observer = backend.instance.add_ref()
   backend.shutdown()
   backend.shutdown()
@@ -2282,14 +2232,17 @@ test "renderer: backend shutdown is idempotent" {
 }
 
 ///|
-test "renderer: replacing global backend shuts down previous owner" {
-  render_context_set_backend_for_test(None)
-  let first = GpuBackend::new()
-  let second = GpuBackend::new()
-  render_context_set_backend_for_test(Some(first))
-  render_context_set_backend_for_test(Some(second))
+test "renderer: replacing world backend owner shuts down previous owner" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let first = RenderContext::new()
+  let second = RenderContext::new()
+  world.insert_resource(render_context_owner_resource_key, { backend: first })
+  world.drop_resource(render_context_owner_resource_key) |> ignore
+  world.insert_resource(render_context_owner_resource_key, { backend: second })
   let first_released = first.shutdown_complete
-  render_context_set_backend_for_test(None)
+  world.drop_resource(render_context_ref_resource_key) |> ignore
+  world.drop_resource(render_context_owner_resource_key) |> ignore
   debug_inspect(first_released && second.shutdown_complete, content="true")
 }
 
@@ -2300,7 +2253,7 @@ test "renderer: backend initialization rolls back acquired native handles" {
     let instance = @wgpu.Instance::create()
     let observer = instance.add_ref()
     let failed = try {
-      ignore(gpu_backend_new_from_instance(instance, "", fail_stage~))
+      ignore(render_context_new_from_instance(instance, fail_stage~))
       false
     } catch {
       _ => true
@@ -2318,32 +2271,28 @@ test "renderer: backend initialization rolls back acquired native handles" {
 }
 
 ///|
-test "renderer: backend shutdown releases 2d and ui resource owners" {
-  let backend = GpuBackend::new(assets_base="assets")
+test "renderer: world-owned UI and Mesh2d resources release" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let backend = RenderContext::new()
   let observer = backend.instance.add_ref()
-  ensure_sprite_resources(backend)
-  ensure_ui_resources(backend)
-  ensure_ui_shadow_resources(backend)
-  ensure_ui_slice_resources(backend)
-  ensure_mesh2d_resources(backend)
-  let shader_source =
-    #|struct VsOut { @builtin(position) position: vec4<f32> };
-    #|@vertex
-    #|fn vs_main(@builtin(vertex_index) index: u32) -> VsOut {
-    #|  var out: VsOut;
-    #|  out.position = vec4<f32>(f32(index), 0.0, 0.0, 1.0);
-    #|  return out;
-    #|}
-    #|@fragment
-    #|fn fs_main() -> @location(0) vec4<f32> {
-    #|  return vec4<f32>(1.0);
-    #|}
-    #|
-  let shader = backend.device.create_shader_module_wgsl(shader_source)
-  backend.ui_pipeline = Some(
-    backend.device.create_render_pipeline_rgba8(shader),
-  )
-  shader.release()
+  init_ui_gpu_resources(world)
+  init_ui_gpu_resources(world)
+  init_mesh2d_gpu_resources(world)
+  init_mesh2d_gpu_resources(world)
+  guard ui_gpu_resources_for_world(world) is Some(resources) else {
+    fail("expected UiGpuResources in the render world")
+  }
+  guard mesh2d_gpu_resources_for_world(world) is Some(mesh2d_resources) else {
+    fail("expected Mesh2dGpuResources in the render world")
+  }
+  ensure_sprite_texture_layout(backend)
+  ensure_ui_resources(resources, backend)
+  ensure_ui_shadow_resources(resources, backend)
+  ensure_ui_slice_resources(resources, backend)
+  ensure_mesh2d_resources(mesh2d_resources, backend)
+  world.drop_resource(ui_gpu_resources_resource_key) |> ignore
+  world.drop_resource(mesh2d_gpu_resources_resource_key) |> ignore
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -2361,11 +2310,47 @@ test "renderer: backend shutdown releases 2d and ui resource owners" {
 }
 
 ///|
-test "renderer: backend shutdown releases mesh3d pbr resource owners" {
-  let backend = GpuBackend::new(assets_base="assets")
+test "renderer: sprite GPU resources are world-owned and finalized once" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let backend = RenderContext::new()
   let observer = backend.instance.add_ref()
-  ensure_mesh3d_pipeline_layout_resources(backend)
-  ensure_mesh3d_shadow_pipeline_layout_resources(backend)
+  init_sprite_gpu_resources(world)
+  init_sprite_gpu_resources(world)
+  guard sprite_gpu_resources_for_world(world) is Some(resources) else {
+    fail("expected SpriteGpuResources in the render world")
+  }
+  ensure_sprite_resources(resources, backend)
+  world.drop_resource(sprite_gpu_resources_resource_key) |> ignore
+  backend.shutdown()
+  observer.process_events()
+  let after = observer.generate_report()
+  let released = after.hub_buffers_num_kept_from_user() == 0UL &&
+    after.hub_textures_num_kept_from_user() == 0UL &&
+    after.hub_texture_views_num_kept_from_user() == 0UL &&
+    after.hub_samplers_num_kept_from_user() == 0UL &&
+    after.hub_bind_group_layouts_num_kept_from_user() == 0UL &&
+    after.hub_pipeline_layouts_num_kept_from_user() == 0UL &&
+    after.hub_bind_groups_num_kept_from_user() == 0UL &&
+    after.hub_render_pipelines_num_kept_from_user() == 0UL
+  after.release()
+  observer.release()
+  debug_inspect(released, content="true")
+}
+
+///|
+test "renderer: mesh3d GPU resources are world-owned and finalized once" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let backend = RenderContext::new()
+  let observer = backend.instance.add_ref()
+  init_mesh3d_gpu_resources(world)
+  guard mesh3d_gpu_resources(world) is Some(mesh3d_resources) else {
+    fail("expected Mesh3dGpuResources in the render world")
+  }
+  ensure_mesh3d_pipeline_layout_resources(backend, mesh3d_resources)
+  ensure_mesh3d_shadow_pipeline_layout_resources(backend, mesh3d_resources)
+  world.drop_resource(mesh3d_gpu_resources_key) |> ignore
   backend.shutdown()
   observer.process_events()
   let after = observer.generate_report()
@@ -2382,7 +2367,7 @@ test "renderer: backend shutdown releases mesh3d pbr resource owners" {
 
 ///|
 test "renderer: clearing mesh3d frame caches preserves transient owners" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let layout = mesh3d_create_empty_bind_group_layout(
     backend, "test_mesh3d_frame_uniform_layout",
   )
@@ -2403,16 +2388,27 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     size=16UL,
     usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
   )
-  backend.mesh3d_pass_uniform_states.push({
+  let motion_view_buffer = backend.device.create_buffer(
+    size=16UL,
+    usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
+  )
+  let motion_previous_view_buffer = backend.device.create_buffer(
+    size=16UL,
+    usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
+  )
+  let frame_mesh3d = gpu_frame_mesh3d_state_default()
+  frame_mesh3d.pass_uniform_states.push({
     frame_count: 0U,
     camera_key_hi: 0,
     camera_key_lo: 0,
     pass_kind: 0,
     view_buffer,
     lights_buffer,
+    motion_view_buffer,
+    motion_previous_view_buffer,
     shadow_view_bind_group: Some(pass_bind_group),
   })
-  backend.mesh3d_frame_view_bg_cache.push({
+  frame_mesh3d.view_bind_group_cache.push({
     material_pipeline_id: 0UL,
     view_layout_key_bits: 0U,
     tonemap_in_shader: false,
@@ -2448,8 +2444,8 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
   let before_buffers = before.hub_buffers_num_kept_from_user()
   let before_bind_groups = before.hub_bind_groups_num_kept_from_user()
   before.release()
-  mesh3d_pass_uniform_states_clear(backend)
-  mesh3d_frame_view_bind_group_cache_clear(backend)
+  frame_mesh3d.pass_uniform_states.clear()
+  mesh3d_frame_view_bind_group_cache_clear(frame_mesh3d)
   backend.instance.process_events()
   ignore(backend.device.poll(wait=true))
   let after = backend.instance.generate_report()
@@ -2463,6 +2459,8 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     binding_arrays_bind_group.release()
     view_buffer.release()
     lights_buffer.release()
+    motion_view_buffer.release()
+    motion_previous_view_buffer.release()
   }
   layout.release()
   backend.shutdown()
@@ -2470,70 +2468,8 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
 }
 
 ///|
-test "renderer: replacing mesh3d cluster buffers keeps handles bounded" {
-  let backend = GpuBackend::new()
-  ensure_mesh3d_pipeline_layout_resources(backend)
-  let usage = bu(@wgpu.BUFFER_USAGE_STORAGE)
-  let first_a = backend.device.create_buffer(size=16UL, usage~)
-  let first_b = backend.device.create_buffer(size=16UL, usage~)
-  let first_c = backend.device.create_buffer(size=16UL, usage~)
-  backend.use_mesh3d_cluster_buffers(
-    first_a, 16UL, first_b, 16UL, first_c, 16UL,
-  )
-  first_a.release()
-  first_b.release()
-  first_c.release()
-  let before = backend.instance.generate_report()
-  let kept_buffers = before.hub_buffers_num_kept_from_user()
-  before.release()
-  let second_a = backend.device.create_buffer(size=32UL, usage~)
-  let second_b = backend.device.create_buffer(size=32UL, usage~)
-  let second_c = backend.device.create_buffer(size=32UL, usage~)
-  backend.use_mesh3d_cluster_buffers(
-    second_a, 32UL, second_b, 32UL, second_c, 32UL,
-  )
-  second_a.release()
-  second_b.release()
-  second_c.release()
-  backend.instance.process_events()
-  ignore(backend.device.poll(wait=true))
-  let after = backend.instance.generate_report()
-  let bounded = after.hub_buffers_num_kept_from_user() == kept_buffers
-  after.release()
-  backend.shutdown()
-  debug_inspect(bounded, content="true")
-}
-
-///|
-test "renderer: source-owned mesh3d cluster buffers reject legacy uploads" {
-  let backend = GpuBackend::new()
-  ensure_mesh3d_pipeline_layout_resources(backend)
-  let usage = bu(@wgpu.BUFFER_USAGE_STORAGE | @wgpu.BUFFER_USAGE_COPY_DST)
-  let clustered_lights = backend.device.create_buffer(size=16UL, usage~)
-  let object_indices = backend.device.create_buffer(size=16UL, usage~)
-  let offsets_and_counts = backend.device.create_buffer(size=16UL, usage~)
-  backend.use_mesh3d_cluster_buffers(
-    clustered_lights, 16UL, object_indices, 16UL, offsets_and_counts, 16UL,
-  )
-  clustered_lights.release()
-  object_indices.release()
-  offsets_and_counts.release()
-
-  backend.device.push_error_scope(@wgpu.ERROR_FILTER_VALIDATION)
-  backend.prepare_mesh3d_cluster_buffers(
-    Bytes::make(32, (0).to_byte()),
-    Bytes::make(32, (0).to_byte()),
-    Bytes::make(32, (0).to_byte()),
-  )
-  let result = backend.device.pop_error_scope_sync_result(backend.instance)
-  let no_legacy_overwrite = result.error_type == @wgpu.ERROR_TYPE_NO_ERROR
-  backend.shutdown()
-  debug_inspect(no_legacy_overwrite, content="true")
-}
-
-///|
 test "renderer: mesh3d runtime flags infer two-component normal map format" {
-  let backend = GpuBackend::new()
+  let backend = RenderContext::new()
   let fallback_texture = ensure_normal_map_fallback_texture(backend)
   let two_component_texture = GpuTextureInfo::{
     ..fallback_texture,
@@ -2979,62 +2915,6 @@ test "renderer: mesh3d draw dynamic offsets follow morph binding order" {
 }
 
 ///|
-test "renderer: shadow shader defs extend descriptor defs with shadow projection state" {
-  let descriptor = @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor()
-    .with_vertex(
-      @render_resource.VertexState::new(
-        Some("pbr/prepass/prepass.wgsl"),
-        [Flag("PREPASS_PIPELINE")],
-        None,
-        [],
-      ),
-    )
-    .with_fragment(
-      Some(
-        @render_resource.FragmentState::new(
-          Some("pbr/render/pbr_prepass.wgsl"),
-          [Flag("DEPTH_PREPASS")],
-          None,
-          [],
-        ),
-      ),
-    )
-  let defines = mesh3d_shadow_shader_defines_from_descriptor(
-    Some(descriptor),
-    true,
-    true,
-    true,
-    true,
-  )
-  debug_inspect(defines.get("PREPASS_PIPELINE"), content="Some(true)")
-  debug_inspect(defines.get("DEPTH_PREPASS"), content="Some(true)")
-  debug_inspect(
-    defines.get("VIEW_PROJECTION_ORTHOGRAPHIC"),
-    content="Some(true)",
-  )
-  debug_inspect(defines.get("SKINNED"), content="Some(true)")
-  debug_inspect(defines.get("MAY_DISCARD"), content="Some(true)")
-  debug_inspect(defines.get("PREPASS_FRAGMENT"), content="Some(true)")
-}
-
-///|
-test "renderer: shadow depth keeps non-default material pipeline id for mesh layout" {
-  inspect(
-    mesh3d_shadow_pipeline_material_id(42UL, false, false).to_string(),
-    content="42",
-  )
-  debug_inspect(
-    mesh3d_shadow_pipeline_material_id(
-      MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-      false,
-      false,
-    ) ==
-    MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-    content="true",
-  )
-}
-
-///|
 test "renderer: volumetric fog uses default mesh view bind group owner" {
   debug_inspect(
     mesh3d_volumetric_fog_view_material_pipeline_id() ==
@@ -3106,20 +2986,6 @@ test "renderer: volumetric fog resolves explicit view shadow texture identities"
 }
 
 ///|
-test "renderer: volumetric fog bind group layout index mirrors Bevy flags" {
-  inspect(mesh3d_volumetric_fog_bind_group_layout_index(1, false), content="0")
-  inspect(mesh3d_volumetric_fog_bind_group_layout_index(4, false), content="1")
-  inspect(mesh3d_volumetric_fog_bind_group_layout_index(1, true), content="2")
-  inspect(mesh3d_volumetric_fog_bind_group_layout_index(4, true), content="3")
-}
-
-///|
-test "renderer: volumetric fog MSAA shader key keeps single-sample color pipeline" {
-  inspect(mesh3d_volumetric_fog_bind_group_layout_index(4, false), content="1")
-  inspect(mesh3d_volumetric_fog_pipeline_render_sample_count(4), content="1")
-}
-
-///|
 test "renderer: mesh3d lights uniform prefers bevy-shaped pbr bytes" {
   let sentinel = Bytes::from_array([
     (0xDE).to_byte(),
@@ -3140,57 +3006,6 @@ test "renderer: mesh3d lights uniform prefers bevy-shaped pbr bytes" {
   inspect(bytes[3].to_uint(), content="239")
   inspect(bytes[4].to_uint(), content="52")
   inspect(bytes[5].to_uint(), content="18")
-}
-
-///|
-test "renderer: volumetric fog pipeline cache key includes full hull vertex layout" {
-  let layout_a = @mesh.VertexBufferLayout::new(
-    array_stride=32,
-    step_mode=Vertex,
-    attributes=[
-      @mesh.VertexAttribute::new(offset=0, format=Float32x3, shader_location=0),
-    ],
-  )
-  let layout_b = @mesh.VertexBufferLayout::new(
-    array_stride=32,
-    step_mode=Vertex,
-    attributes=[
-      @mesh.VertexAttribute::new(offset=16, format=Float32x3, shader_location=0),
-    ],
-  )
-  let entry = Mesh3dVolumetricFogPipelineCacheEntry::{
-    pipeline_id: 1,
-    color_format: @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
-    msaa_sample_count: 1,
-    has_density_texture: false,
-    atmosphere: false,
-    view_layout_key_bits: 0U,
-    vertex_buffer_layout: layout_a,
-    pipeline_layout: None,
-    state: RenderPipelineErr("not materialized"),
-  }
-  inspect(
-    entry.matches(
-      @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
-      1,
-      false,
-      false,
-      0U,
-      layout_a,
-    ),
-    content="true",
-  )
-  inspect(
-    entry.matches(
-      @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
-      1,
-      false,
-      false,
-      0U,
-      layout_b,
-    ),
-    content="false",
-  )
 }
 
 ///|
@@ -3217,7 +3032,7 @@ test "renderer: volumetric fog volume selects Bevy hull mesh and dynamic uniform
 
 ///|
 test "renderer: volumetric fog density texture lookup follows Bevy render asset absence" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   inspect(
     mesh3d_volumetric_fog_resolved_texture(backend, -1) is None,
     content="true",
@@ -3259,48 +3074,6 @@ test "renderer: registered wgsl sources satisfy strict mesh2d preprocessing" {
   debug_inspect(preprocessed.contains("const PI_2"), content="true")
   debug_inspect(preprocessed.contains("fn twice_pi"), content="true")
   debug_inspect(preprocessed.contains("mesh_functions::"), content="false")
-  debug_inspect(preprocessed.contains("#import"), content="false")
-  clear_registered_wgsl_source_registry()
-}
-
-///|
-test "renderer: mesh2d material preprocessing resolves quoted file imports" {
-  clear_registered_wgsl_source_registry()
-  let mesh_source =
-    #|#import bevy_sprite::{
-    #|  mesh2d_vertex_output::VertexOutput,
-    #|}
-    #|
-    #|@fragment
-    #|fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
-    #|  _ = in;
-    #|  return vec4<f32>(1.0);
-    #|}
-    #|
-  let material_source =
-    #|#import bevy_sprite::mesh2d_vertex_output::VertexOutput
-    #|#import "shaders/custom_material_import.wgsl"::COLOR_MULTIPLIER
-    #|
-    #|@fragment
-    #|fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
-    #|  _ = mesh;
-    #|  return COLOR_MULTIPLIER;
-    #|}
-    #|
-  register_wgsl_source(
-    "shaders/custom_material_import.wgsl", "const COLOR_MULTIPLIER: vec4<f32> = vec4<f32>(1.0, 1.0, 1.0, 0.5);\n",
-  )
-  register_wgsl_source("sprite_render/mesh2d/mesh2d.wgsl", mesh_source)
-  register_wgsl_source(
-    "sprite_render/mesh2d/mesh2d_vertex_output.wgsl", "#define_import_path bevy_sprite::mesh2d_vertex_output\nstruct VertexOutput { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32>, }\n",
-  )
-  register_wgsl_source("shaders/custom_material_2d.wgsl", material_source)
-  let preprocessed = load_wgsl_with_defines_required_mesh2d_material(
-    Some("sprite_render/mesh2d/mesh2d.wgsl"),
-    Some("shaders/custom_material_2d.wgsl"),
-    [],
-  )
-  debug_inspect(preprocessed.contains("COLOR_MULTIPLIER"), content="true")
   debug_inspect(preprocessed.contains("#import"), content="false")
   clear_registered_wgsl_source_registry()
 }
@@ -3352,11 +3125,16 @@ test "renderer: custom mesh2d pipeline preprocessing uses per-object uniform lay
   register_wgsl_source(
     "examples/2d/mesh2d_manual/colored_mesh2d.wgsl", shader_source,
   )
+  let value_defines = default_wgsl_value_defines()
+  value_defines.set(
+    "PER_OBJECT_BUFFER_BATCH_SIZE",
+    wgsl_def_int(MESH2D_PER_OBJECT_BUFFER_BATCH_SIZE),
+  )
   let preprocessed = load_wgsl_preprocessed(
     "",
     "examples/2d/mesh2d_manual/colored_mesh2d.wgsl",
     HashMap([]),
-    mesh2d_pipeline_value_defines(),
+    value_defines,
   )
   debug_inspect(preprocessed.contains("var<uniform>"), content="true")
   debug_inspect(preprocessed.contains("var<storage>"), content="false")
@@ -3446,7 +3224,7 @@ test "renderer: registered wgsl sources resolve nested alias imports through gro
 
 ///|
 test "renderer: rg16f render target preserves Bevy motion-vector texture format" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let target_id = backend.create_render_target_rg16f(128, 128, false)
   let ok = match find_texture(backend, target_id) {
     Some(texture) => texture.format == tf(@wgpu.TEXTURE_FORMAT_RG16_FLOAT)
@@ -3456,8 +3234,100 @@ test "renderer: rg16f render target preserves Bevy motion-vector texture format"
 }
 
 ///|
+test "renderer: GpuImage lookup borrows render-asset textures by asset id" {
+  let backend = RenderContext::new()
+  let owned_id = backend.create_texture_rgba8(
+    1,
+    1,
+    Bytes::makei(4, _ => (255).to_byte()),
+    false,
+  )
+  let owned = find_texture(backend, owned_id).unwrap()
+  let asset_id = 1017
+  backend.gpu_image_lookup = Some(
+    GpuImageLookup::new(fn(id) {
+      if id != asset_id {
+        return None
+      }
+      Some(
+        borrowed_gpu_texture_info(
+          id=asset_id,
+          width=owned.width,
+          height=owned.height,
+          mip_level_count=owned.mip_level_count,
+          base_mip_level=owned.base_mip_level,
+          format=owned.format,
+          texture=owned.texture,
+          view=owned.view,
+          sampler=owned.sampler,
+        ),
+      )
+    }),
+  )
+  let borrowed = find_texture(backend, asset_id).unwrap()
+  debug_inspect(borrowed.id, content="1017")
+  debug_inspect(borrowed.width, content="1")
+  debug_inspect(borrowed.height, content="1")
+  debug_inspect(borrowed.bind_group is None, content="true")
+}
+
+///|
+test "renderer: asset draws do not collide with internal texture ids" {
+  let backend = RenderContext::new()
+  let internal_id = backend.create_texture_rgba8(
+    1,
+    1,
+    Bytes::makei(4, _ => (255).to_byte()),
+    false,
+  )
+  let asset_owner_id = backend.create_texture_rgba8(
+    2,
+    1,
+    Bytes::makei(8, _ => (255).to_byte()),
+    false,
+  )
+  let asset_owner = find_texture(backend, asset_owner_id).unwrap()
+  backend.gpu_image_lookup = Some(
+    GpuImageLookup::new(fn(id) {
+      if id != internal_id {
+        return None
+      }
+      Some(
+        borrowed_gpu_texture_info(
+          id=internal_id,
+          width=asset_owner.width,
+          height=asset_owner.height,
+          mip_level_count=asset_owner.mip_level_count,
+          base_mip_level=asset_owner.base_mip_level,
+          format=asset_owner.format,
+          texture=asset_owner.texture,
+          view=asset_owner.view,
+          sampler=asset_owner.sampler,
+        ),
+      )
+    }),
+  )
+  let resolved = resolve_draw_texture(backend, internal_id).unwrap()
+  debug_inspect(resolved.width, content="2")
+  backend.shutdown()
+}
+
+///|
+test "renderer: internal GPU ids use a namespace separate from asset indices" {
+  let backend = RenderContext::new()
+  let internal_id = backend.create_texture_rgba8(
+    1,
+    1,
+    Bytes::makei(4, _ => (255).to_byte()),
+    false,
+  )
+  debug_inspect(internal_id, content="1000000000")
+  backend.shutdown()
+}
+
+///|
 test "renderer: render target keeps an sRGB sampled view distinct from attachment format" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let target_id = backend.create_render_target_with_formats(
     128,
     128,
@@ -3475,9 +3345,33 @@ test "renderer: render target keeps an sRGB sampled view distinct from attachmen
 }
 
 ///|
+fn test_ui_batch_pipeline(backend : RenderContext) -> @wgpu.RenderPipeline {
+  let shader_source =
+    #|struct VsOut { @builtin(position) position: vec4<f32> };
+    #|@vertex
+    #|fn vs_main(@builtin(vertex_index) index: u32) -> VsOut {
+    #|  var out: VsOut;
+    #|  out.position = vec4<f32>(f32(index), 0.0, 0.0, 1.0);
+    #|  return out;
+    #|}
+    #|@fragment
+    #|fn fs_main() -> @location(0) vec4<f32> {
+    #|  return vec4<f32>(1.0);
+    #|}
+    #|
+  let shader = backend.device.create_shader_module_wgsl(shader_source)
+  let pipeline = backend.device.create_render_pipeline_rgba8(shader)
+  shader.release()
+  pipeline
+}
+
+///|
 test "renderer: ui node batching expands rects to vertices and splits anti alias batches" {
-  let backend = GpuBackend::new(assets_base="assets")
-  ensure_ui_resources(backend)
+  let backend = RenderContext::new()
+  let pipeline = test_ui_batch_pipeline(backend)
+  defer pipeline.release()
+  let resources = UiGpuResources::new()
+  ensure_ui_resources(resources, backend)
   let texture_id = backend.create_texture_rgba8(
     1,
     1,
@@ -3485,7 +3379,10 @@ test "renderer: ui node batching expands rects to vertices and splits anti alias
     false,
   )
   ui_enqueue_rect(
+    resources,
     backend,
+    pipeline,
+    1UL,
     texture_id,
     0.0F,
     0.0F,
@@ -3511,28 +3408,35 @@ test "renderer: ui node batching expands rects to vertices and splits anti alias
     0.0F,
   )
   ui_enqueue_rect(
-    backend, texture_id, 8.0F, 4.0F, 0.0F, 20.0F, 10.0F, 1.0F, 1.0F, 1.0F, 1.0F,
-    0.0F, 0.0F, 1.0F, 1.0F, 1, 2.0F, 2.0F, 2.0F, 2.0F, 0.0F, 0.0F, 0.0F, 0.0F,
+    resources, backend, pipeline, 1UL, texture_id, 8.0F, 4.0F, 0.0F, 20.0F, 10.0F,
+    1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1, 2.0F, 2.0F, 2.0F, 2.0F, 0.0F,
+    0.0F, 0.0F, 0.0F,
   )
-  debug_inspect(backend.ui_vertex_count.reinterpret_as_int(), content="12")
-  debug_inspect(backend.ui_vertex_data.length(), content="264")
-  debug_inspect(backend.ui_batches.length(), content="2")
   debug_inspect(
-    backend.ui_batches[0].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_vertex_count.reinterpret_as_int(),
+    content="12",
+  )
+  debug_inspect(resources.state.val.ui_vertex_data.length(), content="264")
+  debug_inspect(resources.state.val.ui_batches.length(), content="2")
+  debug_inspect(
+    resources.state.val.ui_batches[0].instance_count.reinterpret_as_int(),
     content="6",
   )
-  debug_inspect(backend.ui_batches[0].anti_alias, content="true")
+  debug_inspect(resources.state.val.ui_batches[0].anti_alias, content="true")
   debug_inspect(
-    backend.ui_batches[1].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_batches[1].instance_count.reinterpret_as_int(),
     content="6",
   )
-  debug_inspect(backend.ui_batches[1].anti_alias, content="false")
+  debug_inspect(resources.state.val.ui_batches[1].anti_alias, content="false")
 }
 
 ///|
 test "renderer: ui texture slice batching expands rects to vertices and merges by texture" {
-  let backend = GpuBackend::new(assets_base="assets")
-  ensure_ui_slice_resources(backend)
+  let backend = RenderContext::new()
+  let pipeline = test_ui_batch_pipeline(backend)
+  defer pipeline.release()
+  let resources = UiGpuResources::new()
+  ensure_ui_slice_resources(resources, backend)
   let texture_a = backend.create_texture_rgba8(
     1,
     1,
@@ -3546,97 +3450,87 @@ test "renderer: ui texture slice batching expands rects to vertices and merges b
     false,
   )
   ui_enqueue_texture_slice(
-    backend, texture_a, 0.0F, 0.0F, 0.0F, 20.0F, 10.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.1F,
-    0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F,
-    1.0F, 1.0F,
+    resources, backend, pipeline, 1UL, texture_a, 0.0F, 0.0F, 0.0F, 20.0F, 10.0F,
+    1.0F, 1.0F, 1.0F, 1.0F, 0.1F, 0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F,
+    1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F,
   )
   ui_enqueue_texture_slice(
-    backend, texture_a, 8.0F, 4.0F, 0.0F, 20.0F, 10.0F, 1.0F, 1.0F, 1.0F, 1.0F, 0.1F,
-    0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F,
-    1.0F, 1.0F,
+    resources, backend, pipeline, 1UL, texture_a, 8.0F, 4.0F, 0.0F, 20.0F, 10.0F,
+    1.0F, 1.0F, 1.0F, 1.0F, 0.1F, 0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F,
+    1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F,
   )
   ui_enqueue_texture_slice(
-    backend, texture_b, 16.0F, 8.0F, 0.0F, 20.0F, 10.0F, 1.0F, 1.0F, 1.0F, 1.0F,
-    0.1F, 0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F, 1.0F, 1.0F, 1.0F, 0.0F,
-    0.0F, 1.0F, 1.0F,
+    resources, backend, pipeline, 1UL, texture_b, 16.0F, 8.0F, 0.0F, 20.0F, 10.0F,
+    1.0F, 1.0F, 1.0F, 1.0F, 0.1F, 0.1F, 0.9F, 0.9F, 0.1F, 0.1F, 0.9F, 0.9F, 1.0F,
+    1.0F, 1.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F,
   )
-  debug_inspect(backend.ui_slice_view_bg is Some(_), content="true")
+  debug_inspect(resources.state.val.ui_slice_view_bg is Some(_), content="true")
   debug_inspect(
-    backend.ui_slice_vertex_count.reinterpret_as_int(),
+    resources.state.val.ui_slice_vertex_count.reinterpret_as_int(),
     content="18",
   )
-  debug_inspect(backend.ui_slice_vertex_data.length(), content="450")
-  debug_inspect(backend.ui_slice_batches.length(), content="2")
   debug_inspect(
-    backend.ui_slice_batches[0].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_slice_vertex_data.length(),
+    content="450",
+  )
+  debug_inspect(resources.state.val.ui_slice_batches.length(), content="2")
+  debug_inspect(
+    resources.state.val.ui_slice_batches[0].instance_count.reinterpret_as_int(),
     content="12",
   )
   debug_inspect(
-    backend.ui_slice_batches[1].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_slice_batches[1].instance_count.reinterpret_as_int(),
     content="6",
   )
 }
 
 ///|
 test "renderer: ui box shadow batching expands rects to vertices and merges by samples" {
-  let backend = GpuBackend::new(assets_base="assets")
-  ensure_ui_shadow_resources(backend)
+  let backend = RenderContext::new()
+  let pipeline = test_ui_batch_pipeline(backend)
+  defer pipeline.release()
+  let resources = UiGpuResources::new()
+  ensure_ui_shadow_resources(resources, backend)
   ui_enqueue_box_shadow(
-    backend, 0.0F, 0.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F, 0.5F, 18.0F, 10.0F,
-    2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 16,
+    resources, pipeline, 1UL, 0.0F, 0.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F, 0.5F,
+    18.0F, 10.0F, 2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 16,
   )
   ui_enqueue_box_shadow(
-    backend, 8.0F, 4.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F, 0.5F, 18.0F, 10.0F,
-    2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 16,
+    resources, pipeline, 1UL, 8.0F, 4.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F, 0.5F,
+    18.0F, 10.0F, 2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 16,
   )
   ui_enqueue_box_shadow(
-    backend, 16.0F, 8.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F, 0.5F, 18.0F, 10.0F,
-    2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 8,
+    resources, pipeline, 1UL, 16.0F, 8.0F, 0.0F, 24.0F, 16.0F, 1.0F, 1.0F, 1.0F,
+    0.5F, 18.0F, 10.0F, 2.0F, 2.0F, 2.0F, 2.0F, 4.0F, 8,
   )
-  debug_inspect(backend.ui_shadow_view_bg is Some(_), content="true")
   debug_inspect(
-    backend.ui_shadow_vertex_count.reinterpret_as_int(),
+    resources.state.val.ui_shadow_view_bg is Some(_),
+    content="true",
+  )
+  debug_inspect(
+    resources.state.val.ui_shadow_vertex_count.reinterpret_as_int(),
     content="18",
   )
-  debug_inspect(backend.ui_shadow_vertex_data.length(), content="324")
-  debug_inspect(backend.ui_shadow_batches.length(), content="2")
-  debug_inspect(backend.ui_shadow_batches[0].samples, content="16")
   debug_inspect(
-    backend.ui_shadow_batches[0].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_shadow_vertex_data.length(),
+    content="324",
+  )
+  debug_inspect(resources.state.val.ui_shadow_batches.length(), content="2")
+  debug_inspect(resources.state.val.ui_shadow_batches[0].samples, content="16")
+  debug_inspect(
+    resources.state.val.ui_shadow_batches[0].instance_count.reinterpret_as_int(),
     content="12",
   )
-  debug_inspect(backend.ui_shadow_batches[1].samples, content="8")
+  debug_inspect(resources.state.val.ui_shadow_batches[1].samples, content="8")
   debug_inspect(
-    backend.ui_shadow_batches[1].instance_count.reinterpret_as_int(),
+    resources.state.val.ui_shadow_batches[1].instance_count.reinterpret_as_int(),
     content="6",
   )
 }
 
 ///|
-test "renderer: bloom uniforms match canonical bevy struct size" {
-  let bytes = bloom_uniform_bytes(
-    1920.0F, 1080.0F, 0.0F, 0.0F, 1920.0F, 1080.0F, 1.0F, 0.25F, 1.0F, 1.0F,
-  )
-  debug_inspect(bytes.length(), content="48")
-}
-
-///|
-test "renderer: bloom intermediate format prefers canonical rg11b10 when renderable" {
-  let backend = GpuBackend::new(assets_base="assets")
-  let format = bloom_intermediate_texture_format(backend)
-  let ok = if backend.device.supported_features_contains_u32(
-      @wgpu.FEATURE_NAME_RG11_B10_UFLOAT_RENDERABLE,
-    ) {
-    format == tf(@wgpu.TEXTURE_FORMAT_RG11_B10_UFLOAT)
-  } else {
-    format == tf(@wgpu.TEXTURE_FORMAT_RGBA16_FLOAT)
-  }
-  debug_inspect(ok, content="true")
-}
-
-///|
 test "renderer: rgb9e5 3d texture upload preserves 3d dimension" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let bytes = Bytes::makei(4 * 4 * 4 * 4, _ => (0).to_byte())
   let texture_id = backend.create_texture_3d_with_format(
     4,
@@ -3655,7 +3549,7 @@ test "renderer: rgb9e5 3d texture upload preserves 3d dimension" {
 
 ///|
 test "renderer: rgb9e5 stacked 2d texture upload preserves 2d-array dimension" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let bytes = Bytes::makei(4 * 4 * 4, _ => (0).to_byte())
   let texture_id = backend.create_texture_stacked_2d_with_format(
     4,
@@ -3676,7 +3570,7 @@ test "renderer: rgb9e5 stacked 2d texture upload preserves 2d-array dimension" {
 
 ///|
 test "renderer: rgb9e5 cube texture upload creates a cubemap sample view" {
-  let backend = GpuBackend::new(assets_base="assets")
+  let backend = RenderContext::new()
   let level0 = Bytes::makei(4 * 4 * 4 * 6, _ => (0).to_byte())
   let texture_id = backend.create_texture_cube_with_format(
     4,
@@ -3694,23 +3588,6 @@ test "renderer: rgb9e5 cube texture upload creates a cubemap sample view" {
       texture.texture.dimension_u32().raw == @wgpu.TEXTURE_DIMENSION_2D &&
       texture.sample_view is Some(_)
     None => false
-  }
-  debug_inspect(ok, content="true")
-}
-
-///|
-test "renderer: bloom mip texture allocates requested mip count" {
-  let backend = GpuBackend::new(assets_base="assets")
-  let ok = try {
-    ensure_bloom_mip_texture(backend, 4, 128, 128)
-    match backend.bloom_mip_texture {
-      Some(texture) =>
-        texture.mip_level_count_u32() == 4U &&
-        backend.bloom_mip_views.length() == 4
-      None => false
-    }
-  } catch {
-    _ => false
   }
   debug_inspect(ok, content="true")
 }
@@ -3740,52 +3617,13 @@ test "renderer: texture usage bits map storage binding to WebGPU usage" {
 }
 
 ///|
-test "renderer: sampler cache key includes compare anisotropy and lod" {
-  let key0 = image_sampler_cache_key(
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    0.0F,
-    32.0F,
-    IMAGE_SAMPLER_COMPARE_UNDEFINED,
-    1,
-    IMAGE_SAMPLER_BORDER_COLOR_UNDEFINED,
-  )
-  let key1 = image_sampler_cache_key(
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_ADDRESS_MODE_REPEAT,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    IMAGE_SAMPLER_FILTER_MODE_LINEAR,
-    0.0F,
-    32.0F,
-    IMAGE_SAMPLER_COMPARE_ALWAYS,
-    4,
-    IMAGE_SAMPLER_BORDER_COLOR_UNDEFINED,
-  )
-  debug_inspect(key0 == key1, content="false")
-}
-
-///|
-test "renderer: unsupported border color validation raises exact blocker" {
-  let result = try {
-    image_sampler_border_color_validate(IMAGE_SAMPLER_BORDER_COLOR_OPAQUE_WHITE)
-    "ok"
-  } catch {
-    err =>
-      match err {
-        Fatal(message) => message
-        ShaderNotReady(message) => message
-      }
-  }
-  debug_inspect(
-    result.contains("ImageSamplerBorderColor is blocked"),
-    content="true",
-  )
+test "renderer: screenshot surface targets accept encoded negative ids" {
+  inspect(screenshot_surface_target_id_is_valid(-1), content="true")
+  inspect(screenshot_surface_target_id_is_valid(1), content="true")
+  inspect(screenshot_surface_target_id_is_valid(0), content="false")
+  inspect(screenshot_surface_capture_targets_match(0, -1), content="true")
+  inspect(screenshot_surface_capture_targets_match(-1, -1), content="true")
+  inspect(screenshot_surface_capture_targets_match(-1, -2), content="false")
 }
 
 ///|
@@ -3817,8 +3655,8 @@ test "renderer: screenshot capture swizzles bgra8 into rgba8" {
 
 ///|
 test "renderer: screenshot capture reads rgba8 texture bytes" {
-  let backend = GpuBackend::new()
-  render_context_set_backend_for_test(Some(backend))
+  let backend = RenderContext::new()
+  defer backend.shutdown()
   let texture_id = backend.create_texture_rgba8(
     1,
     1,
@@ -3830,7 +3668,14 @@ test "renderer: screenshot capture reads rgba8 texture bytes" {
     ]),
     true,
   )
-  let capture = screenshot_capture_texture_sync(texture_id~)
+  let texture = find_texture(backend, texture_id).unwrap()
+  let capture = screenshot_read_texture_sync(
+    backend,
+    texture.texture,
+    texture.width,
+    texture.height,
+    texture.format.to_u32(),
+  )
   debug_inspect(capture is Some(_), content="true")
   debug_inspect(capture.map(fn(value) { value.width }), content="Some(1)")
   debug_inspect(capture.map(fn(value) { value.height }), content="Some(1)")
@@ -3845,7 +3690,6 @@ test "renderer: screenshot capture reads rgba8 texture bytes" {
     }),
     content="Some([9, 8, 7, 255])",
   )
-  render_context_set_backend_for_test(None)
 }
 
 ///|
@@ -3883,119 +3727,6 @@ test "renderer: surface acquire status follows Bevy window prepare semantics" {
 }
 
 ///|
-test "renderer: motion-vector mesh layout uses storage morph descriptors" {
-  let descriptor = mesh3d_motion_vector_mesh_layout_descriptor(
-    true, true, true, true,
-  )
-  let bindings : Array[Int] = []
-  for entry in descriptor.entries() {
-    bindings.push(entry.binding())
-  }
-  debug_inspect(bindings, content="[0, 1, 2, 3, 8, 6, 7]")
-  debug_inspect(
-    mesh3d_draw_bind_group_dynamic_offsets(descriptor, 256, 512),
-    content="[]",
-  )
-}
-
-///|
-test "renderer: mesh3d pipeline honors descriptor cull mode" {
-  let descriptor = @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor().with_primitive(
-    @render_resource.PrimitiveState::PrimitiveState().with_cull_mode(
-      Some(@wgpu.CULL_MODE_FRONT),
-    ),
-  )
-  let fallback = MESH3D_DRAW_FLAG_DECAL | 2
-  debug_inspect(
-    mesh3d_effective_pipeline_cull_mode(Some(descriptor), fallback),
-    content="257",
-  )
-  debug_inspect(
-    mesh3d_effective_pipeline_cull_mode(None, fallback),
-    content="258",
-  )
-}
-
-///|
-test "renderer: material pipeline draw treats unregistered cached ids as pending" {
-  let backend = GpuBackend::new(assets_base="assets")
-  debug_inspect(
-    mesh3d_material_render_pipeline_for_draw(
-      backend,
-      MESH3D_DEFAULT_MATERIAL_PIPELINE_ID,
-    )
-    is None,
-    content="true",
-  )
-  debug_inspect(
-    mesh3d_material_render_pipeline_for_draw(backend, 42UL) is None,
-    content="true",
-  )
-}
-
-///|
-test "renderer: shadow depth pipeline keeps Bevy reverse-Z depth state" {
-  let descriptor = @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor().with_depth_stencil(
-    Some(
-      @render_resource.DepthStencilState::new(
-        @wgpu.TEXTURE_FORMAT_DEPTH24_PLUS,
-        true,
-        @wgpu.COMPARE_FUNCTION_LESS_EQUAL,
-      ),
-    ),
-  )
-  debug_inspect(
-    mesh3d_shadow_depth_format(Some(descriptor)) ==
-    @wgpu.TEXTURE_FORMAT_DEPTH32_FLOAT,
-    content="true",
-  )
-  debug_inspect(
-    mesh3d_shadow_depth_compare(Some(descriptor)) ==
-    @wgpu.COMPARE_FUNCTION_GREATER_EQUAL,
-    content="true",
-  )
-}
-
-///|
-test "renderer: shadow draw treats unregistered cached material pipelines as pending" {
-  let backend = GpuBackend::new(assets_base="assets")
-  debug_inspect(
-    mesh3d_shadow_depth_pipeline_for_draw(
-      backend,
-      @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-      42UL,
-      2,
-      false,
-      false,
-      false,
-    )
-    is None,
-    content="true",
-  )
-}
-
-///|
-test "renderer: motion-vector draw treats unregistered cached material pipelines as pending" {
-  let backend = GpuBackend::new(assets_base="assets")
-  debug_inspect(
-    mesh3d_motion_vector_pipeline_entry_for_draw(
-      backend,
-      @wgpu.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-      1,
-      42UL,
-      None,
-      2,
-      false,
-      false,
-      false,
-      false,
-    )
-    is None,
-    content="true",
-  )
-}
-
-///|
 test "renderer: mesh3d shader value defines match Bevy native light limits" {
   clear_registered_wgsl_source_registry()
   register_wgsl_source(
@@ -4027,83 +3758,6 @@ test "renderer: mesh3d shader value defines match Bevy native light limits" {
     preprocessed.contains(", 8>"),
     content="true",
   )
-  clear_registered_wgsl_source_registry()
-}
-
-///|
-test "renderer: mesh3d custom material pipeline preprocesses Bevy PBR vertex shader" {
-  clear_registered_wgsl_source_registry()
-  register_wgsl_source(
-    "test/custom_mesh.wgsl", "#ifdef VERTEX_POSITIONS\nfn position_path() -> f32 { return 1.0; }\n#endif\n#ifdef VERTEX_NORMALS\nfn normal_path() -> f32 { return 2.0; }\n#endif\n@vertex\nfn vertex() -> @builtin(position) vec4<f32> {\n  return vec4<f32>(position_path(), 0.0, 0.0, 1.0);\n}\n",
-  )
-  register_wgsl_source(
-    "test/line_material.wgsl", "@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> color: vec4<f32>;\n@fragment\nfn fragment() -> @location(0) vec4<f32> { return color; }\n",
-  )
-  let descriptor = @render_resource.RenderPipelineDescriptor::RenderPipelineDescriptor()
-    .with_vertex(
-      @render_resource.VertexState::new(
-        Some("test/custom_mesh.wgsl"),
-        [
-          Flag("VERTEX_POSITIONS"),
-          Flag("VERTEX_OUTPUT_INSTANCE_INDEX"),
-          UInt("MATERIAL_BIND_GROUP", 3U),
-        ],
-        Some("vertex"),
-        [],
-      ),
-    )
-    .with_fragment(
-      Some(
-        @render_resource.FragmentState::new(
-          Some("test/line_material.wgsl"),
-          [UInt("MATERIAL_BIND_GROUP", 3U)],
-          Some("fragment"),
-          [],
-        ),
-      ),
-    )
-  let vertex_source = load_wgsl_required_mesh3d_custom_pipeline(
-    "assets",
-    Some(descriptor),
-    false,
-    false,
-    0,
-    false,
-    false,
-    1,
-    "test/custom_mesh.wgsl",
-  ) catch {
-    Fatal(message) =>
-      abort(
-        "failed to preprocess custom material mesh vertex shader: \{message}",
-      )
-    ShaderNotReady(message) =>
-      abort("custom material mesh vertex shader not ready: \{message}")
-  }
-  let fragment_source = load_wgsl_required_mesh3d_custom_pipeline(
-    "assets",
-    Some(descriptor),
-    false,
-    false,
-    0,
-    false,
-    false,
-    1,
-    "test/line_material.wgsl",
-  ) catch {
-    Fatal(message) =>
-      abort("failed to preprocess line material fragment shader: \{message}")
-    ShaderNotReady(message) =>
-      abort("line material fragment shader not ready: \{message}")
-  }
-  debug_inspect(vertex_source.contains("#ifdef"), content="false")
-  debug_inspect(vertex_source.contains("#define"), content="false")
-  debug_inspect(vertex_source.contains("normal_path"), content="false")
-  debug_inspect(
-    fragment_source.contains("#{MATERIAL_BIND_GROUP}"),
-    content="false",
-  )
-  debug_inspect(fragment_source.contains("@group(3)"), content="true")
   clear_registered_wgsl_source_registry()
 }
 

@@ -104,6 +104,7 @@ fn render3d_execute_camera_prepass_draw_phase(
       world, extracted_mesh, draw_alpha,
     )
     @pbr_render.render3d_draw_mesh_gpu_payload(
+      world,
       @pbr_render.render3d_build_mesh_gpu_draw_payload(
         render3d_uploaded_mesh_id_or_abort(world, draw_item.mesh_asset_id),
         camera_entity.id,
@@ -330,6 +331,7 @@ fn render3d_execute_camera_prepass(
     viewport_height,
   )
   @pbr_render.render3d_begin_pass_3d(
+    world,
     target_id=prepass_target_id,
     secondary_target_id=prepass_secondary_target_id,
     width=view_width_logical,
@@ -361,7 +363,7 @@ fn render3d_execute_camera_prepass(
     world, camera_entity, meshes, prepass_draw_items, main_pass_slots, indexed_indirect_parameter_indices,
     non_indexed_indirect_parameter_indices,
   )
-  @render.host_gpu_end_pass()
+  @render_phase.end_pass(world)
   if deferred_prepass_enabled {
     let (
       deferred_viewport_x,
@@ -377,6 +379,7 @@ fn render3d_execute_camera_prepass(
       viewport_height,
     )
     @pbr_render.render3d_begin_pass_3d(
+      world,
       target_id=deferred_phase_target_id,
       secondary_target_id=prepass_secondary_target_id,
       width=view_width_logical,
@@ -408,7 +411,7 @@ fn render3d_execute_camera_prepass(
       world, camera_entity, meshes, deferred_prepass_draw_items, main_pass_slots,
       indexed_indirect_parameter_indices, non_indexed_indirect_parameter_indices,
     )
-    @render.host_gpu_end_pass()
+    @render_phase.end_pass(world)
   }
   {
     scene_target_id: next_scene_target_id,

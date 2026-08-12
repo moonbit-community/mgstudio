@@ -38,14 +38,12 @@ fn render3d_execute_impl(world : @ecs.World) -> Unit {
     finish_execute()
     return
   }
-  let frame_config = queued_frame.frame_config
   render3d_execute_render_cameras(
     world,
     queued_frame.cameras,
     queued_frame.meshes,
     queued_frame.prepared_camera_queues,
     queued_frame.camera_execution_plans,
-    frame_config.delta_seconds,
   )
   @render.sorted_cameras_clear(sorted_cameras_ref)
   finish_execute()
@@ -123,7 +121,7 @@ pub fn render3d_prepare_morphs_system(world : @ecs.World) -> Unit {
   morph_indices.modify(fn(morph_indices_value) {
     morph_uniforms.modify(fn(morph_uniforms_value) {
       render3d_prepare_morphs(
-        source_world, morph_indices_value, morph_uniforms_value,
+        world, source_world, morph_indices_value, morph_uniforms_value,
       )
     })
   })
@@ -139,7 +137,7 @@ pub fn render3d_prepare_skin_bindings_system(world : @ecs.World) -> Unit {
   skin_uniforms.modify(fn(skin_uniforms_value) {
     world_transform_cache.modify(fn(world_transform_cache_value) {
       @pbr_render.render3d_prepare_skin_bindings_upload(
-        source_world, skin_uniforms_value, world_transform_cache_value,
+        world, source_world, skin_uniforms_value, world_transform_cache_value,
       )
     })
   })
@@ -208,8 +206,14 @@ fn render3d_camera_target_format_raw(camera : Camera3dViewPayload) -> UInt {
 ///|
 fn render3d_sync_extracted_view_components(
   world : @ecs.World,
+  source_world : @ecs.World,
   cameras : Array[ExtractedCamera3d],
 ) -> Unit {
+  let frame_count = match
+    source_world.get_resource(@frame_count.FrameCount::resource()) {
+    Some(value) => value.value().reinterpret_as_uint()
+    None => 0U
+  }
   for extracted_camera in cameras {
     let render_entity = extracted_camera.entity.render_entity
     if !world.is_alive(render_entity) {
@@ -229,6 +233,71 @@ fn render3d_sync_extracted_view_components(
     let target_format_raw = render3d_camera_target_format_raw(
       extracted_camera.payload,
     )
+    let camera_transform = extracted_camera.payload.transform
+    let world_from_view = @camera_projection3d.ProjectionMatrix3d::from_mat4(
+      @math.Mat4::from_affine3(
+        @transform.GlobalTransform::from_transform(camera_transform).affine(),
+      ),
+    )
+    let color_grading = @render.host_color_grading_from_post_process(
+      extracted_camera.payload.color_grading,
+    )
+    let color_grading_uniform = @render_view.ColorGradingUniform::new(
+      @render_view.ViewUniformMat3::from_cols(
+        @math.Vec3::new(
+          color_grading.balance_x_axis_x,
+          color_grading.balance_x_axis_y,
+          color_grading.balance_x_axis_z,
+        ),
+        @math.Vec3::new(
+          color_grading.balance_y_axis_x,
+          color_grading.balance_y_axis_y,
+          color_grading.balance_y_axis_z,
+        ),
+        @math.Vec3::new(
+          color_grading.balance_z_axis_x,
+          color_grading.balance_z_axis_y,
+          color_grading.balance_z_axis_z,
+        ),
+      ),
+      @math.Vec3::new(
+        color_grading.saturation_shadows,
+        color_grading.saturation_midtones,
+        color_grading.saturation_highlights,
+      ),
+      @math.Vec3::new(
+        color_grading.contrast_shadows,
+        color_grading.contrast_midtones,
+        color_grading.contrast_highlights,
+      ),
+      @math.Vec3::new(
+        color_grading.gamma_shadows,
+        color_grading.gamma_midtones,
+        color_grading.gamma_highlights,
+      ),
+      @math.Vec3::new(
+        color_grading.gain_shadows,
+        color_grading.gain_midtones,
+        color_grading.gain_highlights,
+      ),
+      @math.Vec3::new(
+        color_grading.lift_shadows,
+        color_grading.lift_midtones,
+        color_grading.lift_highlights,
+      ),
+      @math.Vec2::new(color_grading.midtones_start, color_grading.midtones_end),
+      color_grading.exposure,
+      color_grading.hue,
+      color_grading.post_saturation,
+    )
+    let exposure = match extracted_camera.payload.exposure {
+      Some(value) => value.exposure()
+      None => @camera_camera.Exposure::Exposure().exposure()
+    }
+    let temporal_jitter = match extracted_camera.payload.temporal_jitter {
+      Some(value) => Some(value.offset())
+      None => None
+    }
     try! world.set_by_key(
       render_entity,
       @render_view.ExtractedView::component(),
@@ -242,6 +311,12 @@ fn render3d_sync_extracted_view_components(
         viewport_z=viewport_w,
         viewport_w=viewport_h,
         invert_culling=extracted_camera.payload.invert_culling,
+        world_from_view~,
+        clip_from_view=extracted_camera.payload.projection.get_clip_from_view(),
+        temporal_jitter~,
+        exposure~,
+        color_grading=color_grading_uniform,
+        frame_count~,
       ),
     )
     try! world.set_by_key(
@@ -254,7 +329,8 @@ fn render3d_sync_extracted_view_components(
 
 ///|
 pub fn render3d_prepare_resources_cleanup_system(world : @ecs.World) -> Unit {
-  @render.host_gpu_delete_old_mesh3d_preprocess_work_item_buffers(
+  @render.delete_old_mesh3d_preprocess_work_item_buffers(
+    world,
     retained_camera_keys=render3d_preprocess_retained_camera_keys(
       render3d_queue_frame_snapshot(world),
     ),
@@ -271,7 +347,7 @@ pub fn render3d_prepare_resources_flush_system(world : @ecs.World) -> Unit {
         prepared_queue,
       ) {
         render3d_upload_camera_queue_entry(
-          camera_entity, camera_payload, prepared_queue,
+          world, camera_entity, camera_payload, prepared_queue,
         )
       })
     None => ()
@@ -280,7 +356,9 @@ pub fn render3d_prepare_resources_flush_system(world : @ecs.World) -> Unit {
 
 ///|
 fn render3d_prepare_extracted_mesh_material_bind_group(
+  world : @ecs.World,
   mesh : ExtractedMesh3d,
+  image_assets : @render.RenderAssets[@render_texture.GpuImage],
   prepared_material_bind_groups : Map[String, Bool],
 ) -> Unit {
   guard mesh.payload.material_draw_data.standard_material()
@@ -290,7 +368,8 @@ fn render3d_prepare_extracted_mesh_material_bind_group(
       return
     }
     prepared_material_bind_groups.set(key, true)
-    @render.host_gpu_prepare_mesh3d_material_bind_group(
+    @render.prepare_mesh3d_material_bind_group(
+      world,
       texture_id=-1,
       normal_texture_id=-1,
       emissive_texture_id=-1,
@@ -302,69 +381,47 @@ fn render3d_prepare_extracted_mesh_material_bind_group(
     )
     return
   }
-  let mut texture_id = match draw_material.base_color_texture {
-    Some(texture) => texture.id()
-    None => -1
+  fn resolve_texture_id(handle : @asset.Handle[@asset.Image]?) -> Int {
+    render3d_loaded_image_texture_id(image_assets, handle).unwrap_or(-1)
   }
-  let mut normal_texture_id = match draw_material.normal_map_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let mut emissive_texture_id = match draw_material.emissive_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let mut metallic_roughness_texture_id = match
-    draw_material.metallic_roughness_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let occlusion_texture_id = match draw_material.occlusion_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let depth_texture_id = match draw_material.depth_map {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let anisotropy_texture_id = match draw_material.anisotropy_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let specular_texture_id = match draw_material.specular_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let specular_tint_texture_id = match draw_material.specular_tint_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_texture_id = match draw_material.clearcoat_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_roughness_texture_id = match
-    draw_material.clearcoat_roughness_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
-  let clearcoat_normal_texture_id = match
-    draw_material.clearcoat_normal_texture {
-    Some(texture) => texture.id()
-    None => -1
-  }
+  let mut texture_id = resolve_texture_id(draw_material.base_color_texture)
+  let mut normal_texture_id = resolve_texture_id(
+    draw_material.normal_map_texture,
+  )
+  let mut emissive_texture_id = resolve_texture_id(
+    draw_material.emissive_texture,
+  )
+  let mut metallic_roughness_texture_id = resolve_texture_id(
+    draw_material.metallic_roughness_texture,
+  )
+  let occlusion_texture_id = resolve_texture_id(draw_material.occlusion_texture)
+  let depth_texture_id = resolve_texture_id(draw_material.depth_map)
+  let anisotropy_texture_id = resolve_texture_id(
+    draw_material.anisotropy_texture,
+  )
+  let specular_texture_id = resolve_texture_id(draw_material.specular_texture)
+  let specular_tint_texture_id = resolve_texture_id(
+    draw_material.specular_tint_texture,
+  )
+  let clearcoat_texture_id = resolve_texture_id(draw_material.clearcoat_texture)
+  let clearcoat_roughness_texture_id = resolve_texture_id(
+    draw_material.clearcoat_roughness_texture,
+  )
+  let clearcoat_normal_texture_id = resolve_texture_id(
+    draw_material.clearcoat_normal_texture,
+  )
   if mesh.payload.clustered_decal is Some(clustered_decal) {
     if clustered_decal.base_color_texture is Some(texture) {
-      texture_id = texture.id()
+      texture_id = resolve_texture_id(Some(texture))
     }
     if clustered_decal.normal_map_texture is Some(texture) {
-      normal_texture_id = texture.id()
+      normal_texture_id = resolve_texture_id(Some(texture))
     }
     if clustered_decal.metallic_roughness_texture is Some(texture) {
-      metallic_roughness_texture_id = texture.id()
+      metallic_roughness_texture_id = resolve_texture_id(Some(texture))
     }
     if clustered_decal.emissive_texture is Some(texture) {
-      emissive_texture_id = texture.id()
+      emissive_texture_id = resolve_texture_id(Some(texture))
     }
   }
   let key = "\{texture_id}|\{normal_texture_id}|\{emissive_texture_id}|\{metallic_roughness_texture_id}|\{occlusion_texture_id}|\{depth_texture_id}|\{anisotropy_texture_id}|\{specular_texture_id}|\{specular_tint_texture_id}|\{clearcoat_texture_id}|\{clearcoat_roughness_texture_id}|\{clearcoat_normal_texture_id}"
@@ -372,7 +429,8 @@ fn render3d_prepare_extracted_mesh_material_bind_group(
     return
   }
   prepared_material_bind_groups.set(key, true)
-  @render.host_gpu_prepare_mesh3d_material_bind_group(
+  @render.prepare_mesh3d_material_bind_group(
+    world,
     texture_id~,
     normal_texture_id~,
     emissive_texture_id~,
@@ -385,20 +443,6 @@ fn render3d_prepare_extracted_mesh_material_bind_group(
     clearcoat_texture_id~,
     clearcoat_roughness_texture_id~,
     clearcoat_normal_texture_id~,
-  )
-}
-
-///|
-fn render3d_prepare_extracted_camera_view_bind_group(
-  camera : ExtractedCamera3d,
-) -> Unit {
-  let environment_map_state = render3d_camera_environment_map_state(camera)
-  @render.host_gpu_prepare_mesh3d_clustered_decals(decal_words=[], texture_ids=[])
-  @render.host_gpu_prepare_mesh3d_view_bind_group(
-    transmission_source_texture_id=-1,
-    point_shadow_texture_id=-1,
-    environment_diffuse_texture_id=environment_map_state.diffuse_texture_id,
-    environment_specular_texture_id=environment_map_state.specular_texture_id,
   )
 }
 
@@ -3669,6 +3713,7 @@ fn render3d_extracted_render_mesh_assets_from_source_world(
 // draw API still consumes a mesh id, so prepare each unique render asset once;
 // extraction and mesh-instance preparation must not upload asset buffers.
 fn render3d_prepare_render_mesh_backend_uploads(
+  world : @ecs.World,
   mesh_runtime_state_value : @pbr_render.Render3dMeshRuntimeState,
   extracted_assets : Array[@render_mesh.ExtractedRenderMeshAsset],
   counters : Render3dPrepareMeshesCounters,
@@ -3678,7 +3723,7 @@ fn render3d_prepare_render_mesh_backend_uploads(
       extracted_asset.mesh_asset_id(),
     )
     if @pbr_render.render3d_mesh_upload_cache_has_valid(
-        mesh_runtime_state_value, mesh_handle,
+        world, mesh_runtime_state_value, mesh_handle,
       ) {
       counters.mesh_upload_cache_hits = counters.mesh_upload_cache_hits + 1
       counters.skipped_unchanged_meshes = counters.skipped_unchanged_meshes + 1
@@ -3688,7 +3733,7 @@ fn render3d_prepare_render_mesh_backend_uploads(
     }
     ignore(
       @pbr_render.render3d_upload_mesh_handle_cached(
-        mesh_runtime_state_value, mesh_handle,
+        world, mesh_runtime_state_value, mesh_handle,
       ),
     )
   }
@@ -3729,7 +3774,7 @@ fn render3d_prepare_render_mesh_assets_from_source_world(
     mesh_runtime_state_value.mesh_vertex_buffer_layouts,
   )
   render3d_prepare_render_mesh_backend_uploads(
-    mesh_runtime_state_value, extracted_assets, counters,
+    world, mesh_runtime_state_value, extracted_assets, counters,
   )
   mesh_allocator.modify(fn(allocator) {
     for prepared_index in 0..<prepared_assets.length() {
@@ -3765,13 +3810,15 @@ fn render3d_prepare_render_mesh_assets_from_source_world(
         None => 0
       }
       guard @pbr_render.render3d_uploaded_mesh_id(
+          world,
           mesh_runtime_state_value,
           prepared_asset.mesh_asset_id(),
         )
         is Some(uploaded_mesh_id) else {
         abort("missing uploaded host mesh before allocator preparation")
       }
-      guard @render.host_gpu_prepare_mesh3d_allocator_asset(
+      guard @render.prepare_mesh3d_allocator_asset(
+        world,
         mesh_id=uploaded_mesh_id,
         plan~,
         vertex_bytes=source_mesh.create_packed_vertex_buffer_data(),
@@ -3952,12 +3999,14 @@ pub fn render3d_prepare_meshes_system(world : @ecs.World) -> Unit {
   let mesh_runtime_state = @pbr_render.render3d_mesh_runtime_state_mut_or_abort(
     world,
   )
-  let binding_arrays_are_usable = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let binding_arrays_are_usable = @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=(@pbr_light_probe.STANDARD_MATERIAL_FRAGMENT_SHADER_MIN_TEXTURE_BINDINGS +
     @pbr_light_probe.MAX_VIEW_LIGHT_PROBES).reinterpret_as_uint(),
     required_binding_array_sampler_elements_per_shader_stage=@pbr_render.RENDER3D_LIGHTMAPS_PER_SLAB.reinterpret_as_uint(),
   )
-  let clustered_decals_are_usable = @render.host_gpu_mesh3d_binding_arrays_are_usable(
+  let clustered_decals_are_usable = @render.mesh3d_binding_arrays_are_usable(
+    world,
     required_storage_textures_per_shader_stage=0U,
   )
   let mesh_runtime_state_value = mesh_runtime_state.peek()
@@ -4008,7 +4057,7 @@ pub fn render3d_prepare_meshes_system(world : @ecs.World) -> Unit {
     @pbr_render.render3d_set_diagnostic_queued_visible_mesh_count(world, 0)
     return
   }
-  render3d_sync_extracted_view_components(world, cameras)
+  render3d_sync_extracted_view_components(world, source_world, cameras)
   render3d_check_views_need_specialization(
     world, cameras, binding_arrays_are_usable, clustered_decals_are_usable,
   )
@@ -4062,6 +4111,68 @@ pub fn render3d_specialize_material_meshes_system(world : @ecs.World) -> Unit {
   let source_world = @render.render_source_world(world)
   match render3d_pending_frame_snapshot(world) {
     Some(frame) => {
+      @post_process.custom_post_process3d_begin_prepare(world)
+      @post_process_effect_stack.effect_stack_begin_prepare(world)
+      for camera in frame.cameras {
+        if camera.payload.auto_exposure is Some(auto_exposure) {
+          @post_process_auto_exposure.prepare_view_auto_exposure(
+            world,
+            camera.entity.render_entity,
+            auto_exposure,
+          )
+        }
+        if camera.payload.hdr_enabled && camera.payload.bloom is Some(bloom) {
+          @post_process_bloom.prepare_view_bloom(
+            world,
+            camera.entity.render_entity,
+            bloom,
+            camera.payload.target_size.x,
+            camera.payload.target_size.y,
+          )
+        }
+        @tonemapping.prepare_view_tonemapping_pipeline(
+          world,
+          camera.entity.render_entity,
+          camera.payload.tonemapping.unwrap_or(None),
+          camera.payload.deband_dither.unwrap_or(Disabled),
+          camera.payload.color_grading,
+        )
+        @post_process_effect_stack.prepare_view_effect_stack(
+          world,
+          camera.entity.render_entity,
+          camera.payload.chromatic_aberration,
+          camera.payload.vignette,
+        )
+        if camera.payload.custom_post_process3d is Some(custom_post_process) &&
+          custom_post_process.enabled {
+          let shader_path = custom_post_process.shader_path.trim().to_owned()
+          if shader_path != "" {
+            if @shader.shader_path_is_wesl(shader_path) {
+              @shader_runtime_render.shader_register_wesl_runtime_source(
+                source_world,
+                shader_path,
+                [],
+              ) catch {
+                err =>
+                  abort(
+                    "failed to compile render3d wesl postprocess shader: \{shader_path}: \{err.message()}",
+                  )
+              }
+            } else {
+              @shader_runtime_render.shader_register_wgsl_runtime_source(
+                source_world, shader_path,
+              )
+            }
+            @post_process.prepare_view_custom_post_process3d_pipeline(
+              world,
+              camera.entity.render_entity,
+              custom_post_process,
+            )
+          }
+        }
+      }
+      @post_process.custom_post_process3d_finish_prepare(world)
+      @post_process_effect_stack.effect_stack_finish_prepare(world)
       render3d_prepare_shader_asset_paths(source_world, world)
       render3d_check_prepass_views_need_specialization(world, frame.cameras)
       render3d_prewarm_mesh_pipelines(world, frame.cameras)
@@ -4074,6 +4185,12 @@ pub fn render3d_specialize_material_meshes_system(world : @ecs.World) -> Unit {
 ///|
 pub fn render3d_prepare_bind_groups_system(world : @ecs.World) -> Unit {
   if render3d_queue_frame_snapshot(world) is Some(frame) {
+    let image_assets_key : @ecs.ResourceKey[
+      @render.RenderAssets[@render_texture.GpuImage],
+    ] = @render.RenderAssets::resource()
+    guard world.get_resource(image_assets_key) is Some(image_assets) else {
+      return
+    }
     let prepared_material_bind_groups : Map[String, Bool] = Map([])
     let material_instances = world.get_resource(
       ecs_key_render_material_instances,
@@ -4084,15 +4201,12 @@ pub fn render3d_prepare_bind_groups_system(world : @ecs.World) -> Unit {
     let material_bind_group_allocators = world.get_resource(
       ecs_key_material_bind_group_allocators,
     )
-    for camera in frame.cameras {
-      render3d_prepare_extracted_camera_view_bind_group(camera)
-    }
     prepare_render_material_bindings(
       material_instances, render_material_bindings, material_bind_group_allocators,
     )
     for mesh in frame.meshes {
       render3d_prepare_extracted_mesh_material_bind_group(
-        mesh, prepared_material_bind_groups,
+        world, mesh, image_assets, prepared_material_bind_groups,
       )
     }
     render_mesh_instances_collect_gpu_building_resource(world)
@@ -4213,7 +4327,6 @@ pub fn render3d_queue_meshes_system(world : @ecs.World) -> Unit {
       }
       render3d_queue_store_frame(
         world,
-        frame.frame_config,
         frame.cameras,
         frame.meshes,
         prepared_camera_queues,
@@ -4321,7 +4434,9 @@ pub fn render3d_queue_sweep_system(world : @ecs.World) -> Unit {
     world,
   )
   mesh_runtime_state.modify(fn(mesh_runtime_state_value) {
-    @pbr_render.render3d_sweep_mesh_runtime_caches(mesh_runtime_state_value)
+    @pbr_render.render3d_sweep_mesh_runtime_caches(
+      world, mesh_runtime_state_value,
+    )
   })
 }
 

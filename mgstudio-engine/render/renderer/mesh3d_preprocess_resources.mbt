@@ -14,7 +14,7 @@
 
 ///|
 fn mesh3d_preprocess_pipeline_layout_with_u32_immediate(
-  backend : GpuBackend,
+  backend : RenderContext,
   bgl : @wgpu.BindGroupLayout,
   compute : @wgpu.ShaderStage,
 ) -> @wgpu.PipelineLayout {
@@ -25,10 +25,10 @@ fn mesh3d_preprocess_pipeline_layout_with_u32_immediate(
 
 ///|
 fn mesh3d_preprocess_create_downsample_depth_bind_group_layout(
-  backend : GpuBackend,
+  backend : RenderContext,
   compute : @wgpu.ShaderStage,
   is_multisampled : Bool,
-) -> @wgpu.BindGroupLayout raise GpuBackendError {
+) -> @wgpu.BindGroupLayout raise RenderContextError {
   let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=14UL)
   let ok = builder.add_texture(
       0U,
@@ -140,11 +140,11 @@ fn mesh3d_preprocess_create_downsample_depth_bind_group_layout(
 
 ///|
 fn ensure_mesh3d_preprocess_indirect_resources(
-  backend : GpuBackend,
-) -> Unit raise GpuBackendError {
-  ensure_mesh3d_view_binding_buffers(backend)
+  backend : RenderContext,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+) -> Unit raise RenderContextError {
   let compute = ss(@wgpu.SHADER_STAGE_COMPUTE)
-  if backend.mesh3d_preprocess_direct_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_direct_bgl is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=5UL)
     let ok = builder.add_buffer(
         0U,
@@ -178,10 +178,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     )
     let layout = backend.device.create_pipeline_layout_1(bgl)
     layout.set_label("mgstudio_mesh3d_preprocess_direct_pipeline_layout")
-    backend.mesh3d_preprocess_direct_bgl = Some(bgl)
-    backend.mesh3d_preprocess_direct_pipeline_layout = Some(layout)
+    preprocess_resources.state.val.mesh3d_preprocess_direct_bgl = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_direct_pipeline_layout = Some(
+      layout,
+    )
   }
-  if backend.mesh3d_preprocess_indirect_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_bgl is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=9UL)
     let ok = builder.add_buffer(
         0U,
@@ -233,10 +235,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     )
     let layout = backend.device.create_pipeline_layout_1(bgl)
     layout.set_label("mgstudio_mesh3d_preprocess_indirect_pipeline_layout")
-    backend.mesh3d_preprocess_indirect_bgl = Some(bgl)
-    backend.mesh3d_preprocess_indirect_pipeline_layout = Some(layout)
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_bgl = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline_layout = Some(
+      layout,
+    )
   }
-  if backend.mesh3d_preprocess_indirect_early_occlusion_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_bgl
+    is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=13UL)
     let ok = builder.add_buffer(
         0U,
@@ -306,12 +311,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_indirect_early_occlusion_pipeline_layout",
     )
-    backend.mesh3d_preprocess_indirect_early_occlusion_bgl = Some(bgl)
-    backend.mesh3d_preprocess_indirect_early_occlusion_pipeline_layout = Some(
-      layout,
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_bgl
+    = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_indirect_late_occlusion_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_bgl
+    is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=12UL)
     let ok = builder.add_buffer(
         0U,
@@ -384,12 +390,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_indirect_late_occlusion_pipeline_layout",
     )
-    backend.mesh3d_preprocess_indirect_late_occlusion_bgl = Some(bgl)
-    backend.mesh3d_preprocess_indirect_late_occlusion_pipeline_layout = Some(
-      layout,
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_bgl
+    = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_reset_batch_sets_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_bgl
+    is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=1UL)
     let ok = builder.add_buffer(0U, compute, @wgpu.BUFFER_BINDING_TYPE_STORAGE)
     if !ok {
@@ -406,10 +413,14 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_reset_batch_sets_pipeline_layout",
     )
-    backend.mesh3d_preprocess_reset_batch_sets_bgl = Some(bgl)
-    backend.mesh3d_preprocess_reset_batch_sets_pipeline_layout = Some(layout)
+    preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_bgl = Some(
+      bgl,
+    )
+    preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_build_indexed_indirect_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_bgl
+    is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=5UL)
     let ok = builder.add_buffer(
         0U,
@@ -442,12 +453,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_build_indexed_indirect_pipeline_layout",
     )
-    backend.mesh3d_preprocess_build_indexed_indirect_bgl = Some(bgl)
-    backend.mesh3d_preprocess_build_indexed_indirect_pipeline_layout = Some(
-      layout,
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_bgl
+    = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_build_non_indexed_indirect_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_bgl
+    is None {
     let builder = @wgpu.BindGroupLayoutBuilder::new(max_entries=5UL)
     let ok = builder.add_buffer(
         0U,
@@ -480,12 +492,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout",
     )
-    backend.mesh3d_preprocess_build_non_indexed_indirect_bgl = Some(bgl)
-    backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout = Some(
-      layout,
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_bgl
+    = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_downsample_depth_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_bgl
+    is None {
     let bgl = mesh3d_preprocess_create_downsample_depth_bind_group_layout(
       backend, compute, false,
     )
@@ -495,10 +508,14 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_downsample_depth_pipeline_layout",
     )
-    backend.mesh3d_preprocess_downsample_depth_bgl = Some(bgl)
-    backend.mesh3d_preprocess_downsample_depth_pipeline_layout = Some(layout)
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_bgl = Some(
+      bgl,
+    )
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_downsample_depth_multisample_bgl is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_multisample_bgl
+    is None {
     let bgl = mesh3d_preprocess_create_downsample_depth_bind_group_layout(
       backend, compute, true,
     )
@@ -508,12 +525,13 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     layout.set_label(
       "mgstudio_mesh3d_preprocess_downsample_multisample_depth_pipeline_layout",
     )
-    backend.mesh3d_preprocess_downsample_depth_multisample_bgl = Some(bgl)
-    backend.mesh3d_preprocess_downsample_depth_multisample_pipeline_layout = Some(
-      layout,
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_multisample_bgl
+    = Some(bgl)
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_multisample_pipeline_layout
+    = Some(layout)
   }
-  if backend.mesh3d_preprocess_depth_pyramid_dummy_texture is None {
+  if preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_texture
+    is None {
     let usage = @wgpu.TextureUsage::from_u64(
       @wgpu.TEXTURE_USAGE_TEXTURE_BINDING | @wgpu.TEXTURE_USAGE_STORAGE_BINDING,
     )
@@ -534,76 +552,84 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       0U,
       1U,
     )
-    backend.mesh3d_preprocess_depth_pyramid_dummy_texture = Some(texture)
-    backend.mesh3d_preprocess_depth_pyramid_dummy_view = Some(view)
+    preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_texture
+    = Some(texture)
+    preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_dummy_view = Some(
+      view,
+    )
   }
-  if backend.mesh3d_preprocess_depth_pyramid_sampler is None {
-    backend.mesh3d_preprocess_depth_pyramid_sampler = Some(
+  if preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_sampler
+    is None {
+    preprocess_resources.state.val.mesh3d_preprocess_depth_pyramid_sampler = Some(
       backend.device.create_sampler_nearest_clamp(),
     )
   }
-  if backend.mesh3d_preprocess_reset_batch_sets_pipeline is None {
-    guard backend.mesh3d_preprocess_reset_batch_sets_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline_layout
       is Some(layout) else {
       return
     }
     let pipeline = Mesh3dResetIndirectBatchSetsPipeline::new(layout)
     let descriptor = pipeline.specialize()
-    backend.mesh3d_preprocess_reset_batch_sets_pipeline = Some(
+    preprocess_resources.state.val.mesh3d_preprocess_reset_batch_sets_pipeline = Some(
       descriptor.compile(backend),
     )
   }
-  if backend.mesh3d_preprocess_direct_pipeline is None {
-    guard backend.mesh3d_preprocess_direct_pipeline_layout is Some(layout) else {
+  if preprocess_resources.state.val.mesh3d_preprocess_direct_pipeline is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_direct_pipeline_layout
+      is Some(layout) else {
       return
     }
     let descriptor = Mesh3dPreprocessPipeline::new(layout).specialize(
       Mesh3dPreprocessPipelineKey::direct(),
     )
-    backend.mesh3d_preprocess_direct_pipeline = Some(
+    preprocess_resources.state.val.mesh3d_preprocess_direct_pipeline = Some(
       descriptor.compile(backend),
     )
   }
-  if backend.mesh3d_preprocess_indirect_pipeline is None {
-    guard backend.mesh3d_preprocess_indirect_pipeline_layout is Some(layout) else {
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline_layout
+      is Some(layout) else {
       return
     }
     let descriptor = Mesh3dPreprocessPipeline::new(layout).specialize(
       Mesh3dPreprocessPipelineKey::frustum_culling(),
     )
-    backend.mesh3d_preprocess_indirect_pipeline = Some(
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_pipeline = Some(
       descriptor.compile(backend),
     )
   }
-  if backend.mesh3d_preprocess_indirect_early_occlusion_pipeline is None {
-    guard backend.mesh3d_preprocess_indirect_early_occlusion_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline_layout
       is Some(layout) else {
       return
     }
     let descriptor = Mesh3dPreprocessPipeline::new(layout).specialize(
       Mesh3dPreprocessPipelineKey::early_occlusion_culling(),
     )
-    backend.mesh3d_preprocess_indirect_early_occlusion_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_early_occlusion_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_indirect_late_occlusion_pipeline is None {
-    guard backend.mesh3d_preprocess_indirect_late_occlusion_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline_layout
       is Some(layout) else {
       return
     }
     let descriptor = Mesh3dPreprocessPipeline::new(layout).specialize(
       Mesh3dPreprocessPipelineKey::late_occlusion_culling(),
     )
-    backend.mesh3d_preprocess_indirect_late_occlusion_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_indirect_late_occlusion_pipeline
+    = Some(descriptor.compile(backend))
   }
   let multi_draw_indirect_count_supported = mesh3d_build_indirect_multi_draw_indirect_count_supported(
     backend,
   )
-  if backend.mesh3d_preprocess_build_indexed_indirect_pipeline is None {
-    guard backend.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -612,12 +638,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       true, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_indexed_indirect_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_indexed_indirect_early_pipeline is None {
-    guard backend.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_early_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -626,12 +652,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       true, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_indexed_indirect_early_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_early_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_indexed_indirect_late_pipeline is None {
-    guard backend.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_late_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -640,12 +666,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       true, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_indexed_indirect_late_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_late_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_indexed_indirect_main_pipeline is None {
-    guard backend.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_main_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -654,12 +680,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       true, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_indexed_indirect_main_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_indexed_indirect_main_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline is None {
-    guard backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -668,12 +694,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       false, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline is None {
-    guard backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -682,12 +708,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       false, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_early_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline is None {
-    guard backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -696,12 +722,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       false, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_late_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline is None {
-    guard backend.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -710,12 +736,12 @@ fn ensure_mesh3d_preprocess_indirect_resources(
       false, multi_draw_indirect_count_supported,
     )
     let descriptor = pipeline.specialize(key)
-    backend.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline = Some(
-      descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_build_non_indexed_indirect_main_pipeline
+    = Some(descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_downsample_depth_first_pipeline is None {
-    guard backend.mesh3d_preprocess_downsample_depth_pipeline_layout
+  if preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_pipeline
+    is None {
+    guard preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -727,16 +753,14 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     let second_descriptor = downsample_depth_pipeline.specialize(
       mesh3d_downsample_depth_pipeline_key(false, true),
     )
-    backend.mesh3d_preprocess_downsample_depth_first_pipeline = Some(
-      first_descriptor.compile(backend),
-    )
-    backend.mesh3d_preprocess_downsample_depth_second_pipeline = Some(
-      second_descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_pipeline
+    = Some(first_descriptor.compile(backend))
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_second_pipeline
+    = Some(second_descriptor.compile(backend))
   }
-  if backend.mesh3d_preprocess_downsample_depth_first_multisample_pipeline
+  if preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_multisample_pipeline
     is None {
-    guard backend.mesh3d_preprocess_downsample_depth_multisample_pipeline_layout
+    guard preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_multisample_pipeline_layout
       is Some(layout) else {
       return
     }
@@ -748,11 +772,9 @@ fn ensure_mesh3d_preprocess_indirect_resources(
     let second_descriptor = downsample_depth_pipeline.specialize(
       mesh3d_downsample_depth_pipeline_key(true, true),
     )
-    backend.mesh3d_preprocess_downsample_depth_first_multisample_pipeline = Some(
-      first_descriptor.compile(backend),
-    )
-    backend.mesh3d_preprocess_downsample_depth_second_multisample_pipeline = Some(
-      second_descriptor.compile(backend),
-    )
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_first_multisample_pipeline
+    = Some(first_descriptor.compile(backend))
+    preprocess_resources.state.val.mesh3d_preprocess_downsample_depth_second_multisample_pipeline
+    = Some(second_descriptor.compile(backend))
   }
 }

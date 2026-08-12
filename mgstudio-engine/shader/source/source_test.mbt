@@ -44,6 +44,40 @@ test "embedded shader source clear removes only persistent source handles" {
 }
 
 ///|
+test "embedded shader source generation changes with registrations" {
+  let before = embedded_shader_sources_generation()
+  load_embedded_shader_source_with_import_path(
+    "shader/source/generation.wgsl",
+    "#define_import_path shader_source_test::generation\nfn generation() {}",
+    "shader_source_test::generation",
+  )
+  debug_inspect(embedded_shader_sources_generation() > before, content="true")
+}
+
+///|
+test "shader source import targets tolerate unresolved conditional WGSL" {
+  let targets = shader_source_import_targets(
+    (
+      #|#import bevy_render::bindless::{sampler, texture}
+      #|#import bevy_pbr::{
+      #|  pbr_functions,
+      #|  mesh_view_bindings::view,
+      #|}
+      #|#ifdef BINDLESS
+      #|let material = materials[slot];
+      #|#else
+      #|let material = material;
+      #|#endif
+      #|
+    ),
+  )
+  debug_inspect(
+    targets.join("|"),
+    content="\"bevy_render::bindless::sampler|bevy_render::bindless::texture|bevy_pbr::pbr_functions|bevy_pbr::mesh_view_bindings::view\"",
+  )
+}
+
+///|
 test "embedded shader composer sources use the root import dependency closure" {
   clear_embedded_shader_sources()
   load_embedded_shader_source(
@@ -55,13 +89,14 @@ test "embedded shader composer sources use the root import dependency closure" {
       #|
     ),
   )
-  load_embedded_shader_source(
+  load_embedded_shader_source_with_import_path(
     "shader/source/closure/used.wgsl",
     (
       #|#define_import_path mgstudio_test::used
       #|const USED: f32 = 1.0;
       #|
     ),
+    "mgstudio_test::used",
   )
   load_embedded_shader_source(
     "shader/source/closure/file_import.wgsl",
@@ -70,13 +105,14 @@ test "embedded shader composer sources use the root import dependency closure" {
       #|
     ),
   )
-  load_embedded_shader_source(
+  load_embedded_shader_source_with_import_path(
     "shader/source/closure/unused.wgsl",
     (
       #|#define_import_path mgstudio_test::unused
       #|const UNUSED: f32 = 3.0;
       #|
     ),
+    "mgstudio_test::unused",
   )
 
   let files = embedded_shader_composer_source_files(

@@ -247,11 +247,21 @@ pub struct DecalsBuffer {
   decals : Array[RenderClusteredDecal]
   mut gpu_buffer : @wgpu.Buffer?
   mut gpu_capacity : UInt64
+  mut gpu_revision : Int
 }
 
 ///|
 pub fn DecalsBuffer::DecalsBuffer() -> DecalsBuffer {
-  { decals: [], gpu_buffer: None, gpu_capacity: 0UL }
+  { decals: [], gpu_buffer: None, gpu_capacity: 0UL, gpu_revision: 0 }
+}
+
+///|
+fn DecalsBuffer::release(self : DecalsBuffer) -> Unit {
+  if self.gpu_buffer is Some(buffer) {
+    buffer.release()
+    self.gpu_buffer = None
+  }
+  self.gpu_capacity = 0UL
 }
 
 ///|
@@ -397,6 +407,7 @@ pub fn DecalsBuffer::write_buffer(
   }
   queue.write_buffer(buffer, 0UL, bytes)
   self.gpu_buffer = Some(buffer)
+  self.gpu_revision = self.gpu_revision + 1
 }
 
 ///|
@@ -410,6 +421,34 @@ pub fn DecalsBuffer::gpu_capacity(self : DecalsBuffer) -> UInt64 {
 }
 
 ///|
+pub fn prepare_clustered_decals_gpu_binding(
+  world : @ecs.World,
+) -> @render.GpuClusteredDecalsBinding? {
+  guard world.get_resource(@render.RenderDevice::resource())
+    is Some(render_device) else {
+    return None
+  }
+  guard world.get_resource(@render.RenderQueue::resource())
+    is Some(render_queue) else {
+    return None
+  }
+  let decals_buffer = render3d_decals_buffer_ref_or_init(world).peek()
+  let render_decals = render3d_render_clustered_decals_ref_or_init(world).peek()
+  decals_buffer.write_buffer(
+    render_device.wgpu_device(),
+    render_queue.wgpu_queue(),
+  )
+  guard decals_buffer.gpu_buffer is Some(buffer) else { return None }
+  Some(
+    @render.new_gpu_clustered_decals_binding(
+      buffer,
+      render_decals.texture_ids(),
+      decals_buffer.gpu_revision,
+    ),
+  )
+}
+
+///|
 pub fn RenderClusteredDecals::texture_ids(
   self : RenderClusteredDecals,
 ) -> Array[Int] {
@@ -419,6 +458,7 @@ pub fn RenderClusteredDecals::texture_ids(
 ///|
 let ecs_key_decals_buffer : @ecs.ResourceKey[DecalsBuffer] = @ecs.register_resource(
   debug_name="render3d.decals_buffer",
+  finalizer=fn(buffer : DecalsBuffer) { buffer.release() },
 )
 
 ///|

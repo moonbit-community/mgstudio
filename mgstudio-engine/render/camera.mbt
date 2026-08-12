@@ -16,117 +16,6 @@
 // Bevy source: `bevy/crates/bevy_render/src/camera.rs`.
 
 ///|
-pub type HostGpuSurface = Int
-
-///|
-pub(all) enum HostGpuPresentMode {
-  AutoVsync
-  AutoNoVsync
-  Fifo
-  FifoRelaxed
-  Immediate
-  Mailbox
-} derive(Eq, Debug)
-
-///|
-pub fn HostGpuPresentMode::default() -> HostGpuPresentMode {
-  AutoVsync
-}
-
-///|
-pub(all) enum HostGpuCompositeAlphaMode {
-  Auto
-  Opaque
-  PreMultiplied
-  PostMultiplied
-  Inherit
-} derive(Eq, Debug)
-
-///|
-pub fn HostGpuCompositeAlphaMode::default() -> HostGpuCompositeAlphaMode {
-  Auto
-}
-
-///|
-pub const HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY : Int = @renderer.SURFACE_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY
-
-///|
-fn host_gpu_present_mode_kind(mode : HostGpuPresentMode) -> Int {
-  match mode {
-    AutoVsync => @renderer.SURFACE_PRESENT_MODE_AUTO_VSYNC
-    AutoNoVsync => @renderer.SURFACE_PRESENT_MODE_AUTO_NO_VSYNC
-    Fifo => @renderer.SURFACE_PRESENT_MODE_FIFO
-    FifoRelaxed => @renderer.SURFACE_PRESENT_MODE_FIFO_RELAXED
-    Immediate => @renderer.SURFACE_PRESENT_MODE_IMMEDIATE
-    Mailbox => @renderer.SURFACE_PRESENT_MODE_MAILBOX
-  }
-}
-
-///|
-fn host_gpu_composite_alpha_mode_kind(mode : HostGpuCompositeAlphaMode) -> Int {
-  match mode {
-    Auto => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_AUTO
-    Opaque => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_OPAQUE
-    PreMultiplied => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_PRE_MULTIPLIED
-    PostMultiplied => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_POST_MULTIPLIED
-    Inherit => @renderer.SURFACE_COMPOSITE_ALPHA_MODE_INHERIT
-  }
-}
-
-///|
-pub fn host_gpu_create_surface(
-  handle : @window.RawHandleWrapper,
-) -> HostGpuSurface {
-  @renderer.create_surface(handle)
-}
-
-///|
-pub fn host_gpu_surface_target_id(surface : HostGpuSurface) -> Int {
-  @renderer.surface_target_id(surface)
-}
-
-///|
-pub fn host_gpu_surface_target_id_for_window(window : Int) -> Int {
-  @renderer.surface_target_id_for_window(window)
-}
-
-///|
-pub fn host_gpu_release_surface(surface : HostGpuSurface) -> Unit {
-  @renderer.release_surface(surface)
-}
-
-///|
-pub fn host_gpu_configure_surface(
-  surface~ : HostGpuSurface,
-  width~ : Int,
-  height~ : Int,
-  present_mode? : HostGpuPresentMode = HostGpuPresentMode::default(),
-  composite_alpha_mode? : HostGpuCompositeAlphaMode = HostGpuCompositeAlphaMode::default(),
-  desired_maximum_frame_latency? : Int = HOST_GPU_DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY,
-) -> Unit {
-  @renderer.configure_surface(
-    surface~,
-    width~,
-    height~,
-    present_mode_kind=host_gpu_present_mode_kind(present_mode),
-    composite_alpha_mode_kind=host_gpu_composite_alpha_mode_kind(
-      composite_alpha_mode,
-    ),
-    desired_maximum_frame_latency~,
-  )
-}
-
-///|
-pub fn host_gpu_begin_frame(surface : HostGpuSurface) -> Bool {
-  @renderer.begin_frame(surface)
-}
-
-///|
-pub fn host_gpu_set_active_surface_target(target_id : Int) -> Unit {
-  @renderer.set_active_surface_target(target_id)
-}
-
-///|
 // Bevy source:
 // - `bevy/crates/bevy_render/src/camera.rs` (`PendingQueues`).
 pub struct ViewPendingQueues {
@@ -387,7 +276,9 @@ pub fn render3d_target_info(
         is Some(host_window) else {
         return None
       }
-      let surface_target_id = host_gpu_surface_target_id_for_window(host_window)
+      let surface_target_id = @render_view_window.surface_target_id_for_window(
+        world, host_window,
+      )
       if surface_target_id == 0 {
         return None
       }
@@ -690,6 +581,11 @@ pub fn TemporalJitter::TemporalJitter() -> TemporalJitter {
 ///|
 pub fn TemporalJitter::new(offset : @math.Vec2) -> TemporalJitter {
   { offset, }
+}
+
+///|
+pub fn TemporalJitter::offset(self : TemporalJitter) -> @math.Vec2 {
+  self.offset
 }
 
 ///|

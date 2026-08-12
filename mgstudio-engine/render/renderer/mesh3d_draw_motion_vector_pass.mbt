@@ -14,14 +14,18 @@
 
 ///|
 fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
-  backend : GpuBackend,
+  backend : RenderContext,
   material_pipeline_id : UInt64,
   layout_entry : Mesh3dMaterialPipelineLayoutCacheEntry,
+  uniforms : Mesh3dPassUniformState,
 ) -> (@wgpu.BindGroup, @wgpu.BindGroup, @wgpu.BindGroup)? {
-  guard backend.frame is Some(frame) else { return None }
-  for entry in backend.mesh3d_motion_vector_view_bg_cache {
+  guard backend.active_frame() is Some(frame) else { return None }
+  for entry in frame.mesh3d.motion_vector_view_bind_group_cache {
     if entry.material_pipeline_id == material_pipeline_id &&
-      entry.frame_count == backend.frame_count {
+      entry.frame_count == uniforms.frame_count &&
+      entry.camera_key_hi == uniforms.camera_key_hi &&
+      entry.camera_key_lo == uniforms.camera_key_lo &&
+      entry.pass_kind == uniforms.pass_kind {
       return Some(
         (
           entry.view_bind_group,
@@ -31,18 +35,9 @@ fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
       )
     }
   }
-  guard backend.mesh3d_motion_vector_view_buf is Some(view_buf) else {
-    return None
-  }
-  guard backend.mesh3d_motion_vector_globals_buf is Some(globals_buf) else {
-    return None
-  }
-  guard backend.mesh3d_motion_vector_previous_view_buf
-    is Some(previous_view_buf) else {
-    return None
-  }
-  guard backend.mesh3d_motion_vector_visibility_ranges_buf
-    is Some(visibility_ranges_buf) else {
+  guard backend.active_pass_state() is Some(pass_state) else { return None }
+  guard pass_state.globals_buffer is Some(globals_buf) else { return None }
+  guard pass_state.visibility_ranges_binding is Some(visibility_ranges) else {
     return None
   }
   let view_entries = layout_entry.view_bind_group_layout_descriptor.entries()
@@ -51,7 +46,12 @@ fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
   )
   for entry in view_entries {
     let ok = match entry.binding() {
-      0 => builder.add_buffer(0U, view_buf, size=MESH2D_VIEW_BUFFER_SIZE)
+      0 =>
+        builder.add_buffer(
+          0U,
+          uniforms.motion_view_buffer,
+          size=MESH2D_VIEW_BUFFER_SIZE,
+        )
       1 =>
         builder.add_buffer(
           1U,
@@ -61,14 +61,14 @@ fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
       2 =>
         builder.add_buffer(
           2U,
-          previous_view_buf,
+          uniforms.motion_previous_view_buffer,
           size=MESH3D_PREPASS_PREVIOUS_VIEW_BUFFER_SIZE,
         )
       14 =>
         builder.add_buffer(
           14U,
-          visibility_ranges_buf,
-          size=MESH3D_PREPASS_VISIBILITY_RANGES_BUFFER_SIZE,
+          visibility_ranges.buffer,
+          size=visibility_ranges.size,
         )
       _ => false
     }
@@ -89,9 +89,12 @@ fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
   )
   frame.transient_bind_groups.push(view_bg)
   frame.transient_bind_groups.push(empty_bg)
-  backend.mesh3d_motion_vector_view_bg_cache.push({
+  frame.mesh3d.motion_vector_view_bind_group_cache.push({
     material_pipeline_id,
-    frame_count: backend.frame_count,
+    frame_count: uniforms.frame_count,
+    camera_key_hi: uniforms.camera_key_hi,
+    camera_key_lo: uniforms.camera_key_lo,
+    pass_kind: uniforms.pass_kind,
     view_bind_group: view_bg,
     empty_bind_group: empty_bg,
     empty_material_bind_group: empty_bg,
@@ -100,8 +103,11 @@ fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
 }
 
 ///|
-pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
-  self : GpuBackend,
+pub fn RenderContext::draw_mesh3d_motion_vector_pass(
+  self : RenderContext,
+  motion_resources : Mesh3dMotionVectorGpuResources,
+  preprocess_resources : Mesh3dPreprocessGpuResources,
+  mesh3d_resources : Mesh3dGpuResources,
   pass : @wgpu.RenderPass,
   ps : GpuPassState,
   mesh : GpuMeshInfo,
@@ -178,11 +184,12 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
   material_flags : UInt,
   lightmap_exposure : Float,
   deferred_lighting_pass_id : Int,
-  cull_mode : Int,
   material_pipeline_id : UInt64,
+  material_pipeline_descriptor : @render_resource.RenderPipelineDescriptor?,
+  material_render_pipeline : @wgpu.RenderPipeline?,
   transparent : Bool,
   material_extension_bind_group_data : @render_resource.MaterialBindGroupResolvedData,
-) -> Unit raise GpuBackendError {
+) -> Unit raise RenderContextError {
   if mesh.primitive_topology != MESH3D_TOPOLOGY_TRIANGLE_LIST {
     return
   }
@@ -193,60 +200,42 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
   let has_previous_skin = is_skinned && skinning_key_lo > 0
   let is_morphed = morph_weights_index >= 0 && morph_target_texture_id >= 0
   let has_previous_morph = is_morphed && previous_morph_weights_index >= 0
-  let material_descriptor = mesh3d_material_pipeline_descriptor_find(
-    self, material_pipeline_id,
-  )
   let material_layout_entry = mesh3d_material_pipeline_layout_get_or_create(
-    self, material_pipeline_id, material_descriptor,
+    self, mesh3d_resources, material_pipeline_id, material_pipeline_descriptor,
   )
-  guard mesh3d_motion_vector_pipeline_entry_for_draw(
-      self,
-      mesh.primitive_topology,
-      ps.msaa_sample_count,
-      material_pipeline_id,
-      material_descriptor,
-      cull_mode,
-      is_skinned,
-      has_previous_skin,
-      is_morphed,
-      has_previous_morph,
-    )
-    is Some(pipeline_entry) else {
-    return
-  }
-  let pipeline = pipeline_entry.pipeline
-  let mesh_bgl = pipeline_entry.mesh_bind_group_layout
-  let mesh_layout_descriptor = pipeline_entry.mesh_bind_group_layout_descriptor
+  guard material_render_pipeline is Some(pipeline) else { return }
+  let mesh_bgl = material_layout_entry.draw_bind_group_layout
+  let mesh_layout_descriptor = material_layout_entry.draw_bind_group_layout_descriptor
   let mesh_layout_mask = mesh3d_motion_vector_mesh_layout_mask(
     is_skinned, has_previous_skin, is_morphed, has_previous_morph,
   )
-  guard self.mesh3d_motion_vector_view_buf is Some(view_buf) else { return }
-  guard self.mesh3d_motion_vector_previous_view_buf is Some(previous_view_buf) else {
+  guard mesh3d_pass_uniform_state_get_or_create(
+      self,
+      ps,
+      preprocess_camera_key_hi,
+      preprocess_camera_key_lo,
+      ps.pass_kind,
+    )
+    is Some(uniforms) else {
     return
   }
-  let (view_bg, empty_bg, empty_material_bg) = match material_descriptor {
-    Some(_) =>
-      match
-        mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
-          self, material_pipeline_id, material_layout_entry,
-        ) {
-        Some(groups) => groups
-        None => return
-      }
-    None => {
-      guard self.mesh3d_motion_vector_view_bg is Some(view_bg) else { return }
-      guard self.mesh3d_motion_vector_empty_bg is Some(empty_bg) else { return }
-      (view_bg, empty_bg, empty_bg)
-    }
+  let (view_bg, empty_bg, empty_material_bg) = match
+    mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
+      self, material_pipeline_id, material_layout_entry, uniforms,
+    ) {
+    Some(groups) => groups
+    None => return
   }
   let preprocess_state_index = mesh3d_preprocess_camera_upload_state_index(
-    self,
+    preprocess_resources,
     preprocess_camera_key_hi,
     preprocess_camera_key_lo,
     phase_id=preprocess_phase_id,
   )
   let preprocess_state = if preprocess_state_index is Some(state_index) {
-    Some(self.mesh3d_preprocess_camera_upload_states[state_index])
+    Some(
+      preprocess_resources.state.val.mesh3d_preprocess_camera_upload_states[state_index],
+    )
   } else {
     None
   }
@@ -260,14 +249,25 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
   let mut mesh_bind_group : @wgpu.BindGroup? = None
   let mut mesh_write_offset = 0UL
   let mut mesh_index = 0U
-  let mut morph_descriptor_index = 0U
+  let morph_descriptor_index = gpu_morph_descriptor_index(
+    ps.morph_binding,
+    morph_weights_index,
+  )
   let mut writes_motion_vector_mesh = true
   if (use_indirect || draw_storage_index >= 0) &&
     preprocess_state is Some(preprocess_state) &&
     preprocess_state.output_count > 0 &&
     preprocess_state_index is Some(state_index) &&
     mesh3d_preprocess_motion_vector_mesh_bind_group_get_or_create(
-      self, state_index, mesh_bgl, mesh_layout_descriptor, mesh_layout_mask, morph_target_texture_id,
+      self,
+      preprocess_resources,
+      ps.skin_binding,
+      ps.morph_binding,
+      state_index,
+      mesh_bgl,
+      mesh_layout_descriptor,
+      mesh_layout_mask,
+      morph_target_texture_id,
     )
     is Some(preprocess_mesh_bg) {
     mesh_bind_group = Some(preprocess_mesh_bg)
@@ -276,13 +276,12 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
     } else {
       draw_storage_index.reinterpret_as_uint()
     }
-    morph_descriptor_index = mesh_index
     writes_motion_vector_mesh = false
-  } else if self.mesh3d_gpu_instance_builder_enabled || use_indirect {
+  } else if draw_storage_index >= 0 || use_indirect {
     let desired_mesh_index = if draw_storage_index >= 0 {
       draw_storage_index
     } else {
-      self.mesh3d_motion_vector_instance_mesh_used /
+      motion_resources.state.val.mesh3d_motion_vector_instance_mesh_used /
       MESH3D_PREPASS_MESH_BUFFER_SIZE.to_int()
     }
     let next_used_int = (desired_mesh_index + 1) *
@@ -293,75 +292,51 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
     let required_size = next_used_int.to_uint64()
     guard ensure_mesh3d_motion_vector_instance_mesh_binding(
         self,
+        motion_resources,
+        ps.skin_binding,
+        ps.morph_binding,
         mesh_bgl,
         mesh_layout_descriptor,
         mesh_layout_mask,
         required_size,
         morph_target_texture_id,
-        desired_mesh_index.reinterpret_as_uint(),
-        morph_weights_index,
-        previous_morph_weights_index,
       )
       is Some((instance_mesh_buf, instance_mesh_bg)) else {
       return
     }
     mesh_index = desired_mesh_index.reinterpret_as_uint()
-    morph_descriptor_index = desired_mesh_index.reinterpret_as_uint()
     mesh_buffer = Some(instance_mesh_buf)
     mesh_bind_group = Some(instance_mesh_bg)
     mesh_write_offset = desired_mesh_index.to_uint64() *
       MESH3D_PREPASS_MESH_BUFFER_SIZE
-    if self.mesh3d_motion_vector_instance_mesh_used < next_used_int {
-      self.mesh3d_motion_vector_instance_mesh_used = next_used_int
+    if motion_resources.state.val.mesh3d_motion_vector_instance_mesh_used <
+      next_used_int {
+      motion_resources.state.val.mesh3d_motion_vector_instance_mesh_used = next_used_int
     }
   } else {
-    let mesh_slot_index = self.mesh3d_motion_vector_mesh_slot_used
+    let mesh_slot_index = motion_resources.state.val.mesh3d_motion_vector_mesh_slot_used
     guard ensure_mesh3d_motion_vector_mesh_slot(
         self,
+        motion_resources,
+        ps.skin_binding,
+        ps.morph_binding,
         mesh_slot_index,
         mesh_bgl,
         mesh_layout_descriptor,
         mesh_layout_mask,
         morph_target_texture_id,
-        mesh_slot_index.reinterpret_as_uint(),
-        morph_weights_index,
-        previous_morph_weights_index,
       )
       is Some(mesh_slot) else {
       return
     }
-    self.mesh3d_motion_vector_mesh_slot_used = mesh_slot_index + 1
+    motion_resources.state.val.mesh3d_motion_vector_mesh_slot_used = mesh_slot_index +
+      1
     mesh_buffer = Some(mesh_slot.buffer)
     mesh_bind_group = Some(mesh_slot.bind_group)
     mesh_write_offset = 0UL
     mesh_index = 0U
-    morph_descriptor_index = mesh_slot_index.reinterpret_as_uint()
   }
   guard mesh_bind_group is Some(active_mesh_bg) else { return }
-  let motion_view_bytes = mesh3d_motion_vector_view_uniform_bytes(ps)
-  let motion_view_needs_upload = match
-    self.mesh3d_motion_vector_pass_view_uniform_bytes {
-    Some(cached) => cached != motion_view_bytes
-    None => true
-  }
-  if motion_view_needs_upload {
-    self.queue.write_buffer(view_buf, 0UL, motion_view_bytes)
-    self.mesh3d_motion_vector_pass_view_uniform_bytes = Some(motion_view_bytes)
-  }
-  let motion_previous_view_bytes = mesh3d_motion_vector_previous_view_uniform_bytes(
-    ps,
-  )
-  let motion_previous_view_needs_upload = match
-    self.mesh3d_motion_vector_pass_previous_view_uniform_bytes {
-    Some(cached) => cached != motion_previous_view_bytes
-    None => true
-  }
-  if motion_previous_view_needs_upload {
-    self.queue.write_buffer(previous_view_buf, 0UL, motion_previous_view_bytes)
-    self.mesh3d_motion_vector_pass_previous_view_uniform_bytes = Some(
-      motion_previous_view_bytes,
-    )
-  }
   if writes_motion_vector_mesh {
     guard mesh_buffer is Some(active_mesh_buffer) else { return }
     self.queue.write_buffer(
@@ -376,7 +351,9 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
       ),
     )
   }
-  let material_bg = if mesh3d_descriptor_material_layout(material_descriptor)
+  let material_bg = if mesh3d_descriptor_material_layout(
+      material_pipeline_descriptor,
+    )
     is Some(_) {
     let default_texture = ensure_default_texture(self)
     guard resolve_mesh3d_texture(self, texture_id) is Some(base_color_texture) else {
@@ -385,8 +362,9 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
     let normal_texture = ensure_normal_map_fallback_texture(self)
     mesh3d_material_cache_get_or_create(
       self,
+      mesh3d_resources,
       material_pipeline_id,
-      material_descriptor,
+      material_pipeline_descriptor,
       base_color_texture,
       normal_texture,
       default_texture,
@@ -420,7 +398,8 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
     0U,
     view_bg,
     mesh3d_descriptor_view_bind_group_dynamic_offsets(
-      material_descriptor,
+      self,
+      material_pipeline_descriptor,
       0,
       light_probes_uniform_offset=ps.light_probes_uniform_offset,
     ),
@@ -433,7 +412,7 @@ pub fn GpuBackend::draw_mesh3d_motion_vector_pass(
       mesh_layout_descriptor, morph_weights_index, previous_morph_weights_index,
     ),
   )
-  if material_descriptor is Some(_) {
+  if material_pipeline_descriptor is Some(_) {
     pass.set_bind_group(3U, material_bg, [])
   }
   pass.set_vertex_buffer(0U, mesh.vertex_buf, 0UL, mesh.vertex_buf.size())

@@ -319,15 +319,11 @@ fn AssetServer::cancel_pending_loads(self : AssetServer) -> Unit {
 ///|
 priv struct AssetRuntimeState {
   mut world_override : @ecs.World?
-  mut transparent_texture_handle : Handle[Image]?
-  mut white_texture_handle : Handle[Image]?
 }
 
 ///|
 let asset_runtime_state : AssetRuntimeState = {
   world_override: None,
-  transparent_texture_handle: None,
-  white_texture_handle: None,
 }
 
 ///|
@@ -481,6 +477,36 @@ pub const COMPRESSED_IMAGE_FORMAT_BC : Int = 2
 
 ///|
 pub const COMPRESSED_IMAGE_FORMAT_ETC2 : Int = 4
+
+///|
+pub struct CompressedImageFormats {
+  mask : Int
+}
+
+///|
+pub fn CompressedImageFormats::new(mask : Int) -> CompressedImageFormats {
+  { mask, }
+}
+
+///|
+pub fn CompressedImageFormats::none() -> CompressedImageFormats {
+  CompressedImageFormats::new(COMPRESSED_IMAGE_FORMAT_NONE)
+}
+
+///|
+pub fn CompressedImageFormats::mask(self : CompressedImageFormats) -> Int {
+  self.mask
+}
+
+///|
+let compressed_image_formats_resource_key : @ecs.ResourceKey[
+  CompressedImageFormats,
+] = @ecs.register_resource(debug_name="mgstudio_asset::CompressedImageFormats")
+
+///|
+pub impl @app.Resource for CompressedImageFormats with fn resource() {
+  compressed_image_formats_resource_key
+}
 
 ///|
 pub const IMAGE_USAGE_TEXTURE_BINDING : Int = 1
@@ -645,7 +671,7 @@ fn AssetServer::set_image_is_srgb(
 }
 
 ///|
-fn AssetServer::set_image_render_asset_usages(
+pub fn AssetServer::set_image_render_asset_usages(
   self : AssetServer,
   image : Handle[Image],
   asset_usage : RenderAssetUsages,
@@ -701,11 +727,39 @@ fn image_from_loaded_texture_bytes(
     Some(bytes),
     format_setting,
   )
+  if ktx2_decode_3d_payload(bytes) is Some(payload) {
+    return Some(
+      Image::new(payload.width, payload.height, payload.pixels)
+      .with_gpu_texture_data(
+        payload.format.to_u32(),
+        @wgpu.TEXTURE_DIMENSION_3D,
+        payload.depth,
+        [payload.pixels],
+      )
+      .with_texture_view_dimension(Some(D3)),
+    )
+  }
+  if ktx2_decode_2d_payload(bytes) is Some(payload) {
+    let view_dimension = if payload.is_cube {
+      Some(@image.Cube)
+    } else if payload.slice_count > 1 {
+      Some(D2Array)
+    } else {
+      Some(D2)
+    }
+    return Some(
+      Image::new(payload.width, payload.height, payload.levels[0])
+      .with_gpu_texture_data(
+        payload.format.to_u32(),
+        @wgpu.TEXTURE_DIMENSION_2D,
+        payload.slice_count,
+        payload.levels,
+      )
+      .with_texture_view_dimension(view_dimension),
+    )
+  }
   if container is Some(container) &&
     !image_container_supports_rgba_decode(container) {
-    return None
-  }
-  if ktx2_is_3d_texture(bytes) || ktx2_decode_2d_payload(bytes) is Some(_) {
     return None
   }
   let (width, height, pixels) = if decode_texture_image_with_container(
@@ -808,32 +862,7 @@ fn AssetServer::set_pending_image_asset(
   image : Handle[Image],
   asset : Image,
 ) -> Unit {
-  if self
-    .render_asset_usages_for_image(image)
-    .contains(RenderAssetUsages::main_world()) {
-    self.pending_image_assets.set(image.id(), asset)
-  } else {
-    self.pending_image_assets.remove(image.id()) |> ignore
-  }
-}
-
-///|
-fn AssetServer::update_pending_image_asset_from_bytes(
-  self : AssetServer,
-  image : Handle[Image],
-  path : String,
-  bytes : Bytes,
-  is_srgb : Bool,
-  format_setting : ImageFormatSetting,
-  texture_format_override : TextureFormat?,
-) -> Unit {
-  match
-    image_from_loaded_texture_bytes(
-      path, bytes, is_srgb, format_setting, texture_format_override,
-    ) {
-    Some(asset) => self.set_pending_image_asset(image, asset)
-    None => self.pending_image_assets.remove(image.id()) |> ignore
-  }
+  self.pending_image_assets.set(image.id(), asset)
 }
 
 ///|
@@ -873,6 +902,14 @@ fn AssetServer::render_asset_usages_for_image(
     }
   }
   RenderAssetUsages::all()
+}
+
+///|
+pub fn AssetServer::image_render_asset_usages(
+  self : AssetServer,
+  image : Handle[Image],
+) -> RenderAssetUsages {
+  self.render_asset_usages_for_image(image)
 }
 
 ///|
@@ -954,65 +991,15 @@ pub fn[P : IntoAssetPath] AssetServer::get_handle(
 }
 
 ///|
-/// Returns a lazily-created 1x1 fully transparent texture handle.
-///
-/// This is used to match Bevy's `TRANSPARENT_IMAGE_HANDLE` behavior in widgets
-/// (e.g. `ImageNode()`).
+/// Returns the built-in 1x1 fully transparent image handle.
 pub fn asset_transparent_texture() -> Handle[Image] {
-  match asset_runtime_state.transparent_texture_handle {
-    Some(h) => h
-    None => {
-      let size = @math.UVec2::new(1, 1)
-      let handle = asset_create_dynamic_texture(size, false)
-      let rect = @math.URect::new(
-        @math.UVec2::new(0, 0),
-        @math.UVec2::new(1, 1),
-      )
-      // moonbitlang/parser may not accept method calls on integer literals.
-      let u : Int = 0
-      let b : Byte = u.to_byte()
-      let bytes = Bytes::from_array([b, b, b, b])
-      asset_update_texture_region_rgba8(handle, rect, bytes)
-      asset_runtime_state.transparent_texture_handle = Some(handle)
-      handle
-    }
-  }
+  Handle::new(1)
 }
 
 ///|
-/// Returns a lazily-created 1x1 opaque white texture handle.
+/// Returns the built-in 1x1 opaque white image handle.
 pub fn asset_white_texture() -> Handle[Image] {
-  match asset_runtime_state.white_texture_handle {
-    Some(h) => h
-    None => {
-      let size = @math.UVec2::new(1, 1)
-      let handle = asset_create_dynamic_texture(size, false)
-      let rect = @math.URect::new(
-        @math.UVec2::new(0, 0),
-        @math.UVec2::new(1, 1),
-      )
-      let white_u : Int = 255
-      let white_b : Byte = white_u.to_byte()
-      let bytes = Bytes::from_array([white_b, white_b, white_b, white_b])
-      asset_update_texture_region_rgba8(handle, rect, bytes)
-      asset_runtime_state.white_texture_handle = Some(handle)
-      handle
-    }
-  }
-}
-
-///|
-pub fn host_asset_load_texture(
-  path~ : String,
-  nearest~ : Bool,
-  texture_descriptor_label? : String? = None,
-) -> Int {
-  load_texture(path~, nearest~, texture_descriptor_label~)
-}
-
-///|
-pub fn host_asset_load_texture_bytes(bytes~ : Bytes, nearest~ : Bool) -> Int {
-  load_texture_bytes(bytes~, nearest~)
+  Handle::new(0)
 }
 
 ///|
@@ -1023,14 +1010,6 @@ pub fn host_asset_load_wgsl(path~ : String) -> Int {
 ///|
 pub fn host_asset_load_bytes(path~ : String) -> Int {
   load_bytes(path~)
-}
-
-///|
-pub fn host_asset_load_with_registered_loader(
-  path~ : String,
-  nearest~ : Bool,
-) -> Int {
-  load_with_registered_loader(path~, nearest~)
 }
 
 ///|
@@ -1059,146 +1038,6 @@ pub fn host_asset_bytes_len(blob_id : Int) -> Int {
 ///|
 pub fn host_asset_bytes_get_u32(blob_id~ : Int, index~ : Int) -> Int {
   bytes_get_u32(blob_id~, index~)
-}
-
-///|
-pub fn host_asset_create_dynamic_texture(
-  width~ : Int,
-  height~ : Int,
-  nearest~ : Bool,
-) -> Int {
-  create_dynamic_texture(width~, height~, nearest~)
-}
-
-///|
-pub fn host_asset_create_dynamic_texture_mipped(
-  width~ : Int,
-  height~ : Int,
-  mip_level_count~ : Int,
-  nearest~ : Bool,
-  usage_bits? : Int = IMAGE_USAGE_DEFAULT_DYNAMIC,
-) -> Int {
-  create_dynamic_texture_mipped(
-    width~,
-    height~,
-    mip_level_count~,
-    nearest~,
-    usage_bits~,
-  )
-}
-
-///|
-pub fn host_asset_update_texture_region(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  glyph_id~ : Int,
-) -> Unit {
-  update_texture_region(texture_id~, x~, y~, width~, height~, glyph_id~)
-}
-
-///|
-pub fn host_asset_update_texture_region_bytes(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  bytes~ : Bytes,
-) -> Unit {
-  update_texture_region_bytes(texture_id~, x~, y~, width~, height~, bytes~)
-}
-
-///|
-pub fn host_asset_update_texture_region_mip_bytes(
-  texture_id~ : Int,
-  x~ : Int,
-  y~ : Int,
-  width~ : Int,
-  height~ : Int,
-  mip_level~ : Int,
-  bytes~ : Bytes,
-) -> Unit {
-  update_texture_region_mip_bytes(
-    texture_id~,
-    x~,
-    y~,
-    width~,
-    height~,
-    mip_level~,
-    bytes~,
-  )
-}
-
-///|
-pub fn host_asset_create_texture_mip_view(
-  texture_id~ : Int,
-  mip_level~ : Int,
-) -> Int {
-  create_texture_mip_view(texture_id~, mip_level~)
-}
-
-///|
-pub fn host_asset_texture_width(texture_id : Int) -> Int {
-  texture_width(texture_id)
-}
-
-///|
-pub fn host_asset_texture_height(texture_id : Int) -> Int {
-  texture_height(texture_id)
-}
-
-///|
-pub fn host_asset_is_texture_loaded(texture_id : Int) -> Bool {
-  is_texture_loaded(texture_id)
-}
-
-///|
-pub fn host_asset_supported_compressed_image_formats() -> Int {
-  supported_compressed_image_formats()
-}
-
-///|
-pub fn host_asset_copy_texture_to_texture(
-  dst_texture_id~ : Int,
-  dst_x~ : Int,
-  dst_y~ : Int,
-  src_texture_id~ : Int,
-) -> Unit {
-  copy_texture_to_texture(dst_texture_id~, dst_x~, dst_y~, src_texture_id~)
-}
-
-///|
-pub fn host_asset_set_texture_sampler(
-  texture_id~ : Int,
-  address_mode_u~ : Int,
-  address_mode_v~ : Int,
-  address_mode_w~ : Int,
-  mag_filter~ : Int,
-  min_filter~ : Int,
-  mipmap_filter~ : Int,
-  lod_min_clamp~ : Float,
-  lod_max_clamp~ : Float,
-  compare~ : Int,
-  anisotropy_clamp~ : Int,
-  border_color~ : Int,
-) -> Unit {
-  asset_texture_backend_set_texture_sampler(
-    texture_id~,
-    address_mode_u~,
-    address_mode_v~,
-    address_mode_w~,
-    mag_filter~,
-    min_filter~,
-    mipmap_filter~,
-    lod_min_clamp~,
-    lod_max_clamp~,
-    compare~,
-    anisotropy_clamp~,
-    border_color~,
-  )
 }
 
 ///|
@@ -1256,11 +1095,6 @@ pub fn[P : IntoAssetPath] AssetServer::load_nearest(
 }
 
 ///|
-fn image_sampler_is_nearest(sampler : ImageSampler) -> Bool {
-  @image.image_sampler_is_nearest(sampler)
-}
-
-///|
 fn AssetServer::image_loader_settings_for_path(
   self : AssetServer,
   canonical_path : String,
@@ -1274,17 +1108,6 @@ fn AssetServer::image_loader_settings_for_path(
 }
 
 ///|
-fn AssetServer::image_sampler_uses_nearest(
-  self : AssetServer,
-  sampler : ImageSampler,
-) -> Bool {
-  match sampler {
-    Default => self.default_sampler_nearest
-    _ => image_sampler_is_nearest(sampler)
-  }
-}
-
-///|
 fn AssetServer::load_image_with_settings(
   self : AssetServer,
   canonical_path : String,
@@ -1295,7 +1118,6 @@ fn AssetServer::load_image_with_settings(
       return handle
     }
     let bytes = load_asset_file_bytes(canonical_path)
-    let nearest = self.image_sampler_uses_nearest(settings.sampler)
     let decoded_image = match
       image_from_loaded_texture_bytes(
         canonical_path,
@@ -1306,39 +1128,19 @@ fn AssetServer::load_image_with_settings(
       ) {
       Some(image) =>
         Some(
-          image.with_texture_descriptor_label(settings.texture_descriptor_label),
+          image
+          .with_texture_descriptor_label(settings.texture_descriptor_label)
+          .with_sampler(settings.sampler)
+          .with_array_layout(settings.array_layout),
         )
       None => None
     }
-    let id = match decoded_image {
-      Some(image) => {
-        let created = image_asset_create_gpu_texture_with_array_layout(
-          image,
-          settings.array_layout,
-          nearest,
-        )
-        if created > 0 {
-          created
-        } else {
-          host_asset_load_texture(
-            path=canonical_path,
-            nearest~,
-            texture_descriptor_label=settings.texture_descriptor_label,
-          )
-        }
-      }
-      None =>
-        host_asset_load_texture(
-          path=canonical_path,
-          nearest~,
-          texture_descriptor_label=settings.texture_descriptor_label,
-        )
-    }
-    if id <= 0 {
+    guard decoded_image is Some(decoded_image) else {
       return Handle::new(0)
     }
+    let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+    let handle = images_ref.modify(fn(images) { images.reserve_handle() })
     self.record_path(canonical_path)
-    let handle = Handle::new(id)
     self.set_typed_loading_states(asset_image_assets_type_name(), handle.id())
     self.pending_image_loads.set(handle.id(), true)
     self.register_image_path(canonical_path, handle)
@@ -1350,24 +1152,10 @@ fn AssetServer::load_image_with_settings(
     self.set_image_is_srgb(handle, settings.is_srgb)
     self.set_image_usage_bits(
       handle,
-      match decoded_image {
-        Some(image) => image_asset_usage_bits(image)
-        None => IMAGE_USAGE_DEFAULT_SAMPLED
-      },
+      image_asset_usage_bits(decoded_image),
     )
     self.set_image_render_asset_usages(handle, settings.asset_usage)
-    match decoded_image {
-      Some(image) => self.set_pending_image_asset(handle, image)
-      None =>
-        self.update_pending_image_asset_from_bytes(
-          handle,
-          canonical_path,
-          bytes,
-          settings.is_srgb,
-          settings.format,
-          settings.texture_format,
-        )
-    }
+    self.set_pending_image_asset(handle, decoded_image)
     handle
   })
 }
@@ -1716,55 +1504,43 @@ pub fn AssetServer::load_texture_bytes(
   nearest : Bool,
   is_srgb? : Bool = true,
 ) -> Handle[Image] {
-  let decoded_image = image_from_loaded_texture_bytes(
+  guard image_from_loaded_texture_bytes(
     "",
     bytes,
     is_srgb,
     Guess,
     None,
-  )
-  let id = match decoded_image {
-    Some(image) => {
-      let created = image_asset_create_gpu_texture(image, nearest)
-      if created > 0 {
-        created
-      } else {
-        host_asset_load_texture_bytes(bytes~, nearest~)
-      }
-    }
-    None => host_asset_load_texture_bytes(bytes~, nearest~)
+  ) is Some(decoded_image) else {
+    return Handle::new(0)
   }
-  let handle = Handle::new(id)
+  let image = decoded_image.with_sampler(
+    if nearest { ImageSampler::nearest() } else { ImageSampler::linear() },
+  )
+  let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+  let handle = images_ref.modify(fn(images) { images.reserve_handle() })
   self.set_typed_loading_states(asset_image_assets_type_name(), handle.id())
   self.pending_image_loads.set(handle.id(), true)
   self.track_image_handle(handle)
   self.set_image_usage_bits(
     handle,
-    match decoded_image {
-      Some(image) => image_asset_usage_bits(image)
-      None => IMAGE_USAGE_DEFAULT_SAMPLED
-    },
+    image_asset_usage_bits(image),
   )
   self.set_image_render_asset_usages(handle, RenderAssetUsages::all())
   self.set_image_is_srgb(handle, is_srgb)
-  match decoded_image {
-    Some(image) => self.set_pending_image_asset(handle, image)
-    None =>
-      self.update_pending_image_asset_from_bytes(
-        handle,
-        "",
-        bytes,
-        is_srgb,
-        Guess,
-        None,
-      )
-  }
+  self.set_pending_image_asset(handle, image)
   handle
 }
 
 ///|
 pub fn asset_supported_compressed_image_formats() -> Int {
-  host_asset_supported_compressed_image_formats()
+  match asset_current_world() {
+    Some(world) =>
+      world
+      .get_resource(CompressedImageFormats::resource())
+      .map(fn(formats) { formats.mask() })
+      .unwrap_or(COMPRESSED_IMAGE_FORMAT_NONE)
+    None => COMPRESSED_IMAGE_FORMAT_NONE
+  }
 }
 
 ///|
@@ -1800,31 +1576,6 @@ pub fn AssetServer::load_bytes(
     let handle : Handle[Blob] = Handle::new(id)
     self.set_typed_loaded_states(asset_blob_assets_type_name(), handle.id())
     handle
-  })
-}
-
-///|
-pub fn AssetServer::load_with_registered_loader(
-  self : AssetServer,
-  path : String,
-  nearest : Bool,
-) -> Int {
-  asset_with_server_world(self, fn() {
-    let parsed_path = asset_parse_path(path)
-    if !self.unapproved_asset_load_allowed(parsed_path, false) {
-      let handle : Handle[Image] = self.reserve_unapproved_path_handle(
-        parsed_path,
-        asset_image_assets_type_name(),
-      )
-      return handle.id()
-    }
-    let canonical_path = asset_canonical_path(asset_format_path(parsed_path))
-    let id = host_asset_load_with_registered_loader(
-      path=canonical_path,
-      nearest~,
-    )
-    self.record_path(canonical_path)
-    id
   })
 }
 
@@ -1889,15 +1640,28 @@ pub fn asset_create_dynamic_texture_with_mips(
     mip_level_count
   }
   let safe_usage_bits = asset_image_usage_sanitize(usage_bits)
-  let id = host_asset_create_dynamic_texture_mipped(
-    width=size.x,
-    height=size.y,
-    mip_level_count=safe_mip_level_count,
-    nearest~,
-    usage_bits=safe_usage_bits,
+  let width = if size.x <= 0 { 1 } else { size.x }
+  let height = if size.y <= 0 { 1 } else { size.y }
+  let levels : Array[Bytes] = []
+  for level in 0..<safe_mip_level_count {
+    let mip_width = if width >> level <= 0 { 1 } else { width >> level }
+    let mip_height = if height >> level <= 0 { 1 } else { height >> level }
+    levels.push(Bytes::new(mip_width * mip_height * 4))
+  }
+  let image = Image::new(width, height, levels[0])
+  .with_sampler(
+    if nearest { ImageSampler::nearest() } else { ImageSampler::linear() },
   )
-  let handle = Handle::new(id)
-  let asset_server = AssetServer::new()
+  .with_texture_usage_bits(safe_usage_bits)
+  .with_gpu_texture_data(
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+    @wgpu.TEXTURE_DIMENSION_2D,
+    1,
+    levels,
+  )
+  let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+  let handle = images_ref.modify(fn(images) { images.add(image) })
+  let asset_server = asset_server_or_abort()
   asset_server.set_typed_loaded_states(
     asset_image_assets_type_name(),
     handle.id(),
@@ -1908,20 +1672,39 @@ pub fn asset_create_dynamic_texture_with_mips(
 }
 
 ///|
-pub fn asset_update_texture_region(
-  texture : Handle[Image],
+fn asset_patch_rgba8_region(
+  base : Bytes,
+  base_width : Int,
+  base_height : Int,
   rect : @math.URect,
-  glyph_id : Int,
-) -> Unit {
+  pixels_rgba8 : Bytes,
+) -> Bytes? {
   let size = rect.size()
-  host_asset_update_texture_region(
-    texture_id=texture.id(),
-    x=rect.min.x,
-    y=rect.min.y,
-    width=size.x,
-    height=size.y,
-    glyph_id~,
-  )
+  if rect.min.x < 0 || rect.min.y < 0 || size.x <= 0 || size.y <= 0 ||
+    rect.min.x + size.x > base_width ||
+    rect.min.y + size.y > base_height ||
+    pixels_rgba8.length() != size.x * size.y * 4 {
+    return None
+  }
+  let expected_len = base_width * base_height * 4
+  let normalized = Bytes::makei(expected_len, i => {
+    match base.get(i) {
+      Some(byte) => byte
+      None => (0).to_byte()
+    }
+  })
+  Some(Bytes::makei(expected_len, i => {
+    let pixel = i / 4
+    let x = pixel % base_width
+    let y = pixel / base_width
+    if x >= rect.min.x && x < rect.min.x + size.x &&
+      y >= rect.min.y && y < rect.min.y + size.y {
+      let source_pixel = (y - rect.min.y) * size.x + (x - rect.min.x)
+      pixels_rgba8[source_pixel * 4 + i % 4]
+    } else {
+      normalized[i]
+    }
+  }))
 }
 
 ///|
@@ -1940,38 +1723,41 @@ pub fn asset_update_texture_region_rgba8_mip(
   mip_level : Int,
   pixels_rgba8 : Bytes,
 ) -> Unit {
-  let size = rect.size()
   let safe_mip_level = if mip_level < 0 { 0 } else { mip_level }
-  host_asset_update_texture_region_mip_bytes(
-    texture_id=texture.id(),
-    x=rect.min.x,
-    y=rect.min.y,
-    width=size.x,
-    height=size.y,
-    mip_level=safe_mip_level,
-    bytes=pixels_rgba8,
-  )
-}
-
-///|
-pub fn asset_create_texture_mip_view(
-  texture : Handle[Image],
-  mip_level : Int,
-) -> Handle[Image] {
-  let safe_mip_level = if mip_level < 0 { 0 } else { mip_level }
-  let id = host_asset_create_texture_mip_view(
-    texture_id=texture.id(),
-    mip_level=safe_mip_level,
-  )
-  let handle = Handle::new(id)
-  let asset_server = AssetServer::new()
-  asset_server.set_typed_loaded_states(
-    asset_image_assets_type_name(),
-    handle.id(),
-  )
-  asset_server.track_image_handle(handle)
-  asset_server.set_image_usage_bits(handle, asset_image_usage_bits(texture))
-  handle
+  let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+  ignore(images_ref.modify(fn(images) {
+    guard images.get_mut(texture) is Some(image) else { return images }
+    if safe_mip_level >= image.mip_level_count() {
+      return images
+    }
+    let mip_width = if image.width() >> safe_mip_level <= 0 {
+      1
+    } else {
+      image.width() >> safe_mip_level
+    }
+    let mip_height = if image.height() >> safe_mip_level <= 0 {
+      1
+    } else {
+      image.height() >> safe_mip_level
+    }
+    let levels = match image.mip_data() {
+      Some(levels) => levels
+      None => [image.data()]
+    }
+    guard safe_mip_level < levels.length() else { return images }
+    guard asset_patch_rgba8_region(
+        levels[safe_mip_level], mip_width, mip_height, rect, pixels_rgba8,
+      )
+      is Some(patched) else {
+      return images
+    }
+    levels[safe_mip_level] = patched
+    image.mip_data = Some(levels)
+    if safe_mip_level == 0 {
+      image.pixels = patched
+    }
+    images
+  }))
 }
 
 ///|
@@ -2038,24 +1824,22 @@ fn asset_sync_loaded_image_assets(world : @ecs.World) -> Unit {
   asset_with_world(world, fn() {
     for entry in asset_server.pending_image_loads.iter() {
       let image_id = entry.0
-      if host_asset_is_texture_loaded(image_id) {
-        let handle : Handle[Image] = Handle::new(image_id)
-        asset_server.set_typed_loaded_states(
-          asset_image_assets_type_name(),
-          handle.id(),
+      let handle : Handle[Image] = Handle::new(image_id)
+      asset_server.set_typed_loaded_states(
+        asset_image_assets_type_name(),
+        handle.id(),
+      )
+      if asset_server.pending_image_assets.get(image_id) is Some(image) {
+        image_asset_sync_metadata(handle, image)
+        ignore(
+          images_ref.modify(fn(store) {
+            let existed = store.get(handle) is Some(_)
+            store.push_event(LoadedWithDependencies(handle))
+            assets_store_insert(store, handle, image, existed)
+          }),
         )
-        if asset_server.pending_image_assets.get(image_id) is Some(image) {
-          image_asset_sync_metadata(handle, image)
-          ignore(
-            images_ref.modify(fn(store) {
-              let existed = store.get(handle) is Some(_)
-              store.push_event(LoadedWithDependencies(handle))
-              assets_store_insert(store, handle, image, existed)
-            }),
-          )
-        }
-        synced.push(image_id)
       }
+      synced.push(image_id)
     }
   })
 
@@ -2073,7 +1857,7 @@ fn asset_sync_dirty_image_assets(world : @ecs.World) -> Unit {
   let snapshot = images_ref.peek()
   for handle in dirty_handles {
     if snapshot.get(handle) is Some(image) {
-      image_asset_sync_dirty(handle, image)
+      image_asset_sync_metadata(handle, image)
     }
   }
 }
@@ -2113,17 +1897,17 @@ fn asset_dispatch_load_failed_messages(
 
 ///|
 pub fn asset_texture_width(texture : Handle[Image]) -> Int {
-  host_asset_texture_width(texture.id())
+  asset_assets_ref_or_abort().get(texture).map(fn(image) { image.width() }).unwrap_or(0)
 }
 
 ///|
 pub fn asset_texture_height(texture : Handle[Image]) -> Int {
-  host_asset_texture_height(texture.id())
+  asset_assets_ref_or_abort().get(texture).map(fn(image) { image.height() }).unwrap_or(0)
 }
 
 ///|
 pub fn asset_is_texture_loaded(texture : Handle[Image]) -> Bool {
-  host_asset_is_texture_loaded(texture.id())
+  asset_assets_ref_or_abort().contains(texture)
 }
 
 ///|
@@ -2132,17 +1916,40 @@ pub fn asset_copy_texture_to_texture(
   dst_pos : @math.UVec2,
   src : Handle[Image],
 ) -> Unit {
-  host_asset_copy_texture_to_texture(
-    dst_texture_id=dst.id(),
-    dst_x=dst_pos.x,
-    dst_y=dst_pos.y,
-    src_texture_id=src.id(),
-  )
+  let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
+  ignore(images_ref.modify(fn(images) {
+    guard images.get(src) is Some(source) else { return images }
+    let src_rect = @math.URect::new(
+      @math.UVec2::zero(),
+      @math.UVec2::new(source.width(), source.height()),
+    )
+    let dst_rect = @math.URect::new(dst_pos, dst_pos.add(src_rect.size()))
+    guard images.get_mut(dst) is Some(destination) else { return images }
+    guard asset_patch_rgba8_region(
+        destination.data(),
+        destination.width(),
+        destination.height(),
+        dst_rect,
+        source.data(),
+      )
+      is Some(patched) else {
+      return images
+    }
+    destination.pixels = patched
+    destination.mip_data = Some([patched])
+    images
+  }))
 }
 
 ///|
 pub fn asset_save_texture_png(texture : Handle[Image], path : String) -> Unit {
-  save_texture_png(texture_id=texture.id(), path~)
+  guard asset_assets_ref_or_abort().get(texture) is Some(image) else { return }
+  save_rgba8_png(
+    width=image.width(),
+    height=image.height(),
+    pixels=image.data(),
+    path~,
+  )
 }
 
 ///|

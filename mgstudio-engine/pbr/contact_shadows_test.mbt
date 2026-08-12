@@ -32,8 +32,8 @@ test "render3d: contact shadows buffer push/lookup tracks offsets" {
   )
   let b = buffer.push(ContactShadowsUniform::disabled())
   debug_inspect(a == 0U, content="true")
-  debug_inspect(b == 1U, content="true")
+  debug_inspect(b == 256U, content="true")
   debug_inspect(buffer.len(), content="2")
-  debug_inspect(buffer.uniform_at(1U) is Some(_), content="true")
-  debug_inspect(buffer.uniform_at(2U) is None, content="true")
+  debug_inspect(buffer.uniform_at(256U) is Some(_), content="true")
+  debug_inspect(buffer.uniform_at(16U) is None, content="true")
 }
