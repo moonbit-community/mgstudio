@@ -435,12 +435,13 @@ MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" ./_build/native/release/build/example
 ```
 
 For ECS, transform, animation, mesh, or PBR changes, run the relevant targeted
-package tests with `--release` when native tcc linkage is not sufficient:
+package tests with the default native debug backend. Use `--release` separately
+only when validating optimized behavior or measuring performance:
 
 ```sh
 moon check mgstudio-engine/<package> --target native
-MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/transform --release
-MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/animation --release
-MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/mesh --release
-MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/pbr/render --release
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/transform --target native
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/animation --target native
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/mesh --target native
+MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/pbr/render --target native
 ```

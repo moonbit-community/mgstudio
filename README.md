@@ -33,7 +33,7 @@ Representative examples:
 ### Common commands
 
 - `moon check mgstudio-engine/<package> --target native`
-- `MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/<package> --target native --release`
+- `MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/<package> --target native`
 - `moon build mgstudio-engine/<package> --target native`
 - `./scripts/smoke_bevy_examples.sh`
 - `./mgstudio-engine/scripts/parity_hard_gates.sh`
