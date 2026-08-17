@@ -493,6 +493,10 @@ fn render3d_execute_shadow_phase_view(
   let resolved_phase_items = render3d_shadow_resolve_phase_items(
     meshes, shadow_phase,
   )
+  // This host-side bridge repacks retained shadow-phase members into
+  // draw storage. Direct instancing on the native depth-only path drops
+  // later caster transforms, so keep these rebuilt batches single-item.
+  // Main-view instancing remains enabled.
   @app.timeline_trace_emit_counter_int(
     "render_3d_shadow_phase_items",
     resolved_phase_items.length(),
@@ -629,6 +633,7 @@ fn render3d_execute_shadow_phase_view(
           morph_targets_texture_id: batch_mesh.morph_targets_texture_id,
         },
         phase_item.draw_function(),
+        false,
       )
       draw_storage_offset += 1
     }

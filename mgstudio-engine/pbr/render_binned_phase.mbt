@@ -283,11 +283,14 @@ fn render3d_mesh_gpu_binned_phase_push(
   phase : MeshGpuBinnedRenderPhase3d,
   payload : @pbr_render.MeshGpuDrawPayload3d,
   draw_function : @material.DrawFunctionId,
+  batchable : Bool,
 ) -> Unit {
   let batch_set_key = render3d_mesh_gpu_batch_set_key(payload, draw_function)
   let bin_key = render3d_mesh_gpu_bin_key(payload)
   let payload_index = phase.payloads.length()
-  let can_extend = if payload_index == 0 || phase.batches.length() == 0 {
+  let can_extend = if !batchable ||
+    payload_index == 0 ||
+    phase.batches.length() == 0 {
     false
   } else {
     let previous_payload = phase.payloads[payload_index - 1]

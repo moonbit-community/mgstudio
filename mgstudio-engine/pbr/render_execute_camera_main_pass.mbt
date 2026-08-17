@@ -868,6 +868,7 @@ fn render3d_execute_camera_main_pass(
       main_phase,
       draw_payload,
       draw_item.draw_function,
+      true,
     )
   }
   let batched_draw_entries = render3d_mesh_gpu_binned_phase_entries(main_phase)
