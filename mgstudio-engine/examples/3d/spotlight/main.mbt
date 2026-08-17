@@ -49,67 +49,6 @@ fn rng_float_range(
 }
 
 ///|
-fn uv_sphere_mesh(
-  meshes : @asset.Assets[@mesh.Mesh],
-  radius : Float,
-  stacks : Int,
-  sectors : Int,
-) -> @mesh.Mesh3d {
-  let positions : Array[@math.Vec3] = []
-  let uvs : Array[@math.Vec2] = []
-  let indices : Array[Int] = []
-
-  let stacks_f = float_from_int(stacks)
-  let sectors_f = float_from_int(sectors)
-  let stack_step = PI / stacks_f
-  let sector_step = 2.0F * PI / sectors_f
-
-  for i in 0..<(stacks + 1) {
-    let stack_angle = PI / 2.0F - float_from_int(i) * stack_step
-    let ring_radius = radius * @math.cos(stack_angle)
-    let y = radius * @math.sin(stack_angle)
-    for j in 0..<(sectors + 1) {
-      let sector_angle = float_from_int(j) * sector_step
-      let x = ring_radius * @math.cos(sector_angle)
-      let z = ring_radius * @math.sin(sector_angle)
-      positions.push(@math.Vec3::new(x, y, z))
-      uvs.push(
-        @math.Vec2::new(
-          float_from_int(j) / sectors_f,
-          float_from_int(i) / stacks_f,
-        ),
-      )
-    }
-  }
-
-  let row = sectors + 1
-  for i in 0..<stacks {
-    let k1 = i * row
-    let k2 = k1 + row
-    for j in 0..<sectors {
-      if i != 0 {
-        indices.push(k1 + j)
-        indices.push(k2 + j)
-        indices.push(k1 + j + 1)
-      }
-      if i != stacks - 1 {
-        indices.push(k1 + j + 1)
-        indices.push(k2 + j)
-        indices.push(k2 + j + 1)
-      }
-    }
-  }
-
-  @mesh.Mesh3d::new(
-    meshes.add(
-      @mesh.Mesh::from_3d_geometry(
-        @mesh.Mesh3dGeometry::new(positions, uvs, Some(indices)),
-      ),
-    ),
-  )
-}
-
-///|
 fn setup(
   commands : @app.Commands,
   meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
@@ -121,22 +60,22 @@ fn setup(
   let cube_material = materials.modify(fn(assets) {
     assets.add(
       @pbr.StandardMaterial::from_color(
-        @color.Color::new(124.0F / 255.0F, 144.0F / 255.0F, 1.0F, 1.0F),
+        @color.Color::srgb(124.0F / 255.0F, 144.0F / 255.0F, 1.0F),
       ),
     )
   })
   let red_emissive = materials.modify(fn(assets) {
     assets.add(
-      @pbr.StandardMaterial::from_color(
-        @color.Color::new(1.0F, 0.0F, 0.0F, 1.0F),
-      ).with_emissive(@color.Color::new(1.0F, 0.0F, 0.0F, 0.0F)),
+      @pbr.StandardMaterial::from_color(@color.Color::srgb(1.0F, 0.0F, 0.0F)).with_emissive(
+        @color.Color::new(1.0F, 0.0F, 0.0F, 0.0F),
+      ),
     )
   })
   let maroon_emissive = materials.modify(fn(assets) {
     assets.add(
-      @pbr.StandardMaterial::from_color(
-        @color.Color::new(0.502F, 0.0F, 0.0F, 1.0F),
-      ).with_emissive(@color.Color::new(0.369F, 0.0F, 0.0F, 0.0F)),
+      @pbr.StandardMaterial::from_color(@color.Color::srgb(0.502F, 0.0F, 0.0F)).with_emissive(
+        @color.Color::new(0.369F, 0.0F, 0.0F, 0.0F),
+      ),
     )
   })
 
@@ -181,12 +120,28 @@ fn setup(
     )
   }
 
-  let sphere_mesh = meshes.modify(fn(assets) {
-    uv_sphere_mesh(assets, 0.05F, 18, 32)
-  })
-  let sphere_mesh_direction = meshes.modify(fn(assets) {
-    uv_sphere_mesh(assets, 0.1F, 18, 32)
-  })
+  let sphere_mesh = @mesh.Mesh3d::new(
+    meshes.modify(fn(assets) {
+      assets
+      |> @pbr.add_mesh(
+        @mesh_primitives_dim3.SphereMeshBuilder::new(
+          0.05F,
+          @mesh_primitives_dim3.SphereKind::uv(32, 18),
+        ).build(),
+      )
+    }),
+  )
+  let sphere_mesh_direction = @mesh.Mesh3d::new(
+    meshes.modify(fn(assets) {
+      assets
+      |> @pbr.add_mesh(
+        @mesh_primitives_dim3.SphereMeshBuilder::new(
+          0.1F,
+          @mesh_primitives_dim3.SphereKind::uv(32, 18),
+        ).build(),
+      )
+    }),
+  )
   for x in 0..<4 {
     for z in 0..<4 {
       let x = float_from_int(x) - 2.0F
