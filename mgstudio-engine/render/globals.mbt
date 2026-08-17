@@ -257,8 +257,10 @@ pub fn prepare_globals_buffer(render_world : @ecs.World) -> Unit {
   let source_world = render_source_world(render_world)
   let (time, delta_time) = globals_time_from_world(source_world)
   let frame_count = globals_frame_count_from_world(source_world)
-  globals_buffer_mut_or_init(render_world).modify(fn(buffer) {
-    buffer.set(GlobalsUniform::new(time, delta_time, frame_count))
-    buffer.write_buffer(render_device, render_queue)
-  })
+  let buffer_ref = globals_buffer_mut_or_init(render_world)
+  let buffer = buffer_ref.peek()
+  buffer.set(GlobalsUniform::new(time, delta_time, frame_count))
+  buffer.write_buffer(render_device, render_queue)
+  // Replacing this finalizable resource would release the same live GPU handle.
+  buffer_ref.set_changed()
 }

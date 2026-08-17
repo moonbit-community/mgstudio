@@ -25,11 +25,6 @@ struct Mesh3dGpuResourcesState {
   mut mesh3d_bgl_draw : @wgpu.BindGroupLayout?
   mut mesh3d_bgl_material : @wgpu.BindGroupLayout?
   mut mesh3d_pipeline_layout : @wgpu.PipelineLayout?
-  mut mesh3d_shadow_bgl_view : @wgpu.BindGroupLayout?
-  mut mesh3d_shadow_bgl_empty : @wgpu.BindGroupLayout?
-  mut mesh3d_shadow_pipeline_layout_depth_only : @wgpu.PipelineLayout?
-  mut mesh3d_shadow_pipeline_layout_material : @wgpu.PipelineLayout?
-  mut mesh3d_shadow_empty_bg : @wgpu.BindGroup?
   mesh3d_material_pipeline_layout_cache : Array[
     Mesh3dMaterialPipelineLayoutCacheEntry,
   ]
@@ -66,11 +61,6 @@ fn Mesh3dGpuResources::new() -> Mesh3dGpuResources {
       mesh3d_bgl_draw: None,
       mesh3d_bgl_material: None,
       mesh3d_pipeline_layout: None,
-      mesh3d_shadow_bgl_view: None,
-      mesh3d_shadow_bgl_empty: None,
-      mesh3d_shadow_pipeline_layout_depth_only: None,
-      mesh3d_shadow_pipeline_layout_material: None,
-      mesh3d_shadow_empty_bg: None,
       mesh3d_material_pipeline_layout_cache: [],
       mesh3d_draw_slots: [],
       mesh3d_draw_slot_skin_revisions: [],
@@ -111,9 +101,6 @@ fn Mesh3dGpuResources::release(self : Mesh3dGpuResources) -> Unit {
       buffer.release()
     }
   }
-  if state.mesh3d_shadow_empty_bg is Some(value) {
-    value.release()
-  }
   for slot in state.mesh3d_draw_slots {
     slot.release()
   }
@@ -123,19 +110,13 @@ fn Mesh3dGpuResources::release(self : Mesh3dGpuResources) -> Unit {
   for entry in state.mesh3d_material_pipeline_layout_cache {
     entry.release()
   }
-  let pipeline_layouts = [
-    state.mesh3d_shadow_pipeline_layout_material,
-    state.mesh3d_shadow_pipeline_layout_depth_only,
-    state.mesh3d_pipeline_layout,
-  ]
+  let pipeline_layouts = [state.mesh3d_pipeline_layout]
   for layout in pipeline_layouts {
     if layout is Some(value) {
       value.release()
     }
   }
   let layouts = [
-    state.mesh3d_shadow_bgl_empty,
-    state.mesh3d_shadow_bgl_view,
     state.mesh3d_bgl_material,
     state.mesh3d_bgl_draw,
     state.mesh3d_bgl_binding_arrays,

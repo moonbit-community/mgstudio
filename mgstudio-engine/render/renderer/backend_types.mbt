@@ -185,9 +185,8 @@ priv struct Mesh3dPassUniformState {
   pass_kind : Int
   view_buffer : @wgpu.Buffer
   lights_buffer : @wgpu.Buffer
-  motion_view_buffer : @wgpu.Buffer
-  motion_previous_view_buffer : @wgpu.Buffer
-  mut shadow_view_bind_group : @wgpu.BindGroup?
+  prepass_view_buffer : @wgpu.Buffer
+  prepass_previous_view_buffer : @wgpu.Buffer
 }
 
 ///|
@@ -487,7 +486,7 @@ pub struct GpuScatteringMediumResources {
 }
 
 ///|
-priv struct Mesh3dMotionVectorViewBindGroupCacheEntry {
+priv struct Mesh3dPrepassViewBindGroupCacheEntry {
   material_pipeline_id : UInt64
   frame_count : UInt
   camera_key_hi : Int

@@ -32,6 +32,7 @@ pub(all) struct Render3dLightingState {
   directional_cascades : @light.Cascades
   directional_occlusion_culling : Bool
   directional_lights : Array[Render3dLightingDirectionalLight]
+  spot_lights : Array[Render3dLightingSpotLight]
   point_entity : @core.Entity?
   point_pos : @math.Vec3
   point_color : @color.Color
@@ -67,6 +68,12 @@ pub(all) struct Render3dLightingState {
 pub(all) struct Render3dLightingDirectionalLight {
   render_entity : @core.Entity
   light : ExtractedDirectionalLight3d
+}
+
+///|
+pub(all) struct Render3dLightingSpotLight {
+  render_entity : @core.Entity
+  light : ExtractedPointLight3d
 }
 
 ///|
@@ -3059,13 +3066,7 @@ fn render3d_collect_extracted_point_light_entries(
       extracted.push({ render_entity: entity, light })
     }
   })
-  extracted.sort_by(fn(left, right) {
-    let id_cmp = cmp_int(left.light.entity.id, right.light.entity.id)
-    if id_cmp != 0 {
-      return id_cmp
-    }
-    cmp_int(left.light.entity.generation, right.light.entity.generation)
-  })
+  extracted.sort_by(render3d_point_light_sort_by_key)
   extracted
 }
 
@@ -3079,13 +3080,7 @@ fn render3d_collect_extracted_spot_light_entries(
       extracted.push({ render_entity: entity, light })
     }
   })
-  extracted.sort_by(fn(left, right) {
-    let id_cmp = cmp_int(left.light.entity.id, right.light.entity.id)
-    if id_cmp != 0 {
-      return id_cmp
-    }
-    cmp_int(left.light.entity.generation, right.light.entity.generation)
-  })
+  extracted.sort_by(render3d_point_light_sort_by_key)
   extracted
 }
 
@@ -3099,6 +3094,32 @@ pub fn render3d_collect_extracted_spot_lights(
 }
 
 ///|
+fn render3d_point_light_sort_by_key(
+  left : Render3dExtractedPointLightEntry,
+  right : Render3dExtractedPointLightEntry,
+) -> Int {
+  let shadow_cmp = cmp_int(
+    render3d_bool_sort_key(!left.light.shadow_maps_enabled),
+    render3d_bool_sort_key(!right.light.shadow_maps_enabled),
+  )
+  if shadow_cmp != 0 {
+    return shadow_cmp
+  }
+  let volumetric_cmp = cmp_int(
+    render3d_bool_sort_key(!left.light.volumetric),
+    render3d_bool_sort_key(!right.light.volumetric),
+  )
+  if volumetric_cmp != 0 {
+    return volumetric_cmp
+  }
+  let id_cmp = cmp_int(left.light.entity.id, right.light.entity.id)
+  if id_cmp != 0 {
+    return id_cmp
+  }
+  cmp_int(left.light.entity.generation, right.light.entity.generation)
+}
+
+///|
 fn render3d_clusterable_light_sort_by_key(
   left_order : Int,
   left : Render3dExtractedPointLightEntry,
@@ -3109,11 +3130,7 @@ fn render3d_clusterable_light_sort_by_key(
   if type_cmp != 0 {
     return type_cmp
   }
-  let id_cmp = cmp_int(left.light.entity.id, right.light.entity.id)
-  if id_cmp != 0 {
-    return id_cmp
-  }
-  cmp_int(left.light.entity.generation, right.light.entity.generation)
+  render3d_point_light_sort_by_key(left, right)
 }
 
 ///|
@@ -3962,6 +3979,7 @@ pub fn render3d_default_lighting_state() -> Render3dLightingState {
     directional_cascades: Cascades(),
     directional_occlusion_culling: false,
     directional_lights: [],
+    spot_lights: [],
     point_entity: None,
     point_pos: @math.Vec3::new(0.0F, 0.0F, 0.0F),
     point_color: @color.Color::white(),
@@ -4058,6 +4076,12 @@ pub fn render3d_collect_lighting(world : @ecs.World) -> Render3dLightingState {
     point_flags |> ignore
   }
   let spot_lights = render3d_collect_extracted_spot_light_entries(world)
+  let lighting_spot_lights = spot_lights.map(fn(entry) {
+    Render3dLightingSpotLight::{
+      render_entity: entry.render_entity,
+      light: entry.light,
+    }
+  })
   if spot_lights.length() > 0 {
     let spot_entry = spot_lights[0]
     let spot = spot_entry.light
@@ -4114,6 +4138,7 @@ pub fn render3d_collect_lighting(world : @ecs.World) -> Render3dLightingState {
   )
   {
     ..lighting,
+    spot_lights: lighting_spot_lights,
     gpu_lights: Some(gpu_lights),
     gpu_clustered_lights_bytes: Some(gpu_clustered_lights_bytes),
     gpu_clusterable_object_index_lists_bytes: Some(

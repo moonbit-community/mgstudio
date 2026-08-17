@@ -167,9 +167,7 @@ pub struct GpuFrameState {
 struct GpuFrameMesh3dState {
   pass_uniform_states : Array[Mesh3dPassUniformState]
   view_bind_group_cache : Array[Mesh3dFrameViewBindGroupCacheEntry]
-  motion_vector_view_bind_group_cache : Array[
-    Mesh3dMotionVectorViewBindGroupCacheEntry,
-  ]
+  prepass_view_bind_group_cache : Array[Mesh3dPrepassViewBindGroupCacheEntry]
 }
 
 ///|
@@ -177,7 +175,7 @@ fn gpu_frame_mesh3d_state_default() -> GpuFrameMesh3dState {
   {
     pass_uniform_states: [],
     view_bind_group_cache: [],
-    motion_vector_view_bind_group_cache: [],
+    prepass_view_bind_group_cache: [],
   }
 }
 

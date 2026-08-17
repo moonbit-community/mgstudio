@@ -34,11 +34,20 @@ DISABLE_GPU_PREPROCESS="${MGSTUDIO_PARITY_DISABLE_GPU_PREPROCESS:-1}"
 FIXED_FRAME_TIME_US="${MGSTUDIO_PARITY_FIXED_FRAME_TIME_US:-16667}"
 STOP_GRACE_SECONDS="${MGSTUDIO_PARITY_STOP_GRACE_SECONDS:-3}"
 FORCE_KILL_AFTER_GRACE="${MGSTUDIO_PARITY_FORCE_KILL_AFTER_GRACE:-1}"
+BUILD_PROFILE="${MGSTUDIO_PARITY_BUILD_PROFILE:-debug}"
+
+case "${BUILD_PROFILE}" in
+  debug | release) ;;
+  *)
+    echo "[capture] unsupported MGSTUDIO_PARITY_BUILD_PROFILE: ${BUILD_PROFILE}" >&2
+    exit 2
+    ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ENGINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_DIR="$(cd "${ENGINE_DIR}/.." && pwd)"
-APP_EXE="${REPO_DIR}/_build/native/release/build/${PACKAGE}/${PACKAGE_BASENAME}.exe"
+APP_EXE="${REPO_DIR}/_build/native/${BUILD_PROFILE}/build/${PACKAGE}/${PACKAGE_BASENAME}.exe"
 
 case "${FINAL_OUTPUT_PNG}" in
   /*) ;;
@@ -51,9 +60,14 @@ RUN_LOG="${FINAL_OUTPUT_PNG%.png}.run.log"
 META_JSON="${FINAL_OUTPUT_PNG%.png}.meta.json"
 RGBA8_BLOB="${FINAL_OUTPUT_PNG%.png}.rgba8.blob"
 
-echo "[capture] moon run --build-only --target native --release mgstudio-engine/${PACKAGE}"
-MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
-  moon -C "${REPO_DIR}" run --build-only --target native --release "mgstudio-engine/${PACKAGE}"
+echo "[capture] moon run --build-only --target native (${BUILD_PROFILE}) mgstudio-engine/${PACKAGE}"
+if [[ "${BUILD_PROFILE}" == "release" ]]; then
+  MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+    moon -C "${REPO_DIR}" run --build-only --target native --release "mgstudio-engine/${PACKAGE}"
+else
+  MGSTUDIO_ASSET_ROOT="${ENGINE_DIR}" \
+    moon -C "${REPO_DIR}" run --build-only --target native "mgstudio-engine/${PACKAGE}"
+fi
 if [[ ! -x "${APP_EXE}" ]]; then
   echo "[capture] built executable missing: ${APP_EXE}" >&2
   exit 6

@@ -1525,11 +1525,11 @@ test "renderer: motion vector prepass buffers match bevy struct sizes" {
     0U,
   )
   debug_inspect(
-    mesh3d_motion_vector_view_uniform_bytes(pass_state).length(),
+    mesh3d_prepass_view_uniform_bytes(pass_state).length(),
     content="1024",
   )
   debug_inspect(
-    mesh3d_motion_vector_previous_view_uniform_bytes(pass_state).length(),
+    mesh3d_prepass_previous_view_uniform_bytes(pass_state).length(),
     content="320",
   )
   debug_inspect(mesh_bytes.length(), content="176")
@@ -2349,7 +2349,6 @@ test "renderer: mesh3d GPU resources are world-owned and finalized once" {
     fail("expected Mesh3dGpuResources in the render world")
   }
   ensure_mesh3d_pipeline_layout_resources(backend, mesh3d_resources)
-  ensure_mesh3d_shadow_pipeline_layout_resources(backend, mesh3d_resources)
   world.drop_resource(mesh3d_gpu_resources_key) |> ignore
   backend.shutdown()
   observer.process_events()
@@ -2371,14 +2370,17 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
   let layout = mesh3d_create_empty_bind_group_layout(
     backend, "test_mesh3d_frame_uniform_layout",
   )
-  let pass_bind_group = mesh3d_create_empty_bind_group(
-    backend, layout, "test_mesh3d_frame_uniform_bind_group",
-  )
   let frame_bind_group = mesh3d_create_empty_bind_group(
     backend, layout, "test_mesh3d_frame_view_bind_group",
   )
   let binding_arrays_bind_group = mesh3d_create_empty_bind_group(
     backend, layout, "test_mesh3d_frame_binding_arrays_bind_group",
+  )
+  let prepass_view_bind_group = mesh3d_create_empty_bind_group(
+    backend, layout, "test_mesh3d_frame_prepass_view_bind_group",
+  )
+  let prepass_empty_bind_group = mesh3d_create_empty_bind_group(
+    backend, layout, "test_mesh3d_frame_prepass_empty_bind_group",
   )
   let view_buffer = backend.device.create_buffer(
     size=16UL,
@@ -2388,11 +2390,11 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     size=16UL,
     usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
   )
-  let motion_view_buffer = backend.device.create_buffer(
+  let prepass_view_buffer = backend.device.create_buffer(
     size=16UL,
     usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
   )
-  let motion_previous_view_buffer = backend.device.create_buffer(
+  let prepass_previous_view_buffer = backend.device.create_buffer(
     size=16UL,
     usage=bu(@wgpu.BUFFER_USAGE_UNIFORM),
   )
@@ -2404,9 +2406,8 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     pass_kind: 0,
     view_buffer,
     lights_buffer,
-    motion_view_buffer,
-    motion_previous_view_buffer,
-    shadow_view_bind_group: Some(pass_bind_group),
+    prepass_view_buffer,
+    prepass_previous_view_buffer,
   })
   frame_mesh3d.view_bind_group_cache.push({
     material_pipeline_id: 0UL,
@@ -2438,6 +2439,16 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     main_offsets: [],
     binding_arrays_bind_group,
   })
+  frame_mesh3d.prepass_view_bind_group_cache.push({
+    material_pipeline_id: 0UL,
+    frame_count: 0U,
+    camera_key_hi: 0,
+    camera_key_lo: 0,
+    pass_kind: 0,
+    view_bind_group: prepass_view_bind_group,
+    empty_bind_group: prepass_empty_bind_group,
+    empty_material_bind_group: prepass_empty_bind_group,
+  })
   backend.instance.process_events()
   ignore(backend.device.poll(wait=true))
   let before = backend.instance.generate_report()
@@ -2454,13 +2465,14 @@ test "renderer: clearing mesh3d frame caches preserves transient owners" {
     after.hub_bind_groups_num_kept_from_user() == before_bind_groups
   after.release()
   if transient_owners_preserved {
-    pass_bind_group.release()
     frame_bind_group.release()
     binding_arrays_bind_group.release()
+    prepass_view_bind_group.release()
+    prepass_empty_bind_group.release()
     view_buffer.release()
     lights_buffer.release()
-    motion_view_buffer.release()
-    motion_previous_view_buffer.release()
+    prepass_view_buffer.release()
+    prepass_previous_view_buffer.release()
   }
   layout.release()
   backend.shutdown()

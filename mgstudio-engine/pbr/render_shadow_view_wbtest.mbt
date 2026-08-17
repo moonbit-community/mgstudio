@@ -609,6 +609,48 @@ test "pbr spot shadow target layer follows Bevy directional-array indexing" {
 }
 
 ///|
+test "pbr spot shadow passes use Bevy shadow-priority indices and layer limit" {
+  let world = @ecs.World::new()
+  defer world.close()
+  let entities : Array[@core.Entity] = []
+  for shadow_maps_enabled in [true, false, true] {
+    let entity = world.spawn()
+    entities.push(entity)
+    try! (world.set_by_key(
+      entity,
+      @light.ecs_key_spot_light,
+      @light.SpotLight::SpotLight().with_shadow_maps_enabled(
+        shadow_maps_enabled,
+      ),
+    )
+    |> ignore)
+    try! world.set_by_key(
+      entity,
+      @render.ecs_key_render_entity,
+      @render.RenderEntity::new(entity),
+    )
+    try! world.set_by_key(
+      entity,
+      @render.ecs_key_main_entity,
+      @render.MainEntity::new(entity),
+    )
+  }
+  ignore(world.increment_change_tick())
+  @pbr_render.extract_lights(world)
+  let lighting = @pbr_render.render3d_collect_lighting(world)
+  let passes = render3d_spot_shadow_light_passes(lighting, 3)
+  inspect(passes.length(), content="2")
+  inspect(passes[0].light_index, content="0")
+  inspect(passes[0].light.entity == entities[0], content="true")
+  inspect(passes[1].light_index, content="1")
+  inspect(passes[1].light.entity == entities[2], content="true")
+
+  let capped_passes = render3d_spot_shadow_light_passes(lighting, 1)
+  inspect(capped_passes.length(), content="1")
+  inspect(capped_passes[0].light_index, content="0")
+}
+
+///|
 test "pbr point shadow target layer follows Bevy cubemap array indexing" {
   inspect(render3d_point_shadow_target_layer(0, 0), content="0")
   inspect(render3d_point_shadow_target_layer(0, 5), content="5")

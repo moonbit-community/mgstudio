@@ -293,14 +293,12 @@ pub fn RenderContext::draw_mesh3d_shadow_depth_pass(
     )
     self.queue.write_buffer(active_draw_buffer, draw_write_offset, draw_bytes)
   }
-  guard mesh3d_shadow_view_bind_group_for_pass_uniforms(
-      self, mesh3d_resources, pass_uniforms,
-    )
-    is Some(view_bg) else {
-    return
-  }
-  guard mesh3d_resources.state.val.mesh3d_shadow_empty_bg is Some(empty_bg) else {
-    return
+  let (view_bg, empty_bg, empty_material_bg) = match
+    mesh3d_prepass_descriptor_view_bind_groups_get_or_create(
+      self, material_pipeline_id, material_layout_entry, pass_uniforms,
+    ) {
+    Some(groups) => groups
+    None => return
   }
   let material_bg = if (material_path || emulate_unclipped_depth) &&
     (
@@ -343,10 +341,19 @@ pub fn RenderContext::draw_mesh3d_shadow_depth_pass(
       material_extension_bind_group_data~,
     )
   } else {
-    empty_bg
+    empty_material_bg
   }
   pass.set_pipeline(pipeline)
-  pass.set_bind_group(0U, view_bg, [])
+  pass.set_bind_group(
+    0U,
+    view_bg,
+    mesh3d_descriptor_view_bind_group_dynamic_offsets(
+      self,
+      material_pipeline_descriptor,
+      0,
+      light_probes_uniform_offset=ps.light_probes_uniform_offset,
+    ),
+  )
   pass.set_bind_group(1U, empty_bg, [])
   pass.set_bind_group(
     2U,

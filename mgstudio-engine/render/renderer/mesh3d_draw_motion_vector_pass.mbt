@@ -13,96 +13,6 @@
 // limitations under the License.
 
 ///|
-fn mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
-  backend : RenderContext,
-  material_pipeline_id : UInt64,
-  layout_entry : Mesh3dMaterialPipelineLayoutCacheEntry,
-  uniforms : Mesh3dPassUniformState,
-) -> (@wgpu.BindGroup, @wgpu.BindGroup, @wgpu.BindGroup)? {
-  guard backend.active_frame() is Some(frame) else { return None }
-  for entry in frame.mesh3d.motion_vector_view_bind_group_cache {
-    if entry.material_pipeline_id == material_pipeline_id &&
-      entry.frame_count == uniforms.frame_count &&
-      entry.camera_key_hi == uniforms.camera_key_hi &&
-      entry.camera_key_lo == uniforms.camera_key_lo &&
-      entry.pass_kind == uniforms.pass_kind {
-      return Some(
-        (
-          entry.view_bind_group,
-          entry.empty_bind_group,
-          entry.empty_material_bind_group,
-        ),
-      )
-    }
-  }
-  guard backend.active_pass_state() is Some(pass_state) else { return None }
-  guard pass_state.globals_buffer is Some(globals_buf) else { return None }
-  guard pass_state.visibility_ranges_binding is Some(visibility_ranges) else {
-    return None
-  }
-  let view_entries = layout_entry.view_bind_group_layout_descriptor.entries()
-  let builder = @wgpu.BindGroupBuilder::new(
-    max_entries=view_entries.length().to_uint64(),
-  )
-  for entry in view_entries {
-    let ok = match entry.binding() {
-      0 =>
-        builder.add_buffer(
-          0U,
-          uniforms.motion_view_buffer,
-          size=MESH2D_VIEW_BUFFER_SIZE,
-        )
-      1 =>
-        builder.add_buffer(
-          1U,
-          globals_buf,
-          size=MESH3D_PREPASS_GLOBALS_BUFFER_SIZE,
-        )
-      2 =>
-        builder.add_buffer(
-          2U,
-          uniforms.motion_previous_view_buffer,
-          size=MESH3D_PREPASS_PREVIOUS_VIEW_BUFFER_SIZE,
-        )
-      14 =>
-        builder.add_buffer(
-          14U,
-          visibility_ranges.buffer,
-          size=visibility_ranges.size,
-        )
-      _ => false
-    }
-    if !ok {
-      builder.free()
-      return None
-    }
-  }
-  let view_bg = builder.finish(
-    backend.device,
-    layout_entry.view_bind_group_layout,
-    label="mgstudio_motion_vector_descriptor_view_bg",
-  )
-  let empty_bg = mesh3d_create_empty_bind_group(
-    backend,
-    layout_entry.binding_arrays_bind_group_layout,
-    "mgstudio_motion_vector_descriptor_empty_bg",
-  )
-  frame.transient_bind_groups.push(view_bg)
-  frame.transient_bind_groups.push(empty_bg)
-  frame.mesh3d.motion_vector_view_bind_group_cache.push({
-    material_pipeline_id,
-    frame_count: uniforms.frame_count,
-    camera_key_hi: uniforms.camera_key_hi,
-    camera_key_lo: uniforms.camera_key_lo,
-    pass_kind: uniforms.pass_kind,
-    view_bind_group: view_bg,
-    empty_bind_group: empty_bg,
-    empty_material_bind_group: empty_bg,
-  })
-  Some((view_bg, empty_bg, empty_bg))
-}
-
-///|
 pub fn RenderContext::draw_mesh3d_motion_vector_pass(
   self : RenderContext,
   motion_resources : Mesh3dMotionVectorGpuResources,
@@ -220,7 +130,7 @@ pub fn RenderContext::draw_mesh3d_motion_vector_pass(
     return
   }
   let (view_bg, empty_bg, empty_material_bg) = match
-    mesh3d_motion_vector_descriptor_view_bind_groups_get_or_create(
+    mesh3d_prepass_descriptor_view_bind_groups_get_or_create(
       self, material_pipeline_id, material_layout_entry, uniforms,
     ) {
     Some(groups) => groups

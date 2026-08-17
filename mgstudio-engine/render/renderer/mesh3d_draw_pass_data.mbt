@@ -960,7 +960,7 @@ fn mesh3d_runtime_material_flags(
 }
 
 ///|
-fn mesh3d_motion_vector_view_uniform_bytes(pass_state : GpuPassState) -> Bytes {
+fn mesh3d_prepass_view_uniform_bytes(pass_state : GpuPassState) -> Bytes {
   tonemapping_view_uniform_bytes_full(
     pass_state, 1.0F, 0U, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F,
     0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F,
@@ -969,7 +969,7 @@ fn mesh3d_motion_vector_view_uniform_bytes(pass_state : GpuPassState) -> Bytes {
 }
 
 ///|
-fn mesh3d_motion_vector_previous_view_uniform_bytes(
+fn mesh3d_prepass_previous_view_uniform_bytes(
   pass_state : GpuPassState,
 ) -> Bytes {
   let identity = gpu_clip_matrix_identity()

@@ -753,6 +753,34 @@ test "pbr render light: lighting state carries spot shadow data" {
 }
 
 ///|
+test "pbr render light: lighting state owns every extracted spot light" {
+  let world = @ecs.World::new()
+  defer world.close()
+  for i in 0..<3 {
+    let entity = world.spawn()
+    try! (world.set_by_key(
+      entity,
+      @light.ecs_key_spot_light,
+      @light.SpotLight::SpotLight().with_shadow_maps_enabled(true),
+    )
+    |> ignore)
+    try! (world.set_by_key(
+      entity,
+      @transform.ecs_key_transform,
+      @transform.Transform::from_xyz(Float::from_int(i), 2.0F, 0.0F),
+    )
+    |> ignore)
+  }
+
+  light_test_extract_lights(world)
+  let lighting = render3d_collect_lighting(world)
+  inspect(lighting.spot_lights.length(), content="3")
+  inspect(lighting.spot_lights[0].light.entity.id, content="0")
+  inspect(lighting.spot_lights[1].light.entity.id, content="1")
+  inspect(lighting.spot_lights[2].light.entity.id, content="2")
+}
+
+///|
 test "pbr render light: spot shadow clip_from_world uses Bevy reverse infinite projection" {
   let transform = @transform.Transform::from_xyz(3.0F, 4.0F, 5.0F)
   let clip_from_world = render3d_spot_light_clip_from_world(
@@ -767,6 +795,30 @@ test "pbr render light: spot shadow clip_from_world uses Bevy reverse infinite p
   inspect(approx_eq(projected.x, 0.0F, 1.0e-6F), content="true")
   inspect(approx_eq(projected.y, 0.0F, 1.0e-6F), content="true")
   inspect(approx_eq(projected.z, 1.0F, 1.0e-6F), content="true")
+}
+
+///|
+test "pbr render light: rotated spot shadow projects its forward near point" {
+  let near = 0.1F
+  let transform = @transform.Transform::from_xyz(-1.0F, 2.0F, -2.0F).with_rotation(
+    @math.Quat::from_euler(XYZ, -@math.pi_half() + 0.37F, -0.29F, 0.0F),
+  )
+  let clip_from_world = render3d_spot_light_clip_from_world(
+    transform,
+    @math.pi() / 4.0F,
+    near,
+  )
+  let near_world = transform.translation.add(
+    transform.forward().mul_scalar(near),
+  )
+  let projected = clip_from_world.project_point3(near_world)
+  inspect(projected is Some(_), content="true")
+  guard projected is Some(projected) else {
+    abort("expected rotated spot near point to project")
+  }
+  inspect(approx_eq(projected.x, 0.0F, 1.0e-5F), content="true")
+  inspect(approx_eq(projected.y, 0.0F, 1.0e-5F), content="true")
+  inspect(approx_eq(projected.z, 1.0F, 1.0e-5F), content="true")
 }
 
 ///|
@@ -1586,7 +1638,7 @@ test "pbr render light: clustered light shadow flags respect texture cube cap" {
 }
 
 ///|
-test "pbr render light: point extraction order follows entity id" {
+test "pbr render light: point extraction order follows Bevy light priority" {
   let world = @ecs.World::new()
   defer world.close()
   let no_shadow = world.spawn()
@@ -1618,13 +1670,13 @@ test "pbr render light: point extraction order follows entity id" {
   light_test_extract_lights(world)
   let extracted = render3d_collect_extracted_point_lights(world)
   inspect(extracted.length(), content="3")
-  inspect(extracted[0].entity.id, content="0")
+  inspect(extracted[0].entity.id, content="2")
   inspect(extracted[1].entity.id, content="1")
-  inspect(extracted[2].entity.id, content="2")
+  inspect(extracted[2].entity.id, content="0")
 }
 
 ///|
-test "pbr render light: spot extraction order follows entity id" {
+test "pbr render light: spot extraction order follows Bevy light priority" {
   let world = @ecs.World::new()
   defer world.close()
   let no_shadow = world.spawn()
@@ -1656,9 +1708,9 @@ test "pbr render light: spot extraction order follows entity id" {
   light_test_extract_lights(world)
   let extracted = render3d_collect_extracted_spot_lights(world)
   inspect(extracted.length(), content="3")
-  inspect(extracted[0].entity.id, content="0")
+  inspect(extracted[0].entity.id, content="2")
   inspect(extracted[1].entity.id, content="1")
-  inspect(extracted[2].entity.id, content="2")
+  inspect(extracted[2].entity.id, content="0")
 }
 
 ///|
@@ -1692,8 +1744,8 @@ test "pbr render light: clusterable point-light ordering keeps points before spo
   inspect(ordered[0].is_point_light(), content="true")
   inspect(ordered[1].is_point_light(), content="true")
   inspect(ordered[2].is_spot_light(), content="true")
-  inspect(ordered[0].light().entity.id, content="1")
-  inspect(ordered[1].light().entity.id, content="2")
+  inspect(ordered[0].light().entity.id, content="2")
+  inspect(ordered[1].light().entity.id, content="1")
   inspect(ordered[2].light().entity.id, content="0")
 }
 

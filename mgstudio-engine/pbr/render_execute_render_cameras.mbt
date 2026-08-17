@@ -206,13 +206,12 @@ fn render3d_shadow_phase_light_entities_for_camera(
       )
     }
   }
-  if lighting.spot_shadow_maps_enabled &&
-    lighting.spot_entity is Some(light_entity) &&
-    lighting.spot_render_entity is Some(spot_render_entity) &&
-    lighting.spot_range > 0.0F {
-    light_entities.push(
-      Spot(light_entity=spot_render_entity, main_entity=light_entity),
-    )
+  for entry in lighting.spot_lights {
+    if entry.light.shadow_maps_enabled && entry.light.range > 0.0F {
+      light_entities.push(
+        Spot(light_entity=entry.render_entity, main_entity=entry.light.entity),
+      )
+    }
   }
   light_entities
 }

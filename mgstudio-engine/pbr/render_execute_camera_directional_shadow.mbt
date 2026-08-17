@@ -153,6 +153,39 @@ priv struct Render3dSpotShadowPhaseViewPlan {
 }
 
 ///|
+priv struct Render3dSpotShadowLightPass {
+  light_index : Int
+  render_entity : @core.Entity
+  light : @pbr_render.ExtractedPointLight3d
+}
+
+///|
+fn render3d_spot_shadow_light_passes(
+  pass_lighting : Render3dLightingState,
+  available_texture_array_layers : Int,
+) -> Array[Render3dSpotShadowLightPass] {
+  let passes : Array[Render3dSpotShadowLightPass] = []
+  if available_texture_array_layers <= 0 {
+    return passes
+  }
+  let mut light_index = 0
+  for entry in pass_lighting.spot_lights {
+    if light_index >= available_texture_array_layers {
+      break
+    }
+    if entry.light.shadow_maps_enabled && entry.light.range > 0.0F {
+      passes.push({
+        light_index,
+        render_entity: entry.render_entity,
+        light: entry.light,
+      })
+    }
+    light_index += 1
+  }
+  passes
+}
+
+///|
 fn render3d_directional_shadow_light_passes(
   world : @ecs.World,
   camera_entity : @core.Entity,
@@ -235,19 +268,20 @@ fn render3d_prepare_camera_directional_shadow_pass(
       directional_cascades.push(cascade)
     }
   }
-  let spot_enabled = pass_lighting.spot_shadow_maps_enabled &&
-    pass_lighting.spot_entity is Some(_) &&
-    pass_lighting.spot_render_entity is Some(_) &&
-    pass_lighting.spot_range > 0.0F
-  if directional_cascades.length() == 0 && !spot_enabled {
+  let max_texture_array_layers = render3d_shadow_max_texture_array_layers(world)
+  let spot_light_passes = render3d_spot_shadow_light_passes(
+    pass_lighting,
+    max_texture_array_layers - directional_cascades.length(),
+  )
+  if directional_cascades.length() == 0 && spot_light_passes.length() == 0 {
     return {
       binding: render3d_directional_shadow_binding_none(),
       phase_views: empty_phase_views,
       queued_phase_views: empty_queued_phase_views,
     }
   }
-  let spot_shadow_layer_count = if spot_enabled {
-    pass_lighting.spot_light_index + 1
+  let spot_shadow_layer_count = if spot_light_passes.length() > 0 {
+    spot_light_passes[spot_light_passes.length() - 1].light_index + 1
   } else {
     0
   }
@@ -317,18 +351,18 @@ fn render3d_prepare_camera_directional_shadow_pass(
       directional_target_layer += 1
     }
   }
-  if spot_enabled {
+  for spot_light_pass in spot_light_passes {
     match
       render3d_prepare_camera_spot_shadow_phase_view(
         world,
         camera_entity,
         camera,
-        pass_lighting,
+        spot_light_pass,
         meshes,
         target_id,
         render3d_spot_shadow_target_layer(
           directional_cascades.length(),
-          pass_lighting.spot_light_index,
+          spot_light_pass.light_index,
         ),
         shadow_map_size,
         shadow_pass_kind,
@@ -369,37 +403,31 @@ fn render3d_prepare_camera_spot_shadow_phase_view(
   world : @ecs.World,
   camera_entity : @core.Entity,
   camera : Camera3dViewPayload,
-  pass_lighting : Render3dLightingState,
+  spot_light_pass : Render3dSpotShadowLightPass,
   meshes : Array[ExtractedMesh3d],
   target_id : Int,
   target_layer : Int,
   shadow_map_size : Int,
   shadow_pass_kind : Int,
 ) -> Render3dSpotShadowPhaseViewPlan? {
-  guard pass_lighting.spot_entity is Some(light_entity) else { return None }
-  guard pass_lighting.spot_render_entity is Some(spot_render_entity) else {
+  let light = spot_light_pass.light
+  guard light.spot_light_angles is Some((_, spot_outer_angle)) else {
     return None
   }
-  let spot_near = if pass_lighting.spot_shadow_map_near_z > 0.0001F {
-    pass_lighting.spot_shadow_map_near_z
+  let spot_near = if light.shadow_map_near_z > 0.0001F {
+    light.shadow_map_near_z
   } else {
     0.0001F
   }
   let spot_projection = @pbr_render.render3d_pass_projection(
-    @pbr_render.render3d_spot_light_clip_from_view(
-      pass_lighting.spot_outer_angle,
-      spot_near,
-    ),
-    @pbr_render.render3d_spot_light_clip_from_view(
-      pass_lighting.spot_outer_angle,
-      spot_near,
-    ),
+    @pbr_render.render3d_spot_light_clip_from_view(spot_outer_angle, spot_near),
+    @pbr_render.render3d_spot_light_clip_from_view(spot_outer_angle, spot_near),
     spot_near,
-    pass_lighting.spot_range,
+    light.range,
   )
   let clip_from_world = @pbr_render.render3d_spot_light_clip_from_world(
-    pass_lighting.spot_transform,
-    pass_lighting.spot_outer_angle,
+    light.transform,
+    spot_outer_angle,
     spot_near,
   )
   let shadow_phase_trace_start_us = @app.timeline_trace_begin_span(
@@ -407,8 +435,8 @@ fn render3d_prepare_camera_spot_shadow_phase_view(
     "render_3d_shadow_phase_construction",
   )
   let shadow_light_entity = Render3dLightEntity::Spot(
-    light_entity=spot_render_entity,
-    main_entity=light_entity,
+    light_entity=spot_light_pass.render_entity,
+    main_entity=light.entity,
   )
   let retained_view_entity = shadow_light_entity.shadow_phase_retained_view(
     @render_view.RetainedViewEntity::new(camera_entity),
@@ -431,11 +459,11 @@ fn render3d_prepare_camera_spot_shadow_phase_view(
     target_layer,
     width: shadow_map_size,
     height: shadow_map_size,
-    transform: pass_lighting.spot_transform,
+    transform: light.transform,
     projection: spot_projection,
     clip_from_world: Some(clip_from_world),
     light_entity: shadow_light_entity,
-    pass_name: render3d_spot_shadow_pass_name(pass_lighting.spot_light_index),
+    pass_name: render3d_spot_shadow_pass_name(spot_light_pass.light_index),
     occlusion_culling_subview: None,
   }
   Some({
