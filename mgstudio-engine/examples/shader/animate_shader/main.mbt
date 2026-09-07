@@ -48,7 +48,7 @@ fn setup(
       @pbr.MeshMaterial3d::new(material_handle).with_extension_fragment_shader_path(
         Some(SHADER_PATH),
       ),
-      AnimatedMaterial::{  },
+      AnimatedMaterial::{ },
       @transform.Transform::from_xyz(0.0F, 0.5F, 0.0F),
     ),
   )

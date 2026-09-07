@@ -148,7 +148,7 @@ pub struct UiRootNodes {
 
 ///|
 pub fn UiRootNodes::new(world : @ecs.World) -> UiRootNodes {
-  { world, children: UiChildren::new(world) }
+  { world, children: UiChildren::new(world), }
 }
 
 ///|

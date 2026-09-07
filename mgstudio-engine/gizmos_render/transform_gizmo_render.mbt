@@ -31,7 +31,7 @@ pub struct GizmoOverlayCamera {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GizmoOverlayCamera::GizmoOverlayCamera() -> GizmoOverlayCamera {
-  GizmoOverlayCamera::{  }
+  GizmoOverlayCamera::{ }
 }
 
 ///|
@@ -592,7 +592,7 @@ pub struct TransformGizmoRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformGizmoRenderPlugin::TransformGizmoRenderPlugin() -> TransformGizmoRenderPlugin {
-  TransformGizmoRenderPlugin::{  }
+  TransformGizmoRenderPlugin::{ }
 }
 
 ///|
@@ -614,4 +614,24 @@ pub fn transform_gizmo_render_plugin(
   .add_post_update_system_config(
     @app.system(update_gizmo_meshes).after(@transform.transform_set_propagate),
   )
+}
+
+///|
+pub extend GizmoOverlayCamera with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransformGizmoMaterials with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend TransformGizmoRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

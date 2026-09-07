@@ -72,7 +72,7 @@ pub fn GltfCustomVertexAttribute::new(
   gltf_name : String,
   mapped_name : String,
 ) -> GltfCustomVertexAttribute {
-  { gltf_name, mapped_name }
+  { gltf_name, mapped_name, }
 }
 
 ///|
@@ -119,7 +119,7 @@ pub fn gltf_convert_coordinates_vec3_components(
 
 ///|
 pub fn GltfConvertCoordinates::GltfConvertCoordinates() -> GltfConvertCoordinates {
-  { rotate_scene_entity: false, rotate_meshes: false }
+  { rotate_scene_entity: false, rotate_meshes: false, }
 }
 
 ///|
@@ -213,7 +213,7 @@ pub fn GltfPlugin::with_pbr_material_handler_enabled(
   self : GltfPlugin,
   enabled : Bool,
 ) -> GltfPlugin {
-  { ..self, pbr_material_handler_enabled: enabled }
+  { ..self, pbr_material_handler_enabled: enabled, }
 }
 
 ///|
@@ -244,7 +244,7 @@ pub fn GltfPlugin::with_default_image_sampler(
   self : GltfPlugin,
   sampler : @image.ImageSamplerDescriptor,
 ) -> GltfPlugin {
-  { ..self, default_image_sampler: sampler }
+  { ..self, default_image_sampler: sampler, }
 }
 
 ///|
@@ -252,7 +252,7 @@ pub fn GltfPlugin::add_extension_handler(
   self : GltfPlugin,
   handler : GltfExtensionHandler,
 ) -> GltfPlugin {
-  { ..self, extension_handlers: [..self.extension_handlers, handler] }
+  { ..self, extension_handlers: [..self.extension_handlers, handler], }
 }
 
 ///|
@@ -260,7 +260,7 @@ pub fn GltfPlugin::with_skinned_mesh_bounds_policy(
   self : GltfPlugin,
   policy : GltfSkinnedMeshBoundsPolicy,
 ) -> GltfPlugin {
-  { ..self, skinned_mesh_bounds_policy: policy }
+  { ..self, skinned_mesh_bounds_policy: policy, }
 }
 
 ///|
@@ -752,3 +752,21 @@ pub fn gltf_inverse_bind_matrices_asset_label(
 pub fn gltf_texture_asset_label(texture_index : Int) -> GltfAssetLabel {
   @gltf_gltf_ext.gltf_texture_asset_label(texture_index)
 }
+
+///|
+pub extend GltfLoaderRuntimeState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend GltfPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend GltfSkinnedMeshBoundsPolicy with Eq::{not_equal, equal}

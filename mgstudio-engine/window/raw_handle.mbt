@@ -25,7 +25,7 @@ pub fn RawHandleWrapper::new(
   window_handle : @raw_windowing.WindowHandle,
   display_handle : @raw_windowing.DisplayHandle,
 ) -> RawHandleWrapper {
-  { window, window_handle_: window_handle, display_handle_: display_handle }
+  { window, window_handle_: window_handle, display_handle_: display_handle, }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub(all) struct RawHandleWrapperHolder {
 
 ///|
 pub fn RawHandleWrapperHolder::new() -> RawHandleWrapperHolder {
-  { handle: Ref(None) }
+  { handle: Ref(None), }
 }
 
 ///|
@@ -91,4 +91,15 @@ pub impl @ecs.Component for RawHandleWrapper with fn component() {
 ///|
 pub impl @ecs.Component for RawHandleWrapperHolder with fn component() {
   ecs_key_raw_handle_wrapper_holder
+}
+
+///|
+pub extend RawHandleWrapper with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RawHandleWrapper with Debug::{to_repr}
+
+///|
+pub extend RawHandleWrapperHolder with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

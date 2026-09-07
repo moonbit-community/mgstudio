@@ -64,7 +64,7 @@ pub struct MeshPickingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MeshPickingPlugin::MeshPickingPlugin() -> MeshPickingPlugin {
-  MeshPickingPlugin::{  }
+  MeshPickingPlugin::{ }
 }
 
 ///|
@@ -197,4 +197,29 @@ pub fn picking_sprite2d_hit_test_system(world : @ecs.World) -> Unit {
 ///|
 pub fn picking_ui_hit_test_system(world : @ecs.World) -> Unit {
   @picking.picking_ui_hit_test_system(world)
+}
+
+///|
+pub extend MeshPickingCamera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MeshPickingCamera with @json.FromJson::{from_json}
+
+///|
+pub extend MeshPickingCamera with Debug::{to_repr}
+
+///|
+pub extend MeshPickingCamera with Eq::{not_equal, equal}
+
+///|
+pub extend MeshPickingCamera with ToJson::{to_json}
+
+///|
+pub extend MeshPickingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

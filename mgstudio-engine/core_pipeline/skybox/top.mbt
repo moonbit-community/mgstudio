@@ -25,7 +25,7 @@ pub struct SkyboxPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SkyboxPlugin::SkyboxPlugin() -> SkyboxPlugin {
-  SkyboxPlugin::{  }
+  SkyboxPlugin::{ }
 }
 
 ///|
@@ -51,7 +51,7 @@ pub fn SkyboxPipelineKey::new(
   depth_format_raw? : UInt = @wgpu.TEXTURE_FORMAT_DEPTH32_FLOAT,
 ) -> SkyboxPipelineKey {
   let samples = if samples <= 0 { 1 } else { samples }
-  { target_format_raw, samples, depth_format_raw }
+  { target_format_raw, samples, depth_format_raw, }
 }
 
 ///|
@@ -94,7 +94,7 @@ pub fn SkyboxBindGroup::new(
   bind_group_id~ : Int,
   skybox_uniform_index~ : Int,
 ) -> SkyboxBindGroup {
-  { bind_group_id, skybox_uniform_index }
+  { bind_group_id, skybox_uniform_index, }
 }
 
 ///|
@@ -132,7 +132,7 @@ priv struct SkyboxGpuResources {
 
 ///|
 fn SkyboxGpuResources::SkyboxGpuResources() -> SkyboxGpuResources {
-  { next_bind_group_id: 1, bind_groups: [] }
+  { next_bind_group_id: 1, bind_groups: [], }
 }
 
 ///|
@@ -158,10 +158,7 @@ fn SkyboxGpuResources::get(
 }
 
 ///|
-fn SkyboxGpuResources::remove(
-  self : SkyboxGpuResources,
-  id : Int,
-) -> Bool {
+fn SkyboxGpuResources::remove(self : SkyboxGpuResources, id : Int) -> Bool {
   for index in 0..<self.bind_groups.length() {
     if self.bind_groups[index].id == id {
       let removed = self.bind_groups.remove(index)
@@ -181,7 +178,7 @@ fn SkyboxGpuResources::insert(
 ) -> Int {
   let id = self.next_bind_group_id
   self.next_bind_group_id = id + 1
-  self.bind_groups.push({ id, bind_group, uniform_buffer })
+  self.bind_groups.push({ id, bind_group, uniform_buffer, })
   id
 }
 
@@ -363,9 +360,7 @@ fn skybox_u32le_pack(words : Array[UInt]) -> Bytes {
 
 ///|
 fn SkyboxUniforms::gpu_bytes(self : SkyboxUniforms) -> Bytes {
-  let words : Array[UInt] = [
-    self.brightness.reinterpret_as_uint(), 0U, 0U, 0U,
-  ]
+  let words : Array[UInt] = [self.brightness.reinterpret_as_uint(), 0U, 0U, 0U]
   for value in self.transform {
     words.push(value.reinterpret_as_uint())
   }
@@ -396,8 +391,7 @@ pub fn draw_prepared_skybox(
     is Some(pipeline) else {
     return false
   }
-  guard world.get_resource(skybox_gpu_resources_resource_key)
-    is Some(resources) else {
+  guard world.get_resource(skybox_gpu_resources_resource_key) is Some(resources) else {
     return false
   }
   guard resources.get(bind_group.bind_group_id()) is Some(prepared) else {
@@ -414,11 +408,10 @@ pub fn draw_prepared_skybox(
     return false
   }
   pass.set_render_pipeline(pipeline)
-  pass.set_bind_group(
+  pass.set_bind_group(0U, prepared.bind_group, [
+    view_uniform_offset.offset(),
     0U,
-    prepared.bind_group,
-    [view_uniform_offset.offset(), 0U],
-  )
+  ])
   pass.draw(3U, 1U, 0U, 0U)
   true
 }
@@ -481,7 +474,7 @@ fn SkyboxUniforms::new(
   brightness~ : Float,
   transform~ : Array[Float],
 ) -> SkyboxUniforms {
-  { brightness, transform }
+  { brightness, transform, }
 }
 
 ///|
@@ -559,7 +552,7 @@ fn ExtractedSkybox::new(
   skybox~ : @light.Skybox,
   uniforms~ : SkyboxUniforms,
 ) -> ExtractedSkybox {
-  { render_entity, skybox, uniforms }
+  { render_entity, skybox, uniforms, }
 }
 
 ///|
@@ -579,7 +572,7 @@ priv struct ExtractedSkyboxes {
 
 ///|
 fn ExtractedSkyboxes::ExtractedSkyboxes() -> ExtractedSkyboxes {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -644,7 +637,7 @@ pub struct SkyboxPipelineState {
 
 ///|
 pub fn SkyboxPipelineState::SkyboxPipelineState() -> SkyboxPipelineState {
-  { pipeline_count: 0, bind_group_count: 0, pipelines: [] }
+  { pipeline_count: 0, bind_group_count: 0, pipelines: [], }
 }
 
 ///|
@@ -820,8 +813,7 @@ fn remove_stale_skybox_bind_group_components(
   })
   for entry in stale {
     let (entity, bind_group_id) = entry
-    if world.get_resource(skybox_gpu_resources_resource_key)
-      is Some(resources) {
+    if world.get_resource(skybox_gpu_resources_resource_key) is Some(resources) {
       ignore(resources.remove(bind_group_id))
     }
     ignore(try! world.remove_by_key(entity, ecs_key_skybox_bind_group))
@@ -1053,8 +1045,7 @@ fn prepare_owned_skybox_bind_group(
     is Some(render_queue) else {
     return None
   }
-  guard world.get_resource(skybox_gpu_resources_resource_key)
-    is Some(resources) else {
+  guard world.get_resource(skybox_gpu_resources_resource_key) is Some(resources) else {
     return None
   }
 
@@ -1066,14 +1057,15 @@ fn prepare_owned_skybox_bind_group(
     ),
   )
   uniform_buffer.set_label("mgstudio_skybox_uniform_buffer")
-  render_queue.wgpu_queue().write_buffer(
+  render_queue
+  .wgpu_queue()
+  .write_buffer(
     uniform_buffer,
     0UL,
     SkyboxUniforms::new(
       brightness=params.brightness,
       transform=skybox_rotation_matrix(params.rotation),
-    )
-    .gpu_bytes(),
+    ).gpu_bytes(),
   )
   let layout = pipeline.get_bind_group_layout(0U).into_inner()
   let builder = @wgpu.BindGroupBuilder::new(max_entries=4UL)
@@ -1163,4 +1155,29 @@ fn prepare_skybox_bind_groups(world : @ecs.World) -> Unit {
   skybox_pipeline_state_mut_or_init(world).modify(fn(state) {
     state.set_counts(pipeline_count=state.pipeline_count, bind_group_count~)
   })
+}
+
+///|
+pub extend SkyboxBindGroup with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SkyboxPipelineId with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SkyboxPipelineKey with Debug::{to_repr}
+
+///|
+pub extend SkyboxPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend SkyboxPipelineState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend SkyboxPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -48,7 +48,7 @@ pub(all) struct FpsOverlayPlugin {
 
 ///|
 pub fn FpsOverlayPlugin::FpsOverlayPlugin() -> FpsOverlayPlugin {
-  { config: FpsOverlayConfig() }
+  { config: FpsOverlayConfig(), }
 }
 
 ///|
@@ -266,7 +266,6 @@ pub fn fps_overlay_plugin_with(
   fps_overlay_warn_on_low_interval(plugin.config)
   next
   .insert_world_resource(fps_overlay_plugin_marker_key, FpsOverlayPluginMarker::{
-
   })
   .insert_resource(plugin.config)
   .insert_world_resource(fps_overlay_state_resource_key, FpsOverlayState())
@@ -484,7 +483,7 @@ fn fps_overlay_setup(world : @ecs.World) -> Unit {
   .entity_mut(text_entity)
   .insert_component(@text.TextColor::new(config.text_color))
   |> ignore)
-  try! (world.entity_mut(text_entity).insert_component(FpsText::{  }) |> ignore)
+  try! (world.entity_mut(text_entity).insert_component(FpsText::{ }) |> ignore)
   try! (world.entity_mut(text_entity).insert_component(@picking.pickable_ignore)
   |> ignore)
 
@@ -525,7 +524,7 @@ fn fps_overlay_setup(world : @ecs.World) -> Unit {
     @ui.BackgroundColor::new(@color.Color::new(0.0F, 0.0F, 0.0F, 0.5F)),
   )
   |> ignore)
-  try! (world.entity_mut(graph_entity).insert_component(FrameTimeGraph::{  })
+  try! (world.entity_mut(graph_entity).insert_component(FrameTimeGraph::{ })
   |> ignore)
   try! (world
   .entity_mut(graph_entity)
@@ -718,4 +717,17 @@ fn fps_overlay_update_system(world : @ecs.World) -> Unit {
     )
     |> ignore)
   }
+}
+
+///|
+pub extend FpsOverlayConfig with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FpsOverlayPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

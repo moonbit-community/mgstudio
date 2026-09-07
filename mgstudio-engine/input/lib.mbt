@@ -195,7 +195,7 @@ pub struct ButtonInput[T] {
 
 ///|
 pub fn[T] ButtonInput::new() -> ButtonInput[T] {
-  { pressed: [], just_pressed: [], just_released: [] }
+  { pressed: [], just_pressed: [], just_released: [], }
 }
 
 ///|
@@ -223,7 +223,7 @@ pub impl[T : @json.FromJson] @json.FromJson for ButtonInput[T] with fn from_json
     Array[(String, T)],
     Array[(String, T)],
   ) = @json.from_json(json, path~)
-  { pressed, just_pressed, just_released }
+  { pressed, just_pressed, just_released, }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub const AXIS_MAX : Float = 1.0F
 
 ///|
 pub fn[T] Axis::new() -> Axis[T] {
-  { axis_data: [] }
+  { axis_data: [], }
 }
 
 ///|
@@ -692,7 +692,7 @@ pub struct Touches {
 
 ///|
 pub fn Touches::new() -> Touches {
-  { active: [], just_pressed: [], just_released: [], just_canceled: [] }
+  { active: [], just_pressed: [], just_released: [], just_canceled: [], }
 }
 
 ///|
@@ -889,7 +889,7 @@ pub struct AccumulatedMouseMotion {
 
 ///|
 pub fn AccumulatedMouseMotion::new() -> AccumulatedMouseMotion {
-  { delta: @math.Vec2::new(0.0F, 0.0F) }
+  { delta: @math.Vec2::new(0.0F, 0.0F), }
 }
 
 ///|
@@ -900,7 +900,7 @@ pub struct AccumulatedMouseScroll {
 
 ///|
 pub fn AccumulatedMouseScroll::new() -> AccumulatedMouseScroll {
-  { unit: Line, delta: @math.Vec2::new(0.0F, 0.0F) }
+  { unit: Line, delta: @math.Vec2::new(0.0F, 0.0F), }
 }
 
 ///|
@@ -908,7 +908,7 @@ pub fn AccumulatedMouseScroll::new_with_unit(
   unit : MouseScrollUnit,
   delta : @math.Vec2,
 ) -> AccumulatedMouseScroll {
-  { unit, delta }
+  { unit, delta, }
 }
 
 ///|
@@ -1735,7 +1735,6 @@ pub fn input_check_keyboard_focus_lost_system(world : @ecs.World) -> Unit {
   }
   if !focus_gained && focus_lost {
     @window.window_emit_keyboard_focus_lost(world, @window.KeyboardFocusLost::{
-
     })
     // Bevy winit parity:
     // synthesize released events for currently-pressed keys when keyboard
@@ -1782,7 +1781,7 @@ pub fn input_poll_keyboard_system(world : @ecs.World) -> Unit {
   let text_event_count = host_input_text_event_count()
   for i in 0..<text_event_count {
     if input_text_event_at(i) is Some(text) {
-      ignore(character_writer.write({ character: text }))
+      ignore(character_writer.write({ character: text, }))
     }
   }
   let ime_event_count = host_input_ime_event_count()
@@ -1925,10 +1924,10 @@ pub fn input_poll_mouse_system(world : @ecs.World) -> Unit {
 
   for button in mouse_event_buttons {
     if mouse_button_just_pressed(button) {
-      @window.window_emit_mouse_button_input(world, { button, state: Pressed })
+      @window.window_emit_mouse_button_input(world, { button, state: Pressed, })
     }
     if mouse_button_just_released(button) {
-      @window.window_emit_mouse_button_input(world, { button, state: Released })
+      @window.window_emit_mouse_button_input(world, { button, state: Released, })
     }
   }
 
@@ -1936,14 +1935,14 @@ pub fn input_poll_mouse_system(world : @ecs.World) -> Unit {
   if entered_host_window >= 0 {
     if @window.window_entity_for_host(world, entered_host_window)
       is Some(window_entity) {
-      @window.window_emit_cursor_entered(world, { window: window_entity })
+      @window.window_emit_cursor_entered(world, { window: window_entity, })
     }
   }
   let left_host_window = host_input_cursor_left_window()
   if left_host_window >= 0 {
     if @window.window_entity_for_host(world, left_host_window)
       is Some(window_entity) {
-      @window.window_emit_cursor_left(world, { window: window_entity })
+      @window.window_emit_cursor_left(world, { window: window_entity, })
     }
   }
   let current_position_opt = mouse_position()
@@ -2005,7 +2004,7 @@ pub fn input_poll_mouse_system(world : @ecs.World) -> Unit {
   }
   let double_tap_gesture_event_count = host_input_double_tap_gesture_event_count()
   for _ in 0..<double_tap_gesture_event_count {
-    @window.window_emit_double_tap_gesture(world, @window.DoubleTapGesture::{  })
+    @window.window_emit_double_tap_gesture(world, @window.DoubleTapGesture::{ })
   }
 
   let touches = Touches::new()
@@ -2122,7 +2121,7 @@ pub fn input_accumulate_mouse_scroll_system(world : @ecs.World) -> Unit {
   }
   if world.get_resource_mut(AccumulatedMouseScroll::resource())
     is Some(scroll_ref) {
-    scroll_ref.set({ unit, delta })
+    scroll_ref.set({ unit, delta, })
   }
 }
 
@@ -2265,7 +2264,7 @@ const INPUT_PLUGIN_NAME : String = "mgstudio.input.InputPlugin"
 ///|
 #warnings("-unnecessary_annotation")
 pub fn InputPlugin::InputPlugin() -> InputPlugin {
-  InputPlugin::{  }
+  InputPlugin::{ }
 }
 
 ///|
@@ -2316,3 +2315,52 @@ pub fn input_plugin_with(
   )
   .add_post_update_system(input_finish_system)
 }
+
+///|
+pub extend AccumulatedMouseMotion with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend AccumulatedMouseScroll with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Axis with @json.FromJson::{from_json}
+
+///|
+pub extend Axis with Default::{default}
+
+///|
+pub extend Axis with ToJson::{to_json}
+
+///|
+pub extend ButtonInput with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
+}
+
+///|
+pub extend ButtonInput with @json.FromJson::{from_json}
+
+///|
+pub extend ButtonInput with Default::{default}
+
+///|
+pub extend ButtonInput with ToJson::{to_json}
+
+///|
+pub extend InputPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend Touches with @Milky2018/mgstudio/app.Resource::{resource}

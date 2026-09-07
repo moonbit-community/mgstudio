@@ -22,7 +22,7 @@ pub struct Color {
 
 ///|
 pub fn Color::new(r : Float, g : Float, b : Float, a : Float) -> Color {
-  { r, g, b, a }
+  { r, g, b, a, }
 }
 
 ///|
@@ -46,3 +46,9 @@ pub impl @json.FromJson for Color with fn from_json(json, _path) {
     }
   }
 }
+
+///|
+pub extend Color with @json.FromJson::{from_json}
+
+///|
+pub extend Color with ToJson::{to_json}

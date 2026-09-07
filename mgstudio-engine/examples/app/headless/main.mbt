@@ -53,7 +53,7 @@ fn run_once_app() -> Unit {
 fn run_loop_app() -> Unit {
   @app.App::new(@ecs.World::new())
   .add_plugins(@app.ScheduleRunnerPlugin::run_loop(1.0F / 60.0F))
-  .insert_resource(CounterState::{ count: 0 })
+  .insert_resource(CounterState::{ count: 0, })
   .add_systems_param(Update, counter_system)
   .run()
 }

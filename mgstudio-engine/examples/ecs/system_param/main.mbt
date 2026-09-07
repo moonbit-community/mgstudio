@@ -101,20 +101,20 @@ impl[P0 : @app.SystemParam, P1 : @app.SystemParam] @app.SystemParam for PlayerCo
 ///|
 fn PlayerCounterParam::count_players(self : PlayerCounterParam) -> Int {
   let count = self.players.count()
-  self.count.set({ value: count })
+  self.count.set({ value: count, })
   self.count.get().value()
 }
 
 ///|
 fn spawn(commands : @app.Commands) -> Unit {
   let player_a = commands.spawn_empty()
-  commands.entity(player_a).insert_component(Player::{  })
+  commands.entity(player_a).insert_component(Player::{ })
 
   let player_b = commands.spawn_empty()
-  commands.entity(player_b).insert_component(Player::{  })
+  commands.entity(player_b).insert_component(Player::{ })
 
   let player_c = commands.spawn_empty()
-  commands.entity(player_c).insert_component(Player::{  })
+  commands.entity(player_c).insert_component(Player::{ })
 }
 
 ///|
@@ -126,7 +126,7 @@ fn count_players(counter : PlayerCounterParam) -> Unit {
 ///|
 fn main {
   @app.App::new(@ecs.World::new())
-  .insert_resource(PlayerCount::{ value: 0 })
+  .insert_resource(PlayerCount::{ value: 0, })
   .add_systems_param(Startup, spawn)
   .add_systems_param(Update, count_players)
   .run()

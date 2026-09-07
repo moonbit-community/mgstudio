@@ -31,7 +31,7 @@ const SKINNED_MESH_BOUNDS_GIZMO_PLUGIN_NAME : String = "mgstudio.gizmos.SkinnedM
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SkinnedMeshBoundsGizmoPlugin::SkinnedMeshBoundsGizmoPlugin() -> SkinnedMeshBoundsGizmoPlugin {
-  SkinnedMeshBoundsGizmoPlugin::{  }
+  SkinnedMeshBoundsGizmoPlugin::{ }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub struct SkinnedMeshBoundsGizmoConfigGroup {
 
 ///|
 pub fn SkinnedMeshBoundsGizmoConfigGroup::SkinnedMeshBoundsGizmoConfigGroup() -> SkinnedMeshBoundsGizmoConfigGroup {
-  { draw_all: false, default_color: @color.Color::white() }
+  { draw_all: false, default_color: @color.Color::white(), }
 }
 
 ///|
@@ -103,7 +103,7 @@ pub struct ShowSkinnedMeshBoundsGizmo {
 
 ///|
 pub fn ShowSkinnedMeshBoundsGizmo::ShowSkinnedMeshBoundsGizmo() -> ShowSkinnedMeshBoundsGizmo {
-  { color: None }
+  { color: None, }
 }
 
 ///|
@@ -138,4 +138,31 @@ pub impl @app.Plugin for SkinnedMeshBoundsGizmoPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for SkinnedMeshBoundsGizmoPlugin with fn build(self, app) {
   skinned_mesh_bounds_gizmo_plugin_with(app, self)
+}
+
+///|
+pub extend ShowSkinnedMeshBoundsGizmo with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend SkinnedMeshBoundsGizmoConfigGroup with Default::{default}
+
+///|
+pub extend SkinnedMeshBoundsGizmoConfigGroup with GizmoConfigGroup::{
+  gizmo_storage_resource_key,
+  gizmo_config_group_cell_ref,
+  new_gizmo_config_group_cell,
+  gizmo_config_group_debug_name,
+  gizmo_config_group_marker,
+}
+
+///|
+pub extend SkinnedMeshBoundsGizmoPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

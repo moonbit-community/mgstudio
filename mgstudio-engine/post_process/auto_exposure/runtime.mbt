@@ -43,7 +43,7 @@ pub fn ViewAutoExposurePipeline::new(
   histogram_pipeline : @render_resource.CachedComputePipelineId,
   mean_luminance_pipeline : @render_resource.CachedComputePipelineId,
 ) -> ViewAutoExposurePipeline {
-  { histogram_pipeline, mean_luminance_pipeline }
+  { histogram_pipeline, mean_luminance_pipeline, }
 }
 
 ///|
@@ -626,7 +626,7 @@ pub struct AutoExposurePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AutoExposurePlugin::AutoExposurePlugin() -> AutoExposurePlugin {
-  AutoExposurePlugin::{  }
+  AutoExposurePlugin::{ }
 }
 
 ///|
@@ -644,4 +644,19 @@ pub impl @app.Plugin for AutoExposurePlugin with fn build(_self, app) {
     ignore(auto_exposure_resources_or_init(render_app.world()))
     render_app
   })
+}
+
+///|
+pub extend AutoExposurePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ViewAutoExposurePipeline with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

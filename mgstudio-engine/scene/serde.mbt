@@ -66,3 +66,27 @@ pub impl @json.FromJson for SceneInstanceReady with fn from_json(json, path) {
     }
   }
 }
+
+///|
+pub extend SceneInstance with @json.FromJson::{from_json}
+
+///|
+pub extend SceneInstance with ToJson::{to_json}
+
+///|
+pub extend SceneInstanceReady with @json.FromJson::{from_json}
+
+///|
+pub extend SceneInstanceReady with ToJson::{to_json}
+
+///|
+pub extend SceneRoot with @json.FromJson::{from_json}
+
+///|
+pub extend SceneRoot with ToJson::{to_json}
+
+///|
+pub extend WorldAssetRoot with @json.FromJson::{from_json}
+
+///|
+pub extend WorldAssetRoot with ToJson::{to_json}

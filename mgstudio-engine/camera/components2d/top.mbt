@@ -21,7 +21,7 @@ pub struct Camera2d {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Camera2d::Camera2d() -> Camera2d {
-  Camera2d::{  }
+  Camera2d::{ }
 }
 
 ///|
@@ -99,3 +99,12 @@ pub fn ensure_camera2d_required_components(world : @ecs.World) -> Unit {
       )
   }
 }
+
+///|
+pub extend Camera2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Camera2d with @json.FromJson::{from_json}
+
+///|
+pub extend Camera2d with ToJson::{to_json}

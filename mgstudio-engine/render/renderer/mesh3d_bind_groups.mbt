@@ -971,7 +971,7 @@ pub fn GpuClusteredDecalsBinding::new(
   texture_ids : Array[Int],
   revision : Int,
 ) -> GpuClusteredDecalsBinding {
-  { buffer, texture_ids, revision }
+  { buffer, texture_ids, revision, }
 }
 
 ///|

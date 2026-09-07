@@ -212,3 +212,9 @@ test "tile orientation transforms integer coordinates like Bevy" {
   }
   debug_inspect(ok, content="true")
 }
+
+///|
+pub extend TileOrientation with Debug::{to_repr}
+
+///|
+pub extend TileOrientation with Eq::{not_equal, equal}

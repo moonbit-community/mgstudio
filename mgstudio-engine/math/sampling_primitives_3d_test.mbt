@@ -177,7 +177,7 @@ test "math: sphere sampling stays in volume and on surface" {
 
 ///|
 test "math: cylinder and capsule boundary samples satisfy geometric constraints" {
-  let cylinder = Cylinder::{ radius: 0.5F, half_height: 0.75F }
+  let cylinder = Cylinder::{ radius: 0.5F, half_height: 0.75F, }
   let cylinder_sample = cylinder.sample_boundary(
     @random.Rand::chacha8(seed=b"cylinder-boundary-seed-000000001"),
   )
@@ -195,7 +195,7 @@ test "math: cylinder and capsule boundary samples satisfy geometric constraints"
     content="true",
   )
 
-  let capsule = Capsule3d::{ radius: 0.5F, half_length: 1.0F }
+  let capsule = Capsule3d::{ radius: 0.5F, half_length: 1.0F, }
   let capsule_interior = capsule.sample_interior(
     @random.Rand::chacha8(seed=b"capsule-interior-seed-0000000001"),
   )

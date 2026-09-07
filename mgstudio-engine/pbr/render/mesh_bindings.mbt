@@ -99,7 +99,7 @@ pub fn MeshBindingLayoutEntry3d::new(
   binding : Int,
   count? : Int = 0,
 ) -> MeshBindingLayoutEntry3d {
-  { slot, binding, count }
+  { slot, binding, count, }
 }
 
 ///|
@@ -285,7 +285,7 @@ pub fn RenderMeshBindingInput3d::new(
   skinned? : Bool = false,
   morph_targets? : Bool = false,
 ) -> RenderMeshBindingInput3d {
-  { mesh_asset_id, skinned, morph_targets }
+  { mesh_asset_id, skinned, morph_targets, }
 }
 
 ///|
@@ -321,7 +321,7 @@ fn mesh_prepared_bind_group_3d(
   label : String,
   layout : MeshBindingLayout3d,
 ) -> MeshPreparedBindGroup3d {
-  { label, layout_name: layout.name(), bindings: layout.bindings() }
+  { label, layout_name: layout.name(), bindings: layout.bindings(), }
 }
 
 ///|
@@ -378,7 +378,7 @@ fn mesh_bind_group_pair_3d(
   motion_vectors : MeshPreparedBindGroup3d,
   no_motion_vectors : MeshPreparedBindGroup3d,
 ) -> MeshBindGroupPair3d {
-  { motion_vectors, no_motion_vectors }
+  { motion_vectors, no_motion_vectors, }
 }
 
 ///|
@@ -591,3 +591,12 @@ pub fn render3d_mesh_bind_group_dynamic_offsets(
   }
   offsets
 }
+
+///|
+pub extend MeshBindingSlot3d with @json.FromJson::{from_json}
+
+///|
+pub extend MeshBindingSlot3d with Eq::{not_equal, equal}
+
+///|
+pub extend MeshBindingSlot3d with ToJson::{to_json}

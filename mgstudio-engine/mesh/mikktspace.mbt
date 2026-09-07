@@ -33,3 +33,9 @@ pub fn Mesh::generate_tangents(self : Mesh) -> MeshGenerateTangentsError? {
       }
   }
 }
+
+///|
+pub extend MeshGenerateTangentsError with Debug::{to_repr}
+
+///|
+pub extend MeshGenerateTangentsError with Eq::{not_equal, equal}

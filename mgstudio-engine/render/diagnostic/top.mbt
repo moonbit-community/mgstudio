@@ -83,3 +83,8 @@ pub fn render_diagnostics_module_plugin(
   }
   next.add_post_update_system(render_diagnostics_module_refresh_system)
 }
+
+///|
+pub extend RenderDiagnosticsModuleState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}

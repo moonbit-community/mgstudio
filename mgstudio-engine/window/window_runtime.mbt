@@ -156,7 +156,7 @@ fn window_set_primary_window_component(
   world : @ecs.World,
   entity : @core.Entity,
 ) -> Unit {
-  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{ }) |> ignore)
 }
 
 ///|
@@ -212,7 +212,7 @@ fn window_set_closing_component(
   world : @ecs.World,
   entity : @core.Entity,
 ) -> Unit {
-  try! (world.entity_mut(entity).insert_component(ClosingWindow::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(ClosingWindow::{ }) |> ignore)
 }
 
 ///|
@@ -243,7 +243,7 @@ priv struct WindowEntitySearchState {
 
 ///|
 fn window_primary_entity(world : @ecs.World) -> @core.Entity? {
-  let result = WindowEntitySearchState::{ entity: None }
+  let result = WindowEntitySearchState::{ entity: None, }
   try! world
   .query_entities_filtered(
     (@ecs.With::new(ecs_key_window), @ecs.With::new(ecs_key_primary_window)),
@@ -277,7 +277,7 @@ pub fn window_entity_for_host(
   world : @ecs.World,
   host_window : HostWindow,
 ) -> @core.Entity? {
-  let result = WindowEntitySearchState::{ entity: None }
+  let result = WindowEntitySearchState::{ entity: None, }
   try! world
   .query_entities_filtered(@ecs.With::new(ecs_key_window_runtime))
   .view(fn(_query_entity, entity) {
@@ -304,7 +304,7 @@ pub fn WindowHostEntry::new(
   entity : @core.Entity,
   host_window : HostWindow,
 ) -> WindowHostEntry {
-  { entity, host_window }
+  { entity, host_window, }
 }
 
 ///|
@@ -320,7 +320,7 @@ pub fn WindowModeChangeRequest::new(
   host_window : HostWindow,
   mode : WindowMode,
 ) -> WindowModeChangeRequest {
-  { entity, host_window, mode }
+  { entity, host_window, mode, }
 }
 
 ///|
@@ -698,8 +698,8 @@ fn window_runtime_close_host_window(
   if window_runtime_component(world, entity) is Some(runtime) {
     host_window_request_close(runtime.window)
   }
-  window_emit_window_closed(world, { window: entity })
-  window_emit_window_destroyed(world, { window: entity })
+  window_emit_window_closed(world, { window: entity, })
+  window_emit_window_destroyed(world, { window: entity, })
 }
 
 ///|
@@ -1212,7 +1212,7 @@ fn window_sync_observed_state(
     scale_factor0
   }
   if !runtime_ref.val.created_sent {
-    window_emit_window_created(world, { window: entity })
+    window_emit_window_created(world, { window: entity, })
     runtime_ref.val.created_sent = true
   }
   if observed_width != runtime_ref.val.last_observed_width ||
@@ -1273,7 +1273,7 @@ fn window_sync_observed_state(
   }
   if host_window_should_close(host_window) &&
     !runtime_ref.val.close_requested_sent {
-    window_emit_window_close_requested(world, { window: entity })
+    window_emit_window_close_requested(world, { window: entity, })
     runtime_ref.val.close_requested_sent = true
   }
   ignore(
@@ -1738,7 +1738,7 @@ fn window_emit_native_theme_events(world : @ecs.World) -> Unit {
       is Some(theme) else {
       continue
     }
-    window_emit_window_theme_changed(world, { window: window_entity, theme })
+    window_emit_window_theme_changed(world, { window: window_entity, theme, })
   }
 }
 

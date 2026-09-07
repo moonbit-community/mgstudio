@@ -20,7 +20,7 @@ pub struct RenderDebugFlags {
 
 ///|
 pub fn RenderDebugFlags::RenderDebugFlags() -> RenderDebugFlags {
-  { allow_copies_from_indirect_parameters: false }
+  { allow_copies_from_indirect_parameters: false, }
 }
 
 ///|
@@ -35,7 +35,7 @@ pub fn RenderDebugFlags::with_allow_copies_from_indirect_parameters(
   _self : RenderDebugFlags,
   allow : Bool,
 ) -> RenderDebugFlags {
-  { allow_copies_from_indirect_parameters: allow }
+  { allow_copies_from_indirect_parameters: allow, }
 }
 
 ///|
@@ -114,4 +114,14 @@ pub impl @app.Plugin for RenderPlugin with fn ready(self, app) {
 ///|
 pub impl @app.Plugin for RenderPlugin with fn finish(self, app) {
   render_plugin_finish_with(app, self)
+}
+
+///|
+pub extend RenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

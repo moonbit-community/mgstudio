@@ -182,7 +182,7 @@ pub fn GizmoBuffer::arc_2d(
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
     has_resolution: false,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|
@@ -208,7 +208,7 @@ pub fn GizmoBuffer::arc_3d(
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
     has_resolution: false,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|
@@ -297,7 +297,7 @@ fn GizmoBuffer::arc_3d_from_to(
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
     has_resolution: false,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|

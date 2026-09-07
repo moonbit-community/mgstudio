@@ -588,7 +588,6 @@ pub fn sprite_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   ensure_render2d_required_components(app.world())
   app
   .insert_world_resource(ecs_res_key_sprite_plugin_marker, SpritePluginMarker::{
-
   })
   .add_post_update_system_config(
     @app.system(sprite_calculate_bounds_2d)

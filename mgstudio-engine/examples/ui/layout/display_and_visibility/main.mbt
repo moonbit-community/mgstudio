@@ -259,7 +259,7 @@ fn apply_button_action(world : @ecs.World, action : ToggleButtonAction) -> Unit 
     DisplayTarget =>
       if (try! entity_mut.get_mut(key=@ui.ecs_key_node)) is Some(node) {
         let current = node.value()
-        node.set({ ..current, display: next_display(current.display) })
+        node.set({ ..current, display: next_display(current.display), })
       }
     VisibilityTarget =>
       if (try! entity_mut.get_mut(key=@visibility.Visibility::component()))
@@ -340,7 +340,7 @@ fn spawn_button(
     @ui.BorderColor::new(@color.Color::black()),
   )
   try! world.set_by_key(button, toggle_button_action_key, action)
-  try! world.set_by_key(button, button_press_state_key, { pressed: false })
+  try! world.set_by_key(button, button_press_state_key, { pressed: false, })
   ignore(spawn_text(world, button, "", font, 15.0F, text_color()))
 }
 
@@ -481,8 +481,8 @@ fn setup(world : @ecs.World) -> Unit {
     ignore(
       spawn_text(world, row, target_name(i), font, 18.0F, @color.Color::white()),
     )
-    spawn_button(world, row, { target_index: i, kind: DisplayTarget }, font)
-    spawn_button(world, row, { target_index: i, kind: VisibilityTarget }, font)
+    spawn_button(world, row, { target_index: i, kind: DisplayTarget, }, font)
+    spawn_button(world, row, { target_index: i, kind: VisibilityTarget, }, font)
   }
 
   ignore(

@@ -22,7 +22,7 @@ pub struct FrameCount {
 
 ///|
 pub fn FrameCount::FrameCount() -> FrameCount {
-  { value: 0 }
+  { value: 0, }
 }
 
 ///|
@@ -54,7 +54,7 @@ pub struct FrameCountPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FrameCountPlugin::FrameCountPlugin() -> FrameCountPlugin {
-  FrameCountPlugin::{  }
+  FrameCountPlugin::{ }
 }
 
 ///|
@@ -82,7 +82,8 @@ pub fn frame_count_plugin_with(
     return app
   }
   app
-  .insert_world_resource(frame_count_plugin_marker_key, FrameCountPluginMarker::{  })
+  .insert_world_resource(frame_count_plugin_marker_key, FrameCountPluginMarker::{
+  })
   .init_resource(fn() { FrameCount() })
   .add_last_system_param(update_frame_count)
 }
@@ -91,9 +92,34 @@ pub fn frame_count_plugin_with(
 pub fn update_frame_count(frame_count : @app.ResMut[FrameCount]) -> Unit {
   frame_count.update(fn(value) {
     if value.value == @int.MAX_VALUE {
-      { value: 0 }
+      { value: 0, }
     } else {
-      { value: value.value + 1 }
+      { value: value.value + 1, }
     }
   })
+}
+
+///|
+pub extend FrameCount with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FrameCount with @json.FromJson::{from_json}
+
+///|
+pub extend FrameCount with Debug::{to_repr}
+
+///|
+pub extend FrameCount with Eq::{not_equal, equal}
+
+///|
+pub extend FrameCount with ToJson::{to_json}
+
+///|
+pub extend FrameCountPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

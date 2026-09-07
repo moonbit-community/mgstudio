@@ -25,7 +25,7 @@ pub struct SystemInformationDiagnosticsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SystemInformationDiagnosticsPlugin::SystemInformationDiagnosticsPlugin() -> SystemInformationDiagnosticsPlugin {
-  SystemInformationDiagnosticsPlugin::{  }
+  SystemInformationDiagnosticsPlugin::{ }
 }
 
 ///|
@@ -323,7 +323,7 @@ pub fn system_information_diagnostics_plugin_with(
           app_
           .insert_world_resource(
             system_information_diagnostics_plugin_marker_key,
-            SystemInformationDiagnosticsPluginMarker::{  },
+            SystemInformationDiagnosticsPluginMarker::{ },
           )
           .init_resource(fn() { SystemInfo::SystemInfo() }),
           Diagnostic::new(system_information_diagnostic_system_cpu_usage).with_suffix(
@@ -346,4 +346,20 @@ pub fn system_information_diagnostics_plugin_with(
   app_
   .add_startup_system_param(setup_system)
   .add_first_system_param3(refresh_system_information_diagnostics)
+}
+
+///|
+pub extend SystemInfo with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend SystemInfo with Debug::{to_repr}
+
+///|
+pub extend SystemInformationDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

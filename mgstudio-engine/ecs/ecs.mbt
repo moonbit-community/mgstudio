@@ -148,14 +148,14 @@ pub fn[T] register_resource(
   finalizer? : (T) -> Unit = fn(_value : T) { () },
 ) -> ResourceKey[T] {
   let id = allocate_resource_id(debug_name~)
-  { id, debug_name, access: resource_access_ops_new(id, finalizer~) }
+  { id, debug_name, access: resource_access_ops_new(id, finalizer~), }
 }
 
 ///|
 pub fn[T] register_event(debug_name? : String = "") -> EventKey[T] {
   let id = ecs_id_allocator_state.next_event_id
   ecs_id_allocator_state.next_event_id = id + 1
-  let key = EventKey::{ id, debug_name, access: event_access_ops_new(id) }
+  let key = EventKey::{ id, debug_name, access: event_access_ops_new(id), }
   register_event_ops(id, key)
   key
 }
@@ -430,12 +430,8 @@ pub fn World::spawn_reserved(
   reservation : EntityReservation,
 ) -> @core.Entity raise EcsError {
   let entity = self.allocator_connection.claim(reservation)
-  self.spawn_empty_at(entity) catch {
-    error => {
-      self.allocator_connection.free_spawned(entity)
-      raise error
-    }
-  }
+  errdefer self.allocator_connection.free_spawned(entity)
+  self.spawn_empty_at(entity)
 }
 
 ///|

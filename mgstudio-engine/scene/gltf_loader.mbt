@@ -1318,7 +1318,7 @@ fn gltf_parse_cameras(root : Map[String, Json]) -> Array[GltfCameraDef] {
   if json_get_array(root, "cameras") is Some(entries) {
     for entry in entries {
       if json_object(entry) is Some(obj) {
-        cameras.push({ projection: gltf_parse_camera_projection(obj) })
+        cameras.push({ projection: gltf_parse_camera_projection(obj), })
       } else {
         cameras.push({
           projection: Perspective(
@@ -1437,7 +1437,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           },
         })
       } else {
-        buffers.push({ uri: None, byte_length: 0 })
+        buffers.push({ uri: None, byte_length: 0, })
       }
     }
   }
@@ -1717,7 +1717,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           joints,
         })
       } else {
-        skins.push({ inverse_bind_matrices: None, joints: [] })
+        skins.push({ inverse_bind_matrices: None, joints: [], })
       }
     }
   }
@@ -1740,7 +1740,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           extras: gltf_parse_extras(obj),
         })
       } else {
-        scenes.push({ name: "", nodes: [], extras: None })
+        scenes.push({ name: "", nodes: [], extras: None, })
       }
     }
   }
@@ -1957,7 +1957,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           sampler: json_get_int(obj, "sampler"),
         })
       } else {
-        textures.push({ source: None, sampler: None })
+        textures.push({ source: None, sampler: None, })
       }
     }
   }
@@ -1972,7 +1972,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           buffer_view: json_get_int(obj, "bufferView"),
         })
       } else {
-        images.push({ uri: None, mime_type: None, buffer_view: None })
+        images.push({ uri: None, mime_type: None, buffer_view: None, })
       }
     }
   }
@@ -2035,7 +2035,7 @@ fn gltf_parse_document(source : String) -> ParsedGltfDocument? {
           channels,
         })
       } else {
-        animations.push({ name: "", samplers: [], channels: [] })
+        animations.push({ name: "", samplers: [], channels: [], })
       }
     }
   }
@@ -2910,7 +2910,7 @@ fn gltf_scene_node_camera_components(
   let projection = gltf_camera_projection_from_def(
     doc.cameras[camera_index].projection,
   )
-  Some({ camera, camera3d, projection })
+  Some({ camera, camera3d, projection, })
 }
 
 ///|
@@ -4271,7 +4271,7 @@ fn scene_build_from_gltf(
     }
   }
 
-  { nodes3d: nodes, gltf_scene_extras: None, ready: true }
+  { nodes3d: nodes, gltf_scene_extras: None, ready: true, }
 }
 
 ///|

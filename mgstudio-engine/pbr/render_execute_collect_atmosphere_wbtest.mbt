@@ -31,7 +31,6 @@ fn atmosphere_collect_insert_primary_window(
   let entity = world.spawn()
   try! (world.set_by_key(entity, @window.ecs_key_window, window) |> ignore)
   try! (world.set_by_key(entity, @window.ecs_key_primary_window, @window.PrimaryWindow::{
-
   })
   |> ignore)
 }

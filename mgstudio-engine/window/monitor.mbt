@@ -25,7 +25,7 @@ pub fn VideoMode::new(
   bit_depth : Int,
   refresh_rate_millihertz : Int,
 ) -> VideoMode {
-  { physical_size, bit_depth, refresh_rate_millihertz }
+  { physical_size, bit_depth, refresh_rate_millihertz, }
 }
 
 ///|
@@ -68,3 +68,15 @@ pub impl @ecs.Component for Monitor with fn component() {
 pub impl @ecs.Component for PrimaryMonitor with fn component() {
   ecs_key_primary_monitor
 }
+
+///|
+pub extend Monitor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PrimaryMonitor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PrimaryMonitor with Debug::{to_repr}
+
+///|
+pub extend PrimaryMonitor with Eq::{not_equal, equal}

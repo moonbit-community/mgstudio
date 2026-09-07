@@ -27,7 +27,7 @@ pub struct RenderMaterial2dInstances[M] {
 
 ///|
 pub fn[M] RenderMaterial2dInstances::new() -> RenderMaterial2dInstances[M] {
-  { instances: HashMap([]) }
+  { instances: HashMap([]), }
 }
 
 ///|
@@ -197,7 +197,7 @@ pub fn Material2dBinding::uniform(
   binding : Int,
   bytes : Bytes,
 ) -> Material2dBinding {
-  { binding, value: Uniform(bytes) }
+  { binding, value: Uniform(bytes), }
 }
 
 ///|
@@ -205,7 +205,7 @@ pub fn Material2dBinding::texture(
   binding : Int,
   texture : @asset.Handle[@asset.Image]?,
 ) -> Material2dBinding {
-  { binding, value: Texture(texture, Float, D2) }
+  { binding, value: Texture(texture, Float, D2), }
 }
 
 ///|
@@ -215,7 +215,7 @@ pub fn Material2dBinding::texture_with_layout(
   sample_type : Material2dTextureSampleType,
   view_dimension : Material2dTextureViewDimension,
 ) -> Material2dBinding {
-  { binding, value: Texture(texture, sample_type, view_dimension) }
+  { binding, value: Texture(texture, sample_type, view_dimension), }
 }
 
 ///|
@@ -223,7 +223,7 @@ pub fn Material2dBinding::sampler(
   binding : Int,
   texture : @asset.Handle[@asset.Image]?,
 ) -> Material2dBinding {
-  { binding, value: Sampler(texture) }
+  { binding, value: Sampler(texture), }
 }
 
 ///|
@@ -283,7 +283,7 @@ pub fn Material2dBindGroup::new(
       )
     }
   }
-  { bindings: normalized }
+  { bindings: normalized, }
 }
 
 ///|
@@ -345,7 +345,7 @@ pub fn[M] Material2dKey::new(
   bind_group_layout_key : String,
   bind_group_data : String,
 ) -> Material2dKey[M] {
-  { mesh_key, bind_group_layout_key, bind_group_data }
+  { mesh_key, bind_group_layout_key, bind_group_data, }
 }
 
 ///|
@@ -380,7 +380,7 @@ pub struct MeshMaterial2d[M] {
 
 ///|
 pub fn[M] MeshMaterial2d::new(material : @asset.Handle[M]) -> MeshMaterial2d[M] {
-  { handle: material }
+  { handle: material, }
 }
 
 ///|
@@ -481,7 +481,7 @@ fn[M] Material2dPipeline::with_shader_handles(
   vertex_shader_handle : @asset.Handle[@shader.Shader]?,
   fragment_shader_handle : @asset.Handle[@shader.Shader]?,
 ) -> Material2dPipeline[M] {
-  { ..self, vertex_shader_handle, fragment_shader_handle }
+  { ..self, vertex_shader_handle, fragment_shader_handle, }
 }
 
 ///|
@@ -938,7 +938,7 @@ pub fn Material2dProperties::new(
   alpha_mode : AlphaMode2d,
   mesh_pipeline_key_bits : Int,
 ) -> Material2dProperties {
-  { alpha_mode, mesh_pipeline_key_bits }
+  { alpha_mode, mesh_pipeline_key_bits, }
 }
 
 ///|
@@ -1405,7 +1405,7 @@ pub struct Material2dPlugin[M] {
 
 ///|
 pub fn[M] Material2dPlugin::Material2dPlugin() -> Material2dPlugin[M] {
-  { vertex_shader: None, fragment_shader: None, asset_init: None }
+  { vertex_shader: None, fragment_shader: None, asset_init: None, }
 }
 
 ///|
@@ -1413,7 +1413,7 @@ pub fn[M] Material2dPlugin::with_vertex_shader(
   self : Material2dPlugin[M],
   path : String,
 ) -> Material2dPlugin[M] {
-  { ..self, vertex_shader: Some(path) }
+  { ..self, vertex_shader: Some(path), }
 }
 
 ///|
@@ -1421,7 +1421,7 @@ pub fn[M] Material2dPlugin::with_fragment_shader(
   self : Material2dPlugin[M],
   path : String,
 ) -> Material2dPlugin[M] {
-  { ..self, fragment_shader: Some(path) }
+  { ..self, fragment_shader: Some(path), }
 }
 
 ///|
@@ -1429,7 +1429,7 @@ pub fn[M] Material2dPlugin::with_asset_init(
   self : Material2dPlugin[M],
   init : () -> M,
 ) -> Material2dPlugin[M] {
-  { ..self, asset_init: Some(init) }
+  { ..self, asset_init: Some(init), }
 }
 
 ///|
@@ -1836,4 +1836,60 @@ pub fn draw_resolved_material2d_mesh_item(
     Some(Resolved(material)) => material.draw_mesh(world, mesh)
     _ => ()
   }
+}
+
+///|
+pub extend AlphaMode2d with @json.FromJson::{from_json}
+
+///|
+pub extend AlphaMode2d with ToJson::{to_json}
+
+///|
+pub extend Material2dPipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Material2dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend Material2dTextureSampleType with Debug::{to_repr}
+
+///|
+pub extend Material2dTextureSampleType with Eq::{not_equal, equal}
+
+///|
+pub extend Material2dTextureViewDimension with Debug::{to_repr}
+
+///|
+pub extend Material2dTextureViewDimension with Eq::{not_equal, equal}
+
+///|
+pub extend MeshMaterial2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MeshMaterial2d with @json.FromJson::{from_json}
+
+///|
+pub extend MeshMaterial2d with ToJson::{to_json}
+
+///|
+pub extend PreparedMaterial2d with @Milky2018/mgstudio/render.RenderAssetResource::{
+  render_asset_resource_debug_name,
+  render_asset_resource_keys,
+}
+
+///|
+pub extend RenderMaterial2dInstances with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderMaterial2dResolvedSlots with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

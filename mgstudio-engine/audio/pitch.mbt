@@ -20,7 +20,7 @@ pub struct Pitch {
 
 ///|
 pub fn Pitch::new(frequency : Float, duration_seconds : Float) -> Pitch {
-  { frequency, duration_seconds }
+  { frequency, duration_seconds, }
 }
 
 ///|
@@ -83,3 +83,22 @@ pub fn pitch_set(
   guard audio_resource_mut(world, key) is Some(assets) else { return false }
   assets.modify(fn(value) { value.set(handle, pitch) })
 }
+
+///|
+pub extend Pitch with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend Pitch with @json.FromJson::{from_json}
+
+///|
+pub extend Pitch with AudioPlayerSource::{
+  audio_player_source_debug_name,
+  audio_player_component_key,
+}
+
+///|
+pub extend Pitch with ToJson::{to_json}

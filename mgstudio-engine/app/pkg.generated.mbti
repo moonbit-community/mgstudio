@@ -635,10 +635,14 @@ pub(all) enum AppExit {
   Success
   Error(Int)
 } derive(Eq, @debug.Debug)
+pub fn AppExit::equal(Self, Self) -> Bool
 pub fn AppExit::error() -> Self
 pub fn AppExit::from_code(Int) -> Self
 pub fn AppExit::is_error(Self) -> Bool
 pub fn AppExit::is_success(Self) -> Bool
+pub fn AppExit::message() -> @ecs.MessageKey[Self]
+pub fn AppExit::not_equal(Self, Self) -> Bool
+pub fn AppExit::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Message for AppExit
 
 pub(all) enum AppLabel {
@@ -647,6 +651,9 @@ pub(all) enum AppLabel {
   RenderExtractApp
   Custom(String)
 } derive(Eq, @debug.Debug)
+pub fn AppLabel::equal(Self, Self) -> Bool
+pub fn AppLabel::not_equal(Self, Self) -> Bool
+pub fn AppLabel::to_repr(Self) -> @debug.Repr
 
 pub struct CheckParentHasComponent[_] {
   entity : @core.Entity
@@ -654,6 +661,7 @@ pub struct CheckParentHasComponent[_] {
 }
 pub fn[C] CheckParentHasComponent::caller(Self[C]) -> String?
 pub fn[C] CheckParentHasComponent::entity(Self[C]) -> @core.Entity
+pub fn[C : ValidateParentHasComponentTarget] CheckParentHasComponent::message() -> @ecs.MessageKey[Self[C]]
 pub fn[C] CheckParentHasComponent::new(@core.Entity, caller? : String?) -> Self[C]
 pub impl[C : ValidateParentHasComponentTarget] @ecs.Message for CheckParentHasComponent[C]
 
@@ -663,7 +671,10 @@ pub struct Commands {
   tick : Int64
   queue : Array[DeferredCommandEntry]
 }
+pub fn Commands::access(@ecs.World) -> SystemAccess
 pub fn Commands::entity(Self, @core.Entity) -> EntityCommands
+pub fn Commands::get(SystemParamState[Self]) -> Self raise
+pub fn Commands::init_state(@ecs.World) -> SystemParamState[Self]
 pub fn[T : Resource] Commands::insert_resource(Self, T) -> Unit
 pub fn[T] Commands::insert_world_resource(Self, @ecs.ResourceKey[T], T) -> Unit
 pub fn Commands::is_active(Self) -> Bool
@@ -688,6 +699,7 @@ pub fn[B : @ecs.Bundle] Commands::spawn_batch(Self, Array[B], loc~ : SourceLoc) 
 #callsite(autofill(loc))
 pub fn[T : @ecs.Component] Commands::spawn_component(Self, T, loc~ : SourceLoc) -> @core.Entity
 pub fn Commands::spawn_empty(Self) -> @core.Entity
+pub fn Commands::store(Self, SystemParamState[Self]) -> Unit
 pub fn[E : @ecs.TriggerEvent] Commands::trigger(Self, E) -> Unit
 pub impl SystemParam for Commands
 
@@ -701,6 +713,7 @@ pub struct DespawnOnEnter {
   transition_key : String
   state_debug : String
 }
+pub fn DespawnOnEnter::component() -> @ecs.ComponentKey[Self]
 pub fn[S : States] DespawnOnEnter::new(S) -> Self
 pub fn DespawnOnEnter::state_debug(Self) -> String
 pub fn DespawnOnEnter::transition_key(Self) -> String
@@ -710,6 +723,7 @@ pub struct DespawnOnExit {
   transition_key : String
   state_debug : String
 }
+pub fn DespawnOnExit::component() -> @ecs.ComponentKey[Self]
 pub fn[S : States] DespawnOnExit::new(S) -> Self
 pub fn DespawnOnExit::state_debug(Self) -> String
 pub fn DespawnOnExit::transition_key(Self) -> String
@@ -758,6 +772,9 @@ pub(all) enum ErrorContextKind {
   Observer
   Validation
 } derive(Eq, @debug.Debug)
+pub fn ErrorContextKind::equal(Self, Self) -> Bool
+pub fn ErrorContextKind::not_equal(Self, Self) -> Bool
+pub fn ErrorContextKind::to_repr(Self) -> @debug.Repr
 
 pub struct ErrorHandlers {
 }
@@ -773,14 +790,20 @@ pub(all) enum ExecutorKind {
   SingleThreaded
   MultiThreaded
 } derive(Eq, @debug.Debug)
+pub fn ExecutorKind::equal(Self, Self) -> Bool
+pub fn ExecutorKind::not_equal(Self, Self) -> Bool
+pub fn ExecutorKind::to_repr(Self) -> @debug.Repr
 
 pub struct FixedMainScheduleOrder {
   labels : Array[ScheduleStage]
 } derive(Eq, @debug.Debug)
 pub fn FixedMainScheduleOrder::FixedMainScheduleOrder() -> Self
+pub fn FixedMainScheduleOrder::equal(Self, Self) -> Bool
 pub fn FixedMainScheduleOrder::insert_after(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn FixedMainScheduleOrder::insert_before(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn FixedMainScheduleOrder::new(Array[ScheduleStage]) -> Self
+pub fn FixedMainScheduleOrder::not_equal(Self, Self) -> Bool
+pub fn FixedMainScheduleOrder::to_repr(Self) -> @debug.Repr
 
 pub struct FixedSchedulePropagationConfig {
   run_fixed_update : Bool
@@ -792,6 +815,7 @@ pub struct HotPatchChanges {
   mut revision : Int
 }
 pub fn HotPatchChanges::HotPatchChanges() -> Self
+pub fn HotPatchChanges::resource() -> @ecs.ResourceKey[Self]
 pub impl Resource for HotPatchChanges
 
 pub struct HotPatchPlugin {
@@ -801,6 +825,7 @@ pub fn HotPatchPlugin::HotPatchPlugin() -> Self
 pub struct HotPatched {
 }
 pub fn HotPatched::HotPatched() -> Self
+pub fn HotPatched::message() -> @ecs.MessageKey[Self]
 pub impl @ecs.Message for HotPatched
 
 pub struct In[T] {
@@ -812,10 +837,13 @@ pub fn[T] In::into_inner(Self[T]) -> T
 pub struct Local[T] {
   // private fields
 }
+pub fn[T : FromWorld] Local::access(@ecs.World) -> SystemAccess
 pub fn[T] Local::get(Self[T]) -> T
+pub fn[T : FromWorld] Local::init_state(@ecs.World) -> SystemParamState[Self[T]]
 pub fn[T] Local::read(Self[@ecs.MessageCursor[T]], ResMut[@ecs.Messages[T]]) -> Array[T]
 pub fn[T] Local::read_mut(Self[@ecs.MessageCursor[T]], ResMut[@ecs.Messages[T]]) -> Array[T]
 pub fn[T] Local::set(Self[T], T) -> Unit
+pub fn[T : FromWorld] Local::store(Self[T], SystemParamState[Self[T]]) -> Unit
 pub impl[T : FromWorld] SystemParam for Local[T]
 
 pub(all) enum LogLevel {
@@ -825,6 +853,9 @@ pub(all) enum LogLevel {
   Debug
   Trace
 } derive(Eq, @debug.Debug)
+pub fn LogLevel::equal(Self, Self) -> Bool
+pub fn LogLevel::not_equal(Self, Self) -> Bool
+pub fn LogLevel::to_repr(Self) -> @debug.Repr
 
 pub struct LogPlugin {
   level : LogLevel
@@ -833,6 +864,12 @@ pub struct LogPlugin {
   fmt_layer : ((LogRecord) -> Unit)?
 }
 pub fn LogPlugin::LogPlugin() -> Self
+pub fn LogPlugin::build(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn LogPlugin::cleanup(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn LogPlugin::finish(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn LogPlugin::is_unique(Self) -> Bool
+pub fn LogPlugin::name(Self) -> String
+pub fn LogPlugin::ready(Self, App[@ecs.World]) -> Bool
 pub fn LogPlugin::with_custom_layer(Self, (LogRecord) -> Unit) -> Self
 pub fn LogPlugin::with_filter(Self, String) -> Self
 pub fn LogPlugin::with_fmt_layer(Self, (LogRecord) -> Unit) -> Self
@@ -855,48 +892,71 @@ pub struct MainScheduleOrder {
   startup_labels : Array[ScheduleStage]
 } derive(Eq, @debug.Debug)
 pub fn MainScheduleOrder::MainScheduleOrder() -> Self
+pub fn MainScheduleOrder::equal(Self, Self) -> Bool
 pub fn MainScheduleOrder::insert_after(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn MainScheduleOrder::insert_before(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn MainScheduleOrder::insert_startup_after(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn MainScheduleOrder::insert_startup_before(Self, ScheduleStage, ScheduleStage) -> Self
 pub fn MainScheduleOrder::new(Array[ScheduleStage], Array[ScheduleStage]) -> Self
+pub fn MainScheduleOrder::not_equal(Self, Self) -> Bool
+pub fn MainScheduleOrder::to_repr(Self) -> @debug.Repr
 
 pub(all) enum NextState[S] {
   Unchanged
   Pending(S)
   PendingIfNeq(S)
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] NextState::equal(Self[S], Self[S]) -> Bool
+pub fn[S : Eq] NextState::not_equal(Self[S], Self[S]) -> Bool
 pub fn[S] NextState::reset(Self[S]) -> Self[S]
+pub fn[S : States] NextState::resource() -> @ecs.ResourceKey[Self[S]]
 pub fn[S] NextState::set(Self[S], S) -> Self[S]
 pub fn[S : Eq] NextState::set_if_neq(Self[S], S) -> Self[S]
+pub fn[S : @debug.Debug] NextState::to_repr(Self[S]) -> @debug.Repr
 pub impl[S : States] Resource for NextState[S]
 
 pub struct NoopPluginGroup {
 }
 pub fn NoopPluginGroup::NoopPluginGroup() -> Self
+pub fn NoopPluginGroup::build(Self) -> PluginGroupBuilder[@ecs.World]
+pub fn NoopPluginGroup::cleanup(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn NoopPluginGroup::finish(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn NoopPluginGroup::is_unique(Self) -> Bool
+pub fn NoopPluginGroup::name(Self) -> String
+pub fn NoopPluginGroup::ready(Self, App[@ecs.World]) -> Bool
 pub impl Plugin for NoopPluginGroup
 pub impl PluginGroup for NoopPluginGroup
 
 pub struct OnEnter[S] {
   state : S
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] OnEnter::equal(Self[S], Self[S]) -> Bool
 pub fn[S] OnEnter::new(S) -> Self[S]
+pub fn[S : Eq] OnEnter::not_equal(Self[S], Self[S]) -> Bool
 pub fn[S] OnEnter::state(Self[S]) -> S
+pub fn[S : @debug.Debug] OnEnter::to_repr(Self[S]) -> @debug.Repr
 
 pub struct OnExit[S] {
   state : S
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] OnExit::equal(Self[S], Self[S]) -> Bool
 pub fn[S] OnExit::new(S) -> Self[S]
+pub fn[S : Eq] OnExit::not_equal(Self[S], Self[S]) -> Bool
 pub fn[S] OnExit::state(Self[S]) -> S
+pub fn[S : @debug.Debug] OnExit::to_repr(Self[S]) -> @debug.Repr
 
 pub struct OnPointer[_] {
   event : @pointer_events.PointerEvent
 }
+pub fn[K] OnPointer::access(@ecs.World) -> SystemAccess
 pub fn[K] OnPointer::delta(Self[K]) -> @math.Vec2
 pub fn[K] OnPointer::distance(Self[K]) -> @math.Vec2
 pub fn[K] OnPointer::event(Self[K]) -> @pointer_events.PointerEvent
+pub fn[K] OnPointer::get(SystemParamState[Self[K]]) -> Self[K] raise
+pub fn[K] OnPointer::init_state(@ecs.World) -> SystemParamState[Self[K]]
 pub fn[K] OnPointer::pointer(Self[K]) -> Int
 pub fn[K] OnPointer::position(Self[K]) -> @math.Vec2
+pub fn[K] OnPointer::store(Self[K], SystemParamState[Self[K]]) -> Unit
 pub fn[K] OnPointer::target(Self[K]) -> @core.Entity?
 pub impl[K] SystemParam for OnPointer[K]
 
@@ -917,8 +977,11 @@ pub struct OnTransition[S] {
   entered : S
 } derive(Eq, @debug.Debug)
 pub fn[S] OnTransition::entered(Self[S]) -> S
+pub fn[S : Eq] OnTransition::equal(Self[S], Self[S]) -> Bool
 pub fn[S] OnTransition::exited(Self[S]) -> S
 pub fn[S] OnTransition::new(S, S) -> Self[S]
+pub fn[S : Eq] OnTransition::not_equal(Self[S], Self[S]) -> Bool
+pub fn[S : @debug.Debug] OnTransition::to_repr(Self[S]) -> @debug.Repr
 
 pub struct OptionalStateSource[S] {
   state : S
@@ -940,8 +1003,12 @@ pub struct ParamSet2[P0, P1] {
   state0 : SystemParamState[P0]
   state1 : SystemParamState[P1]
 }
+pub fn[P0 : SystemParam, P1 : SystemParam] ParamSet2::access(@ecs.World) -> SystemAccess
+pub fn[P0 : SystemParam, P1 : SystemParam] ParamSet2::get(SystemParamState[Self[P0, P1]]) -> Self[P0, P1] raise
+pub fn[P0 : SystemParam, P1 : SystemParam] ParamSet2::init_state(@ecs.World) -> SystemParamState[Self[P0, P1]]
 pub fn[P0, P1] ParamSet2::p0(Self[P0, P1]) -> P0
 pub fn[P0, P1] ParamSet2::p1(Self[P0, P1]) -> P1
+pub fn[P0 : SystemParam, P1 : SystemParam] ParamSet2::store(Self[P0, P1], SystemParamState[Self[P0, P1]]) -> Unit
 pub impl[P0 : SystemParam, P1 : SystemParam] SystemParam for ParamSet2[P0, P1]
 
 pub struct PickingEvents {
@@ -949,7 +1016,10 @@ pub struct PickingEvents {
 } derive(ToJson, @json.FromJson)
 pub fn PickingEvents::PickingEvents() -> Self
 pub fn PickingEvents::drain(Self) -> Array[@pointer_events.PointerEvent]
+pub fn PickingEvents::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PickingEvents::push(Self, @pointer_events.PointerEvent) -> Unit
+pub fn PickingEvents::resource() -> @ecs.ResourceKey[Self]
+pub fn PickingEvents::to_json(Self) -> Json
 pub impl Resource for PickingEvents
 
 pub struct PluginGroupBuilder[W] {
@@ -960,11 +1030,17 @@ pub fn[P : Plugin] PluginGroupBuilder::add(Self[@ecs.World], P) -> Self[@ecs.Wor
 pub fn[Target : Plugin, Insert : Plugin] PluginGroupBuilder::add_after(Self[@ecs.World], Target, Insert) -> Self[@ecs.World]
 pub fn[Target : Plugin, Insert : Plugin] PluginGroupBuilder::add_before(Self[@ecs.World], Target, Insert) -> Self[@ecs.World]
 pub fn[G : PluginGroup] PluginGroupBuilder::add_group(Self[@ecs.World], G) -> Self[@ecs.World]
+pub fn PluginGroupBuilder::build(Self[@ecs.World]) -> Self[@ecs.World]
 pub fn[W] PluginGroupBuilder::build_entries(Self[W]) -> Array[PluginGroupEntry[W]]
+pub fn PluginGroupBuilder::cleanup(Self[@ecs.World], App[@ecs.World]) -> App[@ecs.World]
 pub fn[P : Plugin] PluginGroupBuilder::contains(Self[@ecs.World], P) -> Bool
 pub fn[P : Plugin] PluginGroupBuilder::disable(Self[@ecs.World], P) -> Self[@ecs.World]
 pub fn[P : Plugin] PluginGroupBuilder::enable(Self[@ecs.World], P) -> Self[@ecs.World]
 pub fn[P : Plugin] PluginGroupBuilder::enabled(Self[@ecs.World], P) -> Bool
+pub fn PluginGroupBuilder::finish(Self[@ecs.World], App[@ecs.World]) -> App[@ecs.World]
+pub fn PluginGroupBuilder::is_unique(Self[@ecs.World]) -> Bool
+pub fn PluginGroupBuilder::name(Self[@ecs.World]) -> String
+pub fn PluginGroupBuilder::ready(Self[@ecs.World], App[@ecs.World]) -> Bool
 pub fn[P : Plugin] PluginGroupBuilder::set(Self[@ecs.World], P) -> Self[@ecs.World]
 pub fn[W] PluginGroupBuilder::start() -> Self[W]
 pub fn[W] PluginGroupBuilder::start_named(String) -> Self[W]
@@ -995,61 +1071,94 @@ pub(all) enum PluginsState {
   Finished
   Cleaned
 } derive(Eq, @debug.Debug)
+pub fn PluginsState::equal(Self, Self) -> Bool
+pub fn PluginsState::not_equal(Self, Self) -> Bool
+pub fn PluginsState::to_repr(Self) -> @debug.Repr
 
 pub struct PointerClick {
 }
+pub fn PointerClick::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerClick::source_label() -> String
 pub impl PointerObserverKind for PointerClick
 
 pub struct PointerDown {
 }
+pub fn PointerDown::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerDown::source_label() -> String
 pub impl PointerObserverKind for PointerDown
 
 pub struct PointerDrag {
 }
+pub fn PointerDrag::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerDrag::source_label() -> String
 pub impl PointerObserverKind for PointerDrag
 
 pub struct PointerDragEnd {
 }
+pub fn PointerDragEnd::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerDragEnd::source_label() -> String
 pub impl PointerObserverKind for PointerDragEnd
 
 pub struct PointerDragStart {
 }
+pub fn PointerDragStart::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerDragStart::source_label() -> String
 pub impl PointerObserverKind for PointerDragStart
 
 pub struct PointerEnter {
 }
+pub fn PointerEnter::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerEnter::source_label() -> String
 pub impl PointerObserverKind for PointerEnter
 
 pub struct PointerLeave {
 }
+pub fn PointerLeave::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerLeave::source_label() -> String
 pub impl PointerObserverKind for PointerLeave
 
 pub struct PointerMove {
 }
+pub fn PointerMove::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerMove::source_label() -> String
 pub impl PointerObserverKind for PointerMove
 
 pub struct PointerOut {
 }
+pub fn PointerOut::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerOut::source_label() -> String
 pub impl PointerObserverKind for PointerOut
 
 pub struct PointerOver {
 }
+pub fn PointerOver::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerOver::source_label() -> String
 pub impl PointerObserverKind for PointerOver
 
 pub struct PointerUp {
 }
+pub fn PointerUp::event_kind() -> @pointer_events.PointerEventKind
+pub fn PointerUp::source_label() -> String
 pub impl PointerObserverKind for PointerUp
 
 pub struct Populated[D, F] {
   query : @ecs.Query[D, F]
 }
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Populated::access(@ecs.World) -> SystemAccess
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Populated::get(SystemParamState[Self[D, F]]) -> Self[D, F] raise
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Populated::init_state(@ecs.World) -> SystemParamState[Self[D, F]]
 pub fn[D, F] Populated::query(Self[D, F]) -> @ecs.Query[D, F]
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Populated::store(Self[D, F], SystemParamState[Self[D, F]]) -> Unit
 pub impl[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] SystemParam for Populated[D, F]
 
 pub struct PreviousState[S] {
   value : S
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] PreviousState::equal(Self[S], Self[S]) -> Bool
 pub fn[S] PreviousState::get(Self[S]) -> S
+pub fn[S : Eq] PreviousState::not_equal(Self[S], Self[S]) -> Bool
+pub fn[S : States] PreviousState::resource() -> @ecs.ResourceKey[Self[S]]
+pub fn[S : @debug.Debug] PreviousState::to_repr(Self[S]) -> @debug.Repr
 pub impl[S : States] Resource for PreviousState[S]
 
 type QuerySystemAccess
@@ -1059,22 +1168,27 @@ pub struct Res[T] {
   scope : SystemParamScope?
   key_id : Int?
 }
+pub fn[T : Resource] Res::access(@ecs.World) -> SystemAccess
 pub fn[T : Resource] Res::added(Self[T]) -> Int64
 pub fn[T : Resource] Res::changed_by(Self[T]) -> String?
 pub fn[T] Res::get(Self[T]) -> T
+pub fn[T : Resource] Res::init_state(@ecs.World) -> SystemParamState[Self[T]]
 pub fn[T : Resource] Res::is_added(Self[T]) -> Bool
 pub fn[T : Resource] Res::is_changed(Self[T]) -> Bool
 pub fn[T : Resource] Res::last_changed(Self[T]) -> Int64
+pub fn[T : Resource] Res::store(Self[T], SystemParamState[Self[T]]) -> Unit
 pub impl[T : Resource] SystemParam for Res[T]
 
 pub struct ResMut[T] {
   scope : SystemParamScope?
   key : @ecs.ResourceKey[T]?
 }
+pub fn[T : Resource] ResMut::access(@ecs.World) -> SystemAccess
 pub fn[T] ResMut::added(Self[T]) -> Int64
 pub fn[T] ResMut::changed_by(Self[T]) -> String?
 #callsite(autofill(loc))
 pub fn[T] ResMut::get(Self[T], loc~ : SourceLoc) -> T
+pub fn[T : Resource] ResMut::init_state(@ecs.World) -> SystemParamState[Self[T]]
 pub fn[T] ResMut::is_active(Self[T]) -> Bool
 pub fn[T : Resource] ResMut::is_added(Self[T]) -> Bool
 pub fn[T : Resource] ResMut::is_changed(Self[T]) -> Bool
@@ -1091,6 +1205,7 @@ pub fn[T] ResMut::set_added(Self[T], loc~ : SourceLoc) -> Unit
 pub fn[T] ResMut::set_changed(Self[T], loc~ : SourceLoc) -> Unit
 #callsite(autofill(loc))
 pub fn[T : Eq] ResMut::set_if_neq(Self[T], T, loc~ : SourceLoc) -> Bool
+pub fn[T : Resource] ResMut::store(Self[T], SystemParamState[Self[T]]) -> Unit
 #callsite(autofill(loc))
 pub fn[T] ResMut::update(Self[T], (T) -> T, loc~ : SourceLoc) -> Unit
 pub fn[T : @ecs.Message] ResMut::write(Self[@ecs.Messages[T]], T) -> Int
@@ -1116,6 +1231,9 @@ pub(all) enum RunFixedMainLoopSystems {
   FixedMainLoop
   AfterFixedMainLoop
 } derive(Eq, @debug.Debug)
+pub fn RunFixedMainLoopSystems::equal(Self, Self) -> Bool
+pub fn RunFixedMainLoopSystems::not_equal(Self, Self) -> Bool
+pub fn RunFixedMainLoopSystems::to_repr(Self) -> @debug.Repr
 
 pub struct Schedule {
   label : ScheduleStage
@@ -1140,6 +1258,9 @@ pub(all) enum ScheduleBuildLogLevel {
   ScheduleBuildWarn
   ScheduleBuildError
 } derive(Eq, @debug.Debug)
+pub fn ScheduleBuildLogLevel::equal(Self, Self) -> Bool
+pub fn ScheduleBuildLogLevel::not_equal(Self, Self) -> Bool
+pub fn ScheduleBuildLogLevel::to_repr(Self) -> @debug.Repr
 
 pub struct ScheduleBuildSettings {
   ambiguity_detection : ScheduleBuildLogLevel
@@ -1150,14 +1271,17 @@ pub struct ScheduleBuildSettings {
 } derive(Eq, @debug.Debug)
 pub fn ScheduleBuildSettings::ambiguity_detection(Self) -> ScheduleBuildLogLevel
 pub fn ScheduleBuildSettings::auto_insert_apply_deferred(Self) -> Bool
+pub fn ScheduleBuildSettings::equal(Self, Self) -> Bool
 pub fn ScheduleBuildSettings::hierarchy_detection(Self) -> ScheduleBuildLogLevel
 pub fn ScheduleBuildSettings::new() -> Self
+pub fn ScheduleBuildSettings::not_equal(Self, Self) -> Bool
 pub fn ScheduleBuildSettings::report_sets(Self) -> Bool
 pub fn ScheduleBuildSettings::set_ambiguity_detection(Self, ScheduleBuildLogLevel) -> Self
 pub fn ScheduleBuildSettings::set_auto_insert_apply_deferred(Self, Bool) -> Self
 pub fn ScheduleBuildSettings::set_hierarchy_detection(Self, ScheduleBuildLogLevel) -> Self
 pub fn ScheduleBuildSettings::set_report_sets(Self, Bool) -> Self
 pub fn ScheduleBuildSettings::set_use_shortnames(Self, Bool) -> Self
+pub fn ScheduleBuildSettings::to_repr(Self) -> @debug.Repr
 pub fn ScheduleBuildSettings::use_shortnames(Self) -> Bool
 
 pub struct ScheduleGraphSettings {
@@ -1176,6 +1300,12 @@ pub(all) enum ScheduleRunnerMode {
 pub struct ScheduleRunnerPlugin {
   mode : ScheduleRunnerMode
 }
+pub fn ScheduleRunnerPlugin::build(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn ScheduleRunnerPlugin::cleanup(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn ScheduleRunnerPlugin::finish(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn ScheduleRunnerPlugin::is_unique(Self) -> Bool
+pub fn ScheduleRunnerPlugin::name(Self) -> String
+pub fn ScheduleRunnerPlugin::ready(Self, App[@ecs.World]) -> Bool
 pub fn ScheduleRunnerPlugin::run_loop(Float) -> Self
 pub fn ScheduleRunnerPlugin::run_once() -> Self
 pub impl Plugin for ScheduleRunnerPlugin
@@ -1210,19 +1340,29 @@ pub(all) enum ScheduleStage {
   Last
   Custom(String)
 } derive(Eq, @debug.Debug)
+pub fn ScheduleStage::equal(Self, Self) -> Bool
+pub fn ScheduleStage::not_equal(Self, Self) -> Bool
+pub fn ScheduleStage::to_repr(Self) -> @debug.Repr
 
 pub struct Single[D, F] {
   value : D
   query : @ecs.Query[D, F]
 }
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Single::access(@ecs.World) -> SystemAccess
 pub fn[D, F] Single::get(Self[D, F]) -> D
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Single::init_state(@ecs.World) -> SystemParamState[Self[D, F]]
+pub fn[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] Single::store(Self[D, F], SystemParamState[Self[D, F]]) -> Unit
 pub impl[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] SystemParam for Single[D, F]
 
 pub struct State[S] {
   value : S
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] State::equal(Self[S], Self[S]) -> Bool
 pub fn[S] State::get(Self[S]) -> S
 pub fn[S] State::new(S) -> Self[S]
+pub fn[S : Eq] State::not_equal(Self[S], Self[S]) -> Bool
+pub fn[S : States] State::resource() -> @ecs.ResourceKey[Self[S]]
+pub fn[S : @debug.Debug] State::to_repr(Self[S]) -> @debug.Repr
 pub impl[S : States] Resource for State[S]
 
 pub struct StateResourceKeys[S] {
@@ -1238,6 +1378,10 @@ pub struct StateTransitionEvent[S] {
   entered : S?
   allow_same_state_transitions : Bool
 } derive(Eq, @debug.Debug)
+pub fn[S : Eq] StateTransitionEvent::equal(Self[S], Self[S]) -> Bool
+pub fn[S : Eq] StateTransitionEvent::not_equal(Self[S], Self[S]) -> Bool
+pub fn[S : States] StateTransitionEvent::resource() -> @ecs.ResourceKey[Self[S]]
+pub fn[S : @debug.Debug] StateTransitionEvent::to_repr(Self[S]) -> @debug.Repr
 pub impl[S : States] Resource for StateTransitionEvent[S]
 
 pub(all) enum StateTransitionSystems {
@@ -1246,10 +1390,19 @@ pub(all) enum StateTransitionSystems {
   TransitionSchedules
   EnterSchedules
 } derive(Eq, @debug.Debug)
+pub fn StateTransitionSystems::equal(Self, Self) -> Bool
+pub fn StateTransitionSystems::not_equal(Self, Self) -> Bool
+pub fn StateTransitionSystems::to_repr(Self) -> @debug.Repr
 
 pub struct StatesPlugin {
 }
 pub fn StatesPlugin::StatesPlugin() -> Self
+pub fn StatesPlugin::build(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn StatesPlugin::cleanup(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn StatesPlugin::finish(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn StatesPlugin::is_unique(Self) -> Bool
+pub fn StatesPlugin::name(Self) -> String
+pub fn StatesPlugin::ready(Self, App[@ecs.World]) -> Bool
 pub impl Plugin for StatesPlugin
 
 type Stepping
@@ -1265,6 +1418,7 @@ pub fn Stepping::is_enabled(Self) -> Bool
 pub fn Stepping::never_run(Self, ScheduleStage, String) -> Self
 pub fn Stepping::new() -> Self
 pub fn Stepping::remove_schedule(Self, ScheduleStage) -> Self
+pub fn Stepping::resource() -> @ecs.ResourceKey[Self]
 pub fn Stepping::schedules(Self) -> Array[ScheduleStage]
 pub fn Stepping::set_breakpoint(Self, ScheduleStage, String) -> Self
 pub fn Stepping::step_frame(Self) -> Self
@@ -1276,6 +1430,9 @@ pub(all) enum SteppingAction {
   Continue
   Step
 } derive(Eq, @debug.Debug)
+pub fn SteppingAction::equal(Self, Self) -> Bool
+pub fn SteppingAction::not_equal(Self, Self) -> Bool
+pub fn SteppingAction::to_repr(Self) -> @debug.Repr
 
 pub struct SubApp[W] {
   mut world : W
@@ -1408,6 +1565,9 @@ pub fn[W, S] SystemConfig::run_if_stateful(Self[W], S, (W, RunConditionState[S])
 pub struct SystemId {
   index : Int
 } derive(Eq, @debug.Debug)
+pub fn SystemId::equal(Self, Self) -> Bool
+pub fn SystemId::not_equal(Self, Self) -> Bool
+pub fn SystemId::to_repr(Self) -> @debug.Repr
 
 pub struct SystemParamScope {
   // private fields
@@ -1430,6 +1590,9 @@ pub(all) enum SystemSteppingBehavior {
   Break
   Continue
 } derive(Eq, @debug.Debug)
+pub fn SystemSteppingBehavior::equal(Self, Self) -> Bool
+pub fn SystemSteppingBehavior::not_equal(Self, Self) -> Bool
+pub fn SystemSteppingBehavior::to_repr(Self) -> @debug.Repr
 
 pub(all) struct TaskPoolOptions {
   min_total_threads : Int
@@ -1440,6 +1603,7 @@ pub(all) struct TaskPoolOptions {
 } derive(@debug.Debug)
 pub fn TaskPoolOptions::TaskPoolOptions() -> Self
 pub fn TaskPoolOptions::create_default_pools(Self) -> Unit
+pub fn TaskPoolOptions::to_repr(Self) -> @debug.Repr
 pub fn TaskPoolOptions::with_num_threads(Int) -> Self
 
 pub(all) struct TaskPoolPlugin {
@@ -1447,6 +1611,7 @@ pub(all) struct TaskPoolPlugin {
 } derive(@debug.Debug)
 pub fn TaskPoolPlugin::TaskPoolPlugin() -> Self
 pub fn TaskPoolPlugin::build(Self, App[@ecs.World]) -> App[@ecs.World]
+pub fn TaskPoolPlugin::to_repr(Self) -> @debug.Repr
 
 pub(all) struct TaskPoolThreadAssignmentPolicy {
   min_threads : Int
@@ -1456,6 +1621,7 @@ pub(all) struct TaskPoolThreadAssignmentPolicy {
 pub fn TaskPoolThreadAssignmentPolicy::default_async_compute() -> Self
 pub fn TaskPoolThreadAssignmentPolicy::default_compute() -> Self
 pub fn TaskPoolThreadAssignmentPolicy::default_io() -> Self
+pub fn TaskPoolThreadAssignmentPolicy::to_repr(Self) -> @debug.Repr
 
 pub struct TerminalCtrlCHandlerPlugin {
 }
@@ -1468,6 +1634,9 @@ pub(all) enum TimelineTraceCategory {
   RenderQueue
   Counter
 } derive(Eq, @debug.Debug)
+pub fn TimelineTraceCategory::equal(Self, Self) -> Bool
+pub fn TimelineTraceCategory::not_equal(Self, Self) -> Bool
+pub fn TimelineTraceCategory::to_repr(Self) -> @debug.Repr
 
 pub struct TimelineTraceCounter {
   name : String
@@ -1497,7 +1666,13 @@ pub struct ValidateParentHasComponentPlugin[_] {
   schedule : ScheduleStage
 }
 pub fn[C] ValidateParentHasComponentPlugin::ValidateParentHasComponentPlugin() -> Self[C]
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::build(Self[C], App[@ecs.World]) -> App[@ecs.World]
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::cleanup(Self[C], App[@ecs.World]) -> App[@ecs.World]
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::finish(Self[C], App[@ecs.World]) -> App[@ecs.World]
 pub fn[C] ValidateParentHasComponentPlugin::in_schedule(ScheduleStage) -> Self[C]
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::is_unique(Self[C]) -> Bool
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::name(Self[C]) -> String
+pub fn[C : @ecs.Component + ValidateParentHasComponentTarget] ValidateParentHasComponentPlugin::ready(Self[C], App[@ecs.World]) -> Bool
 pub impl[C : @ecs.Component + ValidateParentHasComponentTarget] Plugin for ValidateParentHasComponentPlugin[C]
 
 // Type aliases

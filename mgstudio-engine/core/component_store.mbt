@@ -22,7 +22,7 @@ pub struct ComponentStore[T] {
 
 ///|
 pub fn[T] ComponentStore::new() -> ComponentStore[T] {
-  { storage: SparseSet::new() }
+  { storage: SparseSet::new(), }
 }
 
 ///|

@@ -62,7 +62,7 @@ impl[P : @app.SystemParam] @app.SystemParam for MovementParam[P] with fn init_st
   world,
 ) {
   let state = P::init_state(world)
-  @app.SystemParamState::new(fn() raise { { query: P::get(state), state } }, fn(
+  @app.SystemParamState::new(fn() raise { { query: P::get(state), state, } }, fn(
     value : MovementParam[P],
   ) {
     P::store(value.query, value.state)
@@ -97,8 +97,8 @@ fn MovementSystemParam::integrate(self : MovementSystemParam) -> Int {
 
 ///|
 fn spawn(commands : @app.Commands) -> Unit {
-  commands.spawn((Position::{ x: 0 }, Velocity::{ dx: 1 })) |> ignore
-  commands.spawn((Position::{ x: 10 }, Velocity::{ dx: -2 })) |> ignore
+  commands.spawn((Position::{ x: 0, }, Velocity::{ dx: 1, })) |> ignore
+  commands.spawn((Position::{ x: 10, }, Velocity::{ dx: -2, })) |> ignore
 }
 
 ///|

@@ -133,7 +133,7 @@ pub(all) struct ImeCursorRange {
 
 ///|
 pub fn ImeCursorRange::new(start : Int, end : Int) -> ImeCursorRange {
-  { start, end }
+  { start, end, }
 }
 
 ///|
@@ -451,3 +451,130 @@ pub impl @ecs.Message for AppLifecycle with fn message() {
 pub impl @ecs.Message for Ime with fn message() {
   ecs_key_ime
 }
+
+///|
+pub extend AppLifecycle with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend AppLifecycle with Debug::{to_repr}
+
+///|
+pub extend AppLifecycle with Eq::{not_equal, equal}
+
+///|
+pub extend CursorEntered with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend CursorEntered with Eq::{not_equal, equal}
+
+///|
+pub extend CursorLeft with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend CursorLeft with Eq::{not_equal, equal}
+
+///|
+pub extend CursorMoved with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend FileDragAndDrop with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend FileDragAndDrop with Eq::{not_equal, equal}
+
+///|
+pub extend Ime with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend Ime with Eq::{not_equal, equal}
+
+///|
+pub extend ImeCursorRange with Debug::{to_repr}
+
+///|
+pub extend ImeCursorRange with Eq::{not_equal, equal}
+
+///|
+pub extend RequestRedraw with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend RequestRedraw with Eq::{not_equal, equal}
+
+///|
+pub extend WindowBackendScaleFactorChanged with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend WindowBackendScaleFactorChanged with Eq::{not_equal, equal}
+
+///|
+pub extend WindowCloseRequested with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowCloseRequested with Eq::{not_equal, equal}
+
+///|
+pub extend WindowClosed with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowClosed with Eq::{not_equal, equal}
+
+///|
+pub extend WindowClosing with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowClosing with Eq::{not_equal, equal}
+
+///|
+pub extend WindowCreated with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowCreated with Eq::{not_equal, equal}
+
+///|
+pub extend WindowDestroyed with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowDestroyed with Eq::{not_equal, equal}
+
+///|
+pub extend WindowEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowFocused with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowFocused with Eq::{not_equal, equal}
+
+///|
+pub extend WindowMoved with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowMoved with Eq::{not_equal, equal}
+
+///|
+pub extend WindowOccluded with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowOccluded with Eq::{not_equal, equal}
+
+///|
+pub extend WindowResized with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowResized with Eq::{not_equal, equal}
+
+///|
+pub extend WindowScaleFactorChanged with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend WindowScaleFactorChanged with Eq::{not_equal, equal}
+
+///|
+pub extend WindowThemeChanged with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WindowThemeChanged with Eq::{not_equal, equal}

@@ -235,7 +235,7 @@ pub fn LdtkTileEnumTags::new(
   tags : Array[String],
   source_enum_uid : Int?,
 ) -> LdtkTileEnumTags {
-  { tags, source_enum_uid }
+  { tags, source_enum_uid, }
 }
 
 ///|
@@ -820,7 +820,7 @@ fn ldtk_decode_level_neighbours(json : Json) -> Array[NeighbourLevel] {
     let object = ldtk_json_object(value)
     let level_iid = ldtk_string_or_default(object, "levelIid", "")
     if level_iid != "" {
-      out.push({ dir: ldtk_string_or_default(object, "dir", ""), level_iid })
+      out.push({ dir: ldtk_string_or_default(object, "dir", ""), level_iid, })
     }
   }
   out
@@ -1059,7 +1059,7 @@ fn ldtk_decode_definitions(json : Json) -> Definitions {
     ) {
     tilesets.push(ldtk_decode_tileset_definition(tileset_json))
   }
-  { entities, layers, tilesets }
+  { entities, layers, tilesets, }
 }
 
 ///|

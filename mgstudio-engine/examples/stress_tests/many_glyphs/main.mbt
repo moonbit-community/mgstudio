@@ -36,7 +36,7 @@ impl @app.Resource for Args with fn resource() {
 
 ///|
 fn parse_args() -> Args {
-  let args = Args::{ no_ui: false, no_text2d: false, recompute_text: false }
+  let args = Args::{ no_ui: false, no_text2d: false, recompute_text: false, }
   for arg in @env.args() {
     match arg {
       "--no-ui" => args.no_ui = true

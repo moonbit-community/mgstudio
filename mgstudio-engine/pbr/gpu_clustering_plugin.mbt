@@ -43,12 +43,12 @@ pub struct ClusteringRasterPipelineKey {
 
 ///|
 pub fn ClusteringRasterPipelineKey::count_pass() -> ClusteringRasterPipelineKey {
-  { populate_pass: false }
+  { populate_pass: false, }
 }
 
 ///|
 pub fn ClusteringRasterPipelineKey::new_populate_pass() -> ClusteringRasterPipelineKey {
-  { populate_pass: true }
+  { populate_pass: true, }
 }
 
 ///|
@@ -65,12 +65,12 @@ pub struct ClusteringAllocationPipelineKey {
 
 ///|
 pub fn ClusteringAllocationPipelineKey::local_pass() -> ClusteringAllocationPipelineKey {
-  { global_pass: false }
+  { global_pass: false, }
 }
 
 ///|
 pub fn ClusteringAllocationPipelineKey::new_global_pass() -> ClusteringAllocationPipelineKey {
-  { global_pass: true }
+  { global_pass: true, }
 }
 
 ///|
@@ -221,7 +221,7 @@ pub struct GpuClusteringPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GpuClusteringPlugin::GpuClusteringPlugin() -> GpuClusteringPlugin {
-  GpuClusteringPlugin::{  }
+  GpuClusteringPlugin::{ }
 }
 
 ///|
@@ -777,7 +777,7 @@ pub fn ClusteringAllocationPipeline::specialize(
 
 ///|
 pub fn SpecializedClusteringRasterPipelines::SpecializedClusteringRasterPipelines() -> SpecializedClusteringRasterPipelines {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -809,7 +809,7 @@ pub fn SpecializedClusteringRasterPipelines::queue(
 
 ///|
 pub fn SpecializedClusteringZSlicingPipelines::SpecializedClusteringZSlicingPipelines() -> SpecializedClusteringZSlicingPipelines {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -835,7 +835,7 @@ pub fn SpecializedClusteringZSlicingPipelines::queue(
 
 ///|
 pub fn SpecializedClusteringAllocationPipelines::SpecializedClusteringAllocationPipelines() -> SpecializedClusteringAllocationPipelines {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -867,7 +867,7 @@ pub fn SpecializedClusteringAllocationPipelines::queue(
 
 ///|
 pub fn ClusterableObjectZSlice::ClusterableObjectZSlice() -> ClusterableObjectZSlice {
-  { object_index: 0U, object_type: 0U, z_slice: 0U }
+  { object_index: 0U, object_type: 0U, z_slice: 0U, }
 }
 
 ///|
@@ -889,7 +889,7 @@ pub fn ClusterRasterIndirectDrawParams::new(
   base_vertex : UInt,
   first_instance : UInt,
 ) -> ClusterRasterIndirectDrawParams {
-  { index_count, instance_count, first_index, base_vertex, first_instance }
+  { index_count, instance_count, first_index, base_vertex, first_instance, }
 }
 
 ///|
@@ -1152,7 +1152,7 @@ pub fn ViewClusteringLastFrameStatistics::new(
   index_list_size : UInt,
   farthest_z : Float,
 ) -> ViewClusteringLastFrameStatistics {
-  { index_list_size, farthest_z }
+  { index_list_size, farthest_z, }
 }
 
 ///|
@@ -1271,7 +1271,7 @@ pub fn ViewClusteringReadbackData::last_frame_statistics(
 
 ///|
 pub fn RenderViewClusteringReadbackData::RenderViewClusteringReadbackData() -> RenderViewClusteringReadbackData {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -1572,7 +1572,7 @@ pub fn GpuClusteringMeshBuffers::GpuClusteringMeshBuffers(
       gpu_clustering_mesh_u32le_bytes(gpu_clustering_indices()),
     )
   index_buffer.set_label("GPU clustering index buffer")
-  { vertex_buffer, index_buffer }
+  { vertex_buffer, index_buffer, }
 }
 
 ///|
@@ -2312,7 +2312,7 @@ fn gpu_clustering_resolve_view_pipelines(
     is Some(populate) else {
     return None
   }
-  Some({ z_slicing, count, allocation_local, allocation_global, populate })
+  Some({ z_slicing, count, allocation_local, allocation_global, populate, })
 }
 
 ///|
@@ -2535,7 +2535,7 @@ pub fn gpu_clustering_cluster_on_gpu_commands(
       command_encoder, view_gpu_clustering_buffers, staging_buffer,
     ),
   )
-  Some({ view_clustering_readback_data, staging_buffer })
+  Some({ view_clustering_readback_data, staging_buffer, })
 }
 
 ///|
@@ -3217,4 +3217,122 @@ fn gpu_clustering_configure_render_app_finish(
 ///|
 pub impl @app.Plugin for GpuClusteringPlugin with fn finish(_self, app) {
   @render.try_with_render_app(app, gpu_clustering_configure_render_app_finish)
+}
+
+///|
+pub extend ClusterMetadata with Debug::{to_repr}
+
+///|
+pub extend ClusterMetadata with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterRasterIndirectDrawParams with Debug::{to_repr}
+
+///|
+pub extend ClusterRasterIndirectDrawParams with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterableObjectZSlice with Debug::{to_repr}
+
+///|
+pub extend ClusterableObjectZSlice with Eq::{not_equal, equal}
+
+///|
+pub extend ClusteringAllocationPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ClusteringAllocationPipelineKey with Debug::{to_repr}
+
+///|
+pub extend ClusteringAllocationPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend ClusteringRasterPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ClusteringRasterPipelineKey with Debug::{to_repr}
+
+///|
+pub extend ClusteringRasterPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend ClusteringZSlicingPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend GpuClusteringMeshBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend GpuClusteringPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend GpuClusteringPluginState with Debug::{to_repr}
+
+///|
+pub extend GpuClusteringPluginState with Eq::{not_equal, equal}
+
+///|
+pub extend GpuClusteringStep with Debug::{to_repr}
+
+///|
+pub extend GpuClusteringStep with Eq::{not_equal, equal}
+
+///|
+pub extend RenderViewClusteringReadbackData with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpecializedClusteringAllocationPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpecializedClusteringRasterPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpecializedClusteringZSlicingPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ViewClusteringBindGroups with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewClusteringDummyTexture with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewClusteringLastFrameStatistics with Debug::{to_repr}
+
+///|
+pub extend ViewClusteringLastFrameStatistics with Eq::{not_equal, equal}
+
+///|
+pub extend ViewGpuClusteringBuffers with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewGpuClusteringPipelineIds with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

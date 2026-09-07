@@ -40,15 +40,15 @@ pub fn[T] register_custom_mesh2d_pipeline_world(@ecs.World, type_name~ : String,
 
 pub fn render2d_create_render_target(@ecs.World, Int, Int, Bool) -> @asset.Handle[@image.Image]
 
-pub fn render2d_create_render_target_ecs(Int, Int, Bool) -> @asset.Handle[@image.Image]
+pub fn render2d_create_render_target_ecs(@ecs.World, Int, Int, Bool) -> @asset.Handle[@image.Image]
 
-pub fn render2d_diagnostic_execute_cpu_ms() -> Float
+pub fn render2d_diagnostic_execute_cpu_ms(@ecs.World) -> Float
 
-pub fn render2d_diagnostic_prepared_camera_count() -> Int
+pub fn render2d_diagnostic_prepared_camera_count(@ecs.World) -> Int
 
-pub fn render2d_diagnostic_queue_cpu_ms() -> Float
+pub fn render2d_diagnostic_queue_cpu_ms(@ecs.World) -> Float
 
-pub fn render2d_diagnostic_queued_draw_item_count() -> Int
+pub fn render2d_diagnostic_queued_draw_item_count(@ecs.World) -> Int
 
 pub fn render2d_plugin_ecs(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
@@ -80,7 +80,7 @@ pub let render2d_set_render : String
 
 pub let render2d_set_transparent_2d : String
 
-pub fn render2d_upload_mesh_handle(@asset.Handle[@mesh.Mesh]) -> Int
+pub fn render2d_upload_mesh_handle(@ecs.World, @asset.Handle[@mesh.Mesh]) -> Int
 
 pub fn render2d_viewport_to_world_2d(@ecs.World, @math.Vec2) -> @math.Vec2?
 
@@ -102,6 +102,12 @@ pub fn sprite_render_plugin_ecs(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub struct SpriteRenderPlugin {
 }
 pub fn SpriteRenderPlugin::SpriteRenderPlugin() -> Self
+pub fn SpriteRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpriteRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpriteRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpriteRenderPlugin::is_unique(Self) -> Bool
+pub fn SpriteRenderPlugin::name(Self) -> String
+pub fn SpriteRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SpriteRenderPlugin
 
 // Type aliases
@@ -132,6 +138,8 @@ pub using @wireframe2d {type NoWireframe2d}
 pub using @render {type OverlaySpriteUvScissor}
 
 pub using @render {type OverlaySpriteUvScissorSlices}
+
+pub using @render {type Render2dDiagnostics}
 
 pub using @render {type Render2dEcsPlugin}
 
@@ -164,4 +172,3 @@ pub using @wireframe2d {type Wireframe2dMaterial}
 pub using @wireframe2d {type Wireframe2dPlugin}
 
 // Traits
-

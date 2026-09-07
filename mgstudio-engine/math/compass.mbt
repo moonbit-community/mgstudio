@@ -31,3 +31,15 @@ pub(all) enum CompassOctant {
   West
   NorthWest
 } derive(Eq, Debug)
+
+///|
+pub extend CompassOctant with Debug::{to_repr}
+
+///|
+pub extend CompassOctant with Eq::{not_equal, equal}
+
+///|
+pub extend CompassQuadrant with Debug::{to_repr}
+
+///|
+pub extend CompassQuadrant with Eq::{not_equal, equal}

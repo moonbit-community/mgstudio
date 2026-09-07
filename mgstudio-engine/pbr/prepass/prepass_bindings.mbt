@@ -40,5 +40,5 @@ pub fn render3d_prepass_bindings(
   motion_vector : Bool,
   deferred : Bool,
 ) -> PrepassBindings3d {
-  { depth, normal, motion_vector, deferred }
+  { depth, normal, motion_vector, deferred, }
 }

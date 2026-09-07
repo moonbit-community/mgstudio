@@ -165,7 +165,7 @@ fn meshlet_visibility_buffer_raster_execution_event(
   label? : String = "",
   operation_label? : String = "",
 ) -> MeshletVisibilityBufferRasterExecutionEvent {
-  { kind, label, operation_label }
+  { kind, label, operation_label, }
 }
 
 ///|
@@ -1302,4 +1302,22 @@ pub fn MeshletVisibilityBufferRasterState::last_rightmost_slot(
   self : MeshletVisibilityBufferRasterState,
 ) -> Int {
   self.last_rightmost_slot
+}
+
+///|
+pub extend MeshletVisibilityBufferRasterExecutionEvent with Debug::{to_repr}
+
+///|
+pub extend MeshletVisibilityBufferRasterExecutionEvent with Eq::{
+  not_equal,
+  equal,
+}
+
+///|
+pub extend MeshletVisibilityBufferRasterExecutionEventKind with Debug::{to_repr}
+
+///|
+pub extend MeshletVisibilityBufferRasterExecutionEventKind with Eq::{
+  not_equal,
+  equal,
 }

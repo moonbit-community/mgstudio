@@ -146,7 +146,7 @@ fn setup(world : @ecs.World) -> Unit {
       .insert(
         (
           @hierarchy.Parent::new(panel),
-          @ui.Node::{ ..Node(), min_width: Px(100.0F), min_height: Px(100.0F) },
+          @ui.Node::{ ..Node(), min_width: Px(100.0F), min_height: Px(100.0F), },
           @ui.BackgroundColor::new(@color.Color::srgb(0.88F, 1.0F, 1.0F)),
           @ui.ImageNode::new(icon),
         ),

@@ -25,7 +25,7 @@ pub struct ChromaticAberration {
 
 ///|
 pub fn ChromaticAberration::ChromaticAberration() -> ChromaticAberration {
-  { color_lut: None, intensity: 0.02F, max_samples: 8 }
+  { color_lut: None, intensity: 0.02F, max_samples: 8, }
 }
 
 ///|
@@ -35,7 +35,7 @@ pub fn ChromaticAberration::new(
 ) -> ChromaticAberration {
   let safe_intensity = if intensity < 0.0F { 0.0F } else { intensity }
   let safe_max_samples = if max_samples <= 0 { 1 } else { max_samples }
-  { color_lut: None, intensity: safe_intensity, max_samples: safe_max_samples }
+  { color_lut: None, intensity: safe_intensity, max_samples: safe_max_samples, }
 }
 
 ///|
@@ -51,7 +51,7 @@ pub fn ChromaticAberration::with_intensity(
   self : ChromaticAberration,
   intensity : Float,
 ) -> ChromaticAberration {
-  { ..self, intensity: intensity.max(0.0F) }
+  { ..self, intensity: intensity.max(0.0F), }
 }
 
 ///|
@@ -59,7 +59,7 @@ pub fn ChromaticAberration::with_max_samples(
   self : ChromaticAberration,
   max_samples : Int,
 ) -> ChromaticAberration {
-  { ..self, max_samples: max_samples.max(1) }
+  { ..self, max_samples: max_samples.max(1), }
 }
 
 ///|
@@ -110,3 +110,20 @@ pub fn chromatic_aberration_sample_offsets(
   }
   offsets
 }
+
+///|
+pub extend ChromaticAberration with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ChromaticAberration with @json.FromJson::{from_json}
+
+///|
+pub extend ChromaticAberration with ToJson::{to_json}
+
+///|
+pub extend ChromaticAberrationUniform with @json.FromJson::{from_json}
+
+///|
+pub extend ChromaticAberrationUniform with ToJson::{to_json}

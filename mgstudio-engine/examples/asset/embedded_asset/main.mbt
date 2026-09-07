@@ -21,7 +21,7 @@ struct EmbeddedAssetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 fn EmbeddedAssetPlugin::EmbeddedAssetPlugin() -> EmbeddedAssetPlugin {
-  EmbeddedAssetPlugin::{  }
+  EmbeddedAssetPlugin::{ }
 }
 
 ///|

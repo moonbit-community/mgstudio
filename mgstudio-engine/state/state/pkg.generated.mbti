@@ -85,4 +85,3 @@ pub(open) trait States : Eq + @debug.Debug {
   fn debug_name(Self) -> String
   fn dependency_depth(Self) -> Int = _
 }
-

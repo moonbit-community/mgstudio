@@ -39,4 +39,3 @@ pub impl @ecs.TriggerEvent for TextUpdate
 // Type aliases
 
 // Traits
-

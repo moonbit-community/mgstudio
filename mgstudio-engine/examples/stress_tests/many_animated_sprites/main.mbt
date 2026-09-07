@@ -37,7 +37,7 @@ struct PrintingTimer {
 
 ///|
 fn PrintingTimer::PrintingTimer() -> PrintingTimer {
-  { timer: @time.Timer::from_seconds(1.0F, Repeating) }
+  { timer: @time.Timer::from_seconds(1.0F, Repeating), }
 }
 
 ///|
@@ -187,7 +187,7 @@ fn print_sprite_count(
   sprites : @ecs.Query[@ecs.Read[@sprite.Sprite], @ecs.All],
 ) -> Unit {
   let next_timer = timer.get().timer.tick(time.get().delta())
-  timer.set({ timer: next_timer })
+  timer.set({ timer: next_timer, })
   if !next_timer.just_finished() {
     return
   }

@@ -49,6 +49,12 @@ pub let ecs_key_temporal_jitter : @ecs.ComponentKey[@render.TemporalJitter]
 pub struct AntiAliasPlugin {
 }
 pub fn AntiAliasPlugin::AntiAliasPlugin() -> Self
+pub fn AntiAliasPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AntiAliasPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AntiAliasPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AntiAliasPlugin::is_unique(Self) -> Bool
+pub fn AntiAliasPlugin::name(Self) -> String
+pub fn AntiAliasPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AntiAliasPlugin
 
 // Type aliases

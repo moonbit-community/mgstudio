@@ -75,7 +75,7 @@ pub fn DiagnosticMeasurement::new(
   time : @core.Instant,
   value : Float,
 ) -> DiagnosticMeasurement {
-  { time, value }
+  { time, value, }
 }
 
 ///|
@@ -141,7 +141,7 @@ pub fn Diagnostic::with_smoothing_factor(
   self : Diagnostic,
   smoothing_factor : Float,
 ) -> Diagnostic {
-  { ..self, ema_smoothing_factor: smoothing_factor }
+  { ..self, ema_smoothing_factor: smoothing_factor, }
 }
 
 ///|
@@ -281,7 +281,7 @@ pub struct DiagnosticsStore {
 
 ///|
 pub fn DiagnosticsStore::DiagnosticsStore() -> DiagnosticsStore {
-  { diagnostics: HashMap([]) }
+  { diagnostics: HashMap([]), }
 }
 
 ///|
@@ -368,7 +368,7 @@ fn diagnostics_store(world : @ecs.World) -> DiagnosticsStore? {
 pub impl @app.SystemParam for Diagnostics with fn get(_state) {
   let world = @app.current_world().unwrap()
   match diagnostics_store(world) {
-    Some(store) => { store, buffer: HashMap([]) }
+    Some(store) => { store, buffer: HashMap([]), }
     None => abort("Missing DiagnosticsStore resource")
   }
 }
@@ -432,7 +432,7 @@ fn diagnostics_store_has_enabled_path(
 
 ///|
 fn diagnostics_measurement_now(value : () -> Float) -> DiagnosticMeasurement {
-  { time: @core.Instant::now(), value: value() }
+  { time: @core.Instant::now(), value: value(), }
 }
 
 ///|
@@ -474,3 +474,41 @@ pub fn register_diagnostic(
   }
   app
 }
+
+///|
+pub extend Diagnostic with Debug::{to_repr}
+
+///|
+pub extend DiagnosticMeasurement with @json.FromJson::{from_json}
+
+///|
+pub extend DiagnosticMeasurement with Debug::{to_repr}
+
+///|
+pub extend DiagnosticMeasurement with Eq::{not_equal, equal}
+
+///|
+pub extend DiagnosticMeasurement with ToJson::{to_json}
+
+///|
+pub extend DiagnosticPath with @json.FromJson::{from_json}
+
+///|
+pub extend DiagnosticPath with Debug::{to_repr}
+
+///|
+pub extend DiagnosticPath with Eq::{not_equal, equal}
+
+///|
+pub extend DiagnosticPath with ToJson::{to_json}
+
+///|
+pub extend Diagnostics with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
+}
+
+///|
+pub extend DiagnosticsStore with @Milky2018/mgstudio/app.Resource::{resource}

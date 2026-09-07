@@ -28,7 +28,7 @@ pub fn[T] SampleCurve::new(
   interpolation : (T, T, Float) -> T,
 ) -> SampleCurve[T] raise EvenCoreError {
   let core = EvenCore::new(domain, samples)
-  { core, interpolation }
+  { core, interpolation, }
 }
 
 ///|
@@ -126,7 +126,7 @@ pub fn[T] UnevenSampleCurve::new(
   interpolation : (T, T, Float) -> T,
 ) -> UnevenSampleCurve[T] raise UnevenCoreError {
   let core = UnevenCore::new(sample_points)
-  { core, interpolation }
+  { core, interpolation, }
 }
 
 ///|

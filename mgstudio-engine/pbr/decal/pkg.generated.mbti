@@ -10,6 +10,7 @@ import {
   "Milky2018/mgstudio/light",
   "Milky2018/mgstudio/material",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render/renderer",
   "Milky2018/wgpu_mbt",
   "moonbitlang/core/json",
 }
@@ -51,6 +52,8 @@ pub fn pbr_forward_decal_shader_defs(ForwardDecalPipelineKey) -> Array[String]
 
 pub fn pbr_forward_decal_specialized_label(String) -> String
 
+pub fn prepare_clustered_decals_gpu_binding(@ecs.World) -> @renderer.GpuClusteredDecalsBinding?
+
 pub fn register_embedded_wgsl_sources() -> Unit
 
 pub fn render3d_decals_buffer_ref(@ecs.World) -> @ecs.ResourceMut[DecalsBuffer]?
@@ -83,6 +86,12 @@ pub enum ClusteredDecalBindGroupLayoutEntryType {
 pub struct ClusteredDecalPlugin {
 }
 pub fn ClusteredDecalPlugin::ClusteredDecalPlugin() -> Self
+pub fn ClusteredDecalPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusteredDecalPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusteredDecalPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusteredDecalPlugin::is_unique(Self) -> Bool
+pub fn ClusteredDecalPlugin::name(Self) -> String
+pub fn ClusteredDecalPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ClusteredDecalPlugin
 
 pub struct DecalPluginState {
@@ -97,6 +106,7 @@ pub struct DecalsBuffer {
   decals : Array[RenderClusteredDecal]
   mut gpu_buffer : @wgpu_mbt.Buffer?
   mut gpu_capacity : UInt64
+  mut gpu_revision : Int
 }
 pub fn DecalsBuffer::DecalsBuffer() -> Self
 pub fn DecalsBuffer::buffer(Self) -> @wgpu_mbt.Buffer?
@@ -105,12 +115,16 @@ pub fn DecalsBuffer::gpu_capacity(Self) -> UInt64
 pub fn DecalsBuffer::gpu_words(Self) -> Array[UInt]
 pub fn DecalsBuffer::is_empty(Self) -> Bool
 pub fn DecalsBuffer::push(Self, RenderClusteredDecal) -> Unit
+pub fn DecalsBuffer::resource() -> @ecs.ResourceKey[Self]
 pub fn DecalsBuffer::write_buffer(Self, @wgpu_mbt.Device, @wgpu_mbt.Queue) -> Unit
 pub impl @app.Resource for DecalsBuffer
 
 pub struct ForwardDecal {
 } derive(ToJson, @json.FromJson)
 pub fn ForwardDecal::ForwardDecal() -> Self
+pub fn ForwardDecal::component() -> @ecs.ComponentKey[Self]
+pub fn ForwardDecal::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ForwardDecal::to_json(Self) -> Json
 pub impl @ecs.Component for ForwardDecal
 
 pub struct ForwardDecalMaterial {
@@ -118,6 +132,9 @@ pub struct ForwardDecalMaterial {
   extension : @material.ForwardDecalMaterialExt
 }
 pub fn ForwardDecalMaterial::ForwardDecalMaterial() -> Self
+pub fn ForwardDecalMaterial::asset_as_image(Self) -> @image.Image?
+pub fn ForwardDecalMaterial::asset_debug_name() -> String
+pub fn ForwardDecalMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn ForwardDecalMaterial::base(Self) -> @material.StandardMaterial
 pub fn ForwardDecalMaterial::extension(Self) -> @material.ForwardDecalMaterialExt
 pub fn ForwardDecalMaterial::new(@material.StandardMaterial, @material.ForwardDecalMaterialExt) -> Self
@@ -137,6 +154,12 @@ pub fn ForwardDecalPipelineKey::ForwardDecalPipelineKey() -> Self
 pub struct ForwardDecalPlugin {
 }
 pub fn ForwardDecalPlugin::ForwardDecalPlugin() -> Self
+pub fn ForwardDecalPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ForwardDecalPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ForwardDecalPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ForwardDecalPlugin::is_unique(Self) -> Bool
+pub fn ForwardDecalPlugin::name(Self) -> String
+pub fn ForwardDecalPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ForwardDecalPlugin
 
 pub struct RenderClusteredDecal {
@@ -169,6 +192,7 @@ pub fn RenderClusteredDecals::get_or_insert_texture(Self, Int) -> Int
 pub fn RenderClusteredDecals::insert_decal(Self, @core.Entity, @light.ClusteredDecal) -> Int
 pub fn RenderClusteredDecals::insert_decal_with_local_from_world(Self, @core.Entity, @light.ClusteredDecal, @math.Affine3, world_position? : @math.Vec3, bounding_sphere_radius? : Float) -> Int
 pub fn RenderClusteredDecals::len(Self) -> Int
+pub fn RenderClusteredDecals::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderClusteredDecals::texture_ids(Self) -> Array[Int]
 pub impl @app.Resource for RenderClusteredDecals
 
@@ -185,4 +209,3 @@ pub using @light {type ClusteredDecal}
 pub using @material {type ForwardDecalMaterialExt}
 
 // Traits
-

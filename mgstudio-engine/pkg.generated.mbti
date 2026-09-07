@@ -16,6 +16,11 @@ pub struct DefaultPlugins {
 }
 pub fn DefaultPlugins::DefaultPlugins() -> Self
 pub fn DefaultPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn DefaultPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DefaultPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DefaultPlugins::is_unique(Self) -> Bool
+pub fn DefaultPlugins::name(Self) -> String
+pub fn DefaultPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn[P : @app.Plugin] DefaultPlugins::set(P) -> @app.PluginGroupBuilder[@ecs.World]
 pub fn DefaultPlugins::set_window(@window.WindowPlugin) -> @app.PluginGroupBuilder[@ecs.World]
 pub impl @app.Plugin for DefaultPlugins
@@ -24,9 +29,13 @@ pub struct MinimalPlugins {
 }
 pub fn MinimalPlugins::MinimalPlugins() -> Self
 pub fn MinimalPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn MinimalPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MinimalPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MinimalPlugins::is_unique(Self) -> Bool
+pub fn MinimalPlugins::name(Self) -> String
+pub fn MinimalPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MinimalPlugins
 
 // Type aliases
 
 // Traits
-

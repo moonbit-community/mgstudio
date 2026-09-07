@@ -92,7 +92,7 @@ pub(all) struct SurfaceGpuResourcesState {
 
 ///|
 fn SurfaceGpuResources::new() -> SurfaceGpuResources {
-  { state: Ref({ released: false, surfaces: [] }) }
+  { state: Ref({ released: false, surfaces: [], }), }
 }
 
 ///|

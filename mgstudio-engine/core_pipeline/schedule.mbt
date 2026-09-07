@@ -31,7 +31,7 @@ pub struct Core2d {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Core3d::Core3d() -> Core3d {
-  Core3d::{  }
+  Core3d::{ }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn Core3d::schedule() -> @app.ScheduleStage {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Core2d::Core2d() -> Core2d {
-  Core2d::{  }
+  Core2d::{ }
 }
 
 ///|
@@ -150,3 +150,15 @@ pub fn run_core3d_view_schedule(
   @app.run_current_schedule_stage(world, Core3d::schedule())
   ignore(world.drop_resource(@render.current_view_resource_key))
 }
+
+///|
+pub extend Core2dSystems with Debug::{to_repr}
+
+///|
+pub extend Core2dSystems with Eq::{not_equal, equal}
+
+///|
+pub extend Core3dSystems with Debug::{to_repr}
+
+///|
+pub extend Core3dSystems with Eq::{not_equal, equal}

@@ -58,4 +58,3 @@ pub(all) enum ShaderCompileTarget {
 // Type aliases
 
 // Traits
-

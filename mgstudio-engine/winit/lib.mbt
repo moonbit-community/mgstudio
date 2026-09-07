@@ -41,7 +41,7 @@ pub impl @ecs.Message for RawWinitWindowEvent with fn message() {
 
 ///|
 pub fn WinitPlugin::WinitPlugin() -> WinitPlugin {
-  { run_on_any_thread: false }
+  { run_on_any_thread: false, }
 }
 
 ///|
@@ -131,4 +131,20 @@ pub fn winit_plugin_with(
     |> @app.chain(),
   )
   .set_runner(winit_runner)
+}
+
+///|
+pub extend RawWinitWindowEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend RawWinitWindowEvent with Eq::{not_equal, equal}
+
+///|
+pub extend WinitPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

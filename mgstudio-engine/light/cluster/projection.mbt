@@ -33,7 +33,7 @@ pub fn ClusterProjectionMatrix3d::from_cols(
   z_axis : @math.Vec4,
   w_axis : @math.Vec4,
 ) -> ClusterProjectionMatrix3d {
-  { x_axis, y_axis, z_axis, w_axis }
+  { x_axis, y_axis, z_axis, w_axis, }
 }
 
 ///|
@@ -246,7 +246,7 @@ pub fn ClusterCameraProjection::new(
   far : Float,
   orthographic_first_slice_depth : Float,
 ) -> ClusterCameraProjection {
-  { clip_from_view, is_orthographic, far, orthographic_first_slice_depth }
+  { clip_from_view, is_orthographic, far, orthographic_first_slice_depth, }
 }
 
 ///|
@@ -283,4 +283,9 @@ let ecs_key_cluster_camera_projection : @ecs.ComponentKey[
 ///|
 pub impl @ecs.Component for ClusterCameraProjection with fn component() {
   ecs_key_cluster_camera_projection
+}
+
+///|
+pub extend ClusterCameraProjection with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

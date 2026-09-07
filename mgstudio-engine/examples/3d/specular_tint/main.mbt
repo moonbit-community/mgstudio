@@ -48,7 +48,7 @@ impl @app.Resource for AppStatus with fn resource() {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { tint_type: Solid, hue: 0.0F }
+  { tint_type: Solid, hue: 0.0F, }
 }
 
 ///|
@@ -68,7 +68,7 @@ impl @app.Resource for AppAssets with fn resource() {
 
 ///|
 fn AppAssets::from_asset_server(asset_server : @asset.AssetServer) -> AppAssets {
-  { noise_texture: asset_server.load("textures/AlphaNoise.png") }
+  { noise_texture: asset_server.load("textures/AlphaNoise.png"), }
 }
 
 ///|

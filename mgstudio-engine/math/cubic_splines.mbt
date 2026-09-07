@@ -195,7 +195,7 @@ pub fn[P] CubicHermite::new(
   for i in 0..<count {
     points_and_tangents.push((control_points[i], tangents[i]))
   }
-  { control_points: points_and_tangents }
+  { control_points: points_and_tangents, }
 }
 
 ///|
@@ -209,14 +209,14 @@ pub fn[P] CubicCardinalSpline::new(
   tension : Float,
   control_points : Array[P],
 ) -> CubicCardinalSpline[P] {
-  { tension, control_points }
+  { tension, control_points, }
 }
 
 ///|
 pub fn[P] CubicCardinalSpline::new_catmull_rom(
   control_points : Array[P],
 ) -> CubicCardinalSpline[P] {
-  { tension: 0.5F, control_points }
+  { tension: 0.5F, control_points, }
 }
 
 ///|
@@ -723,3 +723,6 @@ fn cubic_clamp_int(value : Int, min_value : Int, max_value : Int) -> Int {
     value
   }
 }
+
+///|
+pub extend Vec4 with SplinePoint::{zero}

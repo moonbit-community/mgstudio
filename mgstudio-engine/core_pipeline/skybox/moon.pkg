@@ -15,7 +15,7 @@ import {
 }
 
 import {
-  "Milky2018/mgstudio/shader" @shader,
+  "Milky2018/mgstudio/shader",
 } for "wbtest"
 
 supported_targets = "native"

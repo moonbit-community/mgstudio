@@ -152,7 +152,7 @@ pub impl @ecs.TriggerEvent for TextUpdate with fn set_observer_entity(
   self,
   entity,
 ) {
-  { change: self.change, direction: self.direction, entity }
+  { change: self.change, direction: self.direction, entity, }
 }
 
 ///|
@@ -249,7 +249,7 @@ fn spawn_label(
   let label = commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      ResizeLabel::{  },
+      ResizeLabel::{ },
       TextData::{
         height: IMAGE_GROUP_BOX_INIT_HEIGHT,
         width: IMAGE_GROUP_BOX_INIT_WIDTH,
@@ -281,7 +281,7 @@ fn spawn_image_group(
   let group = commands.spawn(
     (
       @hierarchy.Parent::new(parent),
-      ImageGroup::{  },
+      ImageGroup::{ },
       @ui.Node::Node()
       .with_width(Percent(IMAGE_GROUP_BOX_INIT_WIDTH))
       .with_height(Percent(IMAGE_GROUP_BOX_INIT_HEIGHT))

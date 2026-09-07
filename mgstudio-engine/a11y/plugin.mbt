@@ -21,7 +21,7 @@ const ACCESSIBILITY_PLUGIN_NAME : String = "mgstudio.a11y.AccessibilityPlugin"
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AccessibilityPlugin::AccessibilityPlugin() -> AccessibilityPlugin {
-  AccessibilityPlugin::{  }
+  AccessibilityPlugin::{ }
 }
 
 ///|
@@ -55,4 +55,14 @@ pub fn accessibility_plugin_with(
 ///|
 pub fn a11y_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   accessibility_plugin(app)
+}
+
+///|
+pub extend AccessibilityPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

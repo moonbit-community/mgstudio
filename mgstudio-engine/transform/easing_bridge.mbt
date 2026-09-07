@@ -20,3 +20,6 @@ pub impl @math.Ease for Transform with fn interpolate(self, end, t) {
     scale: self.scale.interpolate(end.scale, t),
   }
 }
+
+///|
+pub extend Transform with @Milky2018/mgstudio/math.Ease::{interpolate}

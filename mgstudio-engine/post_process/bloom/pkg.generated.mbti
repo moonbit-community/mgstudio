@@ -3,8 +3,10 @@ package "Milky2018/mgstudio/post_process/bloom"
 
 import {
   "Milky2018/mgstudio/app",
+  "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render/render_resource",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -16,7 +18,13 @@ pub fn bloom_is_anamorphic(Bloom) -> Bool
 
 pub fn bloom_upsample_passes(Bloom, Array[BloomDownsamplePass]) -> Array[BloomUpsamplePass]
 
+pub fn draw_bloom(@ecs.World, @core.Entity, Int, Bloom) -> Bool
+
 pub let ecs_key_bloom : @ecs.ComponentKey[Bloom]
+
+pub let ecs_key_bloom_pipeline_ids : @ecs.ComponentKey[BloomPipelineIds]
+
+pub fn prepare_view_bloom(@ecs.World, @core.Entity, Bloom, Int, Int) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -35,10 +43,13 @@ pub struct Bloom {
 } derive(ToJson, @json.FromJson)
 pub fn Bloom::Bloom() -> Self
 pub fn Bloom::anamorphic() -> Self
+pub fn Bloom::component() -> @ecs.ComponentKey[Self]
+pub fn Bloom::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Bloom::natural() -> Self
 pub fn Bloom::new(Float) -> Self
 pub fn Bloom::old_school() -> Self
 pub fn Bloom::screen_blur() -> Self
+pub fn Bloom::to_json(Self) -> Json
 pub fn Bloom::with_composite_mode(Self, BloomCompositeMode) -> Self
 pub fn Bloom::with_high_pass_frequency(Self, Float) -> Self
 pub fn Bloom::with_intensity(Self, Float) -> Self
@@ -57,6 +68,11 @@ pub(all) enum BloomCompositeMode {
   Additive
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn BloomCompositeMode::default() -> Self
+pub fn BloomCompositeMode::equal(Self, Self) -> Bool
+pub fn BloomCompositeMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BloomCompositeMode::not_equal(Self, Self) -> Bool
+pub fn BloomCompositeMode::to_json(Self) -> Json
+pub fn BloomCompositeMode::to_repr(Self) -> @debug.Repr
 
 pub struct BloomDownsamplePass {
   mip_level : Int
@@ -65,10 +81,25 @@ pub struct BloomDownsamplePass {
   threshold : Float
   threshold_softness : Float
 } derive(ToJson, @json.FromJson)
+pub fn BloomDownsamplePass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BloomDownsamplePass::to_json(Self) -> Json
+
+pub struct BloomPipelineIds {
+  downsampling_first : @render_resource.CachedRenderPipelineId
+  downsampling_main : @render_resource.CachedRenderPipelineId
+  upsampling_main : @render_resource.CachedRenderPipelineId
+  upsampling_final : @render_resource.CachedRenderPipelineId
+}
 
 pub struct BloomPlugin {
 }
 pub fn BloomPlugin::BloomPlugin() -> Self
+pub fn BloomPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn BloomPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn BloomPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn BloomPlugin::is_unique(Self) -> Bool
+pub fn BloomPlugin::name(Self) -> String
+pub fn BloomPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for BloomPlugin
 
 pub struct BloomPrefilter {
@@ -76,7 +107,9 @@ pub struct BloomPrefilter {
   threshold_softness : Float
 } derive(ToJson, @json.FromJson)
 pub fn BloomPrefilter::BloomPrefilter() -> Self
+pub fn BloomPrefilter::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BloomPrefilter::new(Float, Float) -> Self
+pub fn BloomPrefilter::to_json(Self) -> Json
 pub fn BloomPrefilter::with_threshold(Self, Float) -> Self
 pub fn BloomPrefilter::with_threshold_softness(Self, Float) -> Self
 
@@ -92,7 +125,9 @@ pub struct BloomSettingsUniform {
   scale_x : Float
   scale_y : Float
 } derive(ToJson, @json.FromJson)
+pub fn BloomSettingsUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BloomSettingsUniform::from_settings(Bloom) -> Self
+pub fn BloomSettingsUniform::to_json(Self) -> Json
 
 pub struct BloomUpsamplePass {
   source_mip_level : Int
@@ -102,8 +137,9 @@ pub struct BloomUpsamplePass {
   blend_factor : Float
   additive : Bool
 } derive(ToJson, @json.FromJson)
+pub fn BloomUpsamplePass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BloomUpsamplePass::to_json(Self) -> Json
 
 // Type aliases
 
 // Traits
-

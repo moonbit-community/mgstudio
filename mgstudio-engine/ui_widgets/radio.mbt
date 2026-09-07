@@ -64,12 +64,12 @@ fn trigger_radio_selection(
   if disabled.present() || checked.present() {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: true })
+  commands.trigger(ValueChange::{ source: entity, value: true, })
   guard parent_comp is Some(parent_comp) else { return }
   let parent_entity = parent_comp.value().entity()
   if (group_query.get(parent_entity) catch { _ => None }) is Some(is_group) &&
     is_group.present() {
-    commands.trigger(ValueChange::{ source: parent_entity, value: entity })
+    commands.trigger(ValueChange::{ source: parent_entity, value: entity, })
   }
 }
 
@@ -121,3 +121,21 @@ pub fn radio_group_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   .add_systems(Update, @app.system_config_param5(radio_button_on_key_input))
   .add_pointer_observer4(radio_button_on_pointer_click)
 }
+
+///|
+pub extend RadioButton with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RadioButton with @json.FromJson::{from_json}
+
+///|
+pub extend RadioButton with ToJson::{to_json}
+
+///|
+pub extend RadioGroup with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RadioGroup with @json.FromJson::{from_json}
+
+///|
+pub extend RadioGroup with ToJson::{to_json}

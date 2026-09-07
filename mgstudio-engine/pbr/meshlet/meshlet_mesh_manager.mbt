@@ -46,7 +46,7 @@ fn meshlet_buffer_slice_range_new(
 ) -> MeshletBufferSliceRange {
   let safe_start = if start < 0 { 0 } else { start }
   let safe_end = if end_ < safe_start { safe_start } else { end_ }
-  { start: safe_start, end_: safe_end }
+  { start: safe_start, end_: safe_end, }
 }
 
 ///|
@@ -132,7 +132,7 @@ fn meshlet_slice_to_persistent(
   } else {
     slice_range.end_
   }
-  { start: safe_start, end_: safe_end }
+  { start: safe_start, end_: safe_end, }
 }
 
 ///|
@@ -438,3 +438,9 @@ pub fn MeshletMeshManager::committed_mesh_writes(
 ) -> Int {
   self.committed_mesh_writes
 }
+
+///|
+pub extend MeshletBufferSliceRange with Debug::{to_repr}
+
+///|
+pub extend MeshletBufferSliceRange with Eq::{not_equal, equal}

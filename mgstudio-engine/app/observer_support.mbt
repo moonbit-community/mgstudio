@@ -30,7 +30,7 @@ priv struct ObserverSystemRunState {
 
 ///|
 fn observer_system_run_state_new() -> ObserverSystemRunState {
-  { last_run_tick: 0 }
+  { last_run_tick: 0, }
 }
 
 ///|

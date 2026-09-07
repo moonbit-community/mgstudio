@@ -23,7 +23,7 @@ pub struct EasyScreenshotConfig {
 
 ///|
 pub fn EasyScreenshotConfig::EasyScreenshotConfig() -> EasyScreenshotConfig {
-  { enabled: true, delay_frames: 0 }
+  { enabled: true, delay_frames: 0, }
 }
 
 ///|
@@ -39,7 +39,7 @@ pub(all) struct EasyScreenshotState {
 
 ///|
 fn EasyScreenshotState::EasyScreenshotState() -> EasyScreenshotState {
-  { next_capture_index: 0, pending_capture_frames: -1 }
+  { next_capture_index: 0, pending_capture_frames: -1, }
 }
 
 ///|
@@ -144,7 +144,7 @@ pub fn dev_tools_easy_screenshot_plugin(
   }
   let mut next = app.insert_world_resource(
     ecs_res_key_easy_screenshot_plugin_marker,
-    EasyScreenshotPluginMarker::{  },
+    EasyScreenshotPluginMarker::{ },
   )
   if !next.contains_resource(ecs_res_key_easy_screenshot_config) {
     next = next.insert_world_resource(
@@ -162,3 +162,11 @@ pub fn dev_tools_easy_screenshot_plugin(
   .add_system_param3(easy_screenshot_schedule_capture_system)
   .add_system_param2(easy_screenshot_flush_capture_system)
 }
+
+///|
+pub extend EasyScreenshotConfig with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend EasyScreenshotState with @Milky2018/mgstudio/app.Resource::{resource}

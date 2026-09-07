@@ -35,4 +35,3 @@ pub impl @app.Resource for PressedControls
 // Type aliases
 
 // Traits
-

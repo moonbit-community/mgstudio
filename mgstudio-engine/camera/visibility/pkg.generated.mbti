@@ -87,6 +87,7 @@ pub struct CascadesVisibleEntities {
 }
 pub fn CascadesVisibleEntities::CascadesVisibleEntities() -> Self
 pub fn CascadesVisibleEntities::clear(Self) -> Unit
+pub fn CascadesVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn CascadesVisibleEntities::get(Self, @core.Entity) -> Array[VisibleMeshEntities]
 pub fn CascadesVisibleEntities::set(Self, @core.Entity, Array[VisibleMeshEntities]) -> Unit
 pub impl @ecs.Component for CascadesVisibleEntities
@@ -95,6 +96,7 @@ pub struct CubemapVisibleEntities {
   data : Array[VisibleMeshEntities]
 }
 pub fn CubemapVisibleEntities::CubemapVisibleEntities() -> Self
+pub fn CubemapVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn CubemapVisibleEntities::get(Self, Int) -> VisibleMeshEntities?
 pub fn CubemapVisibleEntities::iter(Self) -> Array[VisibleMeshEntities]
 pub fn CubemapVisibleEntities::set(Self, Int, VisibleMeshEntities) -> Unit
@@ -103,16 +105,32 @@ pub impl @ecs.Component for CubemapVisibleEntities
 pub struct ShadowLodOrigin {
 } derive(Eq, @debug.Debug)
 pub fn ShadowLodOrigin::ShadowLodOrigin() -> Self
+pub fn ShadowLodOrigin::component() -> @ecs.ComponentKey[Self]
+pub fn ShadowLodOrigin::equal(Self, Self) -> Bool
+pub fn ShadowLodOrigin::not_equal(Self, Self) -> Bool
+pub fn ShadowLodOrigin::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ShadowLodOrigin
 
 pub struct VisibilityPlugin {
 }
 pub fn VisibilityPlugin::VisibilityPlugin() -> Self
+pub fn VisibilityPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::is_unique(Self) -> Bool
+pub fn VisibilityPlugin::name(Self) -> String
+pub fn VisibilityPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for VisibilityPlugin
 
 pub struct VisibilityRangePlugin {
 }
 pub fn VisibilityRangePlugin::VisibilityRangePlugin() -> Self
+pub fn VisibilityRangePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityRangePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityRangePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityRangePlugin::is_unique(Self) -> Bool
+pub fn VisibilityRangePlugin::name(Self) -> String
+pub fn VisibilityRangePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for VisibilityRangePlugin
 
 pub struct VisibleEntityRanges {
@@ -122,6 +140,7 @@ pub struct VisibleEntityRanges {
 pub fn VisibleEntityRanges::VisibleEntityRanges() -> Self
 pub fn VisibleEntityRanges::clear(Self) -> Unit
 pub fn VisibleEntityRanges::entity_is_in_range_of_view(Self, @core.Entity, @core.Entity) -> Bool
+pub fn VisibleEntityRanges::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for VisibleEntityRanges
 
 pub struct VisibleMeshEntities {
@@ -129,6 +148,7 @@ pub struct VisibleMeshEntities {
 }
 pub fn VisibleMeshEntities::VisibleMeshEntities() -> Self
 pub fn VisibleMeshEntities::clear(Self) -> Unit
+pub fn VisibleMeshEntities::component() -> @ecs.ComponentKey[Self]
 pub fn VisibleMeshEntities::is_empty(Self) -> Bool
 pub fn VisibleMeshEntities::iter(Self) -> Array[@core.Entity]
 pub fn VisibleMeshEntities::len(Self) -> Int

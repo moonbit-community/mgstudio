@@ -88,7 +88,7 @@ test "app: Local MessageCursor with ResMut Messages reads unread messages and ca
       Update,
       system_config_param(fn(writer : @ecs.MessageWriter[TestCursorMessage]) {
         frame.val = frame.val + 1
-        ignore(writer.write({ resend: frame.val == 1, times_sent: frame.val }))
+        ignore(writer.write({ resend: frame.val == 1, times_sent: frame.val, }))
       }).in_set(cursor_send_set),
     )
     .add_systems(
@@ -143,8 +143,8 @@ test "app: ParamSet2 can read and write the same message type in one system" {
       Update,
       system_config_param(fn(writer : @ecs.MessageWriter[TestParamSetMessage]) {
         if !sent.val {
-          ignore(writer.write({ resend: false, times_sent: 1 }))
-          ignore(writer.write({ resend: true, times_sent: 1 }))
+          ignore(writer.write({ resend: false, times_sent: 1, }))
+          ignore(writer.write({ resend: true, times_sent: 1, }))
           sent.val = true
         }
       }).in_set(param_send_set),

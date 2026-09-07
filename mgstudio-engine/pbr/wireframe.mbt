@@ -22,7 +22,7 @@ pub struct Wireframe {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Wireframe::Wireframe() -> Wireframe {
-  Wireframe::{  }
+  Wireframe::{ }
 }
 
 ///|
@@ -35,7 +35,7 @@ pub struct NoWireframe {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoWireframe::NoWireframe() -> NoWireframe {
-  NoWireframe::{  }
+  NoWireframe::{ }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub struct WireframeColor {
 
 ///|
 pub fn WireframeColor::WireframeColor() -> WireframeColor {
-  { color: @color.Color::white() }
+  { color: @color.Color::white(), }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub struct WireframeLineWidth {
 
 ///|
 pub fn WireframeLineWidth::WireframeLineWidth() -> WireframeLineWidth {
-  { width: 1.0F }
+  { width: 1.0F, }
 }
 
 ///|
@@ -122,7 +122,7 @@ pub fn WireframeMaterial::new(
   line_width : Float,
   topology : WireframeTopology,
 ) -> WireframeMaterial {
-  { color, line_width, topology }
+  { color, line_width, topology, }
 }
 
 ///|
@@ -209,12 +209,12 @@ priv struct WireframeMeshAssetEventCursor {
 
 ///|
 fn WireframeMaterialAssetEventCursor::WireframeMaterialAssetEventCursor() -> WireframeMaterialAssetEventCursor {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
 fn WireframeMeshAssetEventCursor::WireframeMeshAssetEventCursor() -> WireframeMeshAssetEventCursor {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub struct WireframeEntitiesNeedingSpecialization {
 
 ///|
 pub fn WireframeEntitiesNeedingSpecialization::WireframeEntitiesNeedingSpecialization() -> WireframeEntitiesNeedingSpecialization {
-  { changed: [], removed: [] }
+  { changed: [], removed: [], }
 }
 
 ///|
@@ -302,7 +302,7 @@ pub fn WireframeConfig::new(
   default_line_width? : Float = 1.0F,
   default_topology? : WireframeTopology = WireframeTopology::default(),
 ) -> WireframeConfig {
-  { global, default_color, default_line_width, default_topology }
+  { global, default_color, default_line_width, default_topology, }
 }
 
 ///|
@@ -391,7 +391,7 @@ pub struct WireframePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn WireframePlugin::WireframePlugin() -> WireframePlugin {
-  WireframePlugin::{  }
+  WireframePlugin::{ }
 }
 
 ///|
@@ -2474,3 +2474,88 @@ pub fn wireframe_plugin_with(
     @render.try_with_render_app(next, configure_wireframe_render_sub_app)
   }
 }
+
+///|
+pub extend Mesh3dWireframe with @json.FromJson::{from_json}
+
+///|
+pub extend Mesh3dWireframe with ToJson::{to_json}
+
+///|
+pub extend NoWireframe with @json.FromJson::{from_json}
+
+///|
+pub extend NoWireframe with ToJson::{to_json}
+
+///|
+pub extend RenderWireframeMaterial with @json.FromJson::{from_json}
+
+///|
+pub extend RenderWireframeMaterial with ToJson::{to_json}
+
+///|
+pub extend Wireframe with @json.FromJson::{from_json}
+
+///|
+pub extend Wireframe with ToJson::{to_json}
+
+///|
+pub extend WireframeColor with @json.FromJson::{from_json}
+
+///|
+pub extend WireframeColor with ToJson::{to_json}
+
+///|
+pub extend WireframeConfig with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WireframeConfig with @json.FromJson::{from_json}
+
+///|
+pub extend WireframeConfig with ToJson::{to_json}
+
+///|
+pub extend WireframeEntitiesNeedingSpecialization with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend WireframeLineWidth with @json.FromJson::{from_json}
+
+///|
+pub extend WireframeLineWidth with ToJson::{to_json}
+
+///|
+pub extend WireframeMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend WireframeMaterial with @json.FromJson::{from_json}
+
+///|
+pub extend WireframeMaterial with ToJson::{to_json}
+
+///|
+pub extend WireframePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend WireframeTopology with @json.FromJson::{from_json}
+
+///|
+pub extend WireframeTopology with Debug::{to_repr}
+
+///|
+pub extend WireframeTopology with Eq::{not_equal, equal}
+
+///|
+pub extend WireframeTopology with ToJson::{to_json}

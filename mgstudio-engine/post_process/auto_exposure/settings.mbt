@@ -57,7 +57,7 @@ pub fn AutoExposure::with_range(
 ) -> AutoExposure {
   let safe_min = if min_ev100 < max_ev100 { min_ev100 } else { max_ev100 }
   let safe_max = if max_ev100 > safe_min { max_ev100 } else { safe_min + 0.01F }
-  { ..self, min_ev100: safe_min, max_ev100: safe_max }
+  { ..self, min_ev100: safe_min, max_ev100: safe_max, }
 }
 
 ///|
@@ -83,7 +83,7 @@ pub fn AutoExposure::with_filter(
   if safe_high < safe_low {
     safe_high = safe_low
   }
-  { ..self, low_percent: safe_low, high_percent: safe_high }
+  { ..self, low_percent: safe_low, high_percent: safe_high, }
 }
 
 ///|
@@ -176,3 +176,12 @@ pub let ecs_key_auto_exposure : @ecs.ComponentKey[AutoExposure] = @ecs.register_
 pub impl @ecs.Component for AutoExposure with fn component() {
   ecs_key_auto_exposure
 }
+
+///|
+pub extend AutoExposure with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AutoExposure with @json.FromJson::{from_json}
+
+///|
+pub extend AutoExposure with ToJson::{to_json}

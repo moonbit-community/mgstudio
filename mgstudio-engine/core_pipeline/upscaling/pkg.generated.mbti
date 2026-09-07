@@ -54,6 +54,12 @@ pub fn UpscalingNodeState::new(camera_output_mode_skip? : Bool, has_specialized_
 pub struct UpscalingPlugin {
 }
 pub fn UpscalingPlugin::UpscalingPlugin() -> Self
+pub fn UpscalingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UpscalingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UpscalingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UpscalingPlugin::is_unique(Self) -> Bool
+pub fn UpscalingPlugin::name(Self) -> String
+pub fn UpscalingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for UpscalingPlugin
 
 pub struct UpscalingPrepareViewState {
@@ -69,9 +75,9 @@ pub struct ViewUpscalingPipeline {
 }
 pub fn ViewUpscalingPipeline::ViewUpscalingPipeline() -> Self
 pub fn ViewUpscalingPipeline::new(pipeline_id~ : Int) -> Self
+pub fn ViewUpscalingPipeline::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ViewUpscalingPipeline
 
 // Type aliases
 
 // Traits
-

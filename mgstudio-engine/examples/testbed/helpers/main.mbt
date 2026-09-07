@@ -63,7 +63,7 @@ fn setup(
             @math.sin(angle) * radius,
             float_from_int(i % 100) / 100.0F,
           ),
-          Wiggle::{ phase: angle },
+          Wiggle::{ phase: angle, },
         ),
       ),
     )

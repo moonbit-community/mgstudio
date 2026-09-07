@@ -25,7 +25,7 @@ pub struct ContactShadows {
 
 ///|
 pub fn ContactShadows::ContactShadows() -> ContactShadows {
-  { linear_steps: 16, thickness: 0.1F, length: 0.3F }
+  { linear_steps: 16, thickness: 0.1F, length: 0.3F, }
 }
 
 ///|
@@ -86,7 +86,7 @@ pub struct ContactShadowsUniform {
 
 ///|
 pub fn ContactShadowsUniform::ContactShadowsUniform() -> ContactShadowsUniform {
-  { linear_steps: 0U, thickness: 0.0F, length: 0.0F }
+  { linear_steps: 0U, thickness: 0.0F, length: 0.0F, }
 }
 
 ///|
@@ -186,7 +186,7 @@ pub impl @app.Resource for ContactShadowsBuffer with fn resource() {
 
 ///|
 pub fn ContactShadowsBuffer::ContactShadowsBuffer() -> ContactShadowsBuffer {
-  { uniforms: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL }
+  { uniforms: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL, }
 }
 
 ///|
@@ -354,7 +354,7 @@ pub struct ContactShadowsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ContactShadowsPlugin::ContactShadowsPlugin() -> ContactShadowsPlugin {
-  ContactShadowsPlugin::{  }
+  ContactShadowsPlugin::{ }
 }
 
 ///|
@@ -504,3 +504,41 @@ pub fn render3d_prepare_contact_shadows_system(world : @ecs.World) -> Unit {
   })
   render3d_apply_view_contact_shadows_uniform_offsets(world, offsets)
 }
+
+///|
+pub extend ContactShadows with @json.FromJson::{from_json}
+
+///|
+pub extend ContactShadows with ToJson::{to_json}
+
+///|
+pub extend ContactShadowsBuffer with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ContactShadowsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ContactShadowsUniform with @json.FromJson::{from_json}
+
+///|
+pub extend ContactShadowsUniform with ToJson::{to_json}
+
+///|
+pub extend ViewContactShadowsUniformOffset with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewContactShadowsUniformOffset with @json.FromJson::{from_json}
+
+///|
+pub extend ViewContactShadowsUniformOffset with ToJson::{to_json}

@@ -68,7 +68,7 @@ pub impl @ecs.TriggerEvent for Attack with fn observer_entity(self) {
 
 ///|
 pub impl @ecs.TriggerEvent for Attack with fn set_observer_entity(self, entity) {
-  { damage: self.damage, entity }
+  { damage: self.damage, entity, }
 }
 
 ///|
@@ -99,20 +99,20 @@ pub impl @app.Resource for AttackSchedule with fn resource() {
 
 ///|
 pub fn AttackSchedule::AttackSchedule() -> AttackSchedule {
-  { accumulator: 0.0F, next_attack_index: 0 }
+  { accumulator: 0.0F, next_attack_index: 0, }
 }
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
   let goblin = commands.spawn(
-    (@ecs.Name::new("Goblin"), HitPoints::{ value: 50 }),
+    (@ecs.Name::new("Goblin"), HitPoints::{ value: 50, }),
   )
   ignore(commands.entity(goblin).observe3_fallible(take_damage))
 
   let helmet = commands.spawn(
     (
       @ecs.Name::new("Helmet"),
-      Armor::{ value: 5 },
+      Armor::{ value: 5, },
       @hierarchy.Parent::new(goblin),
     ),
   )
@@ -121,7 +121,7 @@ fn setup(commands : @app.Commands) -> Unit {
   let socks = commands.spawn(
     (
       @ecs.Name::new("Socks"),
-      Armor::{ value: 10 },
+      Armor::{ value: 10, },
       @hierarchy.Parent::new(goblin),
     ),
   )
@@ -130,7 +130,7 @@ fn setup(commands : @app.Commands) -> Unit {
   let shirt = commands.spawn(
     (
       @ecs.Name::new("Shirt"),
-      Armor::{ value: 15 },
+      Armor::{ value: 15, },
       @hierarchy.Parent::new(goblin),
     ),
   )
@@ -162,7 +162,7 @@ fn attack_armor(
     Some((damage, entities[attack_index]))
   })
   guard attack is Some((damage, entity)) else { return }
-  commands.trigger(Attack::{ damage, entity })
+  commands.trigger(Attack::{ damage, entity, })
   @app.log_info("Attack launched for \{damage.to_string()} damage")
 }
 

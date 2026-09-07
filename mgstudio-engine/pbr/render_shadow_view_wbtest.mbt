@@ -307,7 +307,7 @@ test "pbr directional shadow binding carries cascades for volumetric fog pass" {
     @light.DirectionalLightShadowMap::new(4096),
   )
   world.insert_resource(Render3dDirectionalLightShadowTargets::resource(), {
-    entries: [{ camera_entity: camera, size: 4096, layers: 4, target_id: 77 }],
+    entries: [{ camera_entity: camera, size: 4096, layers: 4, target_id: 77, }],
   })
   let lighting = Render3dLightingState::{
     ..@pbr_render.render3d_default_lighting_state(),
@@ -365,7 +365,7 @@ test "pbr directional shadow pass attaches Bevy-shaped target layers" {
     @light.DirectionalLightShadowMap::new(2048),
   )
   world.insert_resource(Render3dDirectionalLightShadowTargets::resource(), {
-    entries: [{ camera_entity: camera, size: 2048, layers: 3, target_id: 91 }],
+    entries: [{ camera_entity: camera, size: 2048, layers: 3, target_id: 91, }],
   })
   let lighting = Render3dLightingState::{
     ..@pbr_render.render3d_default_lighting_state(),
@@ -429,7 +429,7 @@ test "pbr directional shadow pass accumulates multiple Bevy directional lights" 
     @light.DirectionalLightShadowMap::new(2048),
   )
   world.insert_resource(Render3dDirectionalLightShadowTargets::resource(), {
-    entries: [{ camera_entity: camera, size: 2048, layers: 5, target_id: 133 }],
+    entries: [{ camera_entity: camera, size: 2048, layers: 5, target_id: 133, }],
   })
   let lighting = Render3dLightingState::{
     ..@pbr_render.render3d_default_lighting_state(),
@@ -538,7 +538,7 @@ test "pbr directional shadow frame identity reaches volumetric view binding" {
     @light.DirectionalLightShadowMap::new(1024),
   )
   world.insert_resource(Render3dDirectionalLightShadowTargets::resource(), {
-    entries: [{ camera_entity: camera, size: 1024, layers: 2, target_id: 123 }],
+    entries: [{ camera_entity: camera, size: 1024, layers: 2, target_id: 123, }],
   })
   let lighting = Render3dLightingState::{
     ..@pbr_render.render3d_default_lighting_state(),

@@ -78,3 +78,9 @@ fn bloom_downsample_next_extent(value : Int) -> Int {
     next_value
   }
 }
+
+///|
+pub extend BloomDownsamplePass with @json.FromJson::{from_json}
+
+///|
+pub extend BloomDownsamplePass with ToJson::{to_json}

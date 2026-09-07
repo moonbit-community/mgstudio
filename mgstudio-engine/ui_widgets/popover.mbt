@@ -57,7 +57,7 @@ pub struct PopoverPlacement {
 
 ///|
 pub fn PopoverPlacement::PopoverPlacement() -> PopoverPlacement {
-  { side: PopoverSide::default(), align: PopoverAlign::default(), gap: 0.0F }
+  { side: PopoverSide::default(), align: PopoverAlign::default(), gap: 0.0F, }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub struct Popover {
 
 ///|
 pub fn Popover::Popover() -> Popover {
-  { positions: [PopoverPlacement()], window_margin: 0.0F }
+  { positions: [PopoverPlacement()], window_margin: 0.0F, }
 }
 
 ///|
@@ -251,3 +251,42 @@ pub fn popover_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     @app.system(position_popover_system).in_set(@ui.ui_set_prepare),
   )
 }
+
+///|
+pub extend Popover with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Popover with @json.FromJson::{from_json}
+
+///|
+pub extend Popover with ToJson::{to_json}
+
+///|
+pub extend PopoverAlign with @json.FromJson::{from_json}
+
+///|
+pub extend PopoverAlign with Debug::{to_repr}
+
+///|
+pub extend PopoverAlign with Eq::{not_equal, equal}
+
+///|
+pub extend PopoverAlign with ToJson::{to_json}
+
+///|
+pub extend PopoverPlacement with @json.FromJson::{from_json}
+
+///|
+pub extend PopoverPlacement with ToJson::{to_json}
+
+///|
+pub extend PopoverSide with @json.FromJson::{from_json}
+
+///|
+pub extend PopoverSide with Debug::{to_repr}
+
+///|
+pub extend PopoverSide with Eq::{not_equal, equal}
+
+///|
+pub extend PopoverSide with ToJson::{to_json}

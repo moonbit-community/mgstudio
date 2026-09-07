@@ -142,7 +142,7 @@ fn spawn_ui_overlay(world : @ecs.World) -> Unit {
     "Progress: 0s",
     Some(12.0F),
     None,
-    Some(ProgressTextMarker::{  }),
+    Some(ProgressTextMarker::{ }),
   )
   spawn_ui_text(
     world,
@@ -168,7 +168,7 @@ fn setup(world : @ecs.World) -> Unit {
     @audio.ecs_key_audio_source_player,
     @audio.AudioPlayer::new(track),
   )
-  try! world.set_by_key(music, my_music_component_key, MyMusic::{  })
+  try! world.set_by_key(music, my_music_component_key, MyMusic::{ })
 
   spawn_ui_overlay(world)
 

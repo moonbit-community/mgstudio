@@ -28,7 +28,7 @@ pub(all) struct FrustumGizmoConfigGroup {
 
 ///|
 pub fn FrustumGizmoConfigGroup::FrustumGizmoConfigGroup() -> FrustumGizmoConfigGroup {
-  { draw_all: false, default_color: None }
+  { draw_all: false, default_color: None, }
 }
 
 ///|
@@ -87,7 +87,7 @@ pub struct ShowFrustumGizmo {
 
 ///|
 pub fn ShowFrustumGizmo::ShowFrustumGizmo() -> ShowFrustumGizmo {
-  { color: None }
+  { color: None, }
 }
 
 ///|
@@ -211,3 +211,18 @@ pub fn frustum_gizmo_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] 
     FrustumGizmoConfigGroup::FrustumGizmoConfigGroup(),
   )
 }
+
+///|
+pub extend FrustumGizmoConfigGroup with Default::{default}
+
+///|
+pub extend FrustumGizmoConfigGroup with GizmoConfigGroup::{
+  gizmo_storage_resource_key,
+  gizmo_config_group_cell_ref,
+  new_gizmo_config_group_cell,
+  gizmo_config_group_debug_name,
+  gizmo_config_group_marker,
+}
+
+///|
+pub extend ShowFrustumGizmo with @Milky2018/mgstudio/ecs.Component::{component}

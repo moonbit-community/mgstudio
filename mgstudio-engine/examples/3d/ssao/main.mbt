@@ -230,7 +230,7 @@ fn setup(
     @post_process.ecs_key_temporal_jitter,
     TemporalJitter(),
   )
-  try! world.set_by_key(camera, SsaoCamera::component(), SsaoCamera::{  })
+  try! world.set_by_key(camera, SsaoCamera::component(), SsaoCamera::{ })
 
   let base_material = materials
     .peek()
@@ -297,7 +297,7 @@ fn setup(
     ),
     @transform.Transform::identity(),
   ).spawn(world)
-  try! world.set_by_key(sphere, SphereMarker::component(), SphereMarker::{  })
+  try! world.set_by_key(sphere, SphereMarker::component(), SphereMarker::{ })
 
   let light = world.spawn_empty()
   try! world.set_by_key(
@@ -334,7 +334,9 @@ fn setup(
       @text.TextColor::new(@color.Color::srgba(0.95F, 0.95F, 0.95F, 1.0F)),
     )
     .spawn()
-  world.insert_resource(ssao_instructions_resource_key, { handle: instructions })
+  world.insert_resource(ssao_instructions_resource_key, {
+    handle: instructions,
+  })
 }
 
 ///|

@@ -141,4 +141,3 @@ pub using @gltf_ext {type GltfSkinIndex}
 pub using @loader {type GltfSkinnedMeshBoundsPolicy}
 
 // Traits
-

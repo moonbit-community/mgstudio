@@ -49,7 +49,7 @@ fn Render3dVolumetricFogUniformPrepareViewInput::Render3dVolumetricFogUniformPre
   world_from_view : @math.Affine3,
   clip_from_view : @pbr_volumetric_fog.VolumetricFogMat4,
 ) -> Render3dVolumetricFogUniformPrepareViewInput {
-  { view_entity, volumetric_fog, world_from_view, clip_from_view }
+  { view_entity, volumetric_fog, world_from_view, clip_from_view, }
 }
 
 ///|
@@ -115,7 +115,7 @@ fn render3d_prepare_volumetric_fog_uniform_buffer(
           view_fog,
         )
         |> ignore)
-        prepared_views.push({ view_entity: view.view_entity, view_fog })
+        prepared_views.push({ view_entity: view.view_entity, view_fog, })
       }
       uniform_buffer.count()
     },
@@ -414,7 +414,7 @@ fn render3d_prepare_volumetric_fog_hull_meshes(
       ),
     )
   })
-  { ..prepared, plane_mesh_id, cube_mesh_id }
+  { ..prepared, plane_mesh_id, cube_mesh_id, }
 }
 
 ///|

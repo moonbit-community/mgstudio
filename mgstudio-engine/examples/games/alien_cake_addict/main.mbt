@@ -87,7 +87,7 @@ fn spawn_cakes(commands : @app.Commands, count : Int) -> Unit {
             @color.Color::hsl(float_from_int(i * 37 % 360), 0.82F, 0.56F),
           ),
           @transform.Transform::from_xyz(x, y, 0.0F),
-          Cake::{  },
+          Cake::{ },
         ),
       ),
     )
@@ -96,7 +96,7 @@ fn spawn_cakes(commands : @app.Commands, count : Int) -> Unit {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(Score::{ value: 0 })
+  commands.insert_resource(Score::{ value: 0, })
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
   ignore(
     commands.spawn(
@@ -105,7 +105,7 @@ fn setup(commands : @app.Commands) -> Unit {
           @color.Color::srgb(0.25F, 0.9F, 0.4F),
         ),
         @transform.Transform::from_xyz(0.0F, 0.0F, 0.5F),
-        Player::{  },
+        Player::{ },
       ),
     ),
   )

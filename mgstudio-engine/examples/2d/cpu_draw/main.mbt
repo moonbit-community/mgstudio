@@ -46,7 +46,7 @@ struct LinearColor {
 ///|
 impl @app.FromWorld for LinearColor with fn from_world(world) {
   ignore(world)
-  { r: 0.0F, g: 0.0F, b: 0.0F }
+  { r: 0.0F, g: 0.0F, b: 0.0F, }
 }
 
 ///|
@@ -108,7 +108,7 @@ fn setup(
 
   ignore(commands.spawn_component(@sprite.Sprite::from_image(handle)))
   commands.insert_resource(MyProcGenImage::{ handle, })
-  commands.insert_resource(SeededRng::{ rng: seeded_rng() })
+  commands.insert_resource(SeededRng::{ rng: seeded_rng(), })
 }
 
 ///|
@@ -176,7 +176,7 @@ fn seeded_rng() -> @example_rng.ChaCha8Rng {
 
 ///|
 fn next_random_color(rng : @example_rng.ChaCha8Rng) -> LinearColor {
-  { r: rng.random_float(), g: rng.random_float(), b: rng.random_float() }
+  { r: rng.random_float(), g: rng.random_float(), b: rng.random_float(), }
 }
 
 ///|

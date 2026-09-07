@@ -131,7 +131,7 @@ test "winit: plugin forwards run_on_any_thread setting to native backend" {
   defer lifecycle_world_120_0.close()
   let _app = winit_plugin_with(
     @window.window_plugin(@app.App::new(lifecycle_world_120_0)),
-    { run_on_any_thread: true },
+    { run_on_any_thread: true, },
   ).run_once()
   debug_inspect(@windowing.event_loop_any_thread_requested(), content="true")
   @windowing.set_event_loop_any_thread(false)
@@ -506,8 +506,8 @@ test "winit: typed raw winit events are published as messages" {
 
   assert_true(world.contains_message(ecs_key_raw_winit_window_event))
 
-  ignore(writer.write({ window_id: 21, event: CloseRequested }))
-  ignore(writer.write({ window_id: 34, event: Focused(true) }))
+  ignore(writer.write({ window_id: 21, event: CloseRequested, }))
+  ignore(writer.write({ window_id: 34, event: Focused(true), }))
 
   let events = read_raw_winit_window_events(world, cursor)
   assert_eq(events.length(), 2)
@@ -540,7 +540,7 @@ test "winit: keyboard press reaches update input readers" {
   |> ignore)
   try! (world
   .entity_mut(window_entity)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let mut app = winit_plugin(@window.window_plugin(@app.App::new(world)))
@@ -585,7 +585,7 @@ test "winit: keyboard focus-loss check runs in winit plugin lifecycle" {
   try! (world.entity_mut(window_entity).insert_component(window) |> ignore)
   try! (world
   .entity_mut(window_entity)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let mut app = winit_plugin(@window.window_plugin(@app.App::new(world)))

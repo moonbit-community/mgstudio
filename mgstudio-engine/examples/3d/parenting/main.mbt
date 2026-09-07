@@ -48,7 +48,7 @@ fn setup(
       @mesh.Mesh3d::new(cube_handle),
       @pbr.MeshMaterial3dTyped::new(material),
       @transform.Transform::from_xyz(0.0F, 0.0F, 1.0F),
-      Rotator::{  },
+      Rotator::{ },
     ),
   )
 

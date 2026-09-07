@@ -49,7 +49,7 @@ priv struct Render3dEnvironmentLightProbeFound {
 
 ///|
 fn render3d_world_has_environment_light_probes(world : @ecs.World) -> Bool {
-  let found = Render3dEnvironmentLightProbeFound::{ value: false }
+  let found = Render3dEnvironmentLightProbeFound::{ value: false, }
   world.for_each_component(@light.ecs_key_environment_map_light, fn(
     entity,
     _environment_map_light,

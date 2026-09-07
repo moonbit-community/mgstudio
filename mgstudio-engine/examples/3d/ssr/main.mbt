@@ -669,7 +669,7 @@ fn spawn_cube(world : @ecs.World, asset_server : @asset.AssetServer) -> Unit {
     @pbr.MeshMaterial3dTyped::new(material),
     @transform.Transform::from_xyz(0.0F, 0.5F, 0.0F),
   ).spawn(world)
-  try! world.set_by_key(cube, CubeModel::component(), CubeModel::{  })
+  try! world.set_by_key(cube, CubeModel::component(), CubeModel::{ })
 }
 
 ///|
@@ -699,7 +699,6 @@ fn spawn_flight_helmet(
   )
   try! world.set_by_key(entity, @visibility.ecs_key_visibility, Hidden)
   try! world.set_by_key(entity, FlightHelmetModel::component(), FlightHelmetModel::{
-
   })
 }
 
@@ -716,9 +715,7 @@ fn spawn_capsules(world : @ecs.World) -> Unit {
     @transform.Transform::from_xyz(0.0F, 0.5F, 0.0F),
   )
   try! world.set_by_key(parent, @visibility.ecs_key_visibility, Hidden)
-  try! world.set_by_key(parent, CapsulesParent::component(), CapsulesParent::{
-
-  })
+  try! world.set_by_key(parent, CapsulesParent::component(), CapsulesParent::{ })
   for i in 0..<5 {
     let roughness = (float_from_int(i) * 0.25F).max(0.08F)
     let material = ssr_standard_material_add(
@@ -740,7 +737,7 @@ fn spawn_capsules(world : @ecs.World) -> Unit {
     try! (world.replace(entity, @visibility.ecs_key_visibility, Hidden)
     |> ignore)
     @transform.set_parent_in_place(world, entity, parent)
-    try! world.set_by_key(entity, CapsuleModel::component(), CapsuleModel::{  })
+    try! world.set_by_key(entity, CapsuleModel::component(), CapsuleModel::{ })
   }
 }
 
@@ -768,7 +765,6 @@ fn spawn_metallic_base(world : @ecs.World) -> Unit {
   try! (world.replace(metallic, @visibility.ecs_key_visibility, Hidden)
   |> ignore)
   try! world.set_by_key(metallic, MetallicBaseModel::component(), MetallicBaseModel::{
-
   })
 }
 
@@ -795,7 +791,6 @@ fn spawn_non_metallic_base(world : @ecs.World) -> Unit {
   ).spawn(world)
   try! (world.replace(red, @visibility.ecs_key_visibility, Hidden) |> ignore)
   try! world.set_by_key(red, RedPlaneBaseModel::component(), RedPlaneBaseModel::{
-
   })
 }
 
@@ -868,7 +863,7 @@ fn spawn_water(world : @ecs.World, asset_server : @asset.AssetServer) -> Unit {
     @visibility.ecs_key_view_visibility,
     @visibility.ViewVisibility::new(true),
   )
-  try! world.set_by_key(water, WaterModel::component(), WaterModel::{  })
+  try! world.set_by_key(water, WaterModel::component(), WaterModel::{ })
 }
 
 ///|
@@ -1046,7 +1041,7 @@ fn spawn_adjustment_button(
       ),
       @ui.BorderColor::new(@color.Color::white()),
       @ui.BackgroundColor::new(@color.Color::black()),
-      @widgets_lib.RadioButton::{  },
+      @widgets_lib.RadioButton::{ },
       @widgets_lib.WidgetClickSender::new(setting),
     ),
   )
@@ -1057,7 +1052,7 @@ fn spawn_adjustment_button(
         text,
         text_font,
         text_color,
-        @widgets_lib.RadioButtonText::{  },
+        @widgets_lib.RadioButtonText::{ },
       ),
     ),
   )

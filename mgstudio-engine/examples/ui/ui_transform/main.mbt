@@ -196,8 +196,8 @@ fn spawn_control_button(
     (
       @hierarchy.Parent::new(parent),
       @ui.Button::Button(),
-      ControlButton::{  },
-      ButtonPressState::{ pressed: false },
+      ControlButton::{ },
+      ButtonPressState::{ pressed: false, },
       button_node(),
       @ui.BackgroundColor::new(normal_button_color()),
       @ui.BorderColor::new(@color.Color::black()),
@@ -206,12 +206,12 @@ fn spawn_control_button(
   if rotate_step != 0.0F {
     commands
     .entity(button)
-    .insert_component(RotateButton::{ step: rotate_step })
+    .insert_component(RotateButton::{ step: rotate_step, })
   }
   if scale_delta != 0.0F {
     commands
     .entity(button)
-    .insert_component(ScaleButton::{ delta: scale_delta })
+    .insert_component(ScaleButton::{ delta: scale_delta, })
   }
   spawn_button_label(commands, button, font, label)
 }
@@ -296,7 +296,7 @@ fn setup(
   let target = commands.spawn(
     (
       @hierarchy.Parent::new(content),
-      TargetNode::{  },
+      TargetNode::{ },
       @transform.Transform::identity(),
       @ui.Node::Node()
       .with_width(Px(300.0F))

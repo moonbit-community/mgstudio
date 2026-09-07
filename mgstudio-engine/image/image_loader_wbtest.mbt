@@ -347,7 +347,10 @@ test "image wb: image loader type exposes supported formats/extensions" {
 
 ///|
 test "image wb: image loader error message helpers" {
-  let file_error = FileTextureError::{ error: "decode failed", path: "foo.png" }
+  let file_error = FileTextureError::{
+    error: "decode failed",
+    path: "foo.png",
+  }
   debug_inspect(
     file_texture_error_message(file_error) ==
     "Error reading image file foo.png: decode failed.",

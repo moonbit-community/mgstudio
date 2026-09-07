@@ -24,17 +24,17 @@ pub(all) struct TaskPoolThreadAssignmentPolicy {
 
 ///|
 pub fn TaskPoolThreadAssignmentPolicy::default_io() -> TaskPoolThreadAssignmentPolicy {
-  { min_threads: 1, max_threads: 4, percent: 0.25F }
+  { min_threads: 1, max_threads: 4, percent: 0.25F, }
 }
 
 ///|
 pub fn TaskPoolThreadAssignmentPolicy::default_async_compute() -> TaskPoolThreadAssignmentPolicy {
-  { min_threads: 1, max_threads: 4, percent: 0.25F }
+  { min_threads: 1, max_threads: 4, percent: 0.25F, }
 }
 
 ///|
 pub fn TaskPoolThreadAssignmentPolicy::default_compute() -> TaskPoolThreadAssignmentPolicy {
-  { min_threads: 1, max_threads: 2147483647, percent: 1.0F }
+  { min_threads: 1, max_threads: 2147483647, percent: 1.0F, }
 }
 
 ///|
@@ -78,7 +78,7 @@ pub(all) struct TaskPoolPlugin {
 
 ///|
 pub fn TaskPoolPlugin::TaskPoolPlugin() -> TaskPoolPlugin {
-  { task_pool_options: TaskPoolOptions() }
+  { task_pool_options: TaskPoolOptions(), }
 }
 
 ///|
@@ -94,3 +94,12 @@ pub fn TaskPoolPlugin::build(
 pub fn task_pool_plugin(app : App[@ecs.World]) -> App[@ecs.World] {
   TaskPoolPlugin::TaskPoolPlugin().build(app)
 }
+
+///|
+pub extend TaskPoolOptions with Debug::{to_repr}
+
+///|
+pub extend TaskPoolPlugin with Debug::{to_repr}
+
+///|
+pub extend TaskPoolThreadAssignmentPolicy with Debug::{to_repr}

@@ -48,7 +48,7 @@ pub struct GeneratorSamplers {
 
 ///|
 pub fn GeneratorSamplers::GeneratorSamplers() -> GeneratorSamplers {
-  { linear: "generator_linear_sampler" }
+  { linear: "generator_linear_sampler", }
 }
 
 ///|
@@ -105,7 +105,7 @@ let environment_map_generation_gpu_resources_key : @ecs.ResourceKey[
 
 ///|
 pub fn DownsamplingConfig::DownsamplingConfig() -> DownsamplingConfig {
-  { combine_bind_group: false }
+  { combine_bind_group: false, }
 }
 
 ///|
@@ -126,7 +126,7 @@ pub struct EnvironmentMapGenerationPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn EnvironmentMapGenerationPlugin::EnvironmentMapGenerationPlugin() -> EnvironmentMapGenerationPlugin {
-  EnvironmentMapGenerationPlugin::{  }
+  EnvironmentMapGenerationPlugin::{ }
 }
 
 ///|
@@ -341,4 +341,14 @@ pub fn generate_environment_map_light(world : @ecs.World) -> Unit {
       )
     }
   })
+}
+
+///|
+pub extend EnvironmentMapGenerationPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

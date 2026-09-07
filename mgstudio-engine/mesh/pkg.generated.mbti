@@ -87,6 +87,7 @@ pub fn BaseMeshPipelineKey::strip_index_format(Self) -> Mesh3dIndexFormat?
 
 pub struct DynamicSkinnedMeshBounds {
 }
+pub fn DynamicSkinnedMeshBounds::component() -> @ecs.ComponentKey[Self]
 pub fn DynamicSkinnedMeshBounds::new() -> Self
 pub impl @ecs.Component for DynamicSkinnedMeshBounds
 
@@ -95,9 +96,12 @@ pub struct Influence {
   joint_index : JointIndex
   joint_weight : Float
 } derive(Eq, @debug.Debug)
+pub fn Influence::equal(Self, Self) -> Bool
 pub fn Influence::joint_index(Self) -> JointIndex
 pub fn Influence::joint_weight(Self) -> Float
 pub fn Influence::new(Int, JointIndex, Float) -> Self
+pub fn Influence::not_equal(Self, Self) -> Bool
+pub fn Influence::to_repr(Self) -> @debug.Repr
 pub fn Influence::vertex_index(Self) -> Int
 
 pub struct InfluenceIterator {
@@ -107,6 +111,7 @@ pub struct InfluenceIterator {
 pub fn InfluenceIterator::collect(Self) -> Array[Influence]
 pub fn InfluenceIterator::new(Mesh) -> Self raise MeshAttributeError
 pub fn InfluenceIterator::next(Self) -> Influence?
+pub fn InfluenceIterator::to_repr(Self) -> @debug.Repr
 
 pub struct JointAabb {
   center : @math.Vec3
@@ -119,11 +124,15 @@ pub fn JointAabb::max(Self) -> @math.Vec3
 pub fn JointAabb::min(Self) -> @math.Vec3
 pub fn JointAabb::new(@math.Vec3, @math.Vec3) -> Self
 pub fn JointAabb::to_aabb3d(Self) -> @math.Aabb3d
+pub fn JointAabb::to_json(Self) -> Json
 
 pub struct JointIndex {
   value : Int
 } derive(Eq, @debug.Debug)
+pub fn JointIndex::equal(Self, Self) -> Bool
 pub fn JointIndex::new(Int) -> Self
+pub fn JointIndex::not_equal(Self, Self) -> Bool
+pub fn JointIndex::to_repr(Self) -> @debug.Repr
 pub fn JointIndex::value(Self) -> Int
 
 pub struct Mesh {
@@ -132,6 +141,9 @@ pub struct Mesh {
 }
 pub fn Mesh::as_2d_geometry(Self) -> Mesh2dGeometry?
 pub fn Mesh::as_3d_geometry(Self) -> Mesh3dGeometry?
+pub fn Mesh::asset_as_image(Self) -> @image.Image?
+pub fn Mesh::asset_debug_name() -> String
+pub fn Mesh::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn Mesh::attributes(Self) -> Array[MeshAttributeData]
 pub fn Mesh::count_vertices(Self) -> Int
 pub fn Mesh::create_packed_vertex_buffer_data(Self) -> Bytes
@@ -161,8 +173,11 @@ pub impl @asset.Asset for Mesh
 pub struct Mesh2d {
   mesh : @asset.Handle[Mesh]
 }
+pub fn Mesh2d::component() -> @ecs.ComponentKey[Self]
+pub fn Mesh2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Mesh2d::mesh(Self) -> @asset.Handle[Mesh]
 pub fn Mesh2d::new(@asset.Handle[Mesh]) -> Self
+pub fn Mesh2d::to_json(Self) -> Json
 pub impl @ecs.Component for Mesh2d
 pub impl ToJson for Mesh2d
 pub impl @json.FromJson for Mesh2d
@@ -185,6 +200,7 @@ pub fn Mesh2dGeometry::has_indices(Self) -> Bool
 pub fn Mesh2dGeometry::indices_or_sequential(Self) -> Array[Int]
 pub fn Mesh2dGeometry::insert_attribute(Self, MeshVertexAttribute, VertexAttributeValues) -> Bool
 pub fn Mesh2dGeometry::insert_indices(Self, Array[Int]?) -> Unit
+pub fn Mesh2dGeometry::into_mesh_asset(Self) -> Mesh
 pub fn Mesh2dGeometry::new(Array[@math.Vec2], Array[@math.Vec2], Array[Int]?) -> Self
 pub fn Mesh2dGeometry::new_empty() -> Self
 pub fn Mesh2dGeometry::new_with_colors(Array[@math.Vec2], Array[@math.Vec2], Array[@math.Vec4], Array[Int]?) -> Self
@@ -211,12 +227,18 @@ pub(all) enum Mesh2dValidationError {
   IndicesCountNotMultipleOf3(Int)
   IndexOutOfBounds(Int, Int)
 } derive(Eq, @debug.Debug)
+pub fn Mesh2dValidationError::equal(Self, Self) -> Bool
+pub fn Mesh2dValidationError::not_equal(Self, Self) -> Bool
+pub fn Mesh2dValidationError::to_repr(Self) -> @debug.Repr
 
 pub struct Mesh3d {
   mesh : @asset.Handle[Mesh]
 }
+pub fn Mesh3d::component() -> @ecs.ComponentKey[Self]
+pub fn Mesh3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Mesh3d::mesh(Self) -> @asset.Handle[Mesh]
 pub fn Mesh3d::new(@asset.Handle[Mesh]) -> Self
+pub fn Mesh3d::to_json(Self) -> Json
 pub impl @ecs.Component for Mesh3d
 pub impl ToJson for Mesh3d
 pub impl @json.FromJson for Mesh3d
@@ -227,6 +249,9 @@ pub(all) enum Mesh3dGenerateTangentsError {
   DegenerateUvTriangle(Int, Int, Int)
   TangentGenerationFailed(String)
 } derive(Eq, @debug.Debug)
+pub fn Mesh3dGenerateTangentsError::equal(Self, Self) -> Bool
+pub fn Mesh3dGenerateTangentsError::not_equal(Self, Self) -> Bool
+pub fn Mesh3dGenerateTangentsError::to_repr(Self) -> @debug.Repr
 
 pub struct Mesh3dGeometry {
   positions : Array[@math.Vec3]
@@ -275,6 +300,7 @@ pub fn Mesh3dGeometry::insert_attribute(Self, MeshVertexAttribute, VertexAttribu
 pub fn Mesh3dGeometry::insert_indices(Self, Array[Int]?) -> Unit
 pub fn Mesh3dGeometry::insert_indices_u16(Self, Array[Int]?) -> Unit
 pub fn Mesh3dGeometry::insert_indices_u32(Self, Array[Int]?) -> Unit
+pub fn Mesh3dGeometry::into_mesh_asset(Self) -> Mesh
 pub fn Mesh3dGeometry::joint_indices(Self) -> Array[MeshJointIndices]?
 pub fn Mesh3dGeometry::joint_weights(Self) -> Array[@math.Vec4]?
 pub fn Mesh3dGeometry::morph_target_names(Self) -> Array[String]?
@@ -341,15 +367,21 @@ pub(all) enum Mesh3dIndexFormat {
   Uint16
   Uint32
 } derive(Eq, @debug.Debug)
+pub fn Mesh3dIndexFormat::equal(Self, Self) -> Bool
+pub fn Mesh3dIndexFormat::not_equal(Self, Self) -> Bool
 pub fn Mesh3dIndexFormat::restart_index(Self) -> Int
 pub fn Mesh3dIndexFormat::to_int(Self) -> Int
+pub fn Mesh3dIndexFormat::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Mesh3dPrimitiveTopology {
   TriangleList
   LineList
   LineStrip
 } derive(Eq, @debug.Debug)
+pub fn Mesh3dPrimitiveTopology::equal(Self, Self) -> Bool
+pub fn Mesh3dPrimitiveTopology::not_equal(Self, Self) -> Bool
 pub fn Mesh3dPrimitiveTopology::to_int(Self) -> Int
+pub fn Mesh3dPrimitiveTopology::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Mesh3dValidationError {
   EmptyGeometry
@@ -364,6 +396,9 @@ pub(all) enum Mesh3dValidationError {
   NonLineStripIndexCount(Int)
   IndexOutOfBounds(Int, Int)
 } derive(Eq, @debug.Debug)
+pub fn Mesh3dValidationError::equal(Self, Self) -> Bool
+pub fn Mesh3dValidationError::not_equal(Self, Self) -> Bool
+pub fn Mesh3dValidationError::to_repr(Self) -> @debug.Repr
 
 pub struct MeshAttributeData {
   attribute : MeshVertexAttribute
@@ -388,6 +423,9 @@ pub(all) enum MeshGenerateTangentsError {
   Not3dGeometry
   GeometryError(Mesh3dGenerateTangentsError)
 } derive(Eq, @debug.Debug)
+pub fn MeshGenerateTangentsError::equal(Self, Self) -> Bool
+pub fn MeshGenerateTangentsError::not_equal(Self, Self) -> Bool
+pub fn MeshGenerateTangentsError::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshGeometry {
   Geometry2d(Mesh2dGeometry)
@@ -407,13 +445,22 @@ pub fn MeshJointIndices::values(Self) -> Array[Int]
 pub struct MeshPlugin {
 }
 pub fn MeshPlugin::MeshPlugin() -> Self
+pub fn MeshPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshPlugin::is_unique(Self) -> Bool
+pub fn MeshPlugin::name(Self) -> String
+pub fn MeshPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MeshPlugin
 
 pub struct MeshTag {
   value : UInt
 }
 pub fn MeshTag::MeshTag() -> Self
+pub fn MeshTag::component() -> @ecs.ComponentKey[Self]
+pub fn MeshTag::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MeshTag::new(UInt) -> Self
+pub fn MeshTag::to_json(Self) -> Json
 pub fn MeshTag::value(Self) -> UInt
 pub impl @ecs.Component for MeshTag
 pub impl ToJson for MeshTag
@@ -434,13 +481,17 @@ pub fn MeshVertexAttribute::new(String, UInt64, MeshVertexFormat) -> Self
 pub fn MeshVertexAttribute::normal() -> Self
 pub fn MeshVertexAttribute::position() -> Self
 pub fn MeshVertexAttribute::tangent() -> Self
+pub fn MeshVertexAttribute::to_repr(Self) -> @debug.Repr
 pub fn MeshVertexAttribute::uv_0() -> Self
 pub fn MeshVertexAttribute::uv_1() -> Self
 
 pub struct MeshVertexAttributeId {
   value : UInt64
 } derive(Eq, @debug.Debug)
+pub fn MeshVertexAttributeId::equal(Self, Self) -> Bool
 pub fn MeshVertexAttributeId::new(UInt64) -> Self
+pub fn MeshVertexAttributeId::not_equal(Self, Self) -> Bool
+pub fn MeshVertexAttributeId::to_repr(Self) -> @debug.Repr
 pub fn MeshVertexAttributeId::value(Self) -> UInt64
 
 pub struct MeshVertexBufferLayout {
@@ -453,6 +504,7 @@ pub fn MeshVertexBufferLayout::equal(Self, Self) -> Bool
 pub fn MeshVertexBufferLayout::get_layout(Self, Array[VertexAttributeDescriptor]) -> VertexBufferLayout raise MissingVertexAttributeError
 pub fn MeshVertexBufferLayout::layout(Self) -> VertexBufferLayout
 pub fn MeshVertexBufferLayout::new(attribute_ids~ : Array[MeshVertexAttributeId], layout~ : VertexBufferLayout) -> Self
+pub fn MeshVertexBufferLayout::to_repr(Self) -> @debug.Repr
 
 pub struct MeshVertexBufferLayoutRef {
   index : Int
@@ -484,16 +536,23 @@ pub(all) enum MeshVertexFormat {
   Uint32x4
   Uint16x4
 } derive(Eq, @debug.Debug)
+pub fn MeshVertexFormat::equal(Self, Self) -> Bool
+pub fn MeshVertexFormat::not_equal(Self, Self) -> Bool
 pub fn MeshVertexFormat::size(Self) -> Int
+pub fn MeshVertexFormat::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshVertexStepMode {
   Vertex
   Instance
 } derive(Eq, @debug.Debug)
+pub fn MeshVertexStepMode::equal(Self, Self) -> Bool
+pub fn MeshVertexStepMode::not_equal(Self, Self) -> Bool
+pub fn MeshVertexStepMode::to_repr(Self) -> @debug.Repr
 
 pub struct MorphTargetMesh {
   source_mesh : @asset.Handle[Mesh]
 }
+pub fn MorphTargetMesh::component() -> @ecs.ComponentKey[Self]
 pub fn MorphTargetMesh::new(@asset.Handle[Mesh]) -> Self
 pub fn MorphTargetMesh::source_mesh(Self) -> @asset.Handle[Mesh]
 pub impl @ecs.Component for MorphTargetMesh
@@ -501,6 +560,7 @@ pub impl @ecs.Component for MorphTargetMesh
 pub struct MorphWeights {
   values : Array[Float]
 }
+pub fn MorphWeights::component() -> @ecs.ComponentKey[Self]
 pub fn MorphWeights::new(Array[Float]) -> Self
 pub fn MorphWeights::values(Self) -> Array[Float]
 pub impl @ecs.Component for MorphWeights
@@ -511,6 +571,7 @@ pub struct SkinnedMesh {
   joint_table_ids : Array[Int]
   joint_row_indices : Array[Int]
 }
+pub fn SkinnedMesh::component() -> @ecs.ComponentKey[Self]
 pub fn SkinnedMesh::inverse_bindposes(Self) -> @asset.Handle[SkinnedMeshInverseBindposes]
 pub fn SkinnedMesh::joint_changed_global_transform_cached(Self, @ecs.ComponentColumn[@transform.GlobalTransform], Int, @core.SystemTicks) -> @transform.GlobalTransform?
 pub fn SkinnedMesh::joint_global_transform_cached(Self, @ecs.ComponentColumn[@transform.GlobalTransform], Int) -> @transform.GlobalTransform?
@@ -534,6 +595,9 @@ pub struct SkinnedMeshInverseBindposes {
   affines : Array[@math.Affine3]
 }
 pub fn SkinnedMeshInverseBindposes::affine(Self, Int) -> @math.Affine3?
+pub fn SkinnedMeshInverseBindposes::asset_as_image(Self) -> @image.Image?
+pub fn SkinnedMeshInverseBindposes::asset_debug_name() -> String
+pub fn SkinnedMeshInverseBindposes::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn SkinnedMeshInverseBindposes::get(Self, Int) -> SkinningMat4?
 pub fn SkinnedMeshInverseBindposes::len(Self) -> Int
 pub fn SkinnedMeshInverseBindposes::new(Array[SkinningMat4]) -> Self
@@ -581,6 +645,7 @@ pub fn VertexAttribute::format(Self) -> MeshVertexFormat
 pub fn VertexAttribute::new(offset~ : Int, format~ : MeshVertexFormat, shader_location~ : Int) -> Self
 pub fn VertexAttribute::offset(Self) -> Int
 pub fn VertexAttribute::shader_location(Self) -> Int
+pub fn VertexAttribute::to_repr(Self) -> @debug.Repr
 
 pub struct VertexAttributeDescriptor {
   shader_location : Int
@@ -624,6 +689,7 @@ pub fn VertexBufferLayout::from_vertex_formats(MeshVertexStepMode, Array[MeshVer
 pub fn VertexBufferLayout::new(array_stride~ : Int, step_mode~ : MeshVertexStepMode, attributes~ : Array[VertexAttribute]) -> Self
 pub fn VertexBufferLayout::offset_locations_by(Self, Int) -> Self
 pub fn VertexBufferLayout::step_mode(Self) -> MeshVertexStepMode
+pub fn VertexBufferLayout::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
@@ -631,4 +697,3 @@ pub fn VertexBufferLayout::step_mode(Self) -> MeshVertexStepMode
 pub(open) trait IntoMeshAsset {
   fn into_mesh_asset(Self) -> Mesh
 }
-

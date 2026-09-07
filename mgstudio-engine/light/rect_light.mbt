@@ -43,7 +43,7 @@ pub fn RectLight::new(
   width : Float,
   height : Float,
 ) -> RectLight {
-  { color, intensity, range, width, height }
+  { color, intensity, range, width, height, }
 }
 
 ///|
@@ -80,3 +80,12 @@ pub let ecs_key_rect_light : @ecs.ComponentKey[RectLight] = @ecs.register_compon
 pub impl @ecs.Component for RectLight with fn component() {
   ecs_key_rect_light
 }
+
+///|
+pub extend RectLight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RectLight with @json.FromJson::{from_json}
+
+///|
+pub extend RectLight with ToJson::{to_json}

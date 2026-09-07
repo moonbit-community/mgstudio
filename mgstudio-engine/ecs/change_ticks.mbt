@@ -21,7 +21,7 @@ struct ComponentTickMetadata {
 
 ///|
 fn component_tick_metadata_empty() -> ComponentTickMetadata {
-  { added_tick: None, changed_tick: None, changed_caller: None }
+  { added_tick: None, changed_tick: None, changed_caller: None, }
 }
 
 ///|

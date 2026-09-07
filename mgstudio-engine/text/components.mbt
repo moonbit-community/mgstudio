@@ -49,12 +49,12 @@ pub struct TextLayout {
 
 ///|
 pub fn TextLayout::TextLayout() -> TextLayout {
-  { justify: Left, linebreak: WordBoundary }
+  { justify: Left, linebreak: WordBoundary, }
 }
 
 ///|
 pub fn TextLayout::new(justify : Justify, linebreak : LineBreak) -> TextLayout {
-  { justify, linebreak }
+  { justify, linebreak, }
 }
 
 ///|
@@ -90,7 +90,7 @@ pub fn TextLayout::with_linebreak(
 
 ///|
 pub fn TextLayout::with_no_wrap(self : TextLayout) -> TextLayout {
-  { ..self, linebreak: NoWrap }
+  { ..self, linebreak: NoWrap, }
 }
 
 ///|
@@ -265,7 +265,7 @@ pub struct RemSize {
 
 ///|
 pub fn RemSize::RemSize() -> RemSize {
-  { value: 20.0 }
+  { value: 20.0, }
 }
 
 ///|
@@ -285,7 +285,7 @@ pub struct FontCx {
 
 ///|
 pub fn FontCx::new() -> FontCx {
-  { font_system: @cosmic.FontSystem::new() }
+  { font_system: @cosmic.FontSystem::new(), }
 }
 
 ///|
@@ -459,7 +459,7 @@ pub struct FontFeatures {
 
 ///|
 pub fn FontFeatures::FontFeatures() -> FontFeatures {
-  { features: [] }
+  { features: [], }
 }
 
 ///|
@@ -495,7 +495,7 @@ pub struct FontFeaturesBuilder {
 
 ///|
 pub fn FontFeaturesBuilder::FontFeaturesBuilder() -> FontFeaturesBuilder {
-  { features: [] }
+  { features: [], }
 }
 
 ///|
@@ -526,7 +526,7 @@ pub fn FontFeaturesBuilder::set(
 
 ///|
 pub fn FontFeaturesBuilder::build(self : FontFeaturesBuilder) -> FontFeatures {
-  { features: self.features }
+  { features: self.features, }
 }
 
 ///|
@@ -555,7 +555,7 @@ pub fn TextFont::TextFont() -> TextFont {
 
 ///|
 pub fn[S : IntoFontSize] TextFont::from_font_size(font_size : S) -> TextFont {
-  { ..TextFont(), font_size: font_size.into_font_size() }
+  { ..TextFont(), font_size: font_size.into_font_size(), }
 }
 
 ///|
@@ -563,12 +563,12 @@ pub fn TextFont::with_font(
   self : TextFont,
   font : @asset.Handle[@asset.Font],
 ) -> TextFont {
-  { ..self, font: Handle(font) }
+  { ..self, font: Handle(font), }
 }
 
 ///|
 pub fn TextFont::with_family(self : TextFont, family : String) -> TextFont {
-  { ..self, font: Family(family) }
+  { ..self, font: Family(family), }
 }
 
 ///|
@@ -576,7 +576,7 @@ pub fn[S : IntoFontSize] TextFont::with_font_size(
   self : TextFont,
   font_size : S,
 ) -> TextFont {
-  { ..self, font_size: font_size.into_font_size() }
+  { ..self, font_size: font_size.into_font_size(), }
 }
 
 ///|
@@ -776,7 +776,7 @@ pub struct Underline {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Underline::Underline() -> Underline {
-  Underline::{  }
+  Underline::{ }
 }
 
 ///|
@@ -785,7 +785,7 @@ pub struct Strikethrough {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Strikethrough::Strikethrough() -> Strikethrough {
-  Strikethrough::{  }
+  Strikethrough::{ }
 }
 
 ///|
@@ -815,7 +815,7 @@ pub(all) struct TextShadow {
 
 ///|
 pub fn TextShadow::new(offset : @math.Vec2, color : @color.Color) -> TextShadow {
-  { offset, color }
+  { offset, color, }
 }
 
 ///|
@@ -838,3 +838,15 @@ pub fn TextShadow::with_color(
 ) -> TextShadow {
   { ..self, color, }
 }
+
+///|
+pub extend FontSize with IntoFontSize::{into_font_size}
+
+///|
+pub extend FontSource with IntoFontSource::{into_font_source}
+
+///|
+pub extend YAxisOrientation with Debug::{to_repr}
+
+///|
+pub extend YAxisOrientation with Eq::{not_equal, equal}

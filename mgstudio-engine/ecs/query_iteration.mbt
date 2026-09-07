@@ -19,7 +19,7 @@ priv struct WorldQueryIterationState {
 
 ///|
 fn world_query_iteration_state_new() -> WorldQueryIterationState {
-  { active_count: 0 }
+  { active_count: 0, }
 }
 
 ///|

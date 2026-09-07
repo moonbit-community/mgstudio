@@ -57,6 +57,8 @@ pub fn deferred_prepass_run_kind_should_run(@Milky2018/mgstudio/core_pipeline/de
 
 pub fn deferred_prepass_run_plan(@Milky2018/mgstudio/core_pipeline/deferred.DeferredPrepassRunKind, @Milky2018/mgstudio/core_pipeline/deferred.DeferredPrepassViewState, webgl_manual_clear_supported? : Bool) -> @Milky2018/mgstudio/core_pipeline/deferred.DeferredPrepassRunPlan
 
+pub fn draw_deferred_lighting(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, screen_space_ambient_occlusion~ : Bool, screen_space_reflections~ : Bool, distance_fog~ : Bool, atmosphere~ : Bool) -> Unit
+
 pub fn early_deferred_prepass_should_run(@Milky2018/mgstudio/core_pipeline/deferred.DeferredPrepassViewState) -> Bool
 
 pub let ecs_key_deferred_lighting_pipeline : @ecs.ComponentKey[DeferredLightingPipeline]
@@ -93,8 +95,11 @@ pub struct DeferredLightingPassPlan {
 pub struct DeferredLightingPipeline {
   pipeline_id : Int
 } derive(ToJson, @json.FromJson)
+pub fn DeferredLightingPipeline::component() -> @ecs.ComponentKey[Self]
+pub fn DeferredLightingPipeline::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DeferredLightingPipeline::new(pipeline_id~ : Int) -> Self
 pub fn DeferredLightingPipeline::pipeline_id(Self) -> Int
+pub fn DeferredLightingPipeline::to_json(Self) -> Json
 pub impl @ecs.Component for DeferredLightingPipeline
 
 pub struct DeferredLightingPipelineDescriptorPlan {
@@ -146,6 +151,12 @@ pub fn DeferredLightingViewState::new(hdr? : Bool, invert_culling? : Bool, tonem
 pub struct DeferredPbrLightingPlugin {
 }
 pub fn DeferredPbrLightingPlugin::DeferredPbrLightingPlugin() -> Self
+pub fn DeferredPbrLightingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPbrLightingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPbrLightingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPbrLightingPlugin::is_unique(Self) -> Bool
+pub fn DeferredPbrLightingPlugin::name(Self) -> String
+pub fn DeferredPbrLightingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DeferredPbrLightingPlugin
 
 pub struct DeferredPbrLightingState {
@@ -158,6 +169,7 @@ pub struct PbrDeferredLightingDepthId {
   mut depth_id : Int
 }
 pub fn PbrDeferredLightingDepthId::PbrDeferredLightingDepthId() -> Self
+pub fn PbrDeferredLightingDepthId::component() -> @ecs.ComponentKey[Self]
 pub fn PbrDeferredLightingDepthId::get(Self) -> Int
 pub fn PbrDeferredLightingDepthId::new(Int) -> Self
 pub fn PbrDeferredLightingDepthId::set(Self, Int) -> Unit
@@ -165,6 +177,13 @@ pub impl @ecs.Component for PbrDeferredLightingDepthId
 
 pub struct SkipDeferredLighting {
 } derive(Default, Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn SkipDeferredLighting::component() -> @ecs.ComponentKey[Self]
+pub fn SkipDeferredLighting::default() -> Self
+pub fn SkipDeferredLighting::equal(Self, Self) -> Bool
+pub fn SkipDeferredLighting::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SkipDeferredLighting::not_equal(Self, Self) -> Bool
+pub fn SkipDeferredLighting::to_json(Self) -> Json
+pub fn SkipDeferredLighting::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for SkipDeferredLighting
 
 // Type aliases
@@ -187,4 +206,3 @@ pub using @Milky2018/mgstudio/core_pipeline/deferred {type DeferredPrepassViewSt
 pub using @post_process {type Tonemapping}
 
 // Traits
-

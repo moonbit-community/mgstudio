@@ -124,12 +124,12 @@ priv struct Render3dViewShadowBindings {
 
 ///|
 fn render3d_point_shadow_binding_none() -> Render3dPointShadowBinding {
-  { texture_id: -1, enabled: 0.0F, depth_bias: 0.0F }
+  { texture_id: -1, enabled: 0.0F, depth_bias: 0.0F, }
 }
 
 ///|
 fn render3d_directional_shadow_binding_none() -> Render3dDirectionalShadowBinding {
-  { texture_id: -1, enabled: 0.0F, cascade_data: [], cascade_count: 0 }
+  { texture_id: -1, enabled: 0.0F, cascade_data: [], cascade_count: 0, }
 }
 
 ///|

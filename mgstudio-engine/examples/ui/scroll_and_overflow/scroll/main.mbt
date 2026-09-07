@@ -89,7 +89,7 @@ fn row_item_node(width : Float) -> @ui.Node {
 
 ///|
 fn column_item_node() -> @ui.Node {
-  { ..Node(), min_height: Px(30.0F) }
+  { ..Node(), min_height: Px(30.0F), }
 }
 
 ///|

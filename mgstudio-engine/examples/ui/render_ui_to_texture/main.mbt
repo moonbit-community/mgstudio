@@ -76,7 +76,7 @@ struct PanelDragState {
 
 ///|
 fn PanelDragState::PanelDragState() -> PanelDragState {
-  { active: false }
+  { active: false, }
 }
 
 ///|
@@ -247,7 +247,7 @@ fn setup(
   let panel = commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      DraggablePanel::{  },
+      DraggablePanel::{ },
       @ui.Button::Button(),
       @ui.Node::Node()
       .with_position_type(Absolute)
@@ -313,7 +313,7 @@ fn setup(
         @transform.Transform::from_xyz(0.0F, 0.0F, 1.5F).with_rotation(
           @math.Quat::from_rotation_x(PI),
         ),
-        Cube::{  },
+        Cube::{ },
       ),
     ),
   )
@@ -326,7 +326,7 @@ fn setup(
         @math.Vec3::new(0.0F, 1.0F, 0.0F),
       ),
     ).spawn(world)
-    try! (world.entity_mut(camera_entity).insert_component(MainCamera::{  })
+    try! (world.entity_mut(camera_entity).insert_component(MainCamera::{ })
     |> ignore)
   })
 }
@@ -463,3 +463,9 @@ fn main {
   .add_pointer_observer2(stop_drag_panel)
   .run()
 }
+
+///|
+extend Cube with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend MainCamera with @Milky2018/mgstudio/ecs.Component::{component}

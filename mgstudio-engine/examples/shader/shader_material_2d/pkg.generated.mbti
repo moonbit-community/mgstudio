@@ -18,4 +18,3 @@ pub impl @material.Material2d for CustomMaterial
 // Type aliases
 
 // Traits
-

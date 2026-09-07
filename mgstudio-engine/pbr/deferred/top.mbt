@@ -50,9 +50,7 @@ let deferred_lighting_gpu_resources_key : @ecs.ResourceKey[
   DeferredLightingGpuResources,
 ] = @ecs.register_resource(
   debug_name="mgstudio_pbr::deferred::DeferredLightingGpuResources",
-  finalizer=fn(resources : DeferredLightingGpuResources) {
-    resources.release()
-  },
+  finalizer=fn(resources : DeferredLightingGpuResources) { resources.release() },
 )
 
 ///|
@@ -66,10 +64,9 @@ pub fn draw_deferred_lighting(
   atmosphere~ : Bool,
 ) -> Unit {
   if world.get_resource(deferred_lighting_gpu_resources_key) is None {
-    world.insert_resource(
-      deferred_lighting_gpu_resources_key,
-      { resources: @render.new_gpu_deferred_lighting_resources(), },
-    )
+    world.insert_resource(deferred_lighting_gpu_resources_key, {
+      resources: @render.new_gpu_deferred_lighting_resources(),
+    })
   }
   guard world.get_resource(deferred_lighting_gpu_resources_key)
     is Some(resources) else {
@@ -127,12 +124,12 @@ pub struct DeferredPbrLightingState {
 
 ///|
 pub fn DeferredPbrLightingState::enabled() -> DeferredPbrLightingState {
-  { enabled: true }
+  { enabled: true, }
 }
 
 ///|
 pub fn DeferredPbrLightingState::disabled() -> DeferredPbrLightingState {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -146,7 +143,7 @@ pub struct DeferredPbrLightingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DeferredPbrLightingPlugin::DeferredPbrLightingPlugin() -> DeferredPbrLightingPlugin {
-  DeferredPbrLightingPlugin::{  }
+  DeferredPbrLightingPlugin::{ }
 }
 
 ///|
@@ -310,14 +307,14 @@ pub let ecs_key_skip_deferred_lighting : @ecs.ComponentKey[SkipDeferredLighting]
 
 ///|
 pub fn PbrDeferredLightingDepthId::PbrDeferredLightingDepthId() -> PbrDeferredLightingDepthId {
-  { depth_id: DEFAULT_PBR_DEFERRED_LIGHTING_PASS_ID }
+  { depth_id: DEFAULT_PBR_DEFERRED_LIGHTING_PASS_ID, }
 }
 
 ///|
 pub fn PbrDeferredLightingDepthId::new(
   value : Int,
 ) -> PbrDeferredLightingDepthId {
-  { depth_id: if value < 0 { 0 } else if value > 255 { 255 } else { value } }
+  { depth_id: if value < 0 { 0 } else if value > 255 { 255 } else { value }, }
 }
 
 ///|
@@ -652,3 +649,49 @@ pub fn deferred_prepass_run_plan(
     webgl_manual_clear_supported~,
   )
 }
+
+///|
+pub extend DeferredLightingPipeline with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend DeferredLightingPipeline with @json.FromJson::{from_json}
+
+///|
+pub extend DeferredLightingPipeline with ToJson::{to_json}
+
+///|
+pub extend DeferredPbrLightingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PbrDeferredLightingDepthId with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend SkipDeferredLighting with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend SkipDeferredLighting with @json.FromJson::{from_json}
+
+///|
+pub extend SkipDeferredLighting with Debug::{to_repr}
+
+///|
+pub extend SkipDeferredLighting with Default::{default}
+
+///|
+pub extend SkipDeferredLighting with Eq::{not_equal, equal}
+
+///|
+pub extend SkipDeferredLighting with ToJson::{to_json}

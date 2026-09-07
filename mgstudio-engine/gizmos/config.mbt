@@ -79,7 +79,7 @@ pub fn GizmoMeshConfig::new(
   render_layers~ : @camera_render_layers.RenderLayers,
   handle~ : @asset.Handle[GizmoAsset],
 ) -> GizmoMeshConfig {
-  { line_perspective, line_style, line_joints, render_layers, handle }
+  { line_perspective, line_style, line_joints, render_layers, handle, }
 }
 
 ///|
@@ -139,7 +139,7 @@ pub struct DefaultGizmoConfigGroup {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DefaultGizmoConfigGroup::DefaultGizmoConfigGroup() -> DefaultGizmoConfigGroup {
-  DefaultGizmoConfigGroup::{  }
+  DefaultGizmoConfigGroup::{ }
 }
 
 ///|
@@ -228,12 +228,12 @@ fn[T : GizmoConfigGroup] gizmo_config_store_entry(
   group : T,
 ) -> GizmoConfigStoreEntry {
   group.gizmo_config_group_marker()
-  { config: Ref(GizmoConfig()), ext_config: T::new_gizmo_config_group_cell() }
+  { config: Ref(GizmoConfig()), ext_config: T::new_gizmo_config_group_cell(), }
 }
 
 ///|
 pub fn GizmoConfigStore::GizmoConfigStore() -> GizmoConfigStore {
-  let store = GizmoConfigStore::{ entries: HashMap([]) }
+  let store = GizmoConfigStore::{ entries: HashMap([]), }
   store.register(DefaultGizmoConfigGroup::DefaultGizmoConfigGroup())
   store
 }
@@ -341,3 +341,24 @@ pub fn[T : GizmoConfigGroup] init_gizmo_group(
   }
   app
 }
+
+///|
+pub extend DefaultGizmoConfigGroup with Default::{default}
+
+///|
+pub extend DefaultGizmoConfigGroup with GizmoConfigGroup::{
+  gizmo_storage_resource_key,
+  gizmo_config_group_cell_ref,
+  new_gizmo_config_group_cell,
+  gizmo_config_group_debug_name,
+  gizmo_config_group_marker,
+}
+
+///|
+pub extend GizmoConfigStore with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GizmoConfigStore with Default::{default}
+
+///|
+pub extend GizmoMeshConfig with @Milky2018/mgstudio/ecs.Component::{component}

@@ -124,7 +124,7 @@ pub(all) struct ColorSliderProps {
 
 ///|
 pub fn ColorSliderProps::ColorSliderProps() -> ColorSliderProps {
-  { value: 0.0, channel: Alpha }
+  { value: 0.0, channel: Alpha, }
 }
 
 ///|
@@ -134,7 +134,7 @@ pub(all) struct ColorSlider {
 
 ///|
 pub fn ColorSlider::ColorSlider() -> ColorSlider {
-  { channel: ColorChannel::default() }
+  { channel: ColorChannel::default(), }
 }
 
 ///|
@@ -142,7 +142,7 @@ pub fn color_slider(
   props : ColorSliderProps,
 ) -> (ColorSlider, @ui_widgets.SliderValue, @ui_widgets.SliderRange) {
   (
-    { channel: props.channel },
+    { channel: props.channel, },
     @ui_widgets.SliderValue::new(props.value),
     props.channel.range(),
   )
@@ -154,10 +154,16 @@ pub struct ColorSliderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ColorSliderPlugin::ColorSliderPlugin() -> ColorSliderPlugin {
-  ColorSliderPlugin::{  }
+  ColorSliderPlugin::{ }
 }
 
 ///|
 pub fn color_slider_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   ensure_controls_runtime(app)
 }
+
+///|
+pub extend ColorChannel with Debug::{to_repr}
+
+///|
+pub extend ColorChannel with Eq::{not_equal, equal}

@@ -24,7 +24,7 @@ let cas_test_camera_key : @ecs.ComponentKey[CasTestCamera] = @ecs.register_compo
 #warnings("-unnecessary_annotation")
 fn cas_test_spawn_camera(world : @ecs.World) -> @core.Entity {
   let entity = world.spawn_empty()
-  try! world.set_by_key(entity, cas_test_camera_key, CasTestCamera::{  })
+  try! world.set_by_key(entity, cas_test_camera_key, CasTestCamera::{ })
   entity
 }
 

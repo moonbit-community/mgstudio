@@ -57,13 +57,17 @@ pub fn pitch_set(@ecs.World, @asset.Handle[Pitch], Pitch) -> Bool
 // Types and methods
 type AudioOutput
 pub fn AudioOutput::AudioOutput() -> Self
+pub fn AudioOutput::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AudioOutput
 
 pub struct AudioPlayer[Source] {
   source : @asset.Handle[Source]
 }
+pub fn[Source : AudioPlayerSource] AudioPlayer::component() -> @ecs.ComponentKey[Self[Source]]
+pub fn[Source] AudioPlayer::from_json(Json, @json.JsonPath) -> Self[Source] raise @json.JsonDecodeError
 pub fn[Source] AudioPlayer::handle(Self[Source]) -> @asset.Handle[Source]
 pub fn[Source] AudioPlayer::new(@asset.Handle[Source]) -> Self[Source]
+pub fn[Source] AudioPlayer::to_json(Self[Source]) -> Json
 pub impl[Source : AudioPlayerSource] @ecs.Component for AudioPlayer[Source]
 pub impl[Source] ToJson for AudioPlayer[Source]
 pub impl[Source] @json.FromJson for AudioPlayer[Source]
@@ -73,24 +77,54 @@ pub struct AudioPlugin {
   default_spatial_scale : SpatialScale
 }
 pub fn AudioPlugin::AudioPlugin() -> Self
+pub fn AudioPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AudioPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AudioPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AudioPlugin::is_unique(Self) -> Bool
+pub fn AudioPlugin::name(Self) -> String
+pub fn AudioPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AudioPlugin
 
 pub struct AudioSink {
   sink_id : Int
   managed_volume : Volume?
 } derive(ToJson, @json.FromJson)
+pub fn AudioSink::component() -> @ecs.ComponentKey[Self]
+pub fn AudioSink::empty(Self) -> Bool
+pub fn AudioSink::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AudioSink::is_muted(Self) -> Bool
+pub fn AudioSink::is_paused(Self) -> Bool
+pub fn AudioSink::mute(Self) -> Self
+pub fn AudioSink::pause(Self) -> Unit
+pub fn AudioSink::play(Self) -> Unit
+pub fn AudioSink::position(Self) -> @core.Duration
 pub fn AudioSink::position_seconds(Self) -> Float
+pub fn AudioSink::set_speed(Self, Float) -> Self
+pub fn AudioSink::set_volume(Self, Volume) -> Self
+pub fn AudioSink::speed(Self) -> Float
+pub fn AudioSink::stop(Self) -> Unit
+pub fn AudioSink::to_json(Self) -> Json
 pub fn AudioSink::toggle_mute(Self) -> Self
 pub fn AudioSink::toggle_playback(Self) -> Unit
+pub fn AudioSink::try_seek(Self, @core.Duration) -> Bool
 pub fn AudioSink::try_seek_seconds(Self, Float) -> Bool
+pub fn AudioSink::unmute(Self) -> Self
+pub fn AudioSink::volume(Self) -> Volume
 pub impl AudioSinkPlayback for AudioSink
 pub impl @ecs.Component for AudioSink
 
 pub struct AudioSource {
   bytes : Bytes
 } derive(ToJson, @json.FromJson)
+pub fn AudioSource::asset_as_image(Self) -> @image.Image?
+pub fn AudioSource::asset_debug_name() -> String
+pub fn AudioSource::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
+pub fn AudioSource::audio_player_component_key() -> @ecs.ComponentKey[AudioPlayer[Self]]
+pub fn AudioSource::audio_player_source_debug_name() -> String
 pub fn AudioSource::bytes(Self) -> Bytes
+pub fn AudioSource::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AudioSource::new(Bytes) -> Self
+pub fn AudioSource::to_json(Self) -> Json
 pub impl @asset.Asset for AudioSource
 pub impl AudioPlayerSource for AudioSource
 
@@ -98,14 +132,20 @@ pub struct DefaultSpatialScale {
   scale : SpatialScale
 } derive(ToJson, @json.FromJson)
 pub fn DefaultSpatialScale::DefaultSpatialScale() -> Self
+pub fn DefaultSpatialScale::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DefaultSpatialScale::new(SpatialScale) -> Self
+pub fn DefaultSpatialScale::resource() -> @ecs.ResourceKey[Self]
+pub fn DefaultSpatialScale::to_json(Self) -> Json
 pub impl @app.Resource for DefaultSpatialScale
 
 pub struct GlobalVolume {
   volume : Volume
 }
 pub fn GlobalVolume::GlobalVolume() -> Self
+pub fn GlobalVolume::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GlobalVolume::new(Volume) -> Self
+pub fn GlobalVolume::resource() -> @ecs.ResourceKey[Self]
+pub fn GlobalVolume::to_json(Self) -> Json
 pub impl @app.Resource for GlobalVolume
 pub impl ToJson for GlobalVolume
 pub impl @json.FromJson for GlobalVolume
@@ -114,12 +154,22 @@ pub struct Pitch {
   frequency : Float
   duration_seconds : Float
 } derive(ToJson, @json.FromJson)
+pub fn Pitch::asset_as_image(Self) -> @image.Image?
+pub fn Pitch::asset_debug_name() -> String
+pub fn Pitch::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
+pub fn Pitch::audio_player_component_key() -> @ecs.ComponentKey[AudioPlayer[Self]]
+pub fn Pitch::audio_player_source_debug_name() -> String
+pub fn Pitch::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Pitch::new(Float, Float) -> Self
+pub fn Pitch::to_json(Self) -> Json
 pub impl @asset.Asset for Pitch
 pub impl AudioPlayerSource for Pitch
 
 pub struct PlaybackDespawnMarker {
 } derive(ToJson, @json.FromJson)
+pub fn PlaybackDespawnMarker::component() -> @ecs.ComponentKey[Self]
+pub fn PlaybackDespawnMarker::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PlaybackDespawnMarker::to_json(Self) -> Json
 pub impl @ecs.Component for PlaybackDespawnMarker
 
 pub(all) enum PlaybackMode {
@@ -128,9 +178,17 @@ pub(all) enum PlaybackMode {
   Despawn
   Remove
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn PlaybackMode::equal(Self, Self) -> Bool
+pub fn PlaybackMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PlaybackMode::not_equal(Self, Self) -> Bool
+pub fn PlaybackMode::to_json(Self) -> Json
+pub fn PlaybackMode::to_repr(Self) -> @debug.Repr
 
 pub struct PlaybackRemoveMarker {
 } derive(ToJson, @json.FromJson)
+pub fn PlaybackRemoveMarker::component() -> @ecs.ComponentKey[Self]
+pub fn PlaybackRemoveMarker::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PlaybackRemoveMarker::to_json(Self) -> Json
 pub impl @ecs.Component for PlaybackRemoveMarker
 
 pub struct PlaybackSettings {
@@ -145,12 +203,15 @@ pub struct PlaybackSettings {
   duration : @core.Duration?
 } derive(ToJson, @json.FromJson)
 pub fn PlaybackSettings::PlaybackSettings() -> Self
+pub fn PlaybackSettings::component() -> @ecs.ComponentKey[Self]
 pub fn PlaybackSettings::despawn() -> Self
+pub fn PlaybackSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PlaybackSettings::looped() -> Self
 pub fn PlaybackSettings::muted(Self) -> Self
 pub fn PlaybackSettings::once() -> Self
 pub fn PlaybackSettings::paused(Self) -> Self
 pub fn PlaybackSettings::remove() -> Self
+pub fn PlaybackSettings::to_json(Self) -> Json
 pub fn PlaybackSettings::with_duration(Self, @core.Duration) -> Self
 pub fn PlaybackSettings::with_spatial(Self, Bool) -> Self
 pub fn PlaybackSettings::with_spatial_scale(Self, SpatialScale) -> Self
@@ -163,13 +224,30 @@ pub struct SpatialAudioSink {
   sink_id : Int
   managed_volume : Volume?
 } derive(ToJson, @json.FromJson)
+pub fn SpatialAudioSink::component() -> @ecs.ComponentKey[Self]
+pub fn SpatialAudioSink::empty(Self) -> Bool
+pub fn SpatialAudioSink::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SpatialAudioSink::is_muted(Self) -> Bool
+pub fn SpatialAudioSink::is_paused(Self) -> Bool
+pub fn SpatialAudioSink::mute(Self) -> Self
+pub fn SpatialAudioSink::pause(Self) -> Unit
+pub fn SpatialAudioSink::play(Self) -> Unit
+pub fn SpatialAudioSink::position(Self) -> @core.Duration
 pub fn SpatialAudioSink::position_seconds(Self) -> Float
 pub fn SpatialAudioSink::set_ears_position(Self, @math.Vec3, @math.Vec3) -> Unit
 pub fn SpatialAudioSink::set_emitter_position(Self, @math.Vec3) -> Unit
 pub fn SpatialAudioSink::set_listener_position(Self, @transform.Transform, Float) -> Unit
+pub fn SpatialAudioSink::set_speed(Self, Float) -> Self
+pub fn SpatialAudioSink::set_volume(Self, Volume) -> Self
+pub fn SpatialAudioSink::speed(Self) -> Float
+pub fn SpatialAudioSink::stop(Self) -> Unit
+pub fn SpatialAudioSink::to_json(Self) -> Json
 pub fn SpatialAudioSink::toggle_mute(Self) -> Self
 pub fn SpatialAudioSink::toggle_playback(Self) -> Unit
+pub fn SpatialAudioSink::try_seek(Self, @core.Duration) -> Bool
 pub fn SpatialAudioSink::try_seek_seconds(Self, Float) -> Bool
+pub fn SpatialAudioSink::unmute(Self) -> Self
+pub fn SpatialAudioSink::volume(Self) -> Volume
 pub impl AudioSinkPlayback for SpatialAudioSink
 pub impl @ecs.Component for SpatialAudioSink
 
@@ -178,15 +256,20 @@ pub struct SpatialListener {
   right_ear_offset : @math.Vec3
 } derive(ToJson, @json.FromJson)
 pub fn SpatialListener::SpatialListener() -> Self
+pub fn SpatialListener::component() -> @ecs.ComponentKey[Self]
+pub fn SpatialListener::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SpatialListener::new(Float) -> Self
+pub fn SpatialListener::to_json(Self) -> Json
 pub impl @ecs.Component for SpatialListener
 
 pub struct SpatialScale {
   scale : @math.Vec3
 } derive(ToJson, @json.FromJson)
 pub fn SpatialScale::SpatialScale() -> Self
+pub fn SpatialScale::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SpatialScale::new(Float) -> Self
 pub fn SpatialScale::new_2d(Float) -> Self
+pub fn SpatialScale::to_json(Self) -> Json
 
 pub(all) enum Volume {
   Linear(Float)
@@ -195,11 +278,13 @@ pub(all) enum Volume {
 pub fn Volume::decrease_by_percentage(Self, Float) -> Self
 pub fn Volume::default() -> Self
 pub fn Volume::fade_towards(Self, Self, Float) -> Self
+pub fn Volume::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Volume::increase_by_percentage(Self, Float) -> Self
 pub fn Volume::mul(Self, Self) -> Self
 pub fn Volume::scale_to_factor(Self, Float) -> Self
 pub fn Volume::silent() -> Self
 pub fn Volume::to_decibels(Self) -> Float
+pub fn Volume::to_json(Self) -> Json
 pub fn Volume::to_linear(Self) -> Float
 pub impl ToJson for Volume
 pub impl @json.FromJson for Volume
@@ -228,4 +313,3 @@ pub(open) trait AudioSinkPlayback {
   fn mute(Self) -> Self
   fn unmute(Self) -> Self
 }
-

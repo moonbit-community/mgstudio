@@ -45,12 +45,12 @@ pub impl @asset.Asset for StorageBuffer[Float] with fn asset_resource_keys() {
 
 ///|
 pub fn[T] StorageBuffer::new() -> StorageBuffer[T] {
-  { data: BufferVec::new(), label: None }
+  { data: BufferVec::new(), label: None, }
 }
 
 ///|
 pub fn[T] StorageBuffer::with_label(label : String) -> StorageBuffer[T] {
-  { data: BufferVec::new(), label: Some(label) }
+  { data: BufferVec::new(), label: Some(label), }
 }
 
 ///|
@@ -76,4 +76,11 @@ pub fn[T] StorageBuffer::label(self : StorageBuffer[T]) -> String? {
 ///|
 pub fn[T] StorageBuffer::values(self : StorageBuffer[T]) -> Array[T] {
   self.data.values()
+}
+
+///|
+pub extend StorageBuffer with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

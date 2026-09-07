@@ -248,7 +248,7 @@ impl @camera_projection3d.CameraProjection3d for TestCustomProjection3d with fn 
   width,
   height,
 ) {
-  { ..self, view_width: width, view_height: height }
+  { ..self, view_width: width, view_height: height, }
 }
 
 ///|

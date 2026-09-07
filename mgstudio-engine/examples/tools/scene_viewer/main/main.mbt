@@ -51,7 +51,7 @@ fn setup(
           @math.Vec3::new(0.0F, 0.8F, 0.0F),
           @math.Vec3::new(0.0F, 1.0F, 0.0F),
         ),
-        OrbitCamera::{ radius: 6.0F, height: 2.8F, speed: 0.26F },
+        OrbitCamera::{ radius: 6.0F, height: 2.8F, speed: 0.26F, },
       ),
     ),
   )

@@ -23,7 +23,7 @@ test "screenshot: duplicate screenshot targets are despawned during extraction" 
   |> ignore)
   try! (world
   .entity_mut(primary_window)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let first_request = world.spawn()

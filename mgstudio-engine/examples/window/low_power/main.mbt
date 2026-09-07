@@ -61,7 +61,7 @@ fn update_winit(
       Game => @winit.WinitSettings::game()
       Application => @winit.WinitSettings::desktop_app()
       ApplicationWithRequestRedraw => {
-        ignore(redraw_request_writer.write(@window.RequestRedraw::{  }))
+        ignore(redraw_request_writer.write(@window.RequestRedraw::{ }))
         @winit.WinitSettings::desktop_app()
       }
     },

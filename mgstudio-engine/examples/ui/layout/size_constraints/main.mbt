@@ -69,7 +69,12 @@ pub impl @app.Resource for ConstraintSettings with fn resource() {
 
 ///|
 fn ConstraintSettings::ConstraintSettings() -> ConstraintSettings {
-  { flex_basis: Percent(100.0F), width: Auto, min_width: Auto, max_width: Auto }
+  {
+    flex_basis: Percent(100.0F),
+    width: Auto,
+    min_width: Auto,
+    max_width: Auto,
+  }
 }
 
 ///|
@@ -136,10 +141,10 @@ fn apply_constraint(
   button : ConstraintButton,
 ) -> ConstraintSettings {
   match button.kind {
-    FlexBasis => { ..settings, flex_basis: button.value }
-    Width => { ..settings, width: button.value }
-    MinWidth => { ..settings, min_width: button.value }
-    MaxWidth => { ..settings, max_width: button.value }
+    FlexBasis => { ..settings, flex_basis: button.value, }
+    Width => { ..settings, width: button.value, }
+    MinWidth => { ..settings, min_width: button.value, }
+    MaxWidth => { ..settings, max_width: button.value, }
   }
 }
 
@@ -198,7 +203,7 @@ fn spawn_button(
       (
         @hierarchy.Parent::new(parent),
         @ui.Button::Button(),
-        ConstraintButton::{ kind, value },
+        ConstraintButton::{ kind, value, },
         @ui.Node::Node()
         .with_align_items(Center)
         .with_justify_content(Center)
@@ -246,7 +251,7 @@ fn spawn_button_row(
     .insert(
       (
         @hierarchy.Parent::new(row),
-        @ui.Node::{ ..Node(), min_width: Px(180.0F), max_width: Px(180.0F) },
+        @ui.Node::{ ..Node(), min_width: Px(180.0F), max_width: Px(180.0F), },
       ),
     ),
   )
@@ -377,7 +382,7 @@ fn setup(world : @ecs.World) -> Unit {
         @hierarchy.Parent::new(frame),
         @ui.Node::Node(),
         @ui.BackgroundColor::new(@color.Color::white()),
-        Bar::{  },
+        Bar::{ },
       ),
     ),
   )

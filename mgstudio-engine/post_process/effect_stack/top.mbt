@@ -24,7 +24,7 @@ pub struct EffectStackPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn EffectStackPlugin::EffectStackPlugin() -> EffectStackPlugin {
-  EffectStackPlugin::{  }
+  EffectStackPlugin::{ }
 }
 
 ///|
@@ -49,4 +49,14 @@ pub fn effect_stack_build_vignette_uniform(
   settings : Vignette,
 ) -> VignetteUniform {
   VignetteUniform::from_settings(settings)
+}
+
+///|
+pub extend EffectStackPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

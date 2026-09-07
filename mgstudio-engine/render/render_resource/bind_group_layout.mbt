@@ -46,7 +46,7 @@ pub struct BindGroupLayoutDescriptor {
 
 ///|
 pub fn BindGroupLayout::new(value : @wgpu.BindGroupLayout) -> BindGroupLayout {
-  { id: next_bind_group_layout_id(), value }
+  { id: next_bind_group_layout_id(), value, }
 }
 
 ///|
@@ -83,7 +83,7 @@ pub fn BindGroupLayoutEntry::new(
   kind : BindingType,
   count? : Int = 0,
 ) -> BindGroupLayoutEntry {
-  { binding, visibility, kind, count }
+  { binding, visibility, kind, count, }
 }
 
 ///|
@@ -108,7 +108,7 @@ pub fn BindGroupLayoutEntry::count(self : BindGroupLayoutEntry) -> Int {
 
 ///|
 pub fn BindGroupLayoutDescriptor::BindGroupLayoutDescriptor() -> BindGroupLayoutDescriptor {
-  { label: "", entries: [] }
+  { label: "", entries: [], }
 }
 
 ///|
@@ -121,7 +121,7 @@ pub fn BindGroupLayoutDescriptor::new(
   label : String,
   entries : Array[BindGroupLayoutEntry],
 ) -> BindGroupLayoutDescriptor {
-  { label, entries }
+  { label, entries, }
 }
 
 ///|
@@ -137,3 +137,6 @@ pub fn BindGroupLayoutDescriptor::entries(
 ) -> Array[BindGroupLayoutEntry] {
   self.entries
 }
+
+///|
+pub extend BindGroupLayoutDescriptor with Default::{default}

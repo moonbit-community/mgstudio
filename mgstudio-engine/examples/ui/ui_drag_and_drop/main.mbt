@@ -30,7 +30,7 @@ struct DragState {
 
 ///|
 fn DragState::DragState() -> DragState {
-  { active: None, hovered: None, start_position: @math.Vec2::new(0.0F, 0.0F) }
+  { active: None, hovered: None, start_position: @math.Vec2::new(0.0F, 0.0F), }
 }
 
 ///|

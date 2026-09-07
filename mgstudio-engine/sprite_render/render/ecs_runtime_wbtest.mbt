@@ -162,7 +162,7 @@ fn dummy_material_asset(
   color? : @color.Color = @color.Color::white(),
   color_texture? : @asset.Handle[@asset.Image]? = None,
 ) -> DummyMaterialAsset {
-  { color, color_texture }
+  { color, color_texture, }
 }
 
 ///|
@@ -666,7 +666,7 @@ test "render2d: camera system updates screen target without RenderState" {
   window.resolution = @window.WindowResolution::new(1280, 720).with_scale_factor_override(
     2.0F,
   )
-  ignore(try! world.spawn_bundle((window, @window.PrimaryWindow::{  })))
+  ignore(try! world.spawn_bundle((window, @window.PrimaryWindow::{ })))
   let camera_entity = world.spawn_empty()
   try! (world.set_by_key(
     camera_entity,
@@ -1411,7 +1411,6 @@ test "render2d: custom Mesh2d pipeline extraction writes entity slots" {
   )
   let entity = source_world.spawn()
   try! (source_world.set_by_key(entity, test_custom_mesh2d_key, TestCustomMesh2d::{
-
   })
   |> ignore)
   extract_custom_mesh2d_pipeline_slots_from_source(source_world, render_world)
@@ -1853,3 +1852,15 @@ test "render2d: @sprite_render_mesh2d_color_material.ColorMaterial bind group up
     content="true",
   )
 }
+
+///|
+pub extend DummyMaterialAsset with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_keys,
+  specialize,
+  bind_group,
+  material2d_debug_name,
+  alpha_mode,
+}
+
+///|
+pub extend TestCustomMesh2d with @Milky2018/mgstudio/ecs.Component::{component}

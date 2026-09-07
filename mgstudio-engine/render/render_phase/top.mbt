@@ -27,7 +27,7 @@ priv struct RenderPassTraceRuntimeState {
 
 ///|
 fn render_pass_trace_runtime_state_default() -> RenderPassTraceRuntimeState {
-  { active_span: None }
+  { active_span: None, }
 }
 
 ///|

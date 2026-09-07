@@ -57,7 +57,7 @@ test "render sync world: add/remove syncs entities between main world and render
   try! main_world.set_by_key(
     main_entity,
     ecs_key_render_sync_world_test_component,
-    RenderSyncWorldTestComponent::{  },
+    RenderSyncWorldTestComponent::{ },
   )
   try! main_world.set_by_key(
     main_entity,

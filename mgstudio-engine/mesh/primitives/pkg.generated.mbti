@@ -55,6 +55,7 @@ pub fn AnnulusMeshBuilder::AnnulusMeshBuilder() -> Self
 pub fn AnnulusMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn AnnulusMeshBuilder::from_annulus(@math.Annulus) -> Self
 pub fn AnnulusMeshBuilder::new(Float, Float, Int) -> Self
+pub fn AnnulusMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn AnnulusMeshBuilder::resolution(Self, Int) -> Self
 pub impl Extrudable for AnnulusMeshBuilder
 pub impl MeshBuilder for AnnulusMeshBuilder
@@ -67,6 +68,7 @@ pub fn Capsule2dMeshBuilder::Capsule2dMeshBuilder() -> Self
 pub fn Capsule2dMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn Capsule2dMeshBuilder::from_capsule(@math.Capsule2d) -> Self
 pub fn Capsule2dMeshBuilder::new(Float, Float, Int) -> Self
+pub fn Capsule2dMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn Capsule2dMeshBuilder::resolution(Self, Int) -> Self
 pub impl Extrudable for Capsule2dMeshBuilder
 pub impl MeshBuilder for Capsule2dMeshBuilder
@@ -79,6 +81,7 @@ pub fn CircleMeshBuilder::CircleMeshBuilder() -> Self
 pub fn CircleMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn CircleMeshBuilder::from_circle(@math.Circle) -> Self
 pub fn CircleMeshBuilder::new(Float, Int) -> Self
+pub fn CircleMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn CircleMeshBuilder::resolution(Self, Int) -> Self
 pub impl Extrudable for CircleMeshBuilder
 pub impl MeshBuilder for CircleMeshBuilder
@@ -91,6 +94,7 @@ pub(all) struct CircularSectorMeshBuilder {
 pub fn CircularSectorMeshBuilder::CircularSectorMeshBuilder() -> Self
 pub fn CircularSectorMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn CircularSectorMeshBuilder::new(@math.CircularSector) -> Self
+pub fn CircularSectorMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn CircularSectorMeshBuilder::resolution(Self, Int) -> Self
 pub fn CircularSectorMeshBuilder::uv_mode(Self, @math.CircularMeshUvMode) -> Self
 pub impl Extrudable for CircularSectorMeshBuilder
@@ -104,6 +108,7 @@ pub(all) struct CircularSegmentMeshBuilder {
 pub fn CircularSegmentMeshBuilder::CircularSegmentMeshBuilder() -> Self
 pub fn CircularSegmentMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn CircularSegmentMeshBuilder::new(@math.CircularSegment) -> Self
+pub fn CircularSegmentMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn CircularSegmentMeshBuilder::resolution(Self, Int) -> Self
 pub fn CircularSegmentMeshBuilder::uv_mode(Self, @math.CircularMeshUvMode) -> Self
 pub impl Extrudable for CircularSegmentMeshBuilder
@@ -115,6 +120,7 @@ pub(all) struct ConvexPolygonMeshBuilder {
 pub fn ConvexPolygonMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn ConvexPolygonMeshBuilder::from_polygon(@math.ConvexPolygon) -> Self
 pub fn ConvexPolygonMeshBuilder::new(Array[@math.Vec2]) -> Self
+pub fn ConvexPolygonMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for ConvexPolygonMeshBuilder
 pub impl MeshBuilder for ConvexPolygonMeshBuilder
 
@@ -126,6 +132,7 @@ pub fn EllipseMeshBuilder::EllipseMeshBuilder() -> Self
 pub fn EllipseMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn EllipseMeshBuilder::from_ellipse(@math.Ellipse) -> Self
 pub fn EllipseMeshBuilder::new(Float, Float, Int) -> Self
+pub fn EllipseMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub fn EllipseMeshBuilder::resolution(Self, Int) -> Self
 pub impl Extrudable for EllipseMeshBuilder
 pub impl MeshBuilder for EllipseMeshBuilder
@@ -161,6 +168,7 @@ pub fn RectangleMeshBuilder::RectangleMeshBuilder() -> Self
 pub fn RectangleMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn RectangleMeshBuilder::from_rectangle(@math.Rectangle) -> Self
 pub fn RectangleMeshBuilder::new(Float, Float) -> Self
+pub fn RectangleMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for RectangleMeshBuilder
 pub impl MeshBuilder for RectangleMeshBuilder
 
@@ -172,6 +180,7 @@ pub fn RegularPolygonMeshBuilder::RegularPolygonMeshBuilder() -> Self
 pub fn RegularPolygonMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn RegularPolygonMeshBuilder::from_regular_polygon(@math.RegularPolygon) -> Self
 pub fn RegularPolygonMeshBuilder::new(Float, Int) -> Self
+pub fn RegularPolygonMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for RegularPolygonMeshBuilder
 pub impl MeshBuilder for RegularPolygonMeshBuilder
 
@@ -182,6 +191,7 @@ pub fn RhombusMeshBuilder::RhombusMeshBuilder() -> Self
 pub fn RhombusMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn RhombusMeshBuilder::from_rhombus(@math.Rhombus) -> Self
 pub fn RhombusMeshBuilder::new(Float, Float) -> Self
+pub fn RhombusMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for RhombusMeshBuilder
 pub impl MeshBuilder for RhombusMeshBuilder
 
@@ -193,6 +203,7 @@ pub(all) struct RingMeshBuilder {
 }
 pub fn RingMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn RingMeshBuilder::new(@mesh.Mesh3dGeometry, @mesh.Mesh3dGeometry, Array[PerimeterSegment], Array[PerimeterSegment]) -> Self
+pub fn RingMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for RingMeshBuilder
 pub impl MeshBuilder for RingMeshBuilder
 
@@ -210,6 +221,7 @@ pub fn Triangle2dMeshBuilder::Triangle2dMeshBuilder() -> Self
 pub fn Triangle2dMeshBuilder::build(Self) -> @mesh.Mesh3dGeometry
 pub fn Triangle2dMeshBuilder::from_triangle(@math.Triangle2d) -> Self
 pub fn Triangle2dMeshBuilder::new(@math.Vec2, @math.Vec2, @math.Vec2) -> Self
+pub fn Triangle2dMeshBuilder::perimeter(Self) -> Array[PerimeterSegment]
 pub impl Extrudable for Triangle2dMeshBuilder
 pub impl MeshBuilder for Triangle2dMeshBuilder
 
@@ -310,4 +322,3 @@ pub impl Meshable for @math.Rhombus
 pub impl[P : ExtrudablePrimitive] Meshable for @math.Ring[P]
 pub impl Meshable for @math.Segment2d
 pub impl Meshable for @math.Triangle2d
-

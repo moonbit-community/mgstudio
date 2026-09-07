@@ -620,6 +620,7 @@ pub fn AssetExtractionSystems::new() -> Self
 pub struct CameraRenderGraph {
   schedule : @app.ScheduleStage
 }
+pub fn CameraRenderGraph::component() -> @ecs.ComponentKey[Self]
 pub fn CameraRenderGraph::new(@app.ScheduleStage) -> Self
 pub fn CameraRenderGraph::schedule(Self) -> @app.ScheduleStage
 pub fn CameraRenderGraph::with_schedule(Self, @app.ScheduleStage) -> Self
@@ -627,10 +628,12 @@ pub impl @ecs.Component for CameraRenderGraph
 
 pub struct Captured {
 }
+pub fn Captured::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for Captured
 
 pub struct Capturing {
 }
+pub fn Capturing::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for Capturing
 
 pub(all) struct ColorGrading {
@@ -642,6 +645,9 @@ pub(all) struct ColorGrading {
 pub fn ColorGrading::ColorGrading() -> Self
 pub fn ColorGrading::all_sections(Self) -> Iter[ColorGradingSection]
 pub fn ColorGrading::all_sections_mut(Self) -> Iter[ColorGradingSection]
+pub fn ColorGrading::component() -> @ecs.ComponentKey[Self]
+pub fn ColorGrading::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColorGrading::to_json(Self) -> Json
 pub fn ColorGrading::with_identical_sections(ColorGradingGlobal, ColorGradingSection) -> Self
 pub impl @ecs.Component for ColorGrading
 
@@ -654,12 +660,16 @@ pub(all) struct ColorGradingGlobal {
   mut midtones_range : ColorGradingRange
 } derive(ToJson, @json.FromJson)
 pub fn ColorGradingGlobal::ColorGradingGlobal() -> Self
+pub fn ColorGradingGlobal::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColorGradingGlobal::to_json(Self) -> Json
 
 pub(all) struct ColorGradingRange {
   mut start : Float
   mut end_ : Float
 } derive(ToJson, @json.FromJson)
 pub fn ColorGradingRange::ColorGradingRange() -> Self
+pub fn ColorGradingRange::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColorGradingRange::to_json(Self) -> Json
 
 pub(all) struct ColorGradingSection {
   mut saturation : Float
@@ -669,6 +679,8 @@ pub(all) struct ColorGradingSection {
   mut lift : Float
 } derive(ToJson, @json.FromJson)
 pub fn ColorGradingSection::ColorGradingSection() -> Self
+pub fn ColorGradingSection::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ColorGradingSection::to_json(Self) -> Json
 
 pub struct ComponentUniforms[C] {
   uniforms : Array[C]
@@ -685,7 +697,10 @@ pub struct CurrentView {
   entity : @core.Entity
 } derive(Eq, @debug.Debug)
 pub fn CurrentView::entity(Self) -> @core.Entity
+pub fn CurrentView::equal(Self, Self) -> Bool
 pub fn CurrentView::new(@core.Entity) -> Self
+pub fn CurrentView::not_equal(Self, Self) -> Bool
+pub fn CurrentView::to_repr(Self) -> @debug.Repr
 
 pub struct DynamicUniformIndex[_] {
   index : UInt
@@ -742,13 +757,25 @@ pub struct ExtractComponentPlugin[C, _] {
   extract_component : (C) -> C
 }
 pub fn[C, F] ExtractComponentPlugin::ExtractComponentPlugin() -> Self[C, F]
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::build(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::cleanup(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn[C, F] ExtractComponentPlugin::extract_visible() -> Self[C, F]
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::finish(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::is_unique(Self[C, F]) -> Bool
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::name(Self[C, F]) -> String
+pub fn[C : @ecs.Component, F] ExtractComponentPlugin::ready(Self[C, F], @app.App[@ecs.World]) -> Bool
 pub fn[C, F] ExtractComponentPlugin::with_extract_component(Self[C, F], (C) -> C) -> Self[C, F]
 pub impl[C : @ecs.Component, F] @app.Plugin for ExtractComponentPlugin[C, F]
 
 pub struct ExtractResourcePlugin[_, _] {
 }
 pub fn[R, F] ExtractResourcePlugin::ExtractResourcePlugin() -> Self[R, F]
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::build(Self[R, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::cleanup(Self[R, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::finish(Self[R, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::is_unique(Self[R, F]) -> Bool
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::name(Self[R, F]) -> String
+pub fn[R : @app.Resource, F] ExtractResourcePlugin::ready(Self[R, F], @app.App[@ecs.World]) -> Bool
 pub impl[R : @app.Resource, F] @app.Plugin for ExtractResourcePlugin[R, F]
 
 pub struct ExtractedAssets[A] {
@@ -784,6 +811,7 @@ pub struct GlobalsBuffer {
 pub fn GlobalsBuffer::GlobalsBuffer() -> Self
 pub fn GlobalsBuffer::binding(Self) -> @wgpu_mbt.Buffer?
 pub fn GlobalsBuffer::gpu_capacity(Self) -> UInt64
+pub fn GlobalsBuffer::resource() -> @ecs.ResourceKey[Self]
 pub fn GlobalsBuffer::set(Self, GlobalsUniform) -> Unit
 pub fn GlobalsBuffer::value(Self) -> GlobalsUniform
 pub fn GlobalsBuffer::write_buffer(Self, @renderer.RenderDevice, @renderer.RenderQueue) -> Unit
@@ -792,6 +820,12 @@ pub impl @app.Resource for GlobalsBuffer
 pub struct GlobalsPlugin {
 }
 pub fn GlobalsPlugin::GlobalsPlugin() -> Self
+pub fn GlobalsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalsPlugin::is_unique(Self) -> Bool
+pub fn GlobalsPlugin::name(Self) -> String
+pub fn GlobalsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GlobalsPlugin
 
 pub struct GlobalsUniform {
@@ -809,6 +843,12 @@ pub fn GlobalsUniform::time(Self) -> Float
 pub struct GpuComponentArrayBufferPlugin[_] {
 }
 pub fn[C] GpuComponentArrayBufferPlugin::GpuComponentArrayBufferPlugin() -> Self[C]
+pub fn[C] GpuComponentArrayBufferPlugin::build(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C] GpuComponentArrayBufferPlugin::cleanup(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C] GpuComponentArrayBufferPlugin::finish(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C] GpuComponentArrayBufferPlugin::is_unique(Self[C]) -> Bool
+pub fn[C] GpuComponentArrayBufferPlugin::name(Self[C]) -> String
+pub fn[C] GpuComponentArrayBufferPlugin::ready(Self[C], @app.App[@ecs.World]) -> Bool
 pub impl[C] @app.Plugin for GpuComponentArrayBufferPlugin[C]
 
 pub struct GpuComponentArrayBufferState[C] {
@@ -860,6 +900,7 @@ pub struct Mesh3dInstanceVertexBufferData {
 }
 pub fn Mesh3dInstanceVertexBufferData::buffer_id(Self) -> Int
 pub fn Mesh3dInstanceVertexBufferData::bytes(Self) -> Bytes
+pub fn Mesh3dInstanceVertexBufferData::component() -> @ecs.ComponentKey[Self]
 pub fn Mesh3dInstanceVertexBufferData::length(Self) -> Int
 pub fn Mesh3dInstanceVertexBufferData::new(buffer_id~ : Int, bytes~ : Bytes, length~ : Int) -> Self
 pub impl @ecs.Component for Mesh3dInstanceVertexBufferData
@@ -884,6 +925,7 @@ pub struct PendingSyncEntity {
 pub fn PendingSyncEntity::PendingSyncEntity() -> Self
 pub fn PendingSyncEntity::drain(Self) -> Array[EntityRecord]
 pub fn PendingSyncEntity::push(Self, EntityRecord) -> Unit
+pub fn PendingSyncEntity::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for PendingSyncEntity
 
 pub struct PrepareNextFrameAssets[A] {
@@ -903,6 +945,7 @@ pub struct RenderAppChannels {
 pub fn RenderAppChannels::new() -> Self
 pub fn RenderAppChannels::recv(Self, @app.SubApp[@ecs.World]) -> (Self, @app.SubApp[@ecs.World])
 pub fn RenderAppChannels::render_app_in_render_thread(Self) -> Bool
+pub fn RenderAppChannels::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderAppChannels::send_blocking(Self, @app.SubApp[@ecs.World]) -> Self
 pub impl @app.Resource for RenderAppChannels
 
@@ -910,8 +953,10 @@ pub struct RenderAssetBytesPerFrame {
   max_bytes : Int?
 }
 pub fn RenderAssetBytesPerFrame::RenderAssetBytesPerFrame() -> Self
+pub fn RenderAssetBytesPerFrame::default() -> Self
 pub fn RenderAssetBytesPerFrame::max_bytes(Self) -> Int?
 pub fn RenderAssetBytesPerFrame::new(Int) -> Self
+pub fn RenderAssetBytesPerFrame::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderAssetBytesPerFrame
 pub impl Default for RenderAssetBytesPerFrame
 
@@ -922,11 +967,13 @@ pub struct RenderAssetBytesPerFrameLimiter {
 pub fn RenderAssetBytesPerFrameLimiter::RenderAssetBytesPerFrameLimiter() -> Self
 pub fn RenderAssetBytesPerFrameLimiter::available_bytes(Self, Int) -> Int
 pub fn RenderAssetBytesPerFrameLimiter::bytes_written(Self) -> Int
+pub fn RenderAssetBytesPerFrameLimiter::default() -> Self
 pub fn RenderAssetBytesPerFrameLimiter::exhausted(Self) -> Bool
 pub fn RenderAssetBytesPerFrameLimiter::extract(Self, RenderAssetBytesPerFrame) -> Unit
 pub fn RenderAssetBytesPerFrameLimiter::max_bytes(Self) -> Int?
 pub fn RenderAssetBytesPerFrameLimiter::new(Int) -> Self
 pub fn RenderAssetBytesPerFrameLimiter::reset(Self) -> Unit
+pub fn RenderAssetBytesPerFrameLimiter::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderAssetBytesPerFrameLimiter::write_bytes(Self, Int) -> Unit
 pub impl @app.Resource for RenderAssetBytesPerFrameLimiter
 pub impl Default for RenderAssetBytesPerFrameLimiter
@@ -971,6 +1018,7 @@ pub fn RenderDebugFlags::with_allow_copies_from_indirect_parameters(Self, Bool) 
 pub struct RenderEntity {
   entity : @core.Entity
 }
+pub fn RenderEntity::component() -> @ecs.ComponentKey[Self]
 pub fn RenderEntity::id(Self) -> @core.Entity
 pub fn RenderEntity::new(@core.Entity) -> Self
 pub impl @ecs.Component for RenderEntity
@@ -979,13 +1027,17 @@ pub(all) struct RenderError {
   ty : RenderErrorType
   description : String
 } derive(Eq, @debug.Debug)
+pub fn RenderError::equal(Self, Self) -> Bool
 pub fn RenderError::new(RenderErrorType, String) -> Self
+pub fn RenderError::not_equal(Self, Self) -> Bool
+pub fn RenderError::to_repr(Self) -> @debug.Repr
 
 pub(all) struct RenderErrorHandler {
   handler : (RenderError, @ecs.World, @ecs.World) -> RenderErrorPolicy
 }
 pub fn RenderErrorHandler::RenderErrorHandler() -> Self
 pub fn RenderErrorHandler::new((RenderError, @ecs.World, @ecs.World) -> RenderErrorPolicy) -> Self
+pub fn RenderErrorHandler::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderErrorHandler
 
 pub(all) enum RenderErrorPolicy {
@@ -1001,6 +1053,9 @@ pub(all) enum RenderErrorType {
   Internal
   Unknown(String)
 } derive(Eq, @debug.Debug)
+pub fn RenderErrorType::equal(Self, Self) -> Bool
+pub fn RenderErrorType::not_equal(Self, Self) -> Bool
+pub fn RenderErrorType::to_repr(Self) -> @debug.Repr
 
 pub struct RenderGraph {
 }
@@ -1014,7 +1069,13 @@ pub struct RenderPlugin {
   debug_flags : RenderDebugFlags
 }
 pub fn RenderPlugin::RenderPlugin() -> Self
+pub fn RenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn RenderPlugin::debug_flags(Self) -> RenderDebugFlags
+pub fn RenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderPlugin::is_unique(Self) -> Bool
+pub fn RenderPlugin::name(Self) -> String
+pub fn RenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn RenderPlugin::render_creation(Self) -> RenderCreation
 pub fn RenderPlugin::synchronous_pipeline_compilation(Self) -> Bool
 pub fn RenderPlugin::with_debug_flags(Self, RenderDebugFlags) -> Self
@@ -1080,6 +1141,7 @@ pub struct RenderTargetComputed3d {
 pub struct Screenshot {
   target : ScreenshotTarget
 }
+pub fn Screenshot::component() -> @ecs.ComponentKey[Self]
 pub fn Screenshot::image(@asset.Handle[@image.Image]) -> Self
 pub fn Screenshot::primary_window() -> Self
 pub fn Screenshot::texture_view(@render_target.ManualTextureViewHandle) -> Self
@@ -1090,11 +1152,22 @@ pub(all) struct ScreenshotCaptured {
   entity : @core.Entity
   image : @image.Image
 }
+pub fn ScreenshotCaptured::auto_propagate(Self) -> Bool
+pub fn ScreenshotCaptured::debug_name() -> String
+pub fn ScreenshotCaptured::observer_entity(Self) -> @core.Entity?
+pub fn ScreenshotCaptured::observer_event() -> @ecs.EventKey[Self]
+pub fn ScreenshotCaptured::set_observer_entity(Self, @core.Entity) -> Self
 pub impl @ecs.TriggerEvent for ScreenshotCaptured
 
 pub struct ScreenshotPlugin {
 }
 pub fn ScreenshotPlugin::ScreenshotPlugin() -> Self
+pub fn ScreenshotPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenshotPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenshotPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenshotPlugin::is_unique(Self) -> Bool
+pub fn ScreenshotPlugin::name(Self) -> String
+pub fn ScreenshotPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ScreenshotPlugin
 
 pub(all) enum ScreenshotTarget {
@@ -1114,11 +1187,14 @@ pub struct SlabAllocationPlan {
   growth : SlabGrowth
 } derive(Eq, @debug.Debug)
 pub fn SlabAllocationPlan::current_slot_capacity(Self) -> Int
+pub fn SlabAllocationPlan::equal(Self, Self) -> Bool
 pub fn SlabAllocationPlan::growth(Self) -> SlabGrowth
 pub fn SlabAllocationPlan::kind(Self) -> SlabKind
+pub fn SlabAllocationPlan::not_equal(Self, Self) -> Bool
 pub fn SlabAllocationPlan::padding(Self) -> Int
 pub fn SlabAllocationPlan::slab_id(Self) -> Int
 pub fn SlabAllocationPlan::slot_count(Self) -> Int
+pub fn SlabAllocationPlan::to_repr(Self) -> @debug.Repr
 
 pub struct SlabAllocationShape {
   element_count : Int
@@ -1126,8 +1202,11 @@ pub struct SlabAllocationShape {
   padding : Int
 } derive(Eq, @debug.Debug)
 pub fn SlabAllocationShape::element_count(Self) -> Int
+pub fn SlabAllocationShape::equal(Self, Self) -> Bool
+pub fn SlabAllocationShape::not_equal(Self, Self) -> Bool
 pub fn SlabAllocationShape::padding(Self) -> Int
 pub fn SlabAllocationShape::slot_count(Self) -> Int
+pub fn SlabAllocationShape::to_repr(Self) -> @debug.Repr
 
 pub struct SlabAllocatorSettings {
   min_slab_size : Int
@@ -1136,6 +1215,7 @@ pub struct SlabAllocatorSettings {
   growth_factor : Float
 }
 pub fn SlabAllocatorSettings::SlabAllocatorSettings() -> Self
+pub fn SlabAllocatorSettings::default() -> Self
 pub fn SlabAllocatorSettings::growth_factor(Self) -> Float
 pub fn SlabAllocatorSettings::large_threshold(Self) -> Int
 pub fn SlabAllocatorSettings::max_slab_size(Self) -> Int
@@ -1149,14 +1229,20 @@ pub struct SlabGrowth {
   current_slot_capacity : Int
 } derive(Eq, @debug.Debug)
 pub fn SlabGrowth::current_slot_capacity(Self) -> Int
+pub fn SlabGrowth::equal(Self, Self) -> Bool
 pub fn SlabGrowth::kind(Self) -> SlabGrowthKind
+pub fn SlabGrowth::not_equal(Self, Self) -> Bool
 pub fn SlabGrowth::old_slot_capacity(Self) -> Int
+pub fn SlabGrowth::to_repr(Self) -> @debug.Repr
 
 pub(all) enum SlabGrowthKind {
   NoGrowthNeeded
   NeededGrowth
   CantGrow
 } derive(Eq, @debug.Debug)
+pub fn SlabGrowthKind::equal(Self, Self) -> Bool
+pub fn SlabGrowthKind::not_equal(Self, Self) -> Bool
+pub fn SlabGrowthKind::to_repr(Self) -> @debug.Repr
 
 pub struct SlabItemLayoutInfo {
   size : Int
@@ -1165,43 +1251,67 @@ pub struct SlabItemLayoutInfo {
 } derive(Eq, @debug.Debug)
 pub fn SlabItemLayoutInfo::buffer_usages(Self) -> UInt
 pub fn SlabItemLayoutInfo::elements_per_slot(Self) -> Int
+pub fn SlabItemLayoutInfo::equal(Self, Self) -> Bool
 pub fn SlabItemLayoutInfo::new(size~ : Int, elements_per_slot~ : Int, buffer_usages? : UInt) -> Self
+pub fn SlabItemLayoutInfo::not_equal(Self, Self) -> Bool
 pub fn SlabItemLayoutInfo::size(Self) -> Int
 pub fn SlabItemLayoutInfo::slot_size(Self) -> Int
+pub fn SlabItemLayoutInfo::to_repr(Self) -> @debug.Repr
 
 pub(all) enum SlabKind {
   General
   LargeObject
 } derive(Eq, @debug.Debug)
+pub fn SlabKind::equal(Self, Self) -> Bool
+pub fn SlabKind::not_equal(Self, Self) -> Bool
+pub fn SlabKind::to_repr(Self) -> @debug.Repr
 
 pub struct SyncComponentPlugin[_, _] {
 }
 pub fn[C, F] SyncComponentPlugin::SyncComponentPlugin() -> Self[C, F]
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::build(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::cleanup(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::finish(Self[C, F], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::is_unique(Self[C, F]) -> Bool
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::name(Self[C, F]) -> String
+pub fn[C : @ecs.Component, F] SyncComponentPlugin::ready(Self[C, F], @app.App[@ecs.World]) -> Bool
 pub impl[C : @ecs.Component, F] @app.Plugin for SyncComponentPlugin[C, F]
 
 pub struct SyncToRenderWorld {
 }
 pub fn SyncToRenderWorld::SyncToRenderWorld() -> Self
+pub fn SyncToRenderWorld::component() -> @ecs.ComponentKey[Self]
+pub fn SyncToRenderWorld::default() -> Self
 pub impl @ecs.Component for SyncToRenderWorld
 pub impl Default for SyncToRenderWorld
 
 pub struct SyncWorldPlugin {
 }
 pub fn SyncWorldPlugin::SyncWorldPlugin() -> Self
+pub fn SyncWorldPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SyncWorldPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SyncWorldPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SyncWorldPlugin::is_unique(Self) -> Bool
+pub fn SyncWorldPlugin::name(Self) -> String
+pub fn SyncWorldPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SyncWorldPlugin
 
 pub struct TemporalJitter {
   offset : @math.Vec2
 } derive(ToJson, @json.FromJson)
 pub fn TemporalJitter::TemporalJitter() -> Self
+pub fn TemporalJitter::component() -> @ecs.ComponentKey[Self]
+pub fn TemporalJitter::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn TemporalJitter::new(@math.Vec2) -> Self
 pub fn TemporalJitter::offset(Self) -> @math.Vec2
+pub fn TemporalJitter::to_json(Self) -> Json
 pub fn TemporalJitter::with_offset(Self, @math.Vec2) -> Self
 pub impl @ecs.Component for TemporalJitter
 
 pub struct TemporaryRenderEntity {
 }
 pub fn TemporaryRenderEntity::TemporaryRenderEntity() -> Self
+pub fn TemporaryRenderEntity::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for TemporaryRenderEntity
 
 pub struct UniformComponentKeys[C] {
@@ -1212,6 +1322,12 @@ pub struct UniformComponentKeys[C] {
 pub struct UniformComponentPlugin[_] {
 }
 pub fn[C] UniformComponentPlugin::UniformComponentPlugin() -> Self[C]
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::build(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::cleanup(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::finish(Self[C], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::is_unique(Self[C]) -> Bool
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::name(Self[C]) -> String
+pub fn[C : @ecs.Component + UniformComponent] UniformComponentPlugin::ready(Self[C], @app.App[@ecs.World]) -> Bool
 pub impl[C : @ecs.Component + UniformComponent] @app.Plugin for UniformComponentPlugin[C]
 
 pub struct ViewPendingQueues {
@@ -1238,6 +1354,9 @@ pub struct WgpuSettings {
   adapter_name : String?
 } derive(Eq, @debug.Debug)
 pub fn WgpuSettings::WgpuSettings() -> Self
+pub fn WgpuSettings::equal(Self, Self) -> Bool
+pub fn WgpuSettings::not_equal(Self, Self) -> Bool
+pub fn WgpuSettings::to_repr(Self) -> @debug.Repr
 pub fn WgpuSettings::with_adapter_name(Self, String?) -> Self
 pub fn WgpuSettings::with_backends(Self, String?) -> Self
 pub fn WgpuSettings::with_force_fallback_adapter(Self, Bool) -> Self
@@ -1250,6 +1369,9 @@ pub(all) enum WgpuSettingsPriority {
   WebGL2
 } derive(Eq, @debug.Debug)
 pub fn WgpuSettingsPriority::default() -> Self
+pub fn WgpuSettingsPriority::equal(Self, Self) -> Bool
+pub fn WgpuSettingsPriority::not_equal(Self, Self) -> Bool
+pub fn WgpuSettingsPriority::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub using @camera_sort {type CameraOutputMode}

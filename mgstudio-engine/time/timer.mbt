@@ -91,7 +91,7 @@ pub fn Timer::tick(self : Timer, delta : @core.Duration) -> Timer {
   }
 
   if !self.mode_repeating && self.finished {
-    return { ..self, times_finished_this_tick: 0 }
+    return { ..self, times_finished_this_tick: 0, }
   }
 
   let stopwatch = Stopwatch::{
@@ -142,12 +142,12 @@ pub fn Timer::tick(self : Timer, delta : @core.Duration) -> Timer {
 
 ///|
 pub fn Timer::pause(self : Timer) -> Timer {
-  { ..self, stopwatch_paused: true, times_finished_this_tick: 0 }
+  { ..self, stopwatch_paused: true, times_finished_this_tick: 0, }
 }
 
 ///|
 pub fn Timer::unpause(self : Timer) -> Timer {
-  { ..self, stopwatch_paused: false }
+  { ..self, stopwatch_paused: false, }
 }
 
 ///|
@@ -231,7 +231,7 @@ pub fn Timer::elapsed_seconds(self : Timer) -> Float {
 
 ///|
 pub fn Timer::set_elapsed(self : Timer, elapsed : @core.Duration) -> Timer {
-  { ..self, stopwatch_elapsed_nanos: elapsed.as_nanos() }
+  { ..self, stopwatch_elapsed_nanos: elapsed.as_nanos(), }
 }
 
 ///|
@@ -246,7 +246,7 @@ pub fn Timer::duration_seconds(self : Timer) -> Float {
 
 ///|
 pub fn Timer::set_duration(self : Timer, duration : @core.Duration) -> Timer {
-  { ..self, duration_nanos: duration.as_nanos() }
+  { ..self, duration_nanos: duration.as_nanos(), }
 }
 
 ///|
@@ -301,3 +301,15 @@ pub fn Timer::fraction(self : Timer) -> Float {
 pub fn Timer::fraction_remaining(self : Timer) -> Float {
   1.0F - self.fraction()
 }
+
+///|
+pub extend Timer with Debug::{to_repr}
+
+///|
+pub extend Timer with Eq::{not_equal, equal}
+
+///|
+pub extend TimerMode with Debug::{to_repr}
+
+///|
+pub extend TimerMode with Eq::{not_equal, equal}

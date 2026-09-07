@@ -42,7 +42,7 @@ priv struct ComponentColumnTablePlan {
 fn component_column_table_plan_new(
   component_local_ids : Array[Int],
 ) -> ComponentColumnTablePlan {
-  { component_local_ids, archetype_generation: -1, table_ids: [] }
+  { component_local_ids, archetype_generation: -1, table_ids: [], }
 }
 
 ///|

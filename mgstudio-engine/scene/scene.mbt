@@ -201,7 +201,7 @@ pub impl @asset.Asset for Scene with fn asset_resource_keys() {
 
 ///|
 pub fn Scene::new(nodes3d : Array[SceneNode3d]) -> Scene {
-  { nodes3d, gltf_scene_extras: None, ready: true }
+  { nodes3d, gltf_scene_extras: None, ready: true, }
 }
 
 ///|
@@ -209,7 +209,7 @@ pub fn Scene::with_gltf_scene_extras(
   self : Scene,
   extras : @gltf.GltfSceneExtras?,
 ) -> Scene {
-  { ..self, gltf_scene_extras: extras }
+  { ..self, gltf_scene_extras: extras, }
 }
 
 ///|
@@ -280,10 +280,17 @@ pub fn GltfLodVisibilityPolicy::with_step(
   step : Float,
 ) -> GltfLodVisibilityPolicy {
   let safe_step = if step < 0.0F { 0.0F } else { step }
-  { ..self, step: safe_step }
+  { ..self, step: safe_step, }
 }
 
 ///|
 fn scene_pending() -> Scene {
-  { nodes3d: [], gltf_scene_extras: None, ready: false }
+  { nodes3d: [], gltf_scene_extras: None, ready: false, }
+}
+
+///|
+pub extend Scene with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

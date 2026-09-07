@@ -139,7 +139,7 @@ fn setup_menu(commands : @app.Commands) -> Unit {
       ),
     ),
   )
-  commands.insert_resource(MenuData::{ root_entity: root })
+  commands.insert_resource(MenuData::{ root_entity: root, })
 }
 
 ///|

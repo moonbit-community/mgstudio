@@ -102,7 +102,7 @@ struct ParityMaterialExtension {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ParityMaterialExtension::ParityMaterialExtension() -> ParityMaterialExtension {
-  ParityMaterialExtension::{  }
+  ParityMaterialExtension::{ }
 }
 
 ///|
@@ -286,7 +286,7 @@ struct ParityNoPrepassMaterialExtension {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ParityNoPrepassMaterialExtension::ParityNoPrepassMaterialExtension() -> ParityNoPrepassMaterialExtension {
-  ParityNoPrepassMaterialExtension::{  }
+  ParityNoPrepassMaterialExtension::{ }
 }
 
 ///|

@@ -42,8 +42,8 @@ pub impl @app.Resource for SceneFilterTestResource with fn resource() {
 
 ///|
 test "scene filter: unset allows every key" {
-  let _component = SceneFilterTestComponent::{  }
-  let _resource = SceneFilterTestResource::{  }
+  let _component = SceneFilterTestComponent::{ }
+  let _resource = SceneFilterTestResource::{ }
   let filter = SceneFilter::default()
   debug_inspect(
     filter.is_component_allowed_by_id(scene_filter_test_component_key.id()),

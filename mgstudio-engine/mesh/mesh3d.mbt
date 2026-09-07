@@ -706,7 +706,7 @@ pub fn Mesh3dGeometry::with_computed_flat_normals(
     normals.push(normal)
     normals.push(normal)
   }
-  Some({ ..self, normals: Some(normals), tangents: None })
+  Some({ ..self, normals: Some(normals), tangents: None, })
 }
 
 ///|
@@ -1310,7 +1310,7 @@ pub fn Mesh3dGeometry::rotated_by(
     }
     None => None
   }
-  { ..self, positions, normals, tangents }
+  { ..self, positions, normals, tangents, }
 }
 
 ///|
@@ -2284,3 +2284,27 @@ pub fn Mesh3dGeometry::encode_triangle_interleaved_xyz_uv_rgba_csv(
   }
   self.encode_interleaved_xyz_uv_rgba_csv()
 }
+
+///|
+pub extend Mesh3dGenerateTangentsError with Debug::{to_repr}
+
+///|
+pub extend Mesh3dGenerateTangentsError with Eq::{not_equal, equal}
+
+///|
+pub extend Mesh3dIndexFormat with Debug::{to_repr}
+
+///|
+pub extend Mesh3dIndexFormat with Eq::{not_equal, equal}
+
+///|
+pub extend Mesh3dPrimitiveTopology with Debug::{to_repr}
+
+///|
+pub extend Mesh3dPrimitiveTopology with Eq::{not_equal, equal}
+
+///|
+pub extend Mesh3dValidationError with Debug::{to_repr}
+
+///|
+pub extend Mesh3dValidationError with Eq::{not_equal, equal}

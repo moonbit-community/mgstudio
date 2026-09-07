@@ -68,7 +68,7 @@ impl @app.Resource for AppSettings with fn resource() {
 
 ///|
 fn AppSettings::AppSettings() -> AppSettings {
-  { focal_distance: 7.0F, aperture_f_stops: 1.0F / 8.0F, mode: Some(Bokeh) }
+  { focal_distance: 7.0F, aperture_f_stops: 1.0F / 8.0F, mode: Some(Bokeh), }
 }
 
 ///|

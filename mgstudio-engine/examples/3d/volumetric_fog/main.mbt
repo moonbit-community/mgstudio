@@ -38,7 +38,7 @@ priv struct AppSettings {
 
 ///|
 fn AppSettings::AppSettings() -> AppSettings {
-  { volumetric_spotlight: true, volumetric_pointlight: true }
+  { volumetric_spotlight: true, volumetric_pointlight: true, }
 }
 
 ///|
@@ -64,7 +64,7 @@ fn MoveBackAndForthHorizontally::MoveBackAndForthHorizontally(
   max_x~ : Float,
   speed~ : Float,
 ) -> MoveBackAndForthHorizontally {
-  { min_x, max_x, speed }
+  { min_x, max_x, speed, }
 }
 
 ///|
@@ -366,11 +366,11 @@ fn app_settings_after_input(
   let mut next = settings
   let mut any_changes = false
   if keyboard_input.just_pressed(KeyP) {
-    next = { ..next, volumetric_pointlight: !next.volumetric_pointlight }
+    next = { ..next, volumetric_pointlight: !next.volumetric_pointlight, }
     any_changes = true
   }
   if keyboard_input.just_pressed(KeyL) {
-    next = { ..next, volumetric_spotlight: !next.volumetric_spotlight }
+    next = { ..next, volumetric_spotlight: !next.volumetric_spotlight, }
     any_changes = true
   }
   (next, any_changes)

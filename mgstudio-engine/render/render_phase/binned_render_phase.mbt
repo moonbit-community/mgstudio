@@ -83,7 +83,7 @@ pub fn PhaseItemBatchRange::new(start : Int, end : Int) -> PhaseItemBatchRange {
   if start < 0 || end < 0 {
     abort("phase item batch range bounds must be non-negative")
   }
-  { start, end }
+  { start, end, }
 }
 
 ///|
@@ -348,7 +348,7 @@ pub fn CpuRenderBinnedMeshInstance::new(
   main_entity : @render_sync_world.MainEntity,
   bin_index : RenderBinIndex,
 ) -> CpuRenderBinnedMeshInstance {
-  { main_entity, bin_index }
+  { main_entity, bin_index, }
 }
 
 ///|
@@ -855,7 +855,7 @@ pub fn[BatchSetKey, BinKey] CachedBinKey::new(
   bin_key : BinKey,
   phase_type : BinnedRenderPhaseType,
 ) -> CachedBinKey[BatchSetKey, BinKey] {
-  { batch_set_key, bin_key, phase_type }
+  { batch_set_key, bin_key, phase_type, }
 }
 
 ///|
@@ -894,7 +894,7 @@ pub fn BinnedRenderPhaseBatch::new(
   instance_range : PhaseItemBatchRange,
   extra_index : PhaseItemExtraIndex,
 ) -> BinnedRenderPhaseBatch {
-  { representative_entity, instance_range, extra_index }
+  { representative_entity, instance_range, extra_index, }
 }
 
 ///|
@@ -937,7 +937,7 @@ pub fn[BK] BinnedRenderPhaseBatchSet::new(
   index : Int,
   first_work_item_index : Int,
 ) -> BinnedRenderPhaseBatchSet[BK] {
-  { first_batch, bin_key, batch_count, index, first_work_item_index }
+  { first_batch, bin_key, batch_count, index, first_work_item_index, }
 }
 
 ///|
@@ -1012,7 +1012,7 @@ pub fn UnbatchableBinnedEntityIndices::new(
   if instance_index < 0 {
     abort("unbatchable binned entity instance index must be non-negative")
   }
-  { instance_index, extra_index }
+  { instance_index, extra_index, }
 }
 
 ///|
@@ -1047,7 +1047,7 @@ pub(all) struct UnbatchableBinnedEntityIndexSet {
 
 ///|
 pub fn UnbatchableBinnedEntityIndexSet::new() -> UnbatchableBinnedEntityIndexSet {
-  { kind: NoEntities }
+  { kind: NoEntities, }
 }
 
 ///|
@@ -1211,7 +1211,7 @@ struct BinnedRenderPhaseEntities {
 
 ///|
 fn BinnedRenderPhaseEntities::new() -> BinnedRenderPhaseEntities {
-  { entries: [], indices: Map([]) }
+  { entries: [], indices: Map([]), }
 }
 
 ///|
@@ -1274,7 +1274,7 @@ fn UnbatchableBinnedEntities::new(
 ) -> UnbatchableBinnedEntities {
   let entities = BinnedRenderPhaseEntities::new()
   entities.insert(main_entity, entity)
-  { entities, buffer_indices: UnbatchableBinnedEntityIndexSet::new() }
+  { entities, buffer_indices: UnbatchableBinnedEntityIndexSet::new(), }
 }
 
 ///|
@@ -1657,7 +1657,7 @@ pub fn[BatchSetKey : Eq, BinKey : Eq + Hash] BinnedRenderPhase::add(
       } else {
         let batch_set : RenderMultidrawableBatchSet[BinKey] = RenderMultidrawableBatchSet::new()
         batch_set.insert(bin_key, representative_entity.1, input_uniform_index)
-        self.multidrawable_meshes.push({ batch_set_key, batch_set })
+        self.multidrawable_meshes.push({ batch_set_key, batch_set, })
       }
     }
     BatchableMesh => {
@@ -2110,3 +2110,66 @@ pub fn[BatchSetKey, BinKey] BinnedRenderPhase::prepare_gpu_buffers(
     )
   }
 }
+
+///|
+pub extend BinnedRenderPhaseType with Debug::{to_repr}
+
+///|
+pub extend BinnedRenderPhaseType with Eq::{not_equal, equal}
+
+///|
+pub extend GpuRenderBinnedMeshInstance with Default::{default}
+
+///|
+pub extend InputUniformIndex with Debug::{to_repr}
+
+///|
+pub extend InputUniformIndex with Default::{default}
+
+///|
+pub extend InputUniformIndex with Eq::{not_equal, equal}
+
+///|
+pub extend PhaseItemBatchRange with Debug::{to_repr}
+
+///|
+pub extend PhaseItemBatchRange with Eq::{not_equal, equal}
+
+///|
+pub extend PhaseItemExtraIndex with Debug::{to_repr}
+
+///|
+pub extend PhaseItemExtraIndex with Eq::{not_equal, equal}
+
+///|
+pub extend RenderBin with Default::{default}
+
+///|
+pub extend RenderBinEntities with Default::{default}
+
+///|
+pub extend RenderBinIndex with Debug::{to_repr}
+
+///|
+pub extend RenderBinIndex with Default::{default}
+
+///|
+pub extend RenderBinIndex with Eq::{not_equal, equal}
+
+///|
+pub extend RenderBinnedMeshInstanceIndex with Debug::{to_repr}
+
+///|
+pub extend RenderBinnedMeshInstanceIndex with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMultidrawableBin with Default::{default}
+
+///|
+pub extend UnbatchableBinnedEntityIndexSetKind with Debug::{to_repr}
+
+///|
+pub extend UnbatchableBinnedEntityIndices with Debug::{to_repr}
+
+///|
+pub extend UnbatchableBinnedEntityIndices with Eq::{not_equal, equal}

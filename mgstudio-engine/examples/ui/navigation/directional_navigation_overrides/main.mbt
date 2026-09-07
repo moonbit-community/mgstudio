@@ -157,7 +157,7 @@ fn spawn_override_button(
       @ui.Button::Button(),
       @ui.AutoDirectionalNavigation::AutoDirectionalNavigation(),
       OverrideButton::{ label, },
-      OverrideState::{ active: false },
+      OverrideState::{ active: false, },
       override_button_node(left, top),
       @ui.BackgroundColor::new(override_normal_color()),
       @ui.BorderColor::new(override_idle_border()),
@@ -246,7 +246,7 @@ fn setup_override_ui(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        OverrideFocusDisplay::{  },
+        OverrideFocusDisplay::{ },
         @text.Text::new("Focused: None"),
         override_font(font, 20.0F),
         @text.TextColor::new(@color.Color::white()),
@@ -261,7 +261,7 @@ fn setup_override_ui(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        OverrideLastInputDisplay::{  },
+        OverrideLastInputDisplay::{ },
         @text.Text::new("Last Input: None"),
         override_font(font, 20.0F),
         @text.TextColor::new(@color.Color::white()),
@@ -523,7 +523,7 @@ fn main {
   .add_plugins(
     @input_focus.DirectionalNavigationPlugin::DirectionalNavigationPlugin(),
   )
-  .insert_resource(OverrideStatus::{ label: "Last Input: None" })
+  .insert_resource(OverrideStatus::{ label: "Last Input: None", })
   .insert_resource(
     @input_focus.AutoNavigationConfig::new(0.1F, Some(200.0F), true),
   )
@@ -535,3 +535,20 @@ fn main {
   .add_systems_world(Update, update_override_button_visuals)
   .run()
 }
+
+///|
+extend OverrideButton with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend OverrideFocusDisplay with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend OverrideLastInputDisplay with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+extend OverrideState with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend OverrideStatus with @Milky2018/mgstudio/app.Resource::{resource}

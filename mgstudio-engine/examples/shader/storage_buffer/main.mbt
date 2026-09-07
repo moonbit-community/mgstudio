@@ -72,7 +72,7 @@ fn setup(
     let y = Float::from_int(i / 16) - 3.5F
     commands.spawn(
       (
-        InstanceSlot::{ index: i },
+        InstanceSlot::{ index: i, },
         @mesh.Mesh3d::new(mesh),
         @pbr.MeshMaterial3d::new(material).with_extension_fragment_shader_path(
           Some(SHADER_PATH),

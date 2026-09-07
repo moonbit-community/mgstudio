@@ -29,6 +29,7 @@ pub struct CiTestingConfig {
   mut events : Array[CiTestingEventOnFrame]
 }
 pub fn CiTestingConfig::CiTestingConfig() -> Self
+pub fn CiTestingConfig::resource() -> @ecs.ResourceKey[Self]
 pub fn CiTestingConfig::with_event(Self, Int, CiTestingEvent) -> Self
 pub fn CiTestingConfig::with_setup(Self, CiTestingSetup) -> Self
 pub impl @app.Resource for CiTestingConfig
@@ -36,6 +37,7 @@ pub impl @app.Resource for CiTestingConfig
 pub struct CiTestingCustomEvent {
   value : String
 }
+pub fn CiTestingCustomEvent::message() -> @ecs.MessageKey[Self]
 pub fn CiTestingCustomEvent::new(String) -> Self
 pub fn CiTestingCustomEvent::value(Self) -> String
 pub impl @ecs.Message for CiTestingCustomEvent
@@ -60,12 +62,19 @@ pub fn CiTestingEventOnFrame::new(Int, CiTestingEvent) -> Self
 pub struct CiTestingPlugin {
 }
 pub fn CiTestingPlugin::CiTestingPlugin() -> Self
+pub fn CiTestingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CiTestingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CiTestingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CiTestingPlugin::is_unique(Self) -> Bool
+pub fn CiTestingPlugin::name(Self) -> String
+pub fn CiTestingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CiTestingPlugin
 
 pub(all) struct CiTestingRuntimeState {
   mut current_frame : Int
 }
 pub fn CiTestingRuntimeState::CiTestingRuntimeState() -> Self
+pub fn CiTestingRuntimeState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for CiTestingRuntimeState
 
 pub struct CiTestingSetup {

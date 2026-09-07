@@ -269,7 +269,7 @@ fn spawn_lights(commands : @app.Commands) -> Unit {
         @math.Vec3::new(0.0F, 1.0F, 0.0F),
       ),
       @visibility.Visibility::Inherited,
-      LightContainer::{  },
+      LightContainer::{ },
     ),
   )
   commands
@@ -341,7 +341,7 @@ fn spawn_ground_plane(
             -@math.pi_half(),
           ),
         ),
-        GroundPlane::{  },
+        GroundPlane::{ },
       ),
     ),
   )

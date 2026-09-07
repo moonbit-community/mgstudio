@@ -193,7 +193,7 @@ fn render3d_point_light_shadow_targets_mut_or_init(
       (
         @app.Resource::resource() :
         @ecs.ResourceKey[Render3dPointLightShadowTargets]),
-      { entries: [] },
+      { entries: [], },
     )
   }
   match
@@ -239,7 +239,7 @@ fn render3d_point_light_shadow_target_get_or_create(
     if item.entity.id == entity.id &&
       item.entity.generation == entity.generation {
       if !replaced {
-        next.push({ entity, size: safe_size, cubes: safe_cubes, target_id })
+        next.push({ entity, size: safe_size, cubes: safe_cubes, target_id, })
         replaced = true
       }
     } else {
@@ -247,7 +247,7 @@ fn render3d_point_light_shadow_target_get_or_create(
     }
   }
   if !replaced {
-    next.push({ entity, size: safe_size, cubes: safe_cubes, target_id })
+    next.push({ entity, size: safe_size, cubes: safe_cubes, target_id, })
   }
   shadow_targets_mut.modify(fn(state) { state.entries = next })
   target_id

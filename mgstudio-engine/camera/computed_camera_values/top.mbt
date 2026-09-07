@@ -26,12 +26,12 @@ pub fn RenderTargetInfo::new(
   physical_size : @math.IVec2,
   scale_factor : Float,
 ) -> RenderTargetInfo {
-  { physical_size, scale_factor }
+  { physical_size, scale_factor, }
 }
 
 ///|
 pub fn RenderTargetInfo::RenderTargetInfo() -> RenderTargetInfo {
-  { physical_size: @math.IVec2::new(0, 0), scale_factor: 1.0F }
+  { physical_size: @math.IVec2::new(0, 0), scale_factor: 1.0F, }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub fn ComputedCameraValues::new(
   old_viewport_size : @math.IVec2?,
   old_sub_camera_view : @camera_primitives.SubCameraView3d?,
 ) -> ComputedCameraValues {
-  { clip_from_view, target_info, old_viewport_size, old_sub_camera_view }
+  { clip_from_view, target_info, old_viewport_size, old_sub_camera_view, }
 }
 
 ///|
@@ -142,3 +142,15 @@ pub impl ToJson for ComputedCameraValues with fn to_json(self) {
 pub impl @json.FromJson for ComputedCameraValues with fn from_json(json, _path) {
   decode_computed_camera_values(json)
 }
+
+///|
+pub extend ComputedCameraValues with @json.FromJson::{from_json}
+
+///|
+pub extend ComputedCameraValues with ToJson::{to_json}
+
+///|
+pub extend RenderTargetInfo with @json.FromJson::{from_json}
+
+///|
+pub extend RenderTargetInfo with ToJson::{to_json}

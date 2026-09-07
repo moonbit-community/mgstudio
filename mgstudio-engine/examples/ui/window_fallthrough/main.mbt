@@ -84,7 +84,7 @@ fn toggle_mouse_passthrough(
     return
   }
   let current = cursor_options.value()
-  cursor_options.set({ ..current, hit_test: !current.hit_test })
+  cursor_options.set({ ..current, hit_test: !current.hit_test, })
 }
 
 ///|

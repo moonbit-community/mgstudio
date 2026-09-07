@@ -74,12 +74,12 @@ pub fn Camera::with_order(self : Camera, order : Int) -> Camera {
 
 ///|
 pub fn Camera::with_viewport(self : Camera, viewport : Viewport) -> Camera {
-  { ..self, viewport: Some(viewport) }
+  { ..self, viewport: Some(viewport), }
 }
 
 ///|
 pub fn Camera::clear_viewport(self : Camera) -> Camera {
-  { ..self, viewport: None }
+  { ..self, viewport: None, }
 }
 
 ///|
@@ -87,7 +87,7 @@ pub fn Camera::with_clear_color(
   self : Camera,
   clear_color : @color.Color,
 ) -> Camera {
-  { ..self, clear_color: Custom(clear_color) }
+  { ..self, clear_color: Custom(clear_color), }
 }
 
 ///|
@@ -100,7 +100,7 @@ pub fn Camera::with_clear_color_config(
 
 ///|
 pub fn Camera::with_clear_color_none(self : Camera) -> Camera {
-  { ..self, clear_color: None }
+  { ..self, clear_color: None, }
 }
 
 ///|
@@ -366,7 +366,7 @@ pub fn CameraMainTextureUsages::with_usage(
   self : CameraMainTextureUsages,
   usage : UInt64,
 ) -> CameraMainTextureUsages {
-  { bits: self.bits | usage }
+  { bits: self.bits | usage, }
 }
 
 ///|
@@ -645,3 +645,29 @@ pub let camera_update_systems : @app.SystemSet = @app.system_set(
 pub let camera_update_frusta_systems : @app.SystemSet = @app.system_set(
   "mgstudio.camera.update_frusta",
 )
+
+///|
+pub extend Camera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Camera with @json.FromJson::{from_json}
+
+///|
+pub extend Camera with ToJson::{to_json}
+
+///|
+pub extend CameraMainTextureUsages with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderTarget with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RenderTarget with @json.FromJson::{from_json}
+
+///|
+pub extend RenderTarget with ToJson::{to_json}
+
+///|
+pub extend VisibleEntities with @Milky2018/mgstudio/ecs.Component::{component}

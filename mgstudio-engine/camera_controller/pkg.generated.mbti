@@ -37,6 +37,11 @@ pub struct CameraControllerPlugins {
 }
 pub fn CameraControllerPlugins::CameraControllerPlugins() -> Self
 pub fn CameraControllerPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn CameraControllerPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraControllerPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraControllerPlugins::is_unique(Self) -> Bool
+pub fn CameraControllerPlugins::name(Self) -> String
+pub fn CameraControllerPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CameraControllerPlugins
 
 pub(all) struct FreeCamera {
@@ -56,11 +61,20 @@ pub(all) struct FreeCamera {
   friction : Float
 } derive(ToJson, @json.FromJson)
 pub fn FreeCamera::FreeCamera() -> Self
+pub fn FreeCamera::component() -> @ecs.ComponentKey[Self]
+pub fn FreeCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FreeCamera::to_json(Self) -> Json
 pub impl @ecs.Component for FreeCamera
 
 pub struct FreeCameraPlugin {
 }
 pub fn FreeCameraPlugin::FreeCameraPlugin() -> Self
+pub fn FreeCameraPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::is_unique(Self) -> Bool
+pub fn FreeCameraPlugin::name(Self) -> String
+pub fn FreeCameraPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FreeCameraPlugin
 
 pub(all) struct FreeCameraState {
@@ -72,6 +86,9 @@ pub(all) struct FreeCameraState {
   velocity : @math.Vec3
 } derive(ToJson, @json.FromJson)
 pub fn FreeCameraState::FreeCameraState() -> Self
+pub fn FreeCameraState::component() -> @ecs.ComponentKey[Self]
+pub fn FreeCameraState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FreeCameraState::to_json(Self) -> Json
 pub impl @ecs.Component for FreeCameraState
 
 pub struct PanCamera {
@@ -92,15 +109,25 @@ pub struct PanCamera {
   key_rotate_cw : @events.KeyCode?
 } derive(ToJson, @json.FromJson)
 pub fn PanCamera::PanCamera() -> Self
+pub fn PanCamera::component() -> @ecs.ComponentKey[Self]
+pub fn PanCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PanCamera::output(Self, &Logger) -> Unit
+pub fn PanCamera::to_json(Self) -> Json
+pub fn PanCamera::to_string(Self) -> String
 pub impl @ecs.Component for PanCamera
 pub impl Show for PanCamera
 
 pub struct PanCameraPlugin {
 }
 pub fn PanCameraPlugin::PanCameraPlugin() -> Self
+pub fn PanCameraPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PanCameraPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PanCameraPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PanCameraPlugin::is_unique(Self) -> Bool
+pub fn PanCameraPlugin::name(Self) -> String
+pub fn PanCameraPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PanCameraPlugin
 
 // Type aliases
 
 // Traits
-

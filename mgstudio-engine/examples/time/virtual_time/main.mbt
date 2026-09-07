@@ -125,7 +125,7 @@ fn update_info_text(world : @ecs.World) -> Unit {
 ///|
 #warnings("-unnecessary_annotation")
 fn setup(world : @ecs.World) -> Unit {
-  virtual_time_state.val = { real_text: None, virtual_text: None }
+  virtual_time_state.val = { real_text: None, virtual_text: None, }
 
   update_virtual_time_resource(world, fn(
     virtual_time : @time.Time[@time.Virtual],
@@ -157,7 +157,7 @@ fn setup(world : @ecs.World) -> Unit {
       ),
     ),
   )
-  try! world.set_by_key(real_sprite, RealTime::component(), RealTime::{  })
+  try! world.set_by_key(real_sprite, RealTime::component(), RealTime::{ })
 
   let virtual_sprite = try! world.spawn_bundle(
     (
@@ -172,7 +172,6 @@ fn setup(world : @ecs.World) -> Unit {
     ),
   )
   try! world.set_by_key(virtual_sprite, VirtualTime::component(), VirtualTime::{
-
   })
 
   let font = asset_server.load_font("fonts/FiraSans-Bold.ttf")

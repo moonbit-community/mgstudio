@@ -3,41 +3,43 @@ package "Milky2018/mgstudio/render/render_phase"
 
 import {
   "Milky2018/mgstudio/core",
+  "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
   "Milky2018/mgstudio/render/batching",
   "Milky2018/mgstudio/render/renderer",
   "Milky2018/mgstudio/render/sync_world",
+  "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn begin_pass(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+
+pub fn begin_pass_3d(@ecs.World, target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], mesh3d_lights_uniform_bytes? : Bytes?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, globals_buffer? : @wgpu_mbt.Buffer?, ssao_gpu_resources? : @renderer.GpuScreenSpaceAmbientOcclusionResources?, atmosphere_gpu_resources? : @renderer.GpuAtmosphereResources?, clustered_decals_binding? : @renderer.GpuClusteredDecalsBinding?, clustered_lights_binding? : @renderer.GpuClusteredLightsBinding?, contact_shadows_binding? : @renderer.GpuContactShadowsBinding?, fog_binding? : @renderer.GpuFogBinding?, visibility_ranges_binding? : @renderer.GpuVisibilityRangesBinding?, shadow_samplers_binding? : @renderer.GpuShadowSamplersBinding?, skin_binding? : @renderer.GpuSkinBinding?, morph_binding? : @renderer.GpuMorphBinding?, light_probes_binding? : @renderer.GpuLightProbesBinding?, ssr_gpu_resources? : @renderer.GpuScreenSpaceReflectionsResources?, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
+
+pub fn begin_pass_for_world(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+
+pub fn begin_pass_with_depth(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+
 pub fn draw_state_is_3d(@renderer.GpuPassState) -> Bool
 
 pub fn draw_state_target_id(@renderer.GpuPassState) -> Int
 
 pub fn draw_state_viewport(@renderer.GpuPassState) -> (UInt, UInt, UInt, UInt)
 
-pub fn host_gpu_begin_pass(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+pub fn end_active_pass_preserving_state(@ecs.World) -> Unit
 
-pub fn host_gpu_begin_pass_3d(target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], mesh3d_lights_uniform_bytes? : Bytes?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
+pub fn end_pass(@ecs.World) -> Unit
 
-pub fn host_gpu_begin_pass_with_depth(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
+pub fn end_pass_for_world(@ecs.World) -> Unit
 
-pub fn host_gpu_end_active_pass_preserving_state() -> Unit
+pub fn render_phase_begin_pass(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
 
-pub fn host_gpu_end_pass() -> Unit
+pub fn render_phase_begin_pass_3d(@ecs.World, target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, mesh3d_lights_uniform_bytes? : Bytes?, pass_kind~ : Int, clear_enabled~ : Int) -> Unit
 
-pub fn render_pass_trace_begin_span(String) -> Unit
+pub fn render_phase_begin_pass_with_depth(@ecs.World, target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
 
-pub fn render_pass_trace_end_active_span() -> Unit
-
-pub fn render_phase_begin_pass(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
-
-pub fn render_phase_begin_pass_3d(target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_z~ : Float, camera_exposure~ : Float, camera_rot_x~ : Float, camera_rot_y~ : Float, camera_rot_z~ : Float, camera_rot_w~ : Float, clip_from_world_x_axis_x~ : Float, clip_from_world_x_axis_y~ : Float, clip_from_world_x_axis_z~ : Float, clip_from_world_x_axis_w~ : Float, clip_from_world_y_axis_x~ : Float, clip_from_world_y_axis_y~ : Float, clip_from_world_y_axis_z~ : Float, clip_from_world_y_axis_w~ : Float, clip_from_world_z_axis_x~ : Float, clip_from_world_z_axis_y~ : Float, clip_from_world_z_axis_z~ : Float, clip_from_world_z_axis_w~ : Float, clip_from_world_w_axis_x~ : Float, clip_from_world_w_axis_y~ : Float, clip_from_world_w_axis_z~ : Float, clip_from_world_w_axis_w~ : Float, unjittered_clip_from_world_x_axis_x~ : Float, unjittered_clip_from_world_x_axis_y~ : Float, unjittered_clip_from_world_x_axis_z~ : Float, unjittered_clip_from_world_x_axis_w~ : Float, unjittered_clip_from_world_y_axis_x~ : Float, unjittered_clip_from_world_y_axis_y~ : Float, unjittered_clip_from_world_y_axis_z~ : Float, unjittered_clip_from_world_y_axis_w~ : Float, unjittered_clip_from_world_z_axis_x~ : Float, unjittered_clip_from_world_z_axis_y~ : Float, unjittered_clip_from_world_z_axis_z~ : Float, unjittered_clip_from_world_z_axis_w~ : Float, unjittered_clip_from_world_w_axis_x~ : Float, unjittered_clip_from_world_w_axis_y~ : Float, unjittered_clip_from_world_w_axis_z~ : Float, unjittered_clip_from_world_w_axis_w~ : Float, previous_clip_from_world_x_axis_x~ : Float, previous_clip_from_world_x_axis_y~ : Float, previous_clip_from_world_x_axis_z~ : Float, previous_clip_from_world_x_axis_w~ : Float, previous_clip_from_world_y_axis_x~ : Float, previous_clip_from_world_y_axis_y~ : Float, previous_clip_from_world_y_axis_z~ : Float, previous_clip_from_world_y_axis_w~ : Float, previous_clip_from_world_z_axis_x~ : Float, previous_clip_from_world_z_axis_y~ : Float, previous_clip_from_world_z_axis_z~ : Float, previous_clip_from_world_z_axis_w~ : Float, previous_clip_from_world_w_axis_x~ : Float, previous_clip_from_world_w_axis_y~ : Float, previous_clip_from_world_w_axis_z~ : Float, previous_clip_from_world_w_axis_w~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, ambient_r~ : Float, ambient_g~ : Float, ambient_b~ : Float, ambient_brightness~ : Float, directional_dir_x~ : Float, directional_dir_y~ : Float, directional_dir_z~ : Float, directional_color_r~ : Float, directional_color_g~ : Float, directional_color_b~ : Float, directional_illuminance~ : Float, point_pos_x~ : Float, point_pos_y~ : Float, point_pos_z~ : Float, point_color_r~ : Float, point_color_g~ : Float, point_color_b~ : Float, point_intensity~ : Float, point_range~ : Float, spot_pos_x~ : Float, spot_pos_y~ : Float, spot_pos_z~ : Float, spot_dir_x~ : Float, spot_dir_y~ : Float, spot_dir_z~ : Float, spot_color_r~ : Float, spot_color_g~ : Float, spot_color_b~ : Float, spot_intensity~ : Float, spot_range~ : Float, spot_inner_angle~ : Float, spot_outer_angle~ : Float, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation_x? : Float, environment_map_rotation_y? : Float, environment_map_rotation_z? : Float, environment_map_rotation_w? : Float, point_shadow_near~ : Float, mesh3d_lights_uniform_bytes? : Bytes?, pass_kind~ : Int, clear_enabled~ : Int) -> Unit
-
-pub fn render_phase_begin_pass_with_depth(target_id~ : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, camera_x~ : Float, camera_y~ : Float, camera_rotation~ : Float, camera_scale~ : Float, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, viewport_depth_min~ : Float, viewport_depth_max~ : Float, clear_enabled~ : Int) -> Unit
-
-pub fn render_phase_end_pass() -> Unit
+pub fn render_phase_end_pass(@ecs.World) -> Unit
 
 // Errors
 
@@ -130,7 +132,10 @@ pub(all) enum BinnedRenderPhaseType {
   UnbatchableMesh
   NonMesh
 } derive(Eq, @debug.Debug)
+pub fn BinnedRenderPhaseType::equal(Self, Self) -> Bool
 pub fn BinnedRenderPhaseType::mesh(Bool, @batching.GpuPreprocessingSupport) -> Self
+pub fn BinnedRenderPhaseType::not_equal(Self, Self) -> Bool
+pub fn BinnedRenderPhaseType::to_repr(Self) -> @debug.Repr
 
 pub struct BinnedRenderPhaseUnbatchableEntry[BatchSetKey, BinKey] {
   batch_set_key : BatchSetKey
@@ -171,12 +176,17 @@ pub struct GpuRenderBinnedMeshInstance {
   bin_index : UInt
 } derive(Default)
 pub fn GpuRenderBinnedMeshInstance::bin_index(Self) -> UInt
+pub fn GpuRenderBinnedMeshInstance::default() -> Self
 pub fn GpuRenderBinnedMeshInstance::input_uniform_index(Self) -> UInt
 pub fn GpuRenderBinnedMeshInstance::new(InputUniformIndex, RenderBinIndex) -> Self
 
 pub(all) struct InputUniformIndex(UInt) derive(Default, Eq, @debug.Debug)
+pub fn InputUniformIndex::default() -> Self
+pub fn InputUniformIndex::equal(Self, Self) -> Bool
 pub fn InputUniformIndex::new(UInt) -> Self
+pub fn InputUniformIndex::not_equal(Self, Self) -> Bool
 pub fn InputUniformIndex::to_int(Self) -> Int
+pub fn InputUniformIndex::to_repr(Self) -> @debug.Repr
 pub fn InputUniformIndex::value(Self) -> UInt
 
 pub struct NonMeshEntities {
@@ -190,8 +200,11 @@ pub struct PhaseItemBatchRange {
 } derive(Eq, @debug.Debug)
 pub fn PhaseItemBatchRange::count(Self) -> Int
 pub fn PhaseItemBatchRange::end(Self) -> Int
+pub fn PhaseItemBatchRange::equal(Self, Self) -> Bool
 pub fn PhaseItemBatchRange::new(Int, Int) -> Self
+pub fn PhaseItemBatchRange::not_equal(Self, Self) -> Bool
 pub fn PhaseItemBatchRange::start(Self) -> Int
+pub fn PhaseItemBatchRange::to_repr(Self) -> @debug.Repr
 
 pub(all) enum PhaseItemExtraIndex {
   None
@@ -199,27 +212,39 @@ pub(all) enum PhaseItemExtraIndex {
   IndirectParametersIndex(Int, Int, Int?)
 } derive(Eq, @debug.Debug)
 pub fn PhaseItemExtraIndex::dynamic_offset(Int) -> Self
+pub fn PhaseItemExtraIndex::equal(Self, Self) -> Bool
 pub fn PhaseItemExtraIndex::indirect_parameters_index(Int, Int, batch_set_index? : Int?) -> Self
 pub fn PhaseItemExtraIndex::indirect_parameters_range(Self) -> (Int, Int, Int?)?
 pub fn PhaseItemExtraIndex::maybe_dynamic_offset(Int?) -> Self
 pub fn PhaseItemExtraIndex::maybe_indirect_parameters_index(Int?) -> Self
 pub fn PhaseItemExtraIndex::none() -> Self
+pub fn PhaseItemExtraIndex::not_equal(Self, Self) -> Bool
+pub fn PhaseItemExtraIndex::to_repr(Self) -> @debug.Repr
 
 pub struct RenderBin {
   entities : RenderBinEntities
 } derive(Default)
+pub fn RenderBin::default() -> Self
 pub fn RenderBin::entities(Self) -> ArrayView[(@sync_world.MainEntity, InputUniformIndex)]
 
 type RenderBinEntities derive(Default)
+pub fn RenderBinEntities::default() -> Self
 
 pub(all) struct RenderBinIndex(UInt) derive(Default, Eq, @debug.Debug)
+pub fn RenderBinIndex::default() -> Self
+pub fn RenderBinIndex::equal(Self, Self) -> Bool
 pub fn RenderBinIndex::new(UInt) -> Self
+pub fn RenderBinIndex::not_equal(Self, Self) -> Bool
 pub fn RenderBinIndex::to_int(Self) -> Int
+pub fn RenderBinIndex::to_repr(Self) -> @debug.Repr
 pub fn RenderBinIndex::value(Self) -> UInt
 
 pub(all) struct RenderBinnedMeshInstanceIndex(UInt) derive(Eq, @debug.Debug)
+pub fn RenderBinnedMeshInstanceIndex::equal(Self, Self) -> Bool
 pub fn RenderBinnedMeshInstanceIndex::new(UInt) -> Self
+pub fn RenderBinnedMeshInstanceIndex::not_equal(Self, Self) -> Bool
 pub fn RenderBinnedMeshInstanceIndex::to_int(Self) -> Int
+pub fn RenderBinnedMeshInstanceIndex::to_repr(Self) -> @debug.Repr
 pub fn RenderBinnedMeshInstanceIndex::value(Self) -> UInt
 
 pub struct RenderMultidrawableBatchSet[K] {
@@ -257,6 +282,7 @@ pub struct RenderMultidrawableBin {
   entity_to_binned_mesh_instance_index : Map[@sync_world.MainEntity, RenderBinnedMeshInstanceIndex]
 } derive(Default)
 pub fn RenderMultidrawableBin::binned_mesh_instance_index(Self, @sync_world.MainEntity) -> RenderBinnedMeshInstanceIndex?
+pub fn RenderMultidrawableBin::default() -> Self
 pub fn RenderMultidrawableBin::entity_count(Self) -> Int
 pub fn RenderMultidrawableBin::insert(Self, @sync_world.MainEntity, RenderBinnedMeshInstanceIndex) -> Unit
 pub fn RenderMultidrawableBin::is_empty(Self) -> Bool
@@ -285,14 +311,18 @@ pub(all) enum UnbatchableBinnedEntityIndexSetKind {
   Sparse(PhaseItemBatchRange, Int?)
   Dense(Array[UnbatchableBinnedEntityIndices])
 } derive(@debug.Debug)
+pub fn UnbatchableBinnedEntityIndexSetKind::to_repr(Self) -> @debug.Repr
 
 pub(all) struct UnbatchableBinnedEntityIndices {
   instance_index : Int
   extra_index : PhaseItemExtraIndex
 } derive(Eq, @debug.Debug)
+pub fn UnbatchableBinnedEntityIndices::equal(Self, Self) -> Bool
 pub fn UnbatchableBinnedEntityIndices::extra_index(Self) -> PhaseItemExtraIndex
 pub fn UnbatchableBinnedEntityIndices::instance_index(Self) -> Int
 pub fn UnbatchableBinnedEntityIndices::new(Int, PhaseItemExtraIndex) -> Self
+pub fn UnbatchableBinnedEntityIndices::not_equal(Self, Self) -> Bool
+pub fn UnbatchableBinnedEntityIndices::to_repr(Self) -> @debug.Repr
 
 pub struct ViewRangefinder3d {
   view_from_world_row_2 : @math.Vec4

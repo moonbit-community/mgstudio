@@ -265,7 +265,7 @@ pub struct PanCameraPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PanCameraPlugin::PanCameraPlugin() -> PanCameraPlugin {
-  PanCameraPlugin::{  }
+  PanCameraPlugin::{ }
 }
 
 ///|
@@ -281,4 +281,26 @@ pub impl @app.Plugin for PanCameraPlugin with fn build(_self, app) {
 ///|
 pub fn run_pan_camera_controller(world : @ecs.World) -> Unit {
   run_pancamera_controller(world)
+}
+
+///|
+pub extend PanCamera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PanCamera with @json.FromJson::{from_json}
+
+///|
+pub extend PanCamera with Show::{to_string, output}
+
+///|
+pub extend PanCamera with ToJson::{to_json}
+
+///|
+pub extend PanCameraPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

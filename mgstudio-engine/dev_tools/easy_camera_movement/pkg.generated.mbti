@@ -22,16 +22,22 @@ pub struct CameraMovement {
   rotation : @math.Quat
 }
 pub fn CameraMovement::CameraMovement(@math.Vec3, @math.Quat) -> Self
+pub fn CameraMovement::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for CameraMovement
 
 pub struct EasyCameraMovementPlugin {
   decay_rate : Float
 }
 pub fn EasyCameraMovementPlugin::EasyCameraMovementPlugin() -> Self
+pub fn EasyCameraMovementPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EasyCameraMovementPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EasyCameraMovementPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EasyCameraMovementPlugin::is_unique(Self) -> Bool
+pub fn EasyCameraMovementPlugin::name(Self) -> String
+pub fn EasyCameraMovementPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn EasyCameraMovementPlugin::with_decay_rate(Self, Float) -> Self
 pub impl @app.Plugin for EasyCameraMovementPlugin
 
 // Type aliases
 
 // Traits
-

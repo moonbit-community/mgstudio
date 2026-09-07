@@ -25,7 +25,7 @@ pub struct ViewTransmissionTexture {
 
 ///|
 pub fn ViewTransmissionTexture::ViewTransmissionTexture() -> ViewTransmissionTexture {
-  { texture_id: -1, width: 0, height: 0, sampler_linear: true }
+  { texture_id: -1, width: 0, height: 0, sampler_linear: true, }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub struct TransmissionTextureState {
 
 ///|
 pub fn TransmissionTextureState::TransmissionTextureState() -> TransmissionTextureState {
-  { source_texture_id: -1, blur_texture_id: -1 }
+  { source_texture_id: -1, blur_texture_id: -1, }
 }
 
 ///|

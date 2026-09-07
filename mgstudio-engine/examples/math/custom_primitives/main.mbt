@@ -94,7 +94,7 @@ fn setup(
       (
         @mesh.Mesh3d::new(pyramid_mesh),
         @pbr.MeshMaterial3dTyped::new(pyramid_material),
-        Rotates::{  },
+        Rotates::{ },
         @transform.Transform::from_xyz(0.0F, 0.7F, 0.0F),
       ),
     ),

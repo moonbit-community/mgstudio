@@ -107,4 +107,3 @@ pub impl ShapeSample for @math.Cylinder
 pub impl ShapeSample for @math.Sphere
 pub impl ShapeSample for @math.Tetrahedron
 pub impl ShapeSample for @math.Triangle3d
-

@@ -25,7 +25,7 @@ pub struct EasyCameraMovementPlugin {
 
 ///|
 pub fn EasyCameraMovementPlugin::EasyCameraMovementPlugin() -> EasyCameraMovementPlugin {
-  { decay_rate: 1.0F }
+  { decay_rate: 1.0F, }
 }
 
 ///|
@@ -48,7 +48,7 @@ pub fn CameraMovement::CameraMovement(
   translation : @math.Vec3,
   rotation : @math.Quat,
 ) -> CameraMovement {
-  { translation, rotation }
+  { translation, rotation, }
 }
 
 ///|
@@ -130,4 +130,17 @@ pub fn easy_camera_movement_plugin(
   app : @app.App[@ecs.World],
 ) -> @app.App[@ecs.World] {
   easy_camera_movement_plugin_with(app, EasyCameraMovementPlugin())
+}
+
+///|
+pub extend CameraMovement with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend EasyCameraMovementPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

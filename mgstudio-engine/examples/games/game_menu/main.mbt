@@ -55,7 +55,7 @@ pub impl @ecs.Component for Player with fn component() {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(MenuState::{ playing: false })
+  commands.insert_resource(MenuState::{ playing: false, })
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
   ignore(
     commands.spawn(
@@ -64,7 +64,7 @@ fn setup(commands : @app.Commands) -> Unit {
           @color.Color::srgb(0.14F, 0.16F, 0.24F),
         ),
         @transform.Transform::from_xyz(0.0F, 0.0F, -1.0F),
-        MenuPanel::{  },
+        MenuPanel::{ },
       ),
     ),
   )
@@ -75,7 +75,7 @@ fn setup(commands : @app.Commands) -> Unit {
           @color.Color::srgb(0.24F, 0.94F, 0.36F),
         ),
         @transform.Transform::from_xyz(0.0F, -120.0F, 0.2F),
-        Player::{  },
+        Player::{ },
       ),
     ),
   )
@@ -87,10 +87,10 @@ fn toggle_mode(
   state : @app.ResMut[MenuState],
 ) -> Unit {
   if keyboard.just_pressed(Enter) {
-    state.set({ playing: true })
+    state.set({ playing: true, })
   }
   if keyboard.just_pressed(Escape) {
-    state.set({ playing: false })
+    state.set({ playing: false, })
   }
 }
 

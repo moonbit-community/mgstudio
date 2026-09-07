@@ -43,11 +43,14 @@ pub struct GlobalTransform {
 }
 pub fn GlobalTransform::GlobalTransform() -> Self
 pub fn GlobalTransform::compute_transform(Self) -> Transform
+pub fn GlobalTransform::default() -> Self
+pub fn GlobalTransform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GlobalTransform::from_transform(Transform) -> Self
 pub fn GlobalTransform::identity() -> Self
 pub fn GlobalTransform::inverse(Self) -> Self
 pub fn GlobalTransform::mul(Self, Self) -> Self
 pub fn GlobalTransform::reparented_to(Self, Self) -> Self
+pub fn GlobalTransform::to_json(Self) -> Json
 pub fn GlobalTransform::to_transform_approx(Self) -> Transform
 pub impl Default for GlobalTransform
 pub impl ToJson for GlobalTransform
@@ -58,9 +61,16 @@ pub struct StaticTransformOptimizations {
   enabled : Bool
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn StaticTransformOptimizations::StaticTransformOptimizations() -> Self
+pub fn StaticTransformOptimizations::default() -> Self
 pub fn StaticTransformOptimizations::disabled() -> Self
 pub fn StaticTransformOptimizations::enabled() -> Self
+pub fn StaticTransformOptimizations::equal(Self, Self) -> Bool
+pub fn StaticTransformOptimizations::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn StaticTransformOptimizations::from_threshold(Float) -> Self
+pub fn StaticTransformOptimizations::not_equal(Self, Self) -> Bool
+pub fn StaticTransformOptimizations::resource() -> @ecs.ResourceKey[Self]
+pub fn StaticTransformOptimizations::to_json(Self) -> Json
+pub fn StaticTransformOptimizations::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for StaticTransformOptimizations
 pub impl Default for StaticTransformOptimizations
 
@@ -73,8 +83,10 @@ pub fn Transform::Transform() -> Self
 pub fn Transform::align(Self, @math.Vec3, @math.Vec3, @math.Vec3, @math.Vec3) -> Unit
 pub fn Transform::aligned_by(Self, @math.Vec3, @math.Vec3, @math.Vec3, @math.Vec3) -> Self
 pub fn Transform::back(Self) -> @math.Vec3
+pub fn Transform::default() -> Self
 pub fn Transform::down(Self) -> @math.Vec3
 pub fn Transform::forward(Self) -> @math.Vec3
+pub fn Transform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Transform::from_rotation(@math.Quat) -> Self
 pub fn Transform::from_translation(@math.Vec3) -> Self
 pub fn Transform::from_xy(Float, Float) -> Self
@@ -98,6 +110,7 @@ pub fn Transform::rotate_local_z(Self, Float) -> Unit
 pub fn Transform::rotate_y(Self, Float) -> Unit
 pub fn Transform::rotate_z(Self, Float) -> Unit
 pub fn Transform::rotation_z(Self) -> Float
+pub fn Transform::to_json(Self) -> Json
 pub fn Transform::translate_around(Self, @math.Vec3, @math.Quat) -> Unit
 pub fn Transform::up(Self) -> @math.Vec3
 pub fn Transform::with_rotation(Self, @math.Quat) -> Self
@@ -110,9 +123,14 @@ pub impl @json.FromJson for Transform
 pub struct TransformTreeChanged {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn TransformTreeChanged::TransformTreeChanged() -> Self
+pub fn TransformTreeChanged::default() -> Self
+pub fn TransformTreeChanged::equal(Self, Self) -> Bool
+pub fn TransformTreeChanged::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TransformTreeChanged::not_equal(Self, Self) -> Bool
+pub fn TransformTreeChanged::to_json(Self) -> Json
+pub fn TransformTreeChanged::to_repr(Self) -> @debug.Repr
 pub impl Default for TransformTreeChanged
 
 // Type aliases
 
 // Traits
-

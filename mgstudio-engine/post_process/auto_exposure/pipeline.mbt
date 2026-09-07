@@ -129,3 +129,21 @@ pub fn auto_exposure_uniform(
     curve_max_compensation: extents.3,
   }
 }
+
+///|
+pub extend AutoExposurePass with Debug::{to_repr}
+
+///|
+pub extend AutoExposurePass with Eq::{not_equal, equal}
+
+///|
+pub extend AutoExposurePipeline with @json.FromJson::{from_json}
+
+///|
+pub extend AutoExposurePipeline with ToJson::{to_json}
+
+///|
+pub extend AutoExposureUniform with @json.FromJson::{from_json}
+
+///|
+pub extend AutoExposureUniform with ToJson::{to_json}

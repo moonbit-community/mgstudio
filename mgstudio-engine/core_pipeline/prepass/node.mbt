@@ -52,12 +52,12 @@ pub struct PrepassRunPlan {
 
 ///|
 pub fn PrepassNode::early() -> PrepassNode {
-  { label: EARLY_PREPASS_LABEL }
+  { label: EARLY_PREPASS_LABEL, }
 }
 
 ///|
 pub fn PrepassNode::late() -> PrepassNode {
-  { label: LATE_PREPASS_LABEL }
+  { label: LATE_PREPASS_LABEL, }
 }
 
 ///|

@@ -190,7 +190,7 @@ pub fn SpriteMaterial::with_texture_atlas_layout(
   texture_atlas_layout : @asset.TextureAtlasLayout?,
   texture_atlas_index : Int,
 ) -> SpriteMaterial {
-  { ..self, texture_atlas_layout, texture_atlas_index }
+  { ..self, texture_atlas_layout, texture_atlas_index, }
 }
 
 ///|
@@ -199,7 +199,7 @@ pub struct SpriteMaterialPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SpriteMaterialPlugin::SpriteMaterialPlugin() -> SpriteMaterialPlugin {
-  SpriteMaterialPlugin::{  }
+  SpriteMaterialPlugin::{ }
 }
 
 ///|
@@ -208,7 +208,7 @@ pub struct SpriteMeshPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SpriteMeshPlugin::SpriteMeshPlugin() -> SpriteMeshPlugin {
-  SpriteMeshPlugin::{  }
+  SpriteMeshPlugin::{ }
 }
 
 ///|
@@ -218,7 +218,7 @@ priv struct SpriteMeshQuad {
 
 ///|
 fn SpriteMeshQuad::SpriteMeshQuad() -> SpriteMeshQuad {
-  { handle: None }
+  { handle: None, }
 }
 
 ///|
@@ -228,7 +228,7 @@ priv struct SpriteMeshMaterialCache {
 
 ///|
 fn SpriteMeshMaterialCache::SpriteMeshMaterialCache() -> SpriteMeshMaterialCache {
-  { handles: HashMap([]) }
+  { handles: HashMap([]), }
 }
 
 ///|
@@ -358,7 +358,7 @@ priv struct SpriteUvTransform {
 
 ///|
 fn SpriteUvTransform::identity() -> SpriteUvTransform {
-  { scale: @math.Vec2::new(1.0F, 1.0F), offset: @math.Vec2::zero() }
+  { scale: @math.Vec2::new(1.0F, 1.0F), offset: @math.Vec2::zero(), }
 }
 
 ///|
@@ -865,4 +865,40 @@ pub impl @app.Plugin for SpriteMeshPlugin with fn build(_self, app) {
     )
     |> @app.chain(),
   )
+}
+
+///|
+pub extend SpriteMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend SpriteMaterial with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_keys,
+  specialize,
+  bind_group,
+  material2d_debug_name,
+  alpha_mode,
+}
+
+///|
+pub extend SpriteMaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend SpriteMeshPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

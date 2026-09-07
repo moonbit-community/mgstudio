@@ -143,32 +143,32 @@ impl @app.Resource for DidFixedTimestepRunThisFrame with fn resource() {
 
 ///|
 fn AccumulatedInput::AccumulatedInput() -> AccumulatedInput {
-  { movement: @math.Vec2::zero() }
+  { movement: @math.Vec2::zero(), }
 }
 
 ///|
 fn Velocity::Velocity() -> Velocity {
-  { value: @math.Vec3::zero() }
+  { value: @math.Vec3::zero(), }
 }
 
 ///|
 fn PhysicalTranslation::PhysicalTranslation() -> PhysicalTranslation {
-  { value: @math.Vec3::zero() }
+  { value: @math.Vec3::zero(), }
 }
 
 ///|
 fn PreviousPhysicalTranslation::PreviousPhysicalTranslation() -> PreviousPhysicalTranslation {
-  { value: @math.Vec3::zero() }
+  { value: @math.Vec3::zero(), }
 }
 
 ///|
 fn CameraSensitivity::CameraSensitivity() -> CameraSensitivity {
-  { x: 0.003F, y: 0.002F }
+  { x: 0.003F, y: 0.002F, }
 }
 
 ///|
 fn DidFixedTimestepRunThisFrame::DidFixedTimestepRunThisFrame() -> DidFixedTimestepRunThisFrame {
-  { value: false }
+  { value: false, }
 }
 
 ///|

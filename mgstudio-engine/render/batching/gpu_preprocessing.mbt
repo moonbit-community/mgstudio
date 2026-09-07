@@ -48,7 +48,7 @@ pub fn IndirectBatchSet::new(
   indirect_parameters_base : Int,
   indirect_parameters_count? : Int = 0,
 ) -> IndirectBatchSet {
-  { indirect_parameters_base, indirect_parameters_count }
+  { indirect_parameters_base, indirect_parameters_count, }
 }
 
 ///|
@@ -73,7 +73,7 @@ pub struct IndirectParametersCpuMetadata {
 
 ///|
 pub fn IndirectParametersCpuMetadata::IndirectParametersCpuMetadata() -> IndirectParametersCpuMetadata {
-  { base_output_index: 0, batch_set_index: 0 }
+  { base_output_index: 0, batch_set_index: 0, }
 }
 
 ///|
@@ -81,7 +81,7 @@ pub fn IndirectParametersCpuMetadata::new(
   base_output_index : Int,
   batch_set_index : Int,
 ) -> IndirectParametersCpuMetadata {
-  { base_output_index, batch_set_index }
+  { base_output_index, batch_set_index, }
 }
 
 ///|
@@ -410,7 +410,7 @@ pub struct IndirectParametersBuffers {
 
 ///|
 pub fn IndirectParametersBuffers::IndirectParametersBuffers() -> IndirectParametersBuffers {
-  { buffers: HashMap([]) }
+  { buffers: HashMap([]), }
 }
 
 ///|
@@ -430,7 +430,7 @@ pub fn IndirectParametersBuffers::get(
 
 ///|
 pub fn GpuPreprocessingSupport::GpuPreprocessingSupport() -> GpuPreprocessingSupport {
-  { max_supported_mode: None }
+  { max_supported_mode: None, }
 }
 
 ///|
@@ -442,7 +442,7 @@ pub fn GpuPreprocessingSupport::with_max_supported_mode(
 
 ///|
 pub fn IndirectParametersBuffersSettings::IndirectParametersBuffersSettings() -> IndirectParametersBuffersSettings {
-  { allow_copies_from_indirect_parameter_buffers: false }
+  { allow_copies_from_indirect_parameter_buffers: false, }
 }
 
 ///|
@@ -450,7 +450,7 @@ pub fn IndirectParametersBuffersSettings::with_allow_copies_from_indirect_parame
   _self : IndirectParametersBuffersSettings,
   allow : Bool,
 ) -> IndirectParametersBuffersSettings {
-  { allow_copies_from_indirect_parameter_buffers: allow }
+  { allow_copies_from_indirect_parameter_buffers: allow, }
 }
 
 ///|
@@ -495,7 +495,7 @@ pub struct InstanceInputUniformBuffer[BDI] {
 
 ///|
 pub fn[BDI] InstanceInputUniformBuffer::new() -> InstanceInputUniformBuffer[BDI] {
-  { buffer: [], free_uniform_indices: [] }
+  { buffer: [], free_uniform_indices: [], }
 }
 
 ///|
@@ -697,7 +697,7 @@ pub struct PhaseBatchedInstanceBuffers[BD] {
 
 ///|
 pub fn[BD] PhaseBatchedInstanceBuffers::new() -> PhaseBatchedInstanceBuffers[BD] {
-  { buffers: UntypedPhaseBatchedInstanceBuffers::new(), marker: 0 }
+  { buffers: UntypedPhaseBatchedInstanceBuffers::new(), marker: 0, }
 }
 
 ///|
@@ -791,7 +791,7 @@ pub fn PreprocessWorkItem::new(
   input_index : Int,
   output_or_indirect_parameters_index : Int,
 ) -> PreprocessWorkItem {
-  { input_index, output_or_indirect_parameters_index }
+  { input_index, output_or_indirect_parameters_index, }
 }
 
 ///|
@@ -830,7 +830,7 @@ pub struct LatePreprocessWorkItemIndirectParameters {
 
 ///|
 pub fn LatePreprocessWorkItemIndirectParameters::LatePreprocessWorkItemIndirectParameters() -> LatePreprocessWorkItemIndirectParameters {
-  { dispatch_x: 0, dispatch_y: 1, dispatch_z: 1, work_item_count: 0 }
+  { dispatch_x: 0, dispatch_y: 1, dispatch_z: 1, work_item_count: 0, }
 }
 
 ///|
@@ -1169,14 +1169,14 @@ pub struct GpuPreprocessingPlugin {
 
 ///|
 pub fn GpuPreprocessingPlugin::GpuPreprocessingPlugin() -> GpuPreprocessingPlugin {
-  { mode: Culling, allow_copies_from_indirect_parameter_buffers: false }
+  { mode: Culling, allow_copies_from_indirect_parameter_buffers: false, }
 }
 
 ///|
 pub fn GpuPreprocessingPlugin::with_mode(
   mode : GpuPreprocessingMode,
 ) -> GpuPreprocessingPlugin {
-  { mode, allow_copies_from_indirect_parameter_buffers: false }
+  { mode, allow_copies_from_indirect_parameter_buffers: false, }
 }
 
 ///|
@@ -1184,7 +1184,7 @@ pub fn GpuPreprocessingPlugin::with_allow_copies_from_indirect_parameter_buffers
   self : GpuPreprocessingPlugin,
   allow : Bool,
 ) -> GpuPreprocessingPlugin {
-  { ..self, allow_copies_from_indirect_parameter_buffers: allow }
+  { ..self, allow_copies_from_indirect_parameter_buffers: allow, }
 }
 
 ///|
@@ -1287,3 +1287,58 @@ pub fn gpu_preprocessing_plugin_with(
   )
   next
 }
+
+///|
+pub extend GpuPreprocessingMode with Debug::{to_repr}
+
+///|
+pub extend GpuPreprocessingMode with Eq::{not_equal, equal}
+
+///|
+pub extend GpuPreprocessingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend GpuPreprocessingSupport with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend IndirectBatchSet with Debug::{to_repr}
+
+///|
+pub extend IndirectBatchSet with Eq::{not_equal, equal}
+
+///|
+pub extend IndirectParametersBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend IndirectParametersBuffersSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend IndirectParametersCpuMetadata with Debug::{to_repr}
+
+///|
+pub extend IndirectParametersCpuMetadata with Eq::{not_equal, equal}
+
+///|
+pub extend LatePreprocessWorkItemIndirectParameters with Debug::{to_repr}
+
+///|
+pub extend LatePreprocessWorkItemIndirectParameters with Eq::{not_equal, equal}
+
+///|
+pub extend PreprocessWorkItem with Debug::{to_repr}
+
+///|
+pub extend PreprocessWorkItem with Eq::{not_equal, equal}

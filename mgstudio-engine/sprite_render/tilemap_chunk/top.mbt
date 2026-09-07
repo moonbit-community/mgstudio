@@ -36,7 +36,7 @@ pub fn TileData::TileData() -> TileData {
 ///|
 pub fn TileData::from_tileset_index(tileset_index : Int) -> TileData {
   let value = if tileset_index < 0 { 0 } else { tileset_index }
-  { ..TileData(), tileset_index: value }
+  { ..TileData(), tileset_index: value, }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn TileData::new(
   orientation? : TileOrientation = Default,
 ) -> TileData {
   let value = if tileset_index < 0 { 0 } else { tileset_index }
-  { tileset_index: value, color, visible, orientation }
+  { tileset_index: value, color, visible, orientation, }
 }
 
 ///|
@@ -65,7 +65,7 @@ pub fn TilemapChunk::new(
   tileset : @asset.Handle[@asset.Image],
   alpha_mode? : @mesh2d_material.AlphaMode2d = Blend,
 ) -> TilemapChunk {
-  { chunk_size, tile_display_size, tileset, alpha_mode }
+  { chunk_size, tile_display_size, tileset, alpha_mode, }
 }
 
 ///|
@@ -183,7 +183,7 @@ pub fn TilemapChunkTileData::set_tile_data_from_tile_pos(
       next.push(self.tile_data[i])
     }
   }
-  { tile_data: next }
+  { tile_data: next, }
 }
 
 ///|
@@ -339,7 +339,7 @@ pub struct TilemapChunkPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TilemapChunkPlugin::TilemapChunkPlugin() -> TilemapChunkPlugin {
-  TilemapChunkPlugin::{  }
+  TilemapChunkPlugin::{ }
 }
 
 ///|
@@ -361,7 +361,7 @@ pub struct TilemapChunkMeshCache {
 
 ///|
 pub fn TilemapChunkMeshCache::TilemapChunkMeshCache() -> TilemapChunkMeshCache {
-  { handles: HashMap([]) }
+  { handles: HashMap([]), }
 }
 
 ///|
@@ -616,3 +616,44 @@ pub fn update_tilemap_chunk_indices(world : @ecs.World) -> Unit {
     }
   }
 }
+
+///|
+pub extend TileData with @json.FromJson::{from_json}
+
+///|
+pub extend TileData with ToJson::{to_json}
+
+///|
+pub extend TilemapChunk with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TilemapChunk with @json.FromJson::{from_json}
+
+///|
+pub extend TilemapChunk with ToJson::{to_json}
+
+///|
+pub extend TilemapChunkMeshCache with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend TilemapChunkPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TilemapChunkTileData with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TilemapChunkTileData with @json.FromJson::{from_json}
+
+///|
+pub extend TilemapChunkTileData with ToJson::{to_json}

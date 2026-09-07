@@ -188,7 +188,7 @@ fn spawn_shape(
         @transform.Transform::from_xyz(x, 2.0F, row_z(row)).with_rotation(
           @math.Quat::from_rotation_x(-PI / 4.0F),
         ),
-        Shape::{  },
+        Shape::{ },
         row,
       ),
     ),

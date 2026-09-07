@@ -35,7 +35,7 @@ pub struct Exposure {
 
 ///|
 pub fn Exposure::Exposure() -> Exposure {
-  { ev100: EXPOSURE_EV100_BLENDER }
+  { ev100: EXPOSURE_EV100_BLENDER, }
 }
 
 ///|
@@ -45,22 +45,22 @@ pub fn Exposure::new(ev100 : Float) -> Exposure {
 
 ///|
 pub fn Exposure::sunlight() -> Exposure {
-  { ev100: EXPOSURE_EV100_SUNLIGHT }
+  { ev100: EXPOSURE_EV100_SUNLIGHT, }
 }
 
 ///|
 pub fn Exposure::overcast() -> Exposure {
-  { ev100: EXPOSURE_EV100_OVERCAST }
+  { ev100: EXPOSURE_EV100_OVERCAST, }
 }
 
 ///|
 pub fn Exposure::indoor() -> Exposure {
-  { ev100: EXPOSURE_EV100_INDOOR }
+  { ev100: EXPOSURE_EV100_INDOOR, }
 }
 
 ///|
 pub fn Exposure::blender() -> Exposure {
-  { ev100: EXPOSURE_EV100_BLENDER }
+  { ev100: EXPOSURE_EV100_BLENDER, }
 }
 
 ///|
@@ -147,3 +147,18 @@ pub fn PhysicalCameraParameters::ev100(
   let denominator = self.shutter_speed_s * self.sensitivity_iso
   camera_log2(numerator / denominator)
 }
+
+///|
+pub extend Exposure with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Exposure with @json.FromJson::{from_json}
+
+///|
+pub extend Exposure with ToJson::{to_json}
+
+///|
+pub extend PhysicalCameraParameters with @json.FromJson::{from_json}
+
+///|
+pub extend PhysicalCameraParameters with ToJson::{to_json}

@@ -31,7 +31,7 @@ pub fn sprite_plugin_with(
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SpritePlugin::SpritePlugin() -> SpritePlugin {
-  SpritePlugin::{  }
+  SpritePlugin::{ }
 }
 
 ///|
@@ -42,4 +42,14 @@ pub impl @app.Plugin for SpritePlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for SpritePlugin with fn build(self, app) {
   text2d_plugin(sprite_plugin_with(app, self))
+}
+
+///|
+pub extend SpritePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

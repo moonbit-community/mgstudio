@@ -29,7 +29,7 @@ pub(all) struct ButtonProps {
 
 ///|
 pub fn ButtonProps::ButtonProps() -> ButtonProps {
-  { variant: Normal, corners: @rounded_corners.RoundedCorners::default() }
+  { variant: Normal, corners: @rounded_corners.RoundedCorners::default(), }
 }
 
 ///|
@@ -40,7 +40,7 @@ pub struct Button {
 
 ///|
 pub fn button(props : ButtonProps, label : String) -> Button {
-  { props, label }
+  { props, label, }
 }
 
 ///|
@@ -49,10 +49,16 @@ pub struct ButtonPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ButtonPlugin::ButtonPlugin() -> ButtonPlugin {
-  ButtonPlugin::{  }
+  ButtonPlugin::{ }
 }
 
 ///|
 pub fn button_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   ensure_controls_runtime(app)
 }
+
+///|
+pub extend ButtonVariant with Debug::{to_repr}
+
+///|
+pub extend ButtonVariant with Eq::{not_equal, equal}

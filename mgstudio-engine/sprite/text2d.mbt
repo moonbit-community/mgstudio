@@ -56,7 +56,7 @@ pub fn Text2dShadow::new(
   offset : @math.Vec2,
   color : @color.Color,
 ) -> Text2dShadow {
-  { offset, color }
+  { offset, color, }
 }
 
 ///|
@@ -743,7 +743,7 @@ fn text_ecs_respawn_entry(
     handle
   })
   @text.text_set_view_visible(handle, view_visible)
-  { ..entry, handle, bundle, view_visible, span_bundles }
+  { ..entry, handle, bundle, view_visible, span_bundles, }
 }
 
 ///|
@@ -841,7 +841,7 @@ fn text_ecs_sync_existing_entry(
     ) {
     @text.text_set_logical_viewport_size(handle, bundle.logical_viewport_size)
   }
-  { ..entry, bundle, view_visible, span_bundles }
+  { ..entry, bundle, view_visible, span_bundles, }
 }
 
 ///|
@@ -953,3 +953,9 @@ pub fn text2d_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     @app.system(text_sync_ecs_system).in_set(@text.text_set_sync_ecs),
   )
 }
+
+///|
+pub extend Text2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Text2dShadow with @Milky2018/mgstudio/ecs.Component::{component}

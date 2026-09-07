@@ -117,7 +117,7 @@ fn render3d_camera_view_pass_lighting(
     ),
     render_layers=camera.layers,
   )
-  { ..pass_lighting, gpu_lights: Some(gpu_lights) }
+  { ..pass_lighting, gpu_lights: Some(gpu_lights), }
 }
 
 ///|
@@ -167,7 +167,7 @@ fn render3d_prepare_camera_execution_plan(
     pass_config.point_shadow_pass_kind,
     pass_config.directional_shadow_pass_kind,
   )
-  { pass_lighting, pass_config, shadow_pass_plan }
+  { pass_lighting, pass_config, shadow_pass_plan, }
 }
 
 ///|

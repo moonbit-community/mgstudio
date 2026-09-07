@@ -27,7 +27,6 @@ test "despawn updates component membership count and generation" {
   defer world.close()
   let entity = world.spawn()
   try! world.set_by_key(entity, despawn_membership_marker_key, DespawnMembershipMarker::{
-
   })
   let generation_before = world.component_membership_generation_for_definition(
     despawn_membership_marker_key.id(),

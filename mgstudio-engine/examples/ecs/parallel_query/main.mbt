@@ -60,7 +60,7 @@ fn spawn_system(
         @transform.Transform::identity()
         .with_scale(@math.Vec3::splat(0.1F))
         .with_translation(@math.Vec3::new(0.0F, 0.0F, Float::from_int(z))),
-        Velocity::{ vector: velocity },
+        Velocity::{ vector: velocity, },
       ),
     )
     |> ignore

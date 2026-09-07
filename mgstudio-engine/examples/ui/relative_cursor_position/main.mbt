@@ -91,7 +91,7 @@ fn setup(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        CursorArea::{  },
+        CursorArea::{ },
         @ui.RelativeCursorPosition::RelativeCursorPosition(),
         @ui.Node::Node()
         .with_width(Px(250.0F))
@@ -106,7 +106,7 @@ fn setup(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        CursorReadout::{  },
+        CursorReadout::{ },
         @text.Text::new("(0.0, 0.0)"),
         @text.TextFont::from_font_size(33.0F).with_font(
           asset_server.get().load_font("fonts/FiraSans-Bold.ttf"),

@@ -109,6 +109,7 @@ pub fn Color::alpha(Self) -> Float
 pub fn Color::as_linear_rgba(Self) -> Self
 pub fn Color::black() -> Self
 pub fn Color::darker(Self, Float) -> Self
+pub fn Color::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Color::hsl(Float, Float, Float) -> Self
 pub fn Color::hsla(Float, Float, Float, Float) -> Self
 pub fn Color::hsv(Float, Float, Float) -> Self
@@ -127,6 +128,7 @@ pub fn Color::srgba(Float, Float, Float, Float) -> Self
 pub fn Color::to_hsla(Self) -> Hsla
 pub fn Color::to_hsva(Self) -> Hsva
 pub fn Color::to_hwba(Self) -> Hwba
+pub fn Color::to_json(Self) -> Json
 pub fn Color::to_linear_rgba_tuple(Self) -> (Float, Float, Float, Float)
 pub fn Color::to_srgba_tuple(Self) -> (Float, Float, Float, Float)
 pub fn Color::white() -> Self
@@ -277,4 +279,3 @@ pub fn Xyza::xyz(Float, Float, Float) -> Self
 // Type aliases
 
 // Traits
-

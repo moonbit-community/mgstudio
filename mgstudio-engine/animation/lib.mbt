@@ -303,12 +303,12 @@ pub fn ActiveAnimation::is_playback_reversed(self : ActiveAnimation) -> Bool {
 
 ///|
 pub fn ActiveAnimation::pause(self : ActiveAnimation) -> ActiveAnimation {
-  { ..self, paused: true }
+  { ..self, paused: true, }
 }
 
 ///|
 pub fn ActiveAnimation::unpause(self : ActiveAnimation) -> ActiveAnimation {
-  { ..self, paused: false }
+  { ..self, paused: false, }
 }
 
 ///|
@@ -323,7 +323,7 @@ pub fn ActiveAnimation::set_seek_time(
   self : ActiveAnimation,
   seek_time : Float,
 ) -> ActiveAnimation {
-  { ..self, seek_time, last_seek_time: Some(seek_time) }
+  { ..self, seek_time, last_seek_time: Some(seek_time), }
 }
 
 ///|
@@ -331,7 +331,7 @@ pub fn ActiveAnimation::seek_to(
   self : ActiveAnimation,
   seek_time : Float,
 ) -> ActiveAnimation {
-  { ..self, seek_time, last_seek_time: Some(self.seek_time) }
+  { ..self, seek_time, last_seek_time: Some(self.seek_time), }
 }
 
 ///|
@@ -433,7 +433,7 @@ fn animation_player_entry_new(
   player : AnimationPlayer,
   node : AnimationNodeIndex,
 ) -> AnimationPlayerEntry {
-  { player, node }
+  { player, node, }
 }
 
 ///|
@@ -470,12 +470,12 @@ pub impl @json.FromJson for AnimationPlayer with fn from_json(json, path) {
       active_animations_dense[node_key] = Some(pair.1)
     }
   }
-  { active_animations: active_animations_dense }
+  { active_animations: active_animations_dense, }
 }
 
 ///|
 pub fn AnimationPlayer::AnimationPlayer() -> AnimationPlayer {
-  { active_animations: [] }
+  { active_animations: [], }
 }
 
 ///|
@@ -2216,7 +2216,7 @@ pub fn animate_targets(world : @ecs.World) -> Unit {
       animation_runtime_scratch_store_prepared_player(
         runtime_scratch,
         player_entity,
-        { graph_id: graph_handle_id, graph, active_by_node, threaded_graph },
+        { graph_id: graph_handle_id, graph, active_by_node, threaded_graph, },
       )
       counters.players_prepared = counters.players_prepared + 1
     }
@@ -2653,7 +2653,7 @@ pub struct AnimationPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AnimationPlugin::AnimationPlugin() -> AnimationPlugin {
-  AnimationPlugin::{  }
+  AnimationPlugin::{ }
 }
 
 ///|
@@ -2680,7 +2680,7 @@ pub fn animation_plugin_with(
   @asset.init_asset(@asset.init_asset(app, fn() { AnimationClip::new() }), fn() {
     AnimationGraph::new()
   })
-  .init_resource(fn() { ThreadedAnimationGraphs::{ graphs: Map([]) } })
+  .init_resource(fn() { ThreadedAnimationGraphs::{ graphs: Map([]), } })
   .add_post_update_system_config(
     @app.system_config_param3(thread_animation_graphs).in_set(
       animation_set_thread,
@@ -2724,3 +2724,50 @@ pub fn animation_plugin_with(
     @transform.transform_set_propagate,
   ])
 }
+
+///|
+pub extend ActiveAnimation with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveAnimation with ToJson::{to_json}
+
+///|
+pub extend AnimatedBy with @json.FromJson::{from_json}
+
+///|
+pub extend AnimatedBy with ToJson::{to_json}
+
+///|
+pub extend AnimationGraphHandle with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AnimationPlayer with @json.FromJson::{from_json}
+
+///|
+pub extend AnimationPlayer with ToJson::{to_json}
+
+///|
+pub extend AnimationPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend AnimationTransitions with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AnimationWeights with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RepeatAnimation with @json.FromJson::{from_json}
+
+///|
+pub extend RepeatAnimation with ToJson::{to_json}

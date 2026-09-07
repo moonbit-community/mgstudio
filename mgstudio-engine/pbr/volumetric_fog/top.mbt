@@ -35,7 +35,7 @@ pub struct VolumetricFogPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn VolumetricFogPlugin::VolumetricFogPlugin() -> VolumetricFogPlugin {
-  VolumetricFogPlugin::{  }
+  VolumetricFogPlugin::{ }
 }
 
 ///|
@@ -60,7 +60,7 @@ fn FogAssets::new(
   plane_mesh : @asset.Handle[@mesh.Mesh],
   cube_mesh : @asset.Handle[@mesh.Mesh],
 ) -> FogAssets {
-  { plane_mesh, cube_mesh }
+  { plane_mesh, cube_mesh, }
 }
 
 ///|
@@ -168,4 +168,17 @@ fn volumetric_fog_create_fog_assets(world : @ecs.World) -> FogAssets {
     )
     FogAssets::new(plane_mesh, cube_mesh)
   })
+}
+
+///|
+pub extend FogAssets with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend VolumetricFogPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

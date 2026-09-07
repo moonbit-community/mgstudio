@@ -42,7 +42,7 @@ pub fn TilemapChunkMaterial::new(
   tile_data : @asset.Handle[@asset.Image],
   alpha_mode : @mesh2d_material.AlphaMode2d,
 ) -> TilemapChunkMaterial {
-  { alpha_mode, tileset, tile_data }
+  { alpha_mode, tileset, tile_data, }
 }
 
 ///|
@@ -142,7 +142,7 @@ pub struct TilemapChunkMaterialPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TilemapChunkMaterialPlugin::TilemapChunkMaterialPlugin() -> TilemapChunkMaterialPlugin {
-  TilemapChunkMaterialPlugin::{  }
+  TilemapChunkMaterialPlugin::{ }
 }
 
 ///|
@@ -309,4 +309,30 @@ test "tilemap chunk material makes nearest Rgba16Uint tile data image" {
     image.pixels[8].to_int() == 255 &&
     image.pixels[9].to_int() == 255
   debug_inspect(ok, content="true")
+}
+
+///|
+pub extend TilemapChunkMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend TilemapChunkMaterial with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_keys,
+  specialize,
+  bind_group,
+  material2d_debug_name,
+  alpha_mode,
+}
+
+///|
+pub extend TilemapChunkMaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

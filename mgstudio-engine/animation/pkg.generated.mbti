@@ -151,6 +151,7 @@ pub struct ActiveAnimation {
 pub fn ActiveAnimation::ActiveAnimation() -> Self
 pub fn ActiveAnimation::completions(Self) -> Int
 pub fn ActiveAnimation::elapsed(Self) -> Float
+pub fn ActiveAnimation::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveAnimation::is_finished(Self) -> Bool
 pub fn ActiveAnimation::is_paused(Self) -> Bool
 pub fn ActiveAnimation::is_playback_reversed(Self) -> Bool
@@ -169,6 +170,7 @@ pub fn ActiveAnimation::set_seek_time(Self, Float) -> Self
 pub fn ActiveAnimation::set_speed(Self, Float) -> Self
 pub fn ActiveAnimation::set_weight(Self, Float) -> Self
 pub fn ActiveAnimation::speed(Self) -> Float
+pub fn ActiveAnimation::to_json(Self) -> Json
 pub fn ActiveAnimation::unpause(Self) -> Self
 pub fn ActiveAnimation::update(Self, Float, Float) -> Self
 pub fn ActiveAnimation::weight(Self) -> Float
@@ -186,8 +188,11 @@ pub(all) enum AnimatableCurve {
 pub struct AnimatedBy {
   player : @core.Entity
 }
+pub fn AnimatedBy::component() -> @ecs.ComponentKey[Self]
+pub fn AnimatedBy::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimatedBy::new(@core.Entity) -> Self
 pub fn AnimatedBy::player(Self) -> @core.Entity
+pub fn AnimatedBy::to_json(Self) -> Json
 pub impl @ecs.Component for AnimatedBy
 pub impl ToJson for AnimatedBy
 pub impl @json.FromJson for AnimatedBy
@@ -211,6 +216,9 @@ pub fn[T : AnimationEvent + @ecs.TriggerEvent] AnimationClip::add_typed_event(Se
 pub fn[T : AnimationEvent + @ecs.TriggerEvent] AnimationClip::add_typed_event_to_target(Self, AnimationTargetId, Float, T) -> Self
 pub fn AnimationClip::add_variable_curve_to_target(Self, AnimationTargetId, AnimatableCurve, sample_count? : Int) -> Self
 pub fn AnimationClip::add_weights_curve(Self, AnimationTargetId, Array[KeyframeWeights]) -> Self
+pub fn AnimationClip::asset_as_image(Self) -> @image.Image?
+pub fn AnimationClip::asset_debug_name() -> String
+pub fn AnimationClip::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn AnimationClip::curves(Self) -> Array[(AnimationTargetId, AnimationTargetCurves)]
 pub fn AnimationClip::curves_for_target(Self, AnimationTargetId) -> AnimationTargetCurves?
 pub fn AnimationClip::curves_for_target_mut(Self, AnimationTargetId) -> AnimationTargetCurves?
@@ -265,6 +273,9 @@ pub fn AnimationGraph::add_node_mask(Self, AnimationNodeIndex, UInt) -> Bool
 pub fn AnimationGraph::add_node_mask_group(Self, AnimationNodeIndex, Int) -> Bool
 pub fn AnimationGraph::add_target_to_mask_group(Self, AnimationTargetId, Int) -> Self
 pub fn AnimationGraph::add_with_mask(Self, AnimationNodeType, UInt, Float, AnimationNodeIndex) -> AnimationNodeIndex
+pub fn AnimationGraph::asset_as_image(Self) -> @image.Image?
+pub fn AnimationGraph::asset_debug_name() -> String
+pub fn AnimationGraph::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn AnimationGraph::computed_mask(Self, AnimationNodeIndex) -> UInt
 pub fn AnimationGraph::effective_weight(Self, AnimationNodeIndex) -> Float
 pub fn AnimationGraph::from_clip(@asset.Handle[AnimationClip]) -> (Self, AnimationNodeIndex)
@@ -284,8 +295,11 @@ pub impl @asset.Asset for AnimationGraph
 pub struct AnimationGraphHandle {
   graph : @asset.Handle[AnimationGraph]
 }
+pub fn AnimationGraphHandle::component() -> @ecs.ComponentKey[Self]
+pub fn AnimationGraphHandle::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationGraphHandle::graph(Self) -> @asset.Handle[AnimationGraph]
 pub fn AnimationGraphHandle::new(@asset.Handle[AnimationGraph]) -> Self
+pub fn AnimationGraphHandle::to_json(Self) -> Json
 pub impl @ecs.Component for AnimationGraphHandle
 pub impl ToJson for AnimationGraphHandle
 pub impl @json.FromJson for AnimationGraphHandle
@@ -309,8 +323,13 @@ pub fn AnimationGraphNode::weight(Self) -> Float
 pub struct AnimationNodeIndex {
   index : Int
 } derive(Eq, @debug.Debug)
+pub fn AnimationNodeIndex::equal(Self, Self) -> Bool
+pub fn AnimationNodeIndex::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationNodeIndex::index(Self) -> Int
 pub fn AnimationNodeIndex::new(Int) -> Self
+pub fn AnimationNodeIndex::not_equal(Self, Self) -> Bool
+pub fn AnimationNodeIndex::to_json(Self) -> Json
+pub fn AnimationNodeIndex::to_repr(Self) -> @debug.Repr
 pub impl ToJson for AnimationNodeIndex
 pub impl @json.FromJson for AnimationNodeIndex
 
@@ -327,6 +346,8 @@ pub fn AnimationPlayer::all_finished(Self) -> Bool
 pub fn AnimationPlayer::all_paused(Self) -> Bool
 pub fn AnimationPlayer::animation(Self, AnimationNodeIndex) -> ActiveAnimation?
 pub fn AnimationPlayer::animation_mut(Self, AnimationNodeIndex) -> AnimationPlayerEntry?
+pub fn AnimationPlayer::component() -> @ecs.ComponentKey[Self]
+pub fn AnimationPlayer::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationPlayer::is_playing_animation(Self, AnimationNodeIndex) -> Bool
 pub fn AnimationPlayer::pause_all(Self) -> Self
 pub fn AnimationPlayer::play(Self, AnimationNodeIndex) -> AnimationPlayerEntry
@@ -342,6 +363,7 @@ pub fn AnimationPlayer::set_weight(Self, AnimationNodeIndex, Float) -> Self
 pub fn AnimationPlayer::start(Self, AnimationNodeIndex) -> AnimationPlayerEntry
 pub fn AnimationPlayer::stop(Self, AnimationNodeIndex) -> Self
 pub fn AnimationPlayer::stop_all(Self) -> Self
+pub fn AnimationPlayer::to_json(Self) -> Json
 pub impl @ecs.Component for AnimationPlayer
 pub impl ToJson for AnimationPlayer
 pub impl @json.FromJson for AnimationPlayer
@@ -374,6 +396,12 @@ pub fn AnimationPlayerEntry::weight(Self) -> Float
 pub struct AnimationPlugin {
 }
 pub fn AnimationPlugin::AnimationPlugin() -> Self
+pub fn AnimationPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AnimationPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AnimationPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AnimationPlugin::is_unique(Self) -> Bool
+pub fn AnimationPlugin::name(Self) -> String
+pub fn AnimationPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AnimationPlugin
 
 type AnimationSample
@@ -400,10 +428,16 @@ pub struct AnimationTargetId {
   high : UInt64
   low : UInt64
 } derive(Eq, @debug.Debug)
+pub fn AnimationTargetId::component() -> @ecs.ComponentKey[Self]
+pub fn AnimationTargetId::equal(Self, Self) -> Bool
 pub fn AnimationTargetId::from_iter(Array[String]) -> Self
+pub fn AnimationTargetId::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationTargetId::from_name(String) -> Self
 pub fn AnimationTargetId::from_names(Array[String]) -> Self
 pub fn AnimationTargetId::new(Int, Int) -> Self
+pub fn AnimationTargetId::not_equal(Self, Self) -> Bool
+pub fn AnimationTargetId::to_json(Self) -> Json
+pub fn AnimationTargetId::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for AnimationTargetId
 pub impl ToJson for AnimationTargetId
 pub impl @json.FromJson for AnimationTargetId
@@ -413,6 +447,8 @@ pub struct AnimationTransition {
   weight_decline_per_sec : Float
   animation : AnimationNodeIndex
 }
+pub fn AnimationTransition::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AnimationTransition::to_json(Self) -> Json
 pub impl ToJson for AnimationTransition
 pub impl @json.FromJson for AnimationTransition
 
@@ -420,10 +456,13 @@ pub struct AnimationTransitions {
   mut main_animation : AnimationNodeIndex?
   transitions : Array[AnimationTransition]
 }
+pub fn AnimationTransitions::component() -> @ecs.ComponentKey[Self]
+pub fn AnimationTransitions::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationTransitions::get_main_animation(Self) -> AnimationNodeIndex?
 pub fn AnimationTransitions::main_animation(Self) -> AnimationNodeIndex?
 pub fn AnimationTransitions::new() -> Self
 pub fn AnimationTransitions::play(Self, AnimationPlayer, AnimationNodeIndex, Float) -> AnimationPlayerEntry
+pub fn AnimationTransitions::to_json(Self) -> Json
 pub impl @ecs.Component for AnimationTransitions
 pub impl ToJson for AnimationTransitions
 pub impl @json.FromJson for AnimationTransitions
@@ -440,16 +479,21 @@ pub struct AnimationTriggeredEvent {
 pub fn AnimationTriggeredEvent::label(Self) -> String
 pub fn AnimationTriggeredEvent::payload(Self) -> String
 pub fn AnimationTriggeredEvent::player(Self) -> @core.Entity
+pub fn AnimationTriggeredEvent::reader(@core.SystemTicks) -> @core.MessageReader[Self]
 pub fn AnimationTriggeredEvent::target(Self) -> @core.Entity
 pub fn AnimationTriggeredEvent::target_id(Self) -> AnimationTargetId?
 pub fn AnimationTriggeredEvent::time(Self) -> Float
 pub fn AnimationTriggeredEvent::weight(Self) -> Float
+pub fn AnimationTriggeredEvent::writer(Int64) -> @core.MessageWriter[Self]
 pub impl @core.Message for AnimationTriggeredEvent
 
 pub struct AnimationWeights {
   values : Array[Float]
 }
+pub fn AnimationWeights::component() -> @ecs.ComponentKey[Self]
+pub fn AnimationWeights::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AnimationWeights::new(Array[Float]) -> Self
+pub fn AnimationWeights::to_json(Self) -> Json
 pub fn AnimationWeights::values(Self) -> Array[Float]
 pub impl @ecs.Component for AnimationWeights
 pub impl ToJson for AnimationWeights
@@ -512,6 +556,8 @@ pub(all) enum RepeatAnimation {
   Count(Int)
   Forever
 }
+pub fn RepeatAnimation::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RepeatAnimation::to_json(Self) -> Json
 pub impl ToJson for RepeatAnimation
 pub impl @json.FromJson for RepeatAnimation
 
@@ -524,4 +570,3 @@ pub type AnimationMask = UInt
 pub(open) trait AnimationEvent {
   fn animation_event_marker(Self) -> Unit
 }
-

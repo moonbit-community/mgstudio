@@ -62,7 +62,7 @@ fn setup(
       .with_extension_fragment_shader_path(Some(SHADER_PATH))
       .with_extension_tag(10)
       .with_extension_disable_shadows(true),
-      Spin::{  },
+      Spin::{ },
       @transform.Transform::from_xyz(-1.5F, 0.7F, 0.0F),
     ),
   )
@@ -74,7 +74,7 @@ fn setup(
       .with_extension_fragment_shader_path(Some(SHADER_PATH))
       .with_extension_tag(20)
       .with_extension_disable_shadows(false),
-      Spin::{  },
+      Spin::{ },
       @transform.Transform::from_xyz(1.5F, 0.7F, 0.0F),
     ),
   )

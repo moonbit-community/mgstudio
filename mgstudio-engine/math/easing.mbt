@@ -137,7 +137,7 @@ pub fn[T] EasingCurve::new(
   end : T,
   ease_fn : EaseFunction,
 ) -> EasingCurve[T] {
-  { start, end, ease_fn }
+  { start, end, ease_fn, }
 }
 
 ///|
@@ -351,3 +351,42 @@ fn easing_max_int(a : Int, b : Int) -> Int {
 fn easing_int_to_float(value : Int) -> Float {
   Float::from_double(value.to_double())
 }
+
+///|
+pub extend EaseFunction with @json.FromJson::{from_json}
+
+///|
+pub extend EaseFunction with Debug::{to_repr}
+
+///|
+pub extend EaseFunction with Default::{default}
+
+///|
+pub extend EaseFunction with ToJson::{to_json}
+
+///|
+pub extend JumpAt with @json.FromJson::{from_json}
+
+///|
+pub extend JumpAt with Debug::{to_repr}
+
+///|
+pub extend JumpAt with Default::{default}
+
+///|
+pub extend JumpAt with Eq::{not_equal, equal}
+
+///|
+pub extend JumpAt with ToJson::{to_json}
+
+///|
+pub extend Quat with Ease::{interpolate}
+
+///|
+pub extend Vec2 with Ease::{interpolate}
+
+///|
+pub extend Vec3 with Ease::{interpolate}
+
+///|
+pub extend Vec4 with Ease::{interpolate}

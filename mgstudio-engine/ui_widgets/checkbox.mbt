@@ -52,7 +52,7 @@ pub impl @ecs.TriggerEvent for SetChecked with fn set_observer_entity(
   self,
   entity,
 ) {
-  { entity, checked: self.checked }
+  { entity, checked: self.checked, }
 }
 
 ///|
@@ -124,7 +124,10 @@ fn checkbox_on_key_input(
   if !is_checkbox.present() || disabled.present() {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: !is_checked.present() })
+  commands.trigger(ValueChange::{
+    source: entity,
+    value: !is_checked.present(),
+  })
 }
 
 ///|
@@ -144,7 +147,10 @@ fn checkbox_on_pointer_click(
   if !is_checkbox.present() || disabled.present() {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: !is_checked.present() })
+  commands.trigger(ValueChange::{
+    source: entity,
+    value: !is_checked.present(),
+  })
 }
 
 ///|
@@ -167,7 +173,7 @@ fn checkbox_on_set_checked(
     is_checked.present() == payload.checked {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: payload.checked })
+  commands.trigger(ValueChange::{ source: entity, value: payload.checked, })
 }
 
 ///|
@@ -188,7 +194,10 @@ fn checkbox_on_toggle_checked(
   if !is_checkbox.present() || disabled.present() {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: !is_checked.present() })
+  commands.trigger(ValueChange::{
+    source: entity,
+    value: !is_checked.present(),
+  })
 }
 
 ///|
@@ -206,7 +215,7 @@ pub fn checkbox_self_update(
     return
   }
   if payload.value {
-    commands.entity(entity).insert_component(Checked::{  })
+    commands.entity(entity).insert_component(Checked::{ })
   } else {
     commands.entity(entity).remove_component(ecs_key_checked)
   }
@@ -220,3 +229,42 @@ pub fn checkbox_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   .add_observer3(checkbox_on_set_checked)
   .add_observer3(checkbox_on_toggle_checked)
 }
+
+///|
+pub extend Checkbox with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Checkbox with @json.FromJson::{from_json}
+
+///|
+pub extend Checkbox with ToJson::{to_json}
+
+///|
+pub extend SetChecked with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend SetChecked with @json.FromJson::{from_json}
+
+///|
+pub extend SetChecked with ToJson::{to_json}
+
+///|
+pub extend ToggleChecked with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend ToggleChecked with @json.FromJson::{from_json}
+
+///|
+pub extend ToggleChecked with ToJson::{to_json}

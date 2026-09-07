@@ -25,7 +25,7 @@ pub fn Mesh3dInstanceVertexBufferData::new(
   bytes~ : Bytes,
   length~ : Int,
 ) -> Mesh3dInstanceVertexBufferData {
-  { buffer_id, bytes, length }
+  { buffer_id, bytes, length, }
 }
 
 ///|
@@ -59,4 +59,9 @@ pub let mesh3d_instance_vertex_buffer_data_key : @ecs.ComponentKey[
 ///|
 pub impl @ecs.Component for Mesh3dInstanceVertexBufferData with fn component() {
   mesh3d_instance_vertex_buffer_data_key
+}
+
+///|
+pub extend Mesh3dInstanceVertexBufferData with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

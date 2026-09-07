@@ -304,7 +304,7 @@ pub fn[T : WidgetValue] spawn_option_button(
       .with_border_radius(option_button_border_radius(is_first, is_last)),
       @ui.BorderColor::new(white()),
       @ui.BackgroundColor::new(radio_button_background_color(is_selected)),
-      RadioButton::{  },
+      RadioButton::{ },
       WidgetClickSender::new(option_value),
     ),
   )
@@ -315,7 +315,7 @@ pub fn[T : WidgetValue] spawn_option_button(
         text,
         text_font,
         text_color,
-        RadioButtonText::{  },
+        RadioButtonText::{ },
         WidgetClickSender::new(option_value),
       ),
     ),
@@ -400,3 +400,15 @@ pub fn update_ui_radio_button_text(
 ) -> Unit {
   text_color.set(@text.TextColor::new(radio_button_foreground_color(selected)))
 }
+
+///|
+pub extend RadioButton with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RadioButtonText with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend WidgetClickEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend WidgetClickSender with @Milky2018/mgstudio/ecs.Component::{component}

@@ -96,6 +96,9 @@ pub struct Gltf {
   named_animations : Array[(String, @asset.Handle[@animation.AnimationClip])]
   source : String?
 }
+pub fn Gltf::asset_as_image(Self) -> @image.Image?
+pub fn Gltf::asset_debug_name() -> String
+pub fn Gltf::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn Gltf::new(Array[@asset.Handle[Scene]], named_scenes? : Array[(String, @asset.Handle[Scene])], materials? : Array[@asset.Handle[@material.StandardMaterial]], named_materials? : Array[(String, @asset.Handle[@material.StandardMaterial])], @asset.Handle[Scene]?, animations? : Array[@asset.Handle[@animation.AnimationClip]], named_animations? : Array[(String, @asset.Handle[@animation.AnimationClip])], source? : String?) -> Self
 pub impl @asset.Asset for Gltf
 
@@ -117,6 +120,9 @@ pub struct Scene {
   gltf_scene_extras : @gltf_ext.GltfSceneExtras?
   ready : Bool
 }
+pub fn Scene::asset_as_image(Self) -> @image.Image?
+pub fn Scene::asset_debug_name() -> String
+pub fn Scene::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn Scene::new(Array[SceneNode3d]) -> Self
 pub fn Scene::with_gltf_scene_extras(Self, @gltf_ext.GltfSceneExtras?) -> Self
 pub impl @asset.Asset for Scene
@@ -144,7 +150,10 @@ pub fn SceneFilter::len(Self) -> Int
 pub struct SceneInstance {
   instance_id : Int
 }
+pub fn SceneInstance::component() -> @ecs.ComponentKey[Self]
+pub fn SceneInstance::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SceneInstance::new(Int) -> Self
+pub fn SceneInstance::to_json(Self) -> Json
 pub impl @ecs.Component for SceneInstance
 pub impl ToJson for SceneInstance
 pub impl @json.FromJson for SceneInstance
@@ -153,7 +162,14 @@ pub struct SceneInstanceReady {
   entity : @core.Entity?
   instance_id : Int
 }
+pub fn SceneInstanceReady::auto_propagate(Self) -> Bool
+pub fn SceneInstanceReady::debug_name() -> String
+pub fn SceneInstanceReady::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SceneInstanceReady::new(@core.Entity?, Int) -> Self
+pub fn SceneInstanceReady::observer_entity(Self) -> @core.Entity?
+pub fn SceneInstanceReady::observer_event() -> @ecs.EventKey[Self]
+pub fn SceneInstanceReady::set_observer_entity(Self, @core.Entity) -> Self
+pub fn SceneInstanceReady::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for SceneInstanceReady
 pub impl ToJson for SceneInstanceReady
 pub impl @json.FromJson for SceneInstanceReady
@@ -198,13 +214,22 @@ pub(all) struct ScenePlugin {
   lod_visibility_policy : GltfLodVisibilityPolicy
 }
 pub fn ScenePlugin::ScenePlugin() -> Self
+pub fn ScenePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScenePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScenePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScenePlugin::is_unique(Self) -> Bool
+pub fn ScenePlugin::name(Self) -> String
+pub fn ScenePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn ScenePlugin::with_gltf_lod_visibility_policy(Self, GltfLodVisibilityPolicy) -> Self
 pub impl @app.Plugin for ScenePlugin
 
 pub struct SceneRoot {
   scene : @asset.Handle[Scene]
 }
+pub fn SceneRoot::component() -> @ecs.ComponentKey[Self]
+pub fn SceneRoot::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SceneRoot::new(@asset.Handle[Scene]) -> Self
+pub fn SceneRoot::to_json(Self) -> Json
 pub impl @ecs.Component for SceneRoot
 pub impl ToJson for SceneRoot
 pub impl @json.FromJson for SceneRoot
@@ -212,8 +237,11 @@ pub impl @json.FromJson for SceneRoot
 pub struct WorldAssetRoot {
   scene : @asset.Handle[Scene]
 }
+pub fn WorldAssetRoot::component() -> @ecs.ComponentKey[Self]
+pub fn WorldAssetRoot::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn WorldAssetRoot::new(@asset.Handle[Scene]) -> Self
 pub fn WorldAssetRoot::scene(Self) -> @asset.Handle[Scene]
+pub fn WorldAssetRoot::to_json(Self) -> Json
 pub impl @ecs.Component for WorldAssetRoot
 pub impl ToJson for WorldAssetRoot
 pub impl @json.FromJson for WorldAssetRoot
@@ -221,4 +249,3 @@ pub impl @json.FromJson for WorldAssetRoot
 // Type aliases
 
 // Traits
-

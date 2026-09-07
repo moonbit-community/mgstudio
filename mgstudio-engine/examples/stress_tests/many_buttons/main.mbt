@@ -65,7 +65,7 @@ fn setup(commands : @app.Commands) -> Unit {
           (
             @hierarchy.Parent::new(root),
             @ui.Button::Button(),
-            IdleColor::{ color: bg },
+            IdleColor::{ color: bg, },
             @ui.Node::Node()
             .with_width(Percent(100.0F))
             .with_height(Percent(100.0F))

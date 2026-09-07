@@ -20,4 +20,3 @@ pub(all) enum ExampleViewport {
 // Type aliases
 
 // Traits
-

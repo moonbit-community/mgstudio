@@ -23,4 +23,3 @@ pub impl @app.Resource for RpgSpriteFolder
 // Type aliases
 
 // Traits
-

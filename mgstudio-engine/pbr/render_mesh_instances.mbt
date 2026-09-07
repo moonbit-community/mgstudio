@@ -22,7 +22,7 @@ pub struct RenderMeshInstanceFlags {
 
 ///|
 pub fn RenderMeshInstanceFlags::empty() -> RenderMeshInstanceFlags {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
@@ -199,7 +199,7 @@ pub fn MeshTransforms::new(
   previous_world_from_local : @math.Affine3,
   flags : UInt,
 ) -> MeshTransforms {
-  { world_from_local, previous_world_from_local, flags }
+  { world_from_local, previous_world_from_local, flags, }
 }
 
 ///|
@@ -359,7 +359,7 @@ pub fn RenderMeshInstanceCpu::new(
   transforms? : MeshTransforms? = None,
   render_layers? : @camera_render_layers.RenderLayers? = None,
 ) -> RenderMeshInstanceCpu {
-  { shared, transforms, render_layers }
+  { shared, transforms, render_layers, }
 }
 
 ///|
@@ -402,7 +402,7 @@ pub fn RenderMeshInstanceGpu::new(
   gpu_specific? : RenderMeshInstanceGpuFlat = RenderMeshInstanceGpuFlat(),
   render_layers? : @camera_render_layers.RenderLayers? = None,
 ) -> RenderMeshInstanceGpu {
-  { shared, gpu_specific, render_layers }
+  { shared, gpu_specific, render_layers, }
 }
 
 ///|
@@ -573,7 +573,7 @@ pub struct MeshCullingDataBuffer {
 
 ///|
 pub fn MeshCullingDataBuffer::MeshCullingDataBuffer() -> MeshCullingDataBuffer {
-  { data: [] }
+  { data: [], }
 }
 
 ///|
@@ -645,7 +645,7 @@ pub struct RenderGpuCulledEntities {
 
 ///|
 pub fn RenderGpuCulledEntities::RenderGpuCulledEntities() -> RenderGpuCulledEntities {
-  { entities: Map([]), added: [], removed: [], changed_layers: [] }
+  { entities: Map([]), added: [], removed: [], changed_layers: [], }
 }
 
 ///|
@@ -1021,7 +1021,7 @@ pub fn RenderMeshInstanceGpuBuilder::prepare(
     tag=shared.tag(),
     morph_descriptor_index~,
   )
-  Some({ shared, mesh_input_uniform, render_layers: self.render_layers })
+  Some({ shared, mesh_input_uniform, render_layers: self.render_layers, })
 }
 
 ///|
@@ -1049,7 +1049,7 @@ pub fn RenderMeshInstanceGpuPrepared::from_shared(
   mesh_input_uniform : MeshInputUniform,
   render_layers : @camera_render_layers.RenderLayers?,
 ) -> RenderMeshInstanceGpuPrepared {
-  { shared, mesh_input_uniform, render_layers }
+  { shared, mesh_input_uniform, render_layers, }
 }
 
 ///|
@@ -1253,7 +1253,7 @@ pub struct RenderMeshInstanceGpuCpuCullingQueue {
 
 ///|
 pub fn RenderMeshInstanceGpuCpuCullingQueue::RenderMeshInstanceGpuCpuCullingQueue() -> RenderMeshInstanceGpuCpuCullingQueue {
-  { changed: [], removed: [] }
+  { changed: [], removed: [], }
 }
 
 ///|
@@ -1269,7 +1269,7 @@ pub struct RenderMeshInstanceGpuGpuCullingQueue {
 
 ///|
 pub fn RenderMeshInstanceGpuGpuCullingQueue::RenderMeshInstanceGpuGpuCullingQueue() -> RenderMeshInstanceGpuGpuCullingQueue {
-  { changed_cpu_culling: [], changed_gpu_culling: [], removed: [] }
+  { changed_cpu_culling: [], changed_gpu_culling: [], removed: [], }
 }
 
 ///|
@@ -1286,7 +1286,7 @@ pub struct RenderMeshInstanceGpuQueue {
 
 ///|
 pub fn RenderMeshInstanceGpuQueue::RenderMeshInstanceGpuQueue() -> RenderMeshInstanceGpuQueue {
-  { state: NoQueue }
+  { state: NoQueue, }
 }
 
 ///|
@@ -1430,7 +1430,7 @@ pub struct RenderMeshInstanceGpuQueues {
 
 ///|
 pub fn RenderMeshInstanceGpuQueues::RenderMeshInstanceGpuQueues() -> RenderMeshInstanceGpuQueues {
-  { queues: [RenderMeshInstanceGpuQueue()] }
+  { queues: [RenderMeshInstanceGpuQueue()], }
 }
 
 ///|
@@ -1499,7 +1499,7 @@ fn render_mesh_instance_gpu_extraction_set_last_source_change_tick(
     None =>
       render_world.insert_resource(
         ecs_key_render_mesh_instance_gpu_extraction_state,
-        { last_source_change_tick: tick },
+        { last_source_change_tick: tick, },
       )
   }
 }
@@ -1702,7 +1702,7 @@ pub struct MeshesToReextractNextFrame {
 
 ///|
 pub fn MeshesToReextractNextFrame::MeshesToReextractNextFrame() -> MeshesToReextractNextFrame {
-  { entries: Map([]) }
+  { entries: Map([]), }
 }
 
 ///|
@@ -1773,7 +1773,7 @@ pub struct RenderMeshInstanceGpuBatchedInstanceBuffers {
 
 ///|
 pub fn RenderMeshInstanceGpuBatchedInstanceBuffers::RenderMeshInstanceGpuBatchedInstanceBuffers() -> RenderMeshInstanceGpuBatchedInstanceBuffers {
-  { buffers: @render_batching.BatchedInstanceBuffers::new() }
+  { buffers: @render_batching.BatchedInstanceBuffers::new(), }
 }
 
 ///|
@@ -1802,7 +1802,7 @@ pub struct RenderMeshInstancesCpu {
 
 ///|
 pub fn RenderMeshInstancesCpu::RenderMeshInstancesCpu() -> RenderMeshInstancesCpu {
-  { entries: Map([]) }
+  { entries: Map([]), }
 }
 
 ///|
@@ -1812,7 +1812,7 @@ pub struct RenderMeshInstancesGpu {
 
 ///|
 pub fn RenderMeshInstancesGpu::RenderMeshInstancesGpu() -> RenderMeshInstancesGpu {
-  { entries: Map([]) }
+  { entries: Map([]), }
 }
 
 ///|
@@ -3063,3 +3063,40 @@ fn render_mesh_instances_set_mesh_motion_vector_flags(
     None => ()
   }
 }
+
+///|
+pub extend MeshCullingData with Eq::{not_equal, equal}
+
+///|
+pub extend MeshCullingDataBuffer with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend MeshesToReextractNextFrame with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderGpuCulledEntities with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderMeshInstanceFlags with Debug::{to_repr}
+
+///|
+pub extend RenderMeshInstanceFlags with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMeshInstanceGpuBatchedInstanceBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderMeshInstanceGpuQueues with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderMeshInstances with @Milky2018/mgstudio/app.Resource::{resource}

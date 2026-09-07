@@ -338,3 +338,14 @@ fn main {
   )
   .run()
 }
+
+///|
+extend LogDiagnosticsCommandsText with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+extend LogDiagnosticsFilters with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+extend LogDiagnosticsStatus with @Milky2018/mgstudio/app.Resource::{resource}

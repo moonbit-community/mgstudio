@@ -77,11 +77,23 @@ pub fn update_frusta_3d_system(@ecs.World) -> Unit
 pub struct CameraPlugin {
 }
 pub fn CameraPlugin::CameraPlugin() -> Self
+pub fn CameraPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraPlugin::is_unique(Self) -> Bool
+pub fn CameraPlugin::name(Self) -> String
+pub fn CameraPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CameraPlugin
 
 pub struct CameraProjectionPlugin {
 }
 pub fn CameraProjectionPlugin::CameraProjectionPlugin() -> Self
+pub fn CameraProjectionPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraProjectionPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraProjectionPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CameraProjectionPlugin::is_unique(Self) -> Bool
+pub fn CameraProjectionPlugin::name(Self) -> String
+pub fn CameraProjectionPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CameraProjectionPlugin
 
 // Type aliases

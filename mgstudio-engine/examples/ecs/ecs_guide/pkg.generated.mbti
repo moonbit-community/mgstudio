@@ -35,4 +35,3 @@ pub impl @ecs.Component for Score
 // Type aliases
 
 // Traits
-

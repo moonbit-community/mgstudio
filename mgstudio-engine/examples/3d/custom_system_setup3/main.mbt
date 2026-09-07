@@ -94,7 +94,7 @@ fn setup_physics(world : @ecs.World) -> Unit {
           @rapier_examples.rapier3d_color(i + j + k),
           Some(@physics3d.RigidBody3d::dynamic()),
         )
-        let target = DespawnTarget::{  }
+        let target = DespawnTarget::{ }
         try! world.set_by_key(box, DespawnTarget::component(), target)
       }
     }

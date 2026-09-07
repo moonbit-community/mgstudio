@@ -28,7 +28,7 @@ pub struct ShadowLodOrigin {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ShadowLodOrigin::ShadowLodOrigin() -> ShadowLodOrigin {
-  ShadowLodOrigin::{  }
+  ShadowLodOrigin::{ }
 }
 
 ///|
@@ -39,7 +39,7 @@ pub let visibility_range_set_check : @app.SystemSet = @app.system_set(
 ///|
 #warnings("-unnecessary_annotation")
 pub fn VisibilityRangePlugin::VisibilityRangePlugin() -> VisibilityRangePlugin {
-  VisibilityRangePlugin::{  }
+  VisibilityRangePlugin::{ }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub struct VisibleEntityRanges {
 
 ///|
 pub fn VisibleEntityRanges::VisibleEntityRanges() -> VisibleEntityRanges {
-  { views: HashMap([]), entities: HashMap([]) }
+  { views: HashMap([]), entities: HashMap([]), }
 }
 
 ///|
@@ -292,3 +292,25 @@ pub impl @app.Resource for VisibleEntityRanges with fn resource() {
 pub impl @ecs.Component for ShadowLodOrigin with fn component() {
   ecs_key_shadow_lod_origin
 }
+
+///|
+pub extend ShadowLodOrigin with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ShadowLodOrigin with Debug::{to_repr}
+
+///|
+pub extend ShadowLodOrigin with Eq::{not_equal, equal}
+
+///|
+pub extend VisibilityRangePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend VisibleEntityRanges with @Milky2018/mgstudio/app.Resource::{resource}

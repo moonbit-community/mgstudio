@@ -30,7 +30,7 @@ pub fn[P : SplinePoint] CubicSegment::sample_with_derivative(
   self : CubicSegment[P],
   t : Float,
 ) -> WithDerivative[P] {
-  { value: self.position(t), derivative: self.velocity(t) }
+  { value: self.position(t), derivative: self.velocity(t), }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub fn[P : SplinePoint] CubicCurve::sample_with_derivative(
   self : CubicCurve[P],
   t : Float,
 ) -> WithDerivative[P] {
-  { value: self.position(t), derivative: self.velocity(t) }
+  { value: self.position(t), derivative: self.velocity(t), }
 }
 
 ///|

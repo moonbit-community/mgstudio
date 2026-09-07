@@ -29,7 +29,7 @@ pub fn GlyphCacheKey::new(
   font_weight : Int,
   flags : UInt,
 ) -> GlyphCacheKey {
-  { glyph_id, subpixel_x, subpixel_y, font_weight, flags }
+  { glyph_id, subpixel_x, subpixel_y, font_weight, flags, }
 }
 
 ///|
@@ -58,7 +58,7 @@ priv struct SwashFontCache {
 }
 
 ///|
-let swash_font_cache : Ref[SwashFontCache] = Ref({ entries: [] })
+let swash_font_cache : Ref[SwashFontCache] = Ref({ entries: [], })
 
 ///|
 let swash_scale_context : Ref[@swash_scale.ScaleContext] = Ref(ScaleContext())
@@ -457,7 +457,7 @@ pub fn FontAtlas::add_glyph(
     raster.pixels_rgba8,
   )
   self.glyph_locations.push(
-    (cache_key, { glyph_index: index, offset: raster.offset }),
+    (cache_key, { glyph_index: index, offset: raster.offset, }),
   )
   self.glyph_location_map.set(glyph_cache_key_map_key(cache_key), {
     glyph_index: index,

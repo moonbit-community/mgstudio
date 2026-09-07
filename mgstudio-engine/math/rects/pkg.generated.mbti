@@ -21,8 +21,10 @@ pub struct IRect {
   max : @math.IVec2
 }
 pub fn IRect::as_rect(Self) -> Rect
+pub fn IRect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn IRect::new(@math.IVec2, @math.IVec2) -> Self
 pub fn IRect::size(Self) -> @math.IVec2
+pub fn IRect::to_json(Self) -> Json
 pub impl ToJson for IRect
 pub impl @json.FromJson for IRect
 
@@ -32,8 +34,10 @@ pub struct Rect {
 }
 pub fn Rect::center(Self) -> @math.Vec2
 pub fn Rect::contains(Self, @math.Vec2) -> Bool
+pub fn Rect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Rect::new(@math.Vec2, @math.Vec2) -> Self
 pub fn Rect::size(Self) -> @math.Vec2
+pub fn Rect::to_json(Self) -> Json
 pub impl ToJson for Rect
 pub impl @json.FromJson for Rect
 
@@ -42,12 +46,13 @@ pub struct URect {
   max : @math.UVec2
 }
 pub fn URect::as_rect(Self) -> Rect
+pub fn URect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn URect::new(@math.UVec2, @math.UVec2) -> Self
 pub fn URect::size(Self) -> @math.UVec2
+pub fn URect::to_json(Self) -> Json
 pub impl ToJson for URect
 pub impl @json.FromJson for URect
 
 // Type aliases
 
 // Traits
-

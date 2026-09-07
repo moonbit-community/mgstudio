@@ -27,7 +27,7 @@ pub struct LightmapPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn lightmap_plugin() -> LightmapPlugin {
-  LightmapPlugin::{  }
+  LightmapPlugin::{ }
 }
 
 ///|
@@ -49,12 +49,12 @@ pub struct LightmapPluginState {
 
 ///|
 pub fn LightmapPluginState::LightmapPluginState() -> LightmapPluginState {
-  { bindless_supported: false, lightmaps_per_slab: LIGHTMAPS_PER_SLAB }
+  { bindless_supported: false, lightmaps_per_slab: LIGHTMAPS_PER_SLAB, }
 }
 
 ///|
 pub fn lightmap_plugin_state(bindless_supported : Bool) -> LightmapPluginState {
-  { bindless_supported, lightmaps_per_slab: LIGHTMAPS_PER_SLAB }
+  { bindless_supported, lightmaps_per_slab: LIGHTMAPS_PER_SLAB, }
 }
 
 ///|
@@ -116,12 +116,12 @@ fn non_negative(value : Int) -> Int {
 
 ///|
 pub fn LightmapSlabIndex::new(value : Int) -> LightmapSlabIndex {
-  { value: non_negative(value) }
+  { value: non_negative(value), }
 }
 
 ///|
 pub fn LightmapSlotIndex::new(value : Int) -> LightmapSlotIndex {
-  { value: non_negative(value) }
+  { value: non_negative(value), }
 }
 
 ///|
@@ -149,7 +149,7 @@ pub fn RenderLightmap::new(
   slot_index : LightmapSlotIndex,
   bicubic_sampling : Bool,
 ) -> RenderLightmap {
-  { uv_rect, slab_index, slot_index, bicubic_sampling }
+  { uv_rect, slab_index, slot_index, bicubic_sampling, }
 }
 
 ///|
@@ -171,7 +171,7 @@ pub fn LightmapSlab::new(bindless_supported : Bool) -> LightmapSlab {
   for _ in 0..<capacity {
     lightmap_texture_ids.push(-1)
   }
-  { capacity, allocated: 0, lightmap_texture_ids }
+  { capacity, allocated: 0, lightmap_texture_ids, }
 }
 
 ///|
@@ -471,7 +471,7 @@ pub impl @app.Resource for RenderLightmaps with fn resource() {
 pub fn lightmap_plugin_install(
   app : @app.App[@ecs.World],
 ) -> @app.App[@ecs.World] {
-  lightmap_plugin_install_with(app, LightmapPlugin::{  })
+  lightmap_plugin_install_with(app, LightmapPlugin::{ })
 }
 
 ///|
@@ -503,3 +503,82 @@ pub fn lightmap_plugin_install_with(
   }
   next
 }
+
+///|
+pub extend Lightmap with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Lightmap with @json.FromJson::{from_json}
+
+///|
+pub extend Lightmap with ToJson::{to_json}
+
+///|
+pub extend LightmapPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend LightmapPluginState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LightmapPluginState with @json.FromJson::{from_json}
+
+///|
+pub extend LightmapPluginState with Debug::{to_repr}
+
+///|
+pub extend LightmapPluginState with Eq::{not_equal, equal}
+
+///|
+pub extend LightmapPluginState with ToJson::{to_json}
+
+///|
+pub extend LightmapSlab with @json.FromJson::{from_json}
+
+///|
+pub extend LightmapSlab with Debug::{to_repr}
+
+///|
+pub extend LightmapSlab with Eq::{not_equal, equal}
+
+///|
+pub extend LightmapSlab with ToJson::{to_json}
+
+///|
+pub extend LightmapSlabIndex with @json.FromJson::{from_json}
+
+///|
+pub extend LightmapSlabIndex with Debug::{to_repr}
+
+///|
+pub extend LightmapSlabIndex with Eq::{not_equal, equal}
+
+///|
+pub extend LightmapSlabIndex with ToJson::{to_json}
+
+///|
+pub extend LightmapSlotIndex with @json.FromJson::{from_json}
+
+///|
+pub extend LightmapSlotIndex with Debug::{to_repr}
+
+///|
+pub extend LightmapSlotIndex with Eq::{not_equal, equal}
+
+///|
+pub extend LightmapSlotIndex with ToJson::{to_json}
+
+///|
+pub extend RenderLightmap with @json.FromJson::{from_json}
+
+///|
+pub extend RenderLightmap with ToJson::{to_json}
+
+///|
+pub extend RenderLightmaps with @Milky2018/mgstudio/app.Resource::{resource}

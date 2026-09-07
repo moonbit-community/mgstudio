@@ -303,7 +303,7 @@ pub struct Has[_] {
 ///|
 pub fn[T] Has::new(key : ComponentKey[T]) -> Has[T] {
   ignore(key)
-  { present: false }
+  { present: false, }
 }
 
 ///|
@@ -325,7 +325,7 @@ pub struct Optional[T] {
 ///|
 pub fn[T] Optional::new(key : ComponentKey[T]) -> Optional[T] {
   ignore(key)
-  { value: None }
+  { value: None, }
 }
 
 ///|
@@ -344,7 +344,7 @@ pub fn[F] World::query_entities_filtered(
   self : World,
   filter : F,
 ) -> Query[@core.Entity, F] {
-  { lease: WorldLease::new(self), filter, cache: None }
+  { lease: WorldLease::new(self), filter, cache: None, }
 }
 
 ///|
@@ -398,12 +398,12 @@ pub fn QueryCache::new() -> QueryCache {
 
 ///|
 pub fn[D] query(world : World) -> Query[D, All] {
-  { lease: WorldLease::new(world), filter: All::new(), cache: None }
+  { lease: WorldLease::new(world), filter: All::new(), cache: None, }
 }
 
 ///|
 pub fn[D, F] query_filtered(world : World, filter : F) -> Query[D, F] {
-  { lease: WorldLease::new(world), filter, cache: None }
+  { lease: WorldLease::new(world), filter, cache: None, }
 }
 
 ///|
@@ -412,7 +412,7 @@ pub fn[D, F] query_filtered_with_cache(
   filter : F,
   cache : QueryCache,
 ) -> Query[D, F] {
-  { lease: WorldLease::new(world), filter, cache: Some(cache) }
+  { lease: WorldLease::new(world), filter, cache: Some(cache), }
 }
 
 ///|
@@ -421,7 +421,7 @@ pub fn[D, F] query_filtered_with_cache_and_lease(
   filter : F,
   cache : QueryCache,
 ) -> Query[D, F] {
-  { lease, filter, cache: Some(cache) }
+  { lease, filter, cache: Some(cache), }
 }
 
 ///|
@@ -740,7 +740,7 @@ fn query_sparse_anchor_info(
     Some(SparseSet) else {
     return None
   }
-  Some({ local_component_id, component_definition_id: component_id })
+  Some({ local_component_id, component_definition_id: component_id, })
 }
 
 ///|
@@ -984,16 +984,9 @@ pub fn[D : QueryData, F : QueryFilter] Query::view(
   f : (@core.Entity, D) -> Unit,
 ) -> Unit raise EcsError {
   self.world_or_abort().begin_query_iteration()
-  try {
-    let iter = self.iter()
-    iter.for_each_remaining(f)
-    self.world_or_abort().end_query_iteration()
-  } catch {
-    err => {
-      self.world_or_abort().end_query_iteration()
-      raise err
-    }
-  }
+  defer self.world_or_abort().end_query_iteration()
+  let iter = self.iter()
+  iter.for_each_remaining(f)
 }
 
 ///|
@@ -1290,7 +1283,7 @@ pub fn[D : QueryData, F : QueryFilter] Query::contiguous_iter(
 
 ///|
 pub fn[D, F] Query::par_iter(self : Query[D, F]) -> QueryParallel[D, F] {
-  { query: self, batching_strategy: BatchingStrategy::new() }
+  { query: self, batching_strategy: BatchingStrategy::new(), }
 }
 
 ///|
@@ -1298,7 +1291,7 @@ pub fn[D, F] QueryParallel::batching_strategy(
   self : QueryParallel[D, F],
   strategy : BatchingStrategy,
 ) -> QueryParallel[D, F] {
-  { query: self.query, batching_strategy: strategy }
+  { query: self.query, batching_strategy: strategy, }
 }
 
 ///|

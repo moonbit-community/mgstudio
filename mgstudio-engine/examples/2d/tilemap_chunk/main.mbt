@@ -176,9 +176,7 @@ fn spawn_player(
 
   if moving {
     ignore(
-      commands.spawn(
-        (player_mesh, player_material, transform, MovePlayer::{  }),
-      ),
+      commands.spawn((player_mesh, player_material, transform, MovePlayer::{ })),
     )
   } else {
     ignore(commands.spawn((player_mesh, player_material, transform)))

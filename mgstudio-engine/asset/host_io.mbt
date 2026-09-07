@@ -24,7 +24,7 @@ priv struct HostIoGlobalState {
 }
 
 ///|
-let host_io_global_state : HostIoGlobalState = { next_id: 1 }
+let host_io_global_state : HostIoGlobalState = { next_id: 1, }
 
 ///|
 let blobs : Array[BlobRecord] = []
@@ -410,9 +410,9 @@ fn parse_virtual_asset_path(path : String) -> ParsedVirtualAssetPath {
     } else {
       ""
     }
-    { source_name: Some(source_name), relative_path }
+    { source_name: Some(source_name), relative_path, }
   } else {
-    { source_name: None, relative_path: without_label }
+    { source_name: None, relative_path: without_label, }
   }
 }
 
@@ -895,7 +895,7 @@ fn decoded_texture_image_from_gm_image(
       out_index += 4
     }
   }
-  { width, height, pixels: Bytes::from_array(pixels) }
+  { width, height, pixels: Bytes::from_array(pixels), }
 }
 
 ///|
@@ -1043,7 +1043,7 @@ fn decode_texture_image_from_tga(bytes : Bytes) -> DecodedTextureImage? {
       out_index += 4
     }
   }
-  Some({ width, height, pixels: Bytes::from_array(pixels) })
+  Some({ width, height, pixels: Bytes::from_array(pixels), })
 }
 
 ///|
@@ -1076,7 +1076,7 @@ fn decode_texture_image_from_farbfeld(bytes : Bytes) -> DecodedTextureImage? {
     pixels[dst + 2] = (blob_u16_be_at(bytes, src + 4) >> 8).to_byte()
     pixels[dst + 3] = (blob_u16_be_at(bytes, src + 6) >> 8).to_byte()
   }
-  Some({ width, height, pixels: Bytes::from_array(pixels) })
+  Some({ width, height, pixels: Bytes::from_array(pixels), })
 }
 
 ///|
@@ -1209,7 +1209,7 @@ fn decode_texture_image_from_ico_dib_bgra32(
       out = out + 4
     }
   }
-  Some({ width, height, pixels: Bytes::from_array(pixels) })
+  Some({ width, height, pixels: Bytes::from_array(pixels), })
 }
 
 ///|
@@ -1224,8 +1224,8 @@ fn decode_texture_image_from_qoi(bytes : Bytes) -> DecodedTextureImage? {
   }
   let pixel_count = width * height
   let pixels = Array::make(rgba8_len(width, height), b'\x00')
-  let index : Array[QoiPixel] = Array::make(64, { r: 0, g: 0, b: 0, a: 0 })
-  let mut previous = QoiPixel::{ r: 0, g: 0, b: 0, a: 255 }
+  let index : Array[QoiPixel] = Array::make(64, { r: 0, g: 0, b: 0, a: 0, })
+  let mut previous = QoiPixel::{ r: 0, g: 0, b: 0, a: 255, }
   let mut source = 14
   let mut decoded = 0
 
@@ -1314,7 +1314,7 @@ fn decode_texture_image_from_qoi(bytes : Bytes) -> DecodedTextureImage? {
       write_pixel(previous)
     }
   }
-  Some({ width, height, pixels: Bytes::from_array(pixels) })
+  Some({ width, height, pixels: Bytes::from_array(pixels), })
 }
 
 ///|
@@ -1569,7 +1569,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
         pixels[dst + 3] = (255).to_byte()
       }
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   guard pnm_read_uint_token(bytes, index1) is Some((width_raw, index2)) else {
     return None
@@ -1619,7 +1619,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
       pixels[dst + 2] = pnm_scale_channel(b, max_value).to_byte()
       pixels[dst + 3] = (255).to_byte()
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   if magic == 0x35 {
     let sample_width = pnm_sample_width_bytes(max_value)
@@ -1643,7 +1643,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
       pixels[dst + 2] = gray
       pixels[dst + 3] = (255).to_byte()
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   if magic == 0x34 {
     let row_bytes = (width + 7) / 8
@@ -1664,7 +1664,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
         pixels[dst + 3] = (255).to_byte()
       }
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   if magic == 0x33 {
     for i in 0..<pixel_count {
@@ -1684,7 +1684,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
       pixels[dst + 2] = pnm_scale_channel(b_raw, max_value).to_byte()
       pixels[dst + 3] = (255).to_byte()
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   if magic == 0x32 {
     for i in 0..<pixel_count {
@@ -1699,7 +1699,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
       pixels[dst + 2] = gray
       pixels[dst + 3] = (255).to_byte()
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   if magic == 0x31 {
     for i in 0..<pixel_count {
@@ -1714,7 +1714,7 @@ fn decode_texture_image_from_pnm(bytes : Bytes) -> DecodedTextureImage? {
       pixels[dst + 2] = gray
       pixels[dst + 3] = (255).to_byte()
     }
-    return Some({ width, height, pixels: Bytes::from_array(pixels) })
+    return Some({ width, height, pixels: Bytes::from_array(pixels), })
   }
   None
 }
@@ -2131,6 +2131,7 @@ fn ktx2_has_identifier(bytes : Bytes) -> Bool {
   blob_u8_at(bytes, 11) == 0x0A
 }
 
+///|
 fn ktx2_vulkan_format_info(vulkan_format : Int) -> Ktx2FormatInfo? {
   if vulkan_format == KTX2_VK_FORMAT_R8_UNORM {
     return Some({
@@ -2453,7 +2454,7 @@ fn ktx2_decode_3d_payload(bytes : Bytes) -> Ktx2TexturePayload? {
   } else {
     clipped_pixels
   }
-  Some({ width, height, depth, format: format_info.format, pixels })
+  Some({ width, height, depth, format: format_info.format, pixels, })
 }
 
 ///|
@@ -2898,14 +2899,14 @@ fn load_asset_meta_bytes(path : String) -> Bytes? {
 ///|
 fn load_wgsl(path~ : String) -> Int {
   let id = next_id()
-  blobs.push({ id, bytes: load_asset_file_bytes(path) })
+  blobs.push({ id, bytes: load_asset_file_bytes(path), })
   id
 }
 
 ///|
 fn load_bytes(path~ : String) -> Int {
   let id = next_id()
-  blobs.push({ id, bytes: load_asset_file_bytes(path) })
+  blobs.push({ id, bytes: load_asset_file_bytes(path), })
   id
 }
 
@@ -2930,7 +2931,7 @@ fn bytes_get_u32(blob_id~ : Int, index~ : Int) -> Int {
 ///|
 fn load_font(path~ : String) -> Int {
   let id = next_id()
-  fonts.push({ id, bytes: load_asset_file_bytes(path) })
+  fonts.push({ id, bytes: load_asset_file_bytes(path), })
   id
 }
 

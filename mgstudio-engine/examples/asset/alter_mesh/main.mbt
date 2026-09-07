@@ -89,7 +89,7 @@ fn setup(
   ignore(
     commands.spawn(
       (
-        Left::{  },
+        Left::{ },
         @ecs.Name::new("Left Shape"),
         @mesh.Mesh3d::new(left_shape_model),
         @pbr.MeshMaterial3dTyped::new(material_handle),

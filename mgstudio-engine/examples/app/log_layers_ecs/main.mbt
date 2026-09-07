@@ -94,7 +94,7 @@ fn setup(commands : @app.Commands) -> Unit {
         .with_height(Vh(100.0F))
         .with_flex_direction(Column)
         .with_padding(@ui.UiRect::all(Px(12.0F))),
-        LogViewerRoot::{  },
+        LogViewerRoot::{ },
       ),
     ),
   )

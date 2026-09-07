@@ -45,7 +45,7 @@ pub(all) struct SkinOffsetAllocator {
 
 ///|
 fn SkinOffsetAllocator::new() -> SkinOffsetAllocator {
-  { next_offset: 0, free_ranges: [] }
+  { next_offset: 0, free_ranges: [], }
 }
 
 ///|
@@ -54,7 +54,7 @@ fn SkinOffsetAllocator::allocate(
   size : Int,
 ) -> SkinAllocation? {
   if size <= 0 {
-    return Some({ offset: 0, size: 0 })
+    return Some({ offset: 0, size: 0, })
   }
   let free_range_count = self.free_ranges.length()
   for index in 0..<free_range_count {
@@ -62,7 +62,7 @@ fn SkinOffsetAllocator::allocate(
     if range.size < size {
       continue
     }
-    let allocation = SkinAllocation::{ offset: range.offset, size }
+    let allocation = SkinAllocation::{ offset: range.offset, size, }
     if range.size == size {
       self.free_ranges.remove(index) |> ignore
     } else {
@@ -76,7 +76,7 @@ fn SkinOffsetAllocator::allocate(
   if self.next_offset + size > RENDER3D_SKIN_MAX_TOTAL_JOINTS {
     return None
   }
-  let allocation = SkinAllocation::{ offset: self.next_offset, size }
+  let allocation = SkinAllocation::{ offset: self.next_offset, size, }
   self.next_offset = self.next_offset + size
   Some(allocation)
 }
@@ -89,7 +89,7 @@ fn SkinOffsetAllocator::free(
   if allocation.size <= 0 {
     return
   }
-  self.free_ranges.push({ offset: allocation.offset, size: allocation.size })
+  self.free_ranges.push({ offset: allocation.offset, size: allocation.size, })
   self.free_ranges.sort_by(fn(lhs, rhs) { lhs.offset - rhs.offset })
   if self.free_ranges.length() > 1 {
     let merged : Array[SkinOffsetFreeRange] = []
@@ -703,7 +703,7 @@ fn render3d_add_skin(
     Some(allocation) => allocation
     None => return
   }
-  let info = SkinUniformInfo::{ allocation, joints }
+  let info = SkinUniformInfo::{ allocation, joints, }
   let matrix_offset = info.offset()
   let inverse_bindposes_asset = inverse_bindposes_assets.get(
     skinned_mesh.inverse_bindposes(),
@@ -1047,3 +1047,6 @@ pub fn no_automatic_skin_batching(_world : @ecs.World) -> Unit {
     return
   }
 }
+
+///|
+pub extend SkinUniforms with @Milky2018/mgstudio/app.Resource::{resource}

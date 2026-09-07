@@ -66,7 +66,7 @@ fn button_on_pointer_down(
   if !is_button.present() || disabled.present() {
     return
   }
-  commands.entity(entity).insert_component(Pressed::{  })
+  commands.entity(entity).insert_component(Pressed::{ })
 }
 
 ///|

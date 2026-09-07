@@ -484,6 +484,7 @@ pub(all) suberror RenderContextError {
   Fatal(String)
   ShaderNotReady(String)
 } derive(@debug.Debug)
+pub fn RenderContextError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 pub struct GpuAtmosphereResources {
@@ -957,9 +958,12 @@ pub struct HostGpuMeshInfo {
   primitive_topology : UInt
   uses_u32_indices : Bool
 } derive(Eq, @debug.Debug)
+pub fn HostGpuMeshInfo::equal(Self, Self) -> Bool
 pub fn HostGpuMeshInfo::index_count(Self) -> Int
 pub fn HostGpuMeshInfo::index_start(Self) -> Int
+pub fn HostGpuMeshInfo::not_equal(Self, Self) -> Bool
 pub fn HostGpuMeshInfo::primitive_topology(Self) -> UInt
+pub fn HostGpuMeshInfo::to_repr(Self) -> @debug.Repr
 pub fn HostGpuMeshInfo::uses_u32_indices(Self) -> Bool
 pub fn HostGpuMeshInfo::vertex_count(Self) -> Int
 pub fn HostGpuMeshInfo::vertex_start(Self) -> Int
@@ -988,11 +992,17 @@ pub(all) enum HostMaterial2dTextureSampleType {
   Float
   UInt
 } derive(Eq, @debug.Debug)
+pub fn HostMaterial2dTextureSampleType::equal(Self, Self) -> Bool
+pub fn HostMaterial2dTextureSampleType::not_equal(Self, Self) -> Bool
+pub fn HostMaterial2dTextureSampleType::to_repr(Self) -> @debug.Repr
 
 pub(all) enum HostMaterial2dTextureViewDimension {
   D2
   D2Array
 } derive(Eq, @debug.Debug)
+pub fn HostMaterial2dTextureViewDimension::equal(Self, Self) -> Bool
+pub fn HostMaterial2dTextureViewDimension::not_equal(Self, Self) -> Bool
+pub fn HostMaterial2dTextureViewDimension::to_repr(Self) -> @debug.Repr
 
 pub struct HostMesh3dMainPassDrawEntry {
   draw_storage_index : Int
@@ -1559,6 +1569,7 @@ pub fn RenderDevice::new(WgpuWrapper[@wgpu_mbt.Device]) -> Self
 pub fn RenderDevice::poll(Self, wait? : Bool) -> Bool
 pub fn RenderDevice::queue(Self) -> RenderQueue
 pub fn RenderDevice::read_only_binding_type_is_uniform(Self, Int) -> Bool
+pub fn RenderDevice::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderDevice::supported_feature_u32_at(Self, UInt64) -> UInt
 pub fn RenderDevice::supported_features_count_u64(Self) -> UInt64
 pub fn RenderDevice::supported_rust_features_u64(Self) -> UInt64
@@ -1607,6 +1618,7 @@ pub fn RenderQueue::from_backend(RenderContext) -> Self
 pub fn RenderQueue::from_wgpu(@wgpu_mbt.Queue) -> Self
 pub fn RenderQueue::get_timestamp_period(Self) -> Float
 pub fn RenderQueue::new(WgpuWrapper[@wgpu_mbt.Queue]) -> Self
+pub fn RenderQueue::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderQueue::submit(Self, Array[@wgpu_mbt.CommandBuffer]) -> Unit
 pub fn RenderQueue::submit_for_index(Self, Array[@wgpu_mbt.CommandBuffer]) -> UInt64
 pub fn RenderQueue::wgpu_queue(Self) -> @wgpu_mbt.Queue

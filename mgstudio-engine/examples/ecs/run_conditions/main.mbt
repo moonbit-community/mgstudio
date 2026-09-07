@@ -56,11 +56,11 @@ fn main {
   @app.log_info(
     "Once that time has passed you can press space, enter, left mouse, right mouse or touch to increment the counter",
   )
-  ignore(Unused::{  })
+  ignore(Unused::{ })
 
   @app.App::new(@ecs.World::new())
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
-  .insert_resource(InputCounter::{ value: 0 })
+  .insert_resource(InputCounter::{ value: 0, })
   .add_systems(
     Update,
     @app.system_config_param(increment_input_counter)
@@ -156,3 +156,9 @@ fn print_time_message() -> Unit {
     "It has been more than 2 seconds since the program started and less than 2.5 seconds",
   )
 }
+
+///|
+extend InputCounter with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+extend Unused with @Milky2018/mgstudio/app.Resource::{resource}

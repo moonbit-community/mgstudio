@@ -12,17 +12,21 @@ import {
   "Milky2018/mgstudio/math",
   "Milky2018/mgstudio/mesh",
   "Milky2018/mgstudio/post_process/bloom",
+  "Milky2018/mgstudio/render/render_resource",
   "Milky2018/mgstudio/sprite",
   "Milky2018/mgstudio/transform",
   "Milky2018/mgstudio/ui_render/runtime",
   "moonbitlang/core/hashmap",
-  "moonbitlang/core/json",
 }
 
 // Values
 pub let camera_update_systems : String
 
 pub fn custom_mesh2d_pipeline_slots_or_empty(@ecs.World) -> CustomMesh2dPipelineSlots
+
+pub fn draw_sprite_uv(@ecs.World, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float) -> Unit
+
+pub fn draw_sprite_uv_slices(@ecs.World, texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
 
 pub fn extract_custom_mesh2d_pipeline_slots_from_source(@ecs.World, @ecs.World) -> Unit
 
@@ -44,17 +48,17 @@ pub fn render2d_clear_overlay_ui_sprites(@ecs.World) -> Unit
 
 pub fn render2d_create_render_target(@ecs.World, Int, Int, Bool) -> @asset.Handle[@image.Image]
 
-pub fn render2d_create_render_target_ecs(Int, Int, Bool) -> @asset.Handle[@image.Image]
+pub fn render2d_create_render_target_ecs(@ecs.World, Int, Int, Bool) -> @asset.Handle[@image.Image]
 
 pub fn render2d_debug_log_primary_camera(@ecs.World) -> Unit
 
-pub fn render2d_diagnostic_execute_cpu_ms() -> Float
+pub fn render2d_diagnostic_execute_cpu_ms(@ecs.World) -> Float
 
-pub fn render2d_diagnostic_prepared_camera_count() -> Int
+pub fn render2d_diagnostic_prepared_camera_count(@ecs.World) -> Int
 
-pub fn render2d_diagnostic_queue_cpu_ms() -> Float
+pub fn render2d_diagnostic_queue_cpu_ms(@ecs.World) -> Float
 
-pub fn render2d_diagnostic_queued_draw_item_count() -> Int
+pub fn render2d_diagnostic_queued_draw_item_count(@ecs.World) -> Int
 
 pub fn render2d_draw_bloom_overlay(@ecs.World, @asset.Handle[@image.Image], @transform.Transform, @bloom.Bloom, @render_layers.RenderLayers) -> Unit
 
@@ -90,7 +94,7 @@ pub let render2d_set_queue : String
 
 pub let render2d_set_render : String
 
-pub fn render2d_upload_mesh_handle(@asset.Handle[@mesh.Mesh]) -> Int
+pub fn render2d_upload_mesh_handle(@ecs.World, @asset.Handle[@mesh.Mesh]) -> Int
 
 pub fn render2d_viewport_to_world_2d(@ecs.World, @math.Vec2) -> @math.Vec2?
 
@@ -110,19 +114,19 @@ pub fn render_queue_system(@ecs.World) -> Unit
 
 // Types and methods
 pub struct CustomMesh2dPipelineDescriptor {
-  pipeline_id : UInt64
   shader_path : String
   phase : Int
+  specialized_pipeline_ids : @hashmap.HashMap[String, @render_resource.CachedRenderPipelineId]
 }
 pub fn CustomMesh2dPipelineDescriptor::new(String, phase? : Int) -> Self
 pub fn CustomMesh2dPipelineDescriptor::phase(Self) -> Int
-pub fn CustomMesh2dPipelineDescriptor::pipeline_id(Self) -> UInt64
 pub fn CustomMesh2dPipelineDescriptor::shader_path(Self) -> String
 
 type CustomMesh2dPipelineRegistrations
 pub fn CustomMesh2dPipelineRegistrations::contains_type_name(Self, String) -> Bool
 pub fn CustomMesh2dPipelineRegistrations::entry_count(Self) -> Int
 pub fn CustomMesh2dPipelineRegistrations::new() -> Self
+pub fn CustomMesh2dPipelineRegistrations::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for CustomMesh2dPipelineRegistrations
 
 pub struct CustomMesh2dPipelineSlots {
@@ -132,6 +136,7 @@ pub fn CustomMesh2dPipelineSlots::clear(Self) -> Unit
 pub fn CustomMesh2dPipelineSlots::contains(Self, @core.Entity) -> Bool
 pub fn CustomMesh2dPipelineSlots::get(Self, @core.Entity) -> CustomMesh2dPipelineDescriptor?
 pub fn CustomMesh2dPipelineSlots::new() -> Self
+pub fn CustomMesh2dPipelineSlots::resource() -> @ecs.ResourceKey[Self]
 pub fn CustomMesh2dPipelineSlots::set(Self, @core.Entity, CustomMesh2dPipelineDescriptor) -> Unit
 pub impl @app.Resource for CustomMesh2dPipelineSlots
 
@@ -160,19 +165,40 @@ pub(all) struct OverlaySpriteUvScissorSlices {
   slices_xy_uv : Array[Float]
 }
 
+pub struct Render2dDiagnostics {
+  mut diagnostic_queued_draw_item_count : Int
+  mut diagnostic_prepared_camera_count : Int
+  mut diagnostic_queue_cpu_ms : Float
+  mut diagnostic_execute_cpu_ms : Float
+}
+pub fn Render2dDiagnostics::execute_cpu_ms(Self) -> Float
+pub fn Render2dDiagnostics::prepared_camera_count(Self) -> Int
+pub fn Render2dDiagnostics::queue_cpu_ms(Self) -> Float
+pub fn Render2dDiagnostics::queued_draw_item_count(Self) -> Int
+pub fn Render2dDiagnostics::resource() -> @ecs.ResourceKey[Self]
+pub impl @app.Resource for Render2dDiagnostics
+
 pub struct Render2dEcsPlugin {
 }
 pub fn Render2dEcsPlugin::Render2dEcsPlugin() -> Self
+pub fn Render2dEcsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dEcsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dEcsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dEcsPlugin::is_unique(Self) -> Bool
+pub fn Render2dEcsPlugin::name(Self) -> String
+pub fn Render2dEcsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Render2dEcsPlugin
 
 pub struct Render2dPlugin {
 }
 pub fn Render2dPlugin::Render2dPlugin() -> Self
+pub fn Render2dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Render2dPlugin::is_unique(Self) -> Bool
+pub fn Render2dPlugin::name(Self) -> String
+pub fn Render2dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Render2dPlugin
-
-type RenderState
-pub impl ToJson for RenderState
-pub impl @json.FromJson for RenderState
 
 pub struct SceneCullContext {
   center_x : Float
@@ -191,4 +217,3 @@ pub using @sprite {type BorderRect}
 pub using @runtime {type UiCornerRadii}
 
 // Traits
-

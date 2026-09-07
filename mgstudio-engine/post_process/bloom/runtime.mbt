@@ -63,7 +63,7 @@ priv struct BloomPipelineResources {
 
 ///|
 fn BloomPipelineResources::BloomPipelineResources() -> BloomPipelineResources {
-  { sampler: None, fullscreen_shader: FullscreenShader(), pipelines: [] }
+  { sampler: None, fullscreen_shader: FullscreenShader(), pipelines: [], }
 }
 
 ///|
@@ -252,7 +252,7 @@ fn BloomPipelineResources::pipeline_id(
     }
   }
   let pipeline_id = pipeline_cache.queue_render_pipeline(descriptor)
-  self.pipelines.push({ signature, pipeline_id })
+  self.pipelines.push({ signature, pipeline_id, })
   pipeline_id
 }
 

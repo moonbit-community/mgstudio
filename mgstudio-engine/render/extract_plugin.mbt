@@ -281,7 +281,6 @@ fn render_plugin_install_with(
       @occlusion_culling.OcclusionCullingPlugin::OcclusionCullingPlugin(),
     )
     next = next.insert_world_resource(ecs_key_render_plugin_marker, RenderPluginMarker::{
-
     })
   }
   next

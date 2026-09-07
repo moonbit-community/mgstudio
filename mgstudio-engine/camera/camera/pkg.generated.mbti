@@ -52,12 +52,15 @@ pub struct Camera {
 }
 pub fn Camera::Camera() -> Self
 pub fn Camera::clear_viewport(Self) -> Self
+pub fn Camera::component() -> @ecs.ComponentKey[Self]
+pub fn Camera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Camera::logical_target_size(Self) -> @math.Vec2?
 pub fn Camera::logical_viewport_size(Self) -> @math.Vec2?
 pub fn Camera::new(@color.Color) -> Self
 pub fn Camera::physical_target_size(Self) -> @math.IVec2?
 pub fn Camera::physical_viewport_size(Self) -> @math.IVec2?
 pub fn Camera::target_scaling_factor(Self) -> Float?
+pub fn Camera::to_json(Self) -> Json
 pub fn Camera::to_logical(Self, @math.IVec2) -> @math.Vec2?
 pub fn Camera::viewport_to_world_2d(Self, @transform.Transform, @math.Vec2, @projection2d.OrthographicProjection, @math.IVec2, Float) -> @math.Vec2?
 pub fn Camera::with_clear_color(Self, @color.Color) -> Self
@@ -79,6 +82,7 @@ pub struct CameraMainTextureUsages {
 }
 pub fn CameraMainTextureUsages::CameraMainTextureUsages() -> Self
 pub fn CameraMainTextureUsages::bits(Self) -> UInt64
+pub fn CameraMainTextureUsages::component() -> @ecs.ComponentKey[Self]
 pub fn CameraMainTextureUsages::new(UInt64) -> Self
 pub fn CameraMainTextureUsages::with_usage(Self, UInt64) -> Self
 pub impl @ecs.Component for CameraMainTextureUsages
@@ -88,12 +92,15 @@ pub struct Exposure {
 } derive(ToJson, @json.FromJson)
 pub fn Exposure::Exposure() -> Self
 pub fn Exposure::blender() -> Self
+pub fn Exposure::component() -> @ecs.ComponentKey[Self]
 pub fn Exposure::exposure(Self) -> Float
+pub fn Exposure::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Exposure::from_physical_camera(PhysicalCameraParameters) -> Self
 pub fn Exposure::indoor() -> Self
 pub fn Exposure::new(Float) -> Self
 pub fn Exposure::overcast() -> Self
 pub fn Exposure::sunlight() -> Self
+pub fn Exposure::to_json(Self) -> Json
 pub fn Exposure::with_ev100(Self, Float) -> Self
 pub impl @ecs.Component for Exposure
 
@@ -105,12 +112,17 @@ pub(all) struct PhysicalCameraParameters {
 } derive(ToJson, @json.FromJson)
 pub fn PhysicalCameraParameters::PhysicalCameraParameters() -> Self
 pub fn PhysicalCameraParameters::ev100(Self) -> Float
+pub fn PhysicalCameraParameters::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PhysicalCameraParameters::to_json(Self) -> Json
 
 pub(all) enum RenderTarget {
   Screen
   Window(@window.WindowRef)
   Image(@asset.Handle[@image.Image])
 }
+pub fn RenderTarget::component() -> @ecs.ComponentKey[Self]
+pub fn RenderTarget::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RenderTarget::to_json(Self) -> Json
 pub impl @ecs.Component for RenderTarget
 pub impl ToJson for RenderTarget
 pub impl @json.FromJson for RenderTarget
@@ -121,6 +133,7 @@ pub struct VisibleEntities {
 pub fn VisibleEntities::VisibleEntities() -> Self
 pub fn VisibleEntities::clear(Self, Int) -> Unit
 pub fn VisibleEntities::clear_all(Self) -> Unit
+pub fn VisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn VisibleEntities::get(Self, Int) -> Array[@core.Entity]
 pub fn VisibleEntities::is_empty(Self, Int) -> Bool
 pub fn VisibleEntities::len(Self, Int) -> Int

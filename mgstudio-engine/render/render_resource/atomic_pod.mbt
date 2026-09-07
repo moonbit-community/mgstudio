@@ -25,12 +25,12 @@ pub fn AtomicPodBlob::new(word_count : Int) -> AtomicPodBlob {
   if word_count < 0 {
     abort("atomic pod word count must be non-negative")
   }
-  { words: Array::make(word_count, 0U) }
+  { words: Array::make(word_count, 0U), }
 }
 
 ///|
 pub fn AtomicPodBlob::from_words(words : Array[UInt]) -> AtomicPodBlob {
-  { words: words.copy() }
+  { words: words.copy(), }
 }
 
 ///|
@@ -114,3 +114,9 @@ pub fn atomic_pod_word_count(byte_size : Int) -> Int {
 pub fn atomic_pod_unit_blob() -> AtomicPodBlob {
   AtomicPodBlob::new(0)
 }
+
+///|
+pub extend AtomicPodBlob with Debug::{to_repr}
+
+///|
+pub extend AtomicPodBlob with Eq::{not_equal, equal}

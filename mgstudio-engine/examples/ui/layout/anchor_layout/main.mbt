@@ -124,63 +124,63 @@ fn setup(
     commands,
     root,
     font,
-    { ..cell_node(), left: Px(10.0F), top: Px(10.0F) },
+    { ..cell_node(), left: Px(10.0F), top: Px(10.0F), },
     "left: 10px\ntop: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), margin: centered_horizontal_margin(), top: Px(10.0F) },
+    { ..cell_node(), margin: centered_horizontal_margin(), top: Px(10.0F), },
     "center: 10px\ntop: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), right: Px(10.0F), top: Px(10.0F) },
+    { ..cell_node(), right: Px(10.0F), top: Px(10.0F), },
     "right: 10px\ntop: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), left: Px(10.0F), margin: centered_vertical_margin() },
+    { ..cell_node(), left: Px(10.0F), margin: centered_vertical_margin(), },
     "left: 10px\ncenter: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), margin: @ui.UiRect::all(Auto) },
+    { ..cell_node(), margin: @ui.UiRect::all(Auto), },
     "center: 10px\ncenter: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), right: Px(10.0F), margin: centered_vertical_margin() },
+    { ..cell_node(), right: Px(10.0F), margin: centered_vertical_margin(), },
     "right: 10px\ncenter: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), left: Px(10.0F), bottom: Px(10.0F) },
+    { ..cell_node(), left: Px(10.0F), bottom: Px(10.0F), },
     "left: 10px\nbottom: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), margin: centered_horizontal_margin(), bottom: Px(10.0F) },
+    { ..cell_node(), margin: centered_horizontal_margin(), bottom: Px(10.0F), },
     "center: 10px\nbottom: 10px",
   )
   spawn_anchored_cell(
     commands,
     root,
     font,
-    { ..cell_node(), right: Px(10.0F), bottom: Px(10.0F) },
+    { ..cell_node(), right: Px(10.0F), bottom: Px(10.0F), },
     "right: 10px\nbottom: 10px",
   )
 }

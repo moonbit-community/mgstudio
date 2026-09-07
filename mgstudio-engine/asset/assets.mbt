@@ -133,7 +133,7 @@ pub impl[T : Asset] @ecs.Message for AssetEvent[T] with fn message() {
 
 ///|
 pub fn[T] Assets::new() -> Assets[T] {
-  { items: [], revisions: [], alive: 0, events: [], dirty: [], marker: None }
+  { items: [], revisions: [], alive: 0, events: [], dirty: [], marker: None, }
 }
 
 ///|
@@ -354,3 +354,9 @@ pub fn[T] Assets::drain_events(self : Assets[T]) -> Array[AssetEvent[T]] {
 pub fn[T] Assets::push_event(self : Assets[T], event : AssetEvent[T]) -> Unit {
   self.events.push(event)
 }
+
+///|
+pub extend AssetEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend Assets with @Milky2018/mgstudio/app.Resource::{resource}

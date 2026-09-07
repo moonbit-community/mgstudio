@@ -37,22 +37,26 @@ pub fn[T : WidgetValue] widget_click_sender_key() -> @ecs.ComponentKey[WidgetCli
 // Types and methods
 pub(all) struct RadioButton {
 }
+pub fn RadioButton::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for RadioButton
 
 pub(all) struct RadioButtonText {
 }
+pub fn RadioButtonText::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for RadioButtonText
 
 pub struct WidgetClickEvent[T] {
   value : T
 }
 pub fn[T] WidgetClickEvent::get(Self[T]) -> T
+pub fn[T : WidgetValue] WidgetClickEvent::message() -> @ecs.MessageKey[Self[T]]
 pub fn[T] WidgetClickEvent::new(T) -> Self[T]
 pub impl[T : WidgetValue] @ecs.Message for WidgetClickEvent[T]
 
 pub struct WidgetClickSender[T] {
   value : T
 }
+pub fn[T : WidgetValue] WidgetClickSender::component() -> @ecs.ComponentKey[Self[T]]
 pub fn[T] WidgetClickSender::get(Self[T]) -> T
 pub fn[T] WidgetClickSender::new(T) -> Self[T]
 pub impl[T : WidgetValue] @ecs.Component for WidgetClickSender[T]
@@ -66,4 +70,3 @@ pub(open) trait WidgetValue {
   fn widget_click_sender_key() -> @ecs.ComponentKey[WidgetClickSender[Self]]
 }
 pub impl WidgetValue for @visibility.Visibility
-

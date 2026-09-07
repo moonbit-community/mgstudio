@@ -232,13 +232,13 @@ pub fn clustered_decal_bind_group_layout_entries(
     return None
   }
   Some([
-    { binding: 0, name: "decals", entry_type: StorageBufferReadOnly },
+    { binding: 0, name: "decals", entry_type: StorageBufferReadOnly, },
     {
       binding: 1,
       name: "decal_textures",
       entry_type: Texture2dBindingArray(max_view_decals),
     },
-    { binding: 2, name: "decal_sampler", entry_type: SamplerFiltering },
+    { binding: 2, name: "decal_sampler", entry_type: SamplerFiltering, },
   ])
 }
 
@@ -252,7 +252,7 @@ pub struct DecalsBuffer {
 
 ///|
 pub fn DecalsBuffer::DecalsBuffer() -> DecalsBuffer {
-  { decals: [], gpu_buffer: None, gpu_capacity: 0UL, gpu_revision: 0 }
+  { decals: [], gpu_buffer: None, gpu_capacity: 0UL, gpu_revision: 0, }
 }
 
 ///|
@@ -505,7 +505,7 @@ pub fn RenderViewClusteredDecalBindGroupEntries::get(
   } else {
     render_decals.binding_index_to_textures[0]
   }
-  Some({ decals: decals_buffer.decals.copy(), texture_ids, sampler_texture_id })
+  Some({ decals: decals_buffer.decals.copy(), texture_ids, sampler_texture_id, })
 }
 
 ///|
@@ -558,7 +558,7 @@ pub struct ClusteredDecalPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ClusteredDecalPlugin::ClusteredDecalPlugin() -> ClusteredDecalPlugin {
-  ClusteredDecalPlugin::{  }
+  ClusteredDecalPlugin::{ }
 }
 
 ///|
@@ -819,4 +819,22 @@ pub fn clustered_decal_plugin_install_with(
       ),
     )
   })
+}
+
+///|
+pub extend ClusteredDecalPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DecalsBuffer with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderClusteredDecals with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

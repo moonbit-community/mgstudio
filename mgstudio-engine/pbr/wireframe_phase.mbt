@@ -43,7 +43,7 @@ pub fn Wireframe3dBatchSetKey::new(
   slabs : @render_mesh.MeshSlabs,
   mesh_asset_id? : Int? = None,
 ) -> Wireframe3dBatchSetKey {
-  { pipeline, asset_id, draw_function, slabs, mesh_asset_id }
+  { pipeline, asset_id, draw_function, slabs, mesh_asset_id, }
 }
 
 ///|
@@ -198,7 +198,7 @@ pub fn WireframePipelineKey::new(
   quads : Bool,
   line_mode : Bool,
 ) -> WireframePipelineKey {
-  { mesh_key, wide, quads, line_mode }
+  { mesh_key, wide, quads, line_mode, }
 }
 
 ///|
@@ -237,7 +237,7 @@ pub fn WireframePipelineKey::from_material(
     None => false
   }
   let wide = thick || quads
-  { mesh_key, wide, quads, line_mode: wide && !thick }
+  { mesh_key, wide, quads, line_mode: wide && !thick, }
 }
 
 ///|
@@ -255,7 +255,7 @@ pub fn WireframeWidePipelineCacheKey::new(
   quads : Bool,
   line_mode : Bool,
 ) -> WireframeWidePipelineCacheKey {
-  { mesh_key, mesh_layout, quads, line_mode }
+  { mesh_key, mesh_layout, quads, line_mode, }
 }
 
 ///|
@@ -280,7 +280,7 @@ pub fn WireframePipelineCacheKey::new(
   key : WireframePipelineKey,
   mesh_layout : @material.MaterialMeshVertexLayout,
 ) -> WireframePipelineCacheKey {
-  { key, mesh_layout }
+  { key, mesh_layout, }
 }
 
 ///|
@@ -310,7 +310,7 @@ pub struct SpecializedWireframeViewPipelineCache {
 
 ///|
 pub fn SpecializedWireframeViewPipelineCache::SpecializedWireframeViewPipelineCache() -> SpecializedWireframeViewPipelineCache {
-  { map: Map([]) }
+  { map: Map([]), }
 }
 
 ///|
@@ -366,7 +366,7 @@ pub struct SpecializedWireframePipelineCache {
 
 ///|
 pub fn SpecializedWireframePipelineCache::SpecializedWireframePipelineCache() -> SpecializedWireframePipelineCache {
-  { views: Map([]), wide: [] }
+  { views: Map([]), wide: [], }
 }
 
 ///|
@@ -515,11 +515,11 @@ pub fn SpecializedWireframePipelineCache::insert_wide_pipeline(
 ) -> Unit {
   for index in 0..<self.wide.length() {
     if wireframe_wide_pipeline_cache_key_equal(self.wide[index].key, key) {
-      self.wide[index] = { key, pipeline_id }
+      self.wide[index] = { key, pipeline_id, }
       return
     }
   }
-  self.wide.push({ key, pipeline_id })
+  self.wide.push({ key, pipeline_id, })
 }
 
 ///|
@@ -529,7 +529,7 @@ pub struct SpecializedWireframeMeshPipelines {
 
 ///|
 pub fn SpecializedWireframeMeshPipelines::SpecializedWireframeMeshPipelines() -> SpecializedWireframeMeshPipelines {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -572,11 +572,11 @@ pub fn SpecializedWireframeMeshPipelines::insert(
 ) -> Unit {
   for index in 0..<self.entries.length() {
     if wireframe_pipeline_cache_key_equal(self.entries[index].key, key) {
-      self.entries[index] = { key, pipeline_id }
+      self.entries[index] = { key, pipeline_id, }
       return
     }
   }
-  self.entries.push({ key, pipeline_id })
+  self.entries.push({ key, pipeline_id, })
 }
 
 ///|
@@ -587,7 +587,7 @@ pub struct RenderWireframeInstances {
 
 ///|
 pub fn RenderWireframeInstances::RenderWireframeInstances() -> RenderWireframeInstances {
-  { entries: Map([]), last_source_change_tick: 0 }
+  { entries: Map([]), last_source_change_tick: 0, }
 }
 
 ///|
@@ -667,7 +667,7 @@ pub struct RenderWireframeAssets {
 
 ///|
 pub fn RenderWireframeAssets::RenderWireframeAssets() -> RenderWireframeAssets {
-  { assets: Map([]) }
+  { assets: Map([]), }
 }
 
 ///|
@@ -899,7 +899,7 @@ pub fn Wireframe3dDrawFunctions::Wireframe3dDrawFunctions() -> Wireframe3dDrawFu
   let draw_functions = @material.DrawFunctions::new()
   let thin = draw_functions.register("DrawWireframe3dThin")
   let wide = draw_functions.register("DrawWireframe3dWide")
-  { draw_functions, thin, wide }
+  { draw_functions, thin, wide, }
 }
 
 ///|
@@ -941,7 +941,7 @@ pub struct ViewPendingWireframeQueues {
 
 ///|
 pub fn ViewPendingWireframeQueues::ViewPendingWireframeQueues() -> ViewPendingWireframeQueues {
-  { current_frame: HashSet([]), prev_frame: HashSet([]) }
+  { current_frame: HashSet([]), prev_frame: HashSet([]), }
 }
 
 ///|
@@ -991,7 +991,7 @@ pub struct PendingWireframeQueues {
 
 ///|
 pub fn PendingWireframeQueues::PendingWireframeQueues() -> PendingWireframeQueues {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -1110,7 +1110,11 @@ pub struct DirtyWireframeSpecializations {
 
 ///|
 pub fn DirtyWireframeSpecializations::DirtyWireframeSpecializations() -> DirtyWireframeSpecializations {
-  { changed_renderables: Map([]), removed_renderables: Map([]), views: Map([]) }
+  {
+    changed_renderables: Map([]),
+    removed_renderables: Map([]),
+    views: Map([]),
+  }
 }
 
 ///|
@@ -1379,7 +1383,7 @@ pub struct Wireframe3dViewPhase {
 pub fn Wireframe3dViewPhase::new(
   gpu_preprocessing_mode : @render_batching.GpuPreprocessingMode,
 ) -> Wireframe3dViewPhase {
-  { phase: @render_phase.BinnedRenderPhase::new(gpu_preprocessing_mode) }
+  { phase: @render_phase.BinnedRenderPhase::new(gpu_preprocessing_mode), }
 }
 
 ///|
@@ -1678,7 +1682,7 @@ pub struct Wireframe3dPhases {
 
 ///|
 pub fn Wireframe3dPhases::Wireframe3dPhases() -> Wireframe3dPhases {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -1851,7 +1855,7 @@ pub struct Wireframe3dBatchedInstanceBuffer {
 
 ///|
 pub fn Wireframe3dBatchedInstanceBuffer::Wireframe3dBatchedInstanceBuffer() -> Wireframe3dBatchedInstanceBuffer {
-  { buffer: @render_batching.BatchedInstanceBuffer::new() }
+  { buffer: @render_batching.BatchedInstanceBuffer::new(), }
 }
 
 ///|
@@ -1875,7 +1879,7 @@ pub struct Wireframe3dPhaseBatchedInstanceBuffers {
 
 ///|
 pub fn Wireframe3dPhaseBatchedInstanceBuffers::Wireframe3dPhaseBatchedInstanceBuffers() -> Wireframe3dPhaseBatchedInstanceBuffers {
-  { buffers: @render_batching.PhaseBatchedInstanceBuffers::new() }
+  { buffers: @render_batching.PhaseBatchedInstanceBuffers::new(), }
 }
 
 ///|
@@ -1899,7 +1903,7 @@ pub struct Wireframe3dPhaseIndirectParametersBuffers {
 
 ///|
 pub fn Wireframe3dPhaseIndirectParametersBuffers::Wireframe3dPhaseIndirectParametersBuffers() -> Wireframe3dPhaseIndirectParametersBuffers {
-  { buffers: @render_batching.PhaseIndirectParametersBuffers::new(false) }
+  { buffers: @render_batching.PhaseIndirectParametersBuffers::new(false), }
 }
 
 ///|
@@ -1921,7 +1925,7 @@ pub struct WireframeViewKeyCache {
 
 ///|
 pub fn WireframeViewKeyCache::WireframeViewKeyCache() -> WireframeViewKeyCache {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -2250,4 +2254,85 @@ pub fn queue_wireframe_phase_items(
       ),
     )
   }
+}
+
+///|
+pub extend DirtyWireframeSpecializations with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend PendingWireframeQueues with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderWireframeAssets with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderWireframeInstances with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpecializedWireframeMeshPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpecializedWireframePipelineCache with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Wireframe3dBatchSetKey with Eq::{not_equal, equal}
+
+///|
+pub extend Wireframe3dBatchedInstanceBuffer with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Wireframe3dBinKey with Debug::{to_repr}
+
+///|
+pub extend Wireframe3dBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend Wireframe3dBinKey with Hash::{hash, hash_combine}
+
+///|
+pub extend Wireframe3dDrawFunctions with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Wireframe3dPhaseBatchedInstanceBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Wireframe3dPhaseIndirectParametersBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Wireframe3dPhases with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WireframePipelineKey with Debug::{to_repr}
+
+///|
+pub extend WireframePipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend WireframeViewKeyCache with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend WireframeWideBindGroups with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

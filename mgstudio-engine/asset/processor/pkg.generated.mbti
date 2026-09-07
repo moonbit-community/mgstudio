@@ -40,4 +40,3 @@ pub using @asset {type LoadTransformAndSave}
 pub using @asset {type ProcessedAsset}
 
 // Traits
-

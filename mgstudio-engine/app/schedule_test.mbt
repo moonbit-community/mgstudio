@@ -241,7 +241,7 @@ pub impl Plugin for NestedParentPlugin with fn name(_self) {
 ///|
 pub impl Plugin for NestedParentPlugin with fn build(_self, app) {
   nested_plugin_lifecycle_log_ref.val.push(1)
-  app.add_plugins(NestedChildPlugin::{  })
+  app.add_plugins(NestedChildPlugin::{ })
 }
 
 ///|
@@ -302,7 +302,7 @@ pub impl Plugin for FinishAddsPluginPlugin with fn build(_self, app) {
 
 ///|
 pub impl Plugin for FinishAddsPluginPlugin with fn finish(_self, app) {
-  app.add_plugins(PluginGroupTestPlugin2::{  })
+  app.add_plugins(PluginGroupTestPlugin2::{ })
 }
 
 ///|
@@ -318,7 +318,6 @@ pub impl Plugin for PluginAddedProbePlugin with fn build(_self, app) {
 ///|
 pub impl Plugin for PluginAddedProbePlugin with fn finish(_self, app) {
   plugin_added_probe_finish_ref.val = app.is_plugin_added(PluginGroupTestPlugin1::{
-
   })
   app
 }
@@ -326,7 +325,6 @@ pub impl Plugin for PluginAddedProbePlugin with fn finish(_self, app) {
 ///|
 pub impl Plugin for PluginAddedProbePlugin with fn cleanup(_self, app) {
   plugin_added_probe_cleanup_ref.val = app.is_plugin_added(PluginGroupTestPlugin1::{
-
   })
   app
 }
@@ -360,7 +358,7 @@ pub impl Plugin for FinishAddsDeferredFinishPlugin with fn build(_self, app) {
 ///|
 pub impl Plugin for FinishAddsDeferredFinishPlugin with fn finish(_self, app) {
   deferred_finish_probe_log_ref.val.push(1)
-  app.add_plugins(DeferredFinishProbePlugin::{  })
+  app.add_plugins(DeferredFinishProbePlugin::{ })
 }
 
 ///|
@@ -485,8 +483,8 @@ test "app: add_plugins registers grouped plugins" {
   plugin_group_test_reset_log()
   fn group() -> PluginGroupBuilder[@ecs.World] {
     PluginGroupBuilder::start()
-    .add(PluginGroupTestPlugin3::{  })
-    .add(PluginGroupTestPlugin4::{  })
+    .add(PluginGroupTestPlugin3::{ })
+    .add(PluginGroupTestPlugin4::{ })
   }
   let lifecycle_world_475_0 = @ecs.World::new()
   defer lifecycle_world_475_0.close()
@@ -504,17 +502,17 @@ test "app: add_plugins registers grouped plugins" {
 test "app: plugin group set_plugin and disable preserve configured plugins" {
   plugin_group_test_reset_log()
   let group = PluginGroupBuilder::start_named("TestPlugins")
-    .add(PluginGroupTestPlugin1::{  })
-    .add(PluginGroupTestPlugin2::{  })
-  debug_inspect(group.contains(PluginGroupTestPlugin1::{  }), content="true")
-  debug_inspect(group.enabled(PluginGroupTestPlugin2::{  }), content="true")
+    .add(PluginGroupTestPlugin1::{ })
+    .add(PluginGroupTestPlugin2::{ })
+  debug_inspect(group.contains(PluginGroupTestPlugin1::{ }), content="true")
+  debug_inspect(group.enabled(PluginGroupTestPlugin2::{ }), content="true")
 
   let lifecycle_world_493_0 = @ecs.World::new()
   defer lifecycle_world_493_0.close()
   let app = App::new(lifecycle_world_493_0).add_plugins(
     group
-    .set(PluginGroupTestPlugin1Override::{  })
-    .disable(PluginGroupTestPlugin2::{  }),
+    .set(PluginGroupTestPlugin1Override::{ })
+    .disable(PluginGroupTestPlugin2::{ }),
   )
   app.run_once() |> ignore
 
@@ -527,7 +525,6 @@ test "app: plugin group try_set_plugin raises when id is missing" {
   let missing_plugin_id = try {
     ignore(
       PluginGroupBuilder::start_named("TestPlugins").try_set(MissingPluginTest::{
-
       }),
     )
     "ok"
@@ -545,9 +542,9 @@ test "app: plugin group try_set_plugin raises when id is missing" {
 ///|
 test "app: plugin group add reorders existing plugin like Bevy" {
   let group = PluginGroupBuilder::start_named("TestPlugins")
-    .add(PluginGroupTestPlugin1::{  })
-    .add(PluginGroupTestPlugin2::{  })
-    .add(PluginGroupTestPlugin1Override::{  })
+    .add(PluginGroupTestPlugin1::{ })
+    .add(PluginGroupTestPlugin2::{ })
+    .add(PluginGroupTestPlugin1Override::{ })
   let entries = group.build_entries()
   debug_inspect(entries.length(), content="2")
   debug_inspect(entries[0].id, content="\"mgstudio.app.test_plugin_2\"")
@@ -557,20 +554,20 @@ test "app: plugin group add reorders existing plugin like Bevy" {
 ///|
 test "app: plugin group add_before and add_after overwrite existing position" {
   let before_group = PluginGroupBuilder::start_named("TestPlugins")
-    .add(PluginGroupTestPlugin1::{  })
-    .add(PluginGroupTestPlugin2::{  })
-    .add(PluginGroupTestPlugin3::{  })
-    .add_before(PluginGroupTestPlugin2::{  }, PluginGroupTestPlugin3::{  })
+    .add(PluginGroupTestPlugin1::{ })
+    .add(PluginGroupTestPlugin2::{ })
+    .add(PluginGroupTestPlugin3::{ })
+    .add_before(PluginGroupTestPlugin2::{ }, PluginGroupTestPlugin3::{ })
   let before_entries = before_group.build_entries()
   debug_inspect(before_entries[0].id, content="\"mgstudio.app.test_plugin_1\"")
   debug_inspect(before_entries[1].id, content="\"mgstudio.app.test_plugin_3\"")
   debug_inspect(before_entries[2].id, content="\"mgstudio.app.test_plugin_2\"")
 
   let after_group = PluginGroupBuilder::start_named("TestPlugins")
-    .add(PluginGroupTestPlugin1::{  })
-    .add(PluginGroupTestPlugin2::{  })
-    .add(PluginGroupTestPlugin3::{  })
-    .add_after(PluginGroupTestPlugin1::{  }, PluginGroupTestPlugin3::{  })
+    .add(PluginGroupTestPlugin1::{ })
+    .add(PluginGroupTestPlugin2::{ })
+    .add(PluginGroupTestPlugin3::{ })
+    .add_after(PluginGroupTestPlugin1::{ }, PluginGroupTestPlugin3::{ })
   let after_entries = after_group.build_entries()
   debug_inspect(after_entries[0].id, content="\"mgstudio.app.test_plugin_1\"")
   debug_inspect(after_entries[1].id, content="\"mgstudio.app.test_plugin_3\"")
@@ -582,8 +579,8 @@ test "app: plugin group try_add variants preserve Bevy errors" {
   let duplicate_id = try {
     ignore(
       PluginGroupBuilder::start_named("TestPlugins")
-      .add(PluginGroupTestPlugin1::{  })
-      .try_add(PluginGroupTestPlugin1Override::{  }),
+      .add(PluginGroupTestPlugin1::{ })
+      .try_add(PluginGroupTestPlugin1Override::{ }),
     )
     "ok"
   } catch {
@@ -595,8 +592,8 @@ test "app: plugin group try_add variants preserve Bevy errors" {
   let missing_target_id = try {
     ignore(
       PluginGroupBuilder::start_named("TestPlugins")
-      .add(PluginGroupTestPlugin1::{  })
-      .try_add_before(MissingPluginTest::{  }, PluginGroupTestPlugin2::{  }),
+      .add(PluginGroupTestPlugin1::{ })
+      .try_add_before(MissingPluginTest::{ }, PluginGroupTestPlugin2::{ }),
     )
     "ok"
   } catch {
@@ -612,21 +609,21 @@ test "app: plugin group try_add variants preserve Bevy errors" {
 ///|
 test "app: plugin group set preserves disabled state" {
   let group = PluginGroupBuilder::start_named("TestPlugins")
-    .add(PluginGroupTestPlugin1::{  })
-    .disable(PluginGroupTestPlugin1::{  })
-    .set(PluginGroupTestPlugin1Override::{  })
-  debug_inspect(group.enabled(PluginGroupTestPlugin1::{  }), content="false")
+    .add(PluginGroupTestPlugin1::{ })
+    .disable(PluginGroupTestPlugin1::{ })
+    .set(PluginGroupTestPlugin1Override::{ })
+  debug_inspect(group.enabled(PluginGroupTestPlugin1::{ }), content="false")
   debug_inspect(group.build_entries().length(), content="0")
 }
 
 ///|
 test "app: plugin group add_group deduplicates by final ordering" {
   let group_a = PluginGroupBuilder::start_named("GroupA")
-    .add(PluginGroupTestPlugin1::{  })
-    .add(PluginGroupTestPlugin3::{  })
+    .add(PluginGroupTestPlugin1::{ })
+    .add(PluginGroupTestPlugin3::{ })
   let group_b = PluginGroupBuilder::start_named("GroupB")
-    .add(PluginGroupTestPlugin2::{  })
-    .add(PluginGroupTestPlugin3::{  })
+    .add(PluginGroupTestPlugin2::{ })
+    .add(PluginGroupTestPlugin3::{ })
   let group = PluginGroupBuilder::start_named("Root")
     .add_group(group_a)
     .add_group(group_b)
@@ -659,7 +656,6 @@ test "app: plugin lifecycle finish/cleanup run on first update, not add_plugin" 
   let lifecycle_world_642_0 = @ecs.World::new()
   defer lifecycle_world_642_0.close()
   let mut app = App::new(lifecycle_world_642_0).add_plugins(PluginLifecycleTestPlugin::{
-
   })
   debug_inspect(app.plugins_state() == Ready, content="true")
   debug_inspect(plugin_lifecycle_log_ref.val, content="[1]")
@@ -676,7 +672,7 @@ test "app: schedules do not run before plugin ready lifecycle finalizes" {
   let lifecycle_world_655_0 = @ecs.World::new()
   defer lifecycle_world_655_0.close()
   let mut app = App::new(lifecycle_world_655_0)
-    .add_plugins(PluginLifecycleTestPlugin::{  })
+    .add_plugins(PluginLifecycleTestPlugin::{ })
     .add_system(fn(_world : @ecs.World) { run_log.push(1) })
   app = app.run_once()
   debug_inspect(run_log.length(), content="0")
@@ -694,7 +690,6 @@ test "app: explicit finish/cleanup follow bevy lifecycle ordering" {
   let lifecycle_world_673_0 = @ecs.World::new()
   defer lifecycle_world_673_0.close()
   let app = App::new(lifecycle_world_673_0).add_plugins(PluginLifecycleTestPlugin::{
-
   })
   let app = app.finish()
   debug_inspect(app.plugins_state() == Finished, content="true")
@@ -709,7 +704,7 @@ test "app: nested plugin registry preserves parent before child lifecycle" {
   plugin_lifecycle_test_reset_log()
   let lifecycle_world_687_0 = @ecs.World::new()
   defer lifecycle_world_687_0.close()
-  let app = App::new(lifecycle_world_687_0).add_plugins(NestedParentPlugin::{  })
+  let app = App::new(lifecycle_world_687_0).add_plugins(NestedParentPlugin::{ })
   debug_inspect(nested_plugin_lifecycle_log_ref.val, content="[1, 2]")
   debug_inspect(app.plugin_names().length(), content="2")
   let app = app.finish()
@@ -727,7 +722,6 @@ test "app: plugin build depth is visible only during plugin build" {
   let lifecycle_world_702_0 = @ecs.World::new()
   defer lifecycle_world_702_0.close()
   let app = App::new(lifecycle_world_702_0).add_plugins(PluginBuildDepthProbePlugin::{
-
   })
   debug_inspect(plugin_build_depth_probe_ref.val, content="true")
   debug_inspect(app.is_building_plugins(), content="false")
@@ -738,8 +732,8 @@ test "app: plugin can add another plugin during finish" {
   let lifecycle_world_712_0 = @ecs.World::new()
   defer lifecycle_world_712_0.close()
   let app = App::new(lifecycle_world_712_0)
-    .add_plugins(PluginGroupTestPlugin1::{  })
-    .add_plugins(FinishAddsPluginPlugin::{  })
+    .add_plugins(PluginGroupTestPlugin1::{ })
+    .add_plugins(FinishAddsPluginPlugin::{ })
     .finish()
   debug_inspect(app.plugin_names().length(), content="3")
   debug_inspect(app.plugin_names()[0], content="\"mgstudio.app.test_plugin_1\"")
@@ -757,7 +751,6 @@ test "app: plugin added during finish is not finished in same pass" {
   let lifecycle_world_728_0 = @ecs.World::new()
   defer lifecycle_world_728_0.close()
   let app = App::new(lifecycle_world_728_0).add_plugins(FinishAddsDeferredFinishPlugin::{
-
   })
   let app = app.finish()
   debug_inspect(app.plugin_names().length(), content="2")
@@ -770,14 +763,14 @@ test "app: is_plugin_added is available during finish and cleanup" {
   let lifecycle_world_739_0 = @ecs.World::new()
   defer lifecycle_world_739_0.close()
   let app = App::new(lifecycle_world_739_0)
-    .add_plugins(PluginGroupTestPlugin1::{  })
-    .add_plugins(PluginAddedProbePlugin::{  })
+    .add_plugins(PluginGroupTestPlugin1::{ })
+    .add_plugins(PluginAddedProbePlugin::{ })
   debug_inspect(
-    app.is_plugin_added(PluginGroupTestPlugin1::{  }),
+    app.is_plugin_added(PluginGroupTestPlugin1::{ }),
     content="true",
   )
   debug_inspect(
-    app.is_plugin_added(PluginGroupTestPlugin2::{  }),
+    app.is_plugin_added(PluginGroupTestPlugin2::{ }),
     content="false",
   )
 
@@ -793,7 +786,6 @@ test "app: plugins_state query does not transition out of adding" {
   let lifecycle_world_760_0 = @ecs.World::new()
   defer lifecycle_world_760_0.close()
   let app = App::new(lifecycle_world_760_0).add_plugins(PluginReadyCountPlugin::{
-
   })
   debug_inspect(plugin_ready_count_ref.val, content="0")
   debug_inspect(app.plugins_state() == Ready, content="true")
@@ -1158,7 +1150,7 @@ impl SystemParam for Param1 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param1 with fn get(_state) {
-  { value: 1 }
+  { value: 1, }
 }
 
 ///|
@@ -1173,7 +1165,7 @@ impl SystemParam for Param2 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param2 with fn get(_state) {
-  { value: 2 }
+  { value: 2, }
 }
 
 ///|
@@ -1188,7 +1180,7 @@ impl SystemParam for Param3 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param3 with fn get(_state) {
-  { value: 3 }
+  { value: 3, }
 }
 
 ///|
@@ -1203,7 +1195,7 @@ impl SystemParam for Param4 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param4 with fn get(_state) {
-  { value: 4 }
+  { value: 4, }
 }
 
 ///|
@@ -1218,7 +1210,7 @@ impl SystemParam for Param5 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param5 with fn get(_state) {
-  { value: 5 }
+  { value: 5, }
 }
 
 ///|
@@ -1233,7 +1225,7 @@ impl SystemParam for Param6 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param6 with fn get(_state) {
-  { value: 6 }
+  { value: 6, }
 }
 
 ///|
@@ -1248,7 +1240,7 @@ impl SystemParam for Param7 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param7 with fn get(_state) {
-  { value: 7 }
+  { value: 7, }
 }
 
 ///|
@@ -1263,7 +1255,7 @@ impl SystemParam for Param8 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param8 with fn get(_state) {
-  { value: 8 }
+  { value: 8, }
 }
 
 ///|
@@ -1278,7 +1270,7 @@ impl SystemParam for Param9 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param9 with fn get(_state) {
-  { value: 9 }
+  { value: 9, }
 }
 
 ///|
@@ -1293,7 +1285,7 @@ impl SystemParam for Param10 with fn init_state(_world) {
 
 ///|
 impl SystemParam for Param10 with fn get(_state) {
-  { value: 10 }
+  { value: 10, }
 }
 
 ///|
@@ -1313,7 +1305,7 @@ impl SystemParam for SequenceParam with fn init_state(_world) {
 
 ///|
 impl SystemParam for SequenceParam with fn get(_state) {
-  { tick: current_system_ticks() }
+  { tick: current_system_ticks(), }
 }
 
 ///|
@@ -1736,7 +1728,7 @@ test "app: MessageWriter system param writes messages for MessageReader" {
   let app = App::new(lifecycle_world_1653_0)
     .add_message(test_message_key)
     .add_system_param(fn(writer : @ecs.MessageWriter[TestMessage]) {
-      ignore(writer.write({ value: 42 }))
+      ignore(writer.write({ value: 42, }))
     })
     .add_system_param(fn(reader : @ecs.MessageReader[TestMessage]) {
       let messages = reader.read()
@@ -1786,8 +1778,8 @@ test "app: SystemParam Query2 injects typed query into update system" {
   let app = App::new(world)
     .add_startup_system(fn(startup_world) {
       let entity = startup_world.spawn()
-      try! startup_world.set_by_key(entity, ecs_position_key, { x: 1 })
-      try! startup_world.set_by_key(entity, ecs_velocity_key, { x: 41 })
+      try! startup_world.set_by_key(entity, ecs_position_key, { x: 1, })
+      try! startup_world.set_by_key(entity, ecs_velocity_key, { x: 41, })
     })
     .add_system_param(fn(
       query : @ecs.Query[

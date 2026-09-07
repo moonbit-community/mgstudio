@@ -23,7 +23,7 @@ pub struct OitResolveNode {
 
 ///|
 pub fn OitResolveNode::OitResolveNode() -> OitResolveNode {
-  { label: OIT_RESOLVE_PASS_LABEL }
+  { label: OIT_RESOLVE_PASS_LABEL, }
 }
 
 ///|

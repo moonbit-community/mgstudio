@@ -22,7 +22,7 @@ pub struct NoBackgroundMotionVectors {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoBackgroundMotionVectors::NoBackgroundMotionVectors() -> NoBackgroundMotionVectors {
-  NoBackgroundMotionVectors::{  }
+  NoBackgroundMotionVectors::{ }
 }
 
 ///|
@@ -36,7 +36,7 @@ pub fn BackgroundMotionVectorsPipelineKey::new(
   samples~ : Int,
   normal_prepass~ : Bool,
 ) -> BackgroundMotionVectorsPipelineKey {
-  { samples, normal_prepass }
+  { samples, normal_prepass, }
 }
 
 ///|
@@ -63,7 +63,7 @@ pub struct BackgroundMotionVectorsPluginState {
 pub fn BackgroundMotionVectorsPluginState::new(
   gpu_has_independent_blend : Bool,
 ) -> BackgroundMotionVectorsPluginState {
-  { required_independent_blend: true, enabled: gpu_has_independent_blend }
+  { required_independent_blend: true, enabled: gpu_has_independent_blend, }
 }
 
 ///|
@@ -95,3 +95,26 @@ pub let ecs_key_no_background_motion_vectors : @ecs.ComponentKey[
 pub impl @ecs.Component for NoBackgroundMotionVectors with fn component() {
   ecs_key_no_background_motion_vectors
 }
+
+///|
+pub extend BackgroundMotionVectorsPipelineKey with Debug::{to_repr}
+
+///|
+pub extend BackgroundMotionVectorsPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend BackgroundMotionVectorsPluginState with Debug::{to_repr}
+
+///|
+pub extend BackgroundMotionVectorsPluginState with Eq::{not_equal, equal}
+
+///|
+pub extend NoBackgroundMotionVectors with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend NoBackgroundMotionVectors with Debug::{to_repr}
+
+///|
+pub extend NoBackgroundMotionVectors with Eq::{not_equal, equal}

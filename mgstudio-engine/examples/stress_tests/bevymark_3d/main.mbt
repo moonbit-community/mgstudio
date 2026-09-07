@@ -76,7 +76,7 @@ impl @app.Resource for CubeCounter with fn resource() {
 
 ///|
 fn CubeCounter::CubeCounter() -> CubeCounter {
-  { count: 0, print_timer: 0.0F }
+  { count: 0, print_timer: 0.0F, }
 }
 
 ///|
@@ -107,7 +107,7 @@ fn spawn_cubes(
           @mesh.Mesh3d::new(assets.mesh),
           @pbr.MeshMaterial3dTyped::new(assets.material),
           @transform.Transform::from_xyz(x, y, z),
-          CubeVelocity::{ value: @math.Vec3::new(vx, vy, vz) },
+          CubeVelocity::{ value: @math.Vec3::new(vx, vy, vz), },
         ),
       ),
     )
@@ -147,7 +147,7 @@ fn setup(
     .add(
       @pbr.StandardMaterial::from_color(@color.Color::srgb(0.78F, 0.86F, 0.95F)),
     )
-  let cube_assets = CubeAssets::{ mesh: cube_mesh, material: cube_material }
+  let cube_assets = CubeAssets::{ mesh: cube_mesh, material: cube_material, }
   commands.insert_resource(cube_assets)
 
   ignore(

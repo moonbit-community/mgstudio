@@ -120,7 +120,7 @@ fn setup(world : @ecs.World) -> Unit {
     @text.ecs_key_text_color,
     @text.TextColor::new(@color.Color::black()),
   )
-  try! world.set_by_key(label, custom_text_key, CustomText::{  })
+  try! world.set_by_key(label, custom_text_key, CustomText::{ })
 }
 
 ///|

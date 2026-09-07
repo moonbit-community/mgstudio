@@ -136,7 +136,7 @@ fn setup(
             sector_angle,
             @math.Vec2::new(1.0F, 1.0F),
           ),
-          SectorBounds::{ shape: sector },
+          SectorBounds::{ shape: sector, },
         ),
       ),
     )
@@ -158,7 +158,7 @@ fn setup(
             segment_angle,
             @math.Vec2::new(1.0F, 1.0F),
           ),
-          SegmentBounds::{ shape: segment },
+          SegmentBounds::{ shape: segment, },
         ),
       ),
     )

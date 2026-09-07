@@ -95,7 +95,7 @@ fn capture_system(
 fn main {
   @app.App::new(@ecs.World::new())
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
-  .insert_resource(CaptureState::{ target: None, frame: 0, single_image: true })
+  .insert_resource(CaptureState::{ target: None, frame: 0, single_image: true, })
   .add_systems_world(Startup, setup)
   .add_systems_param2(Update, capture_system)
   .run()

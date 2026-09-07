@@ -25,12 +25,12 @@ pub struct Entity {
 
 ///|
 pub fn Entity::new(id : Int, generation : Int) -> Entity {
-  { id, generation }
+  { id, generation, }
 }
 
 ///|
 pub fn Entity::placeholder() -> Entity {
-  { id: -1, generation: 0 }
+  { id: -1, generation: 0, }
 }
 
 ///|
@@ -71,7 +71,7 @@ const FIRST_GENERATION : Int = 1
 
 ///|
 pub fn Entities::new() -> Entities {
-  { generations: [], alive: [] }
+  { generations: [], alive: [], }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub struct EntityAllocator {
 
 ///|
 pub fn EntityAllocator::new() -> EntityAllocator {
-  { next_id: 0, free: [] }
+  { next_id: 0, free: [], }
 }
 
 ///|
@@ -92,7 +92,7 @@ pub fn EntityAllocator::alloc(self : EntityAllocator) -> Entity {
   match self.free.pop() {
     Some(entity) => entity
     None => {
-      let entity = Entity::{ id: self.next_id, generation: FIRST_GENERATION }
+      let entity = Entity::{ id: self.next_id, generation: FIRST_GENERATION, }
       self.next_id = self.next_id + 1
       entity
     }
@@ -126,7 +126,7 @@ pub fn Entities::alive_entities(self : Entities) -> Array[Entity] {
   let len = self.generations.length()
   for id in 0..<len {
     if self.alive[id] {
-      entities.push({ id, generation: self.generations[id] })
+      entities.push({ id, generation: self.generations[id], })
     }
   }
   entities
@@ -193,7 +193,7 @@ pub fn Entities::despawn(
     raise GenerationMismatch(entity, gen)
   }
   self.alive[entity.id] = false
-  let freed = Entity::{ id: entity.id, generation: gen + 1 }
+  let freed = Entity::{ id: entity.id, generation: gen + 1, }
   self.generations[entity.id] = freed.generation
   freed
 }
@@ -206,7 +206,7 @@ struct World {
 
 ///|
 pub fn World::new() -> World {
-  { entities: Entities::new(), entity_allocator: EntityAllocator::new() }
+  { entities: Entities::new(), entity_allocator: EntityAllocator::new(), }
 }
 
 ///|
@@ -236,7 +236,7 @@ struct SparseSet[T] {
 
 ///|
 pub fn[T] SparseSet::new() -> SparseSet[T] {
-  { sparse: [], dense_entities: [], dense_values: [] }
+  { sparse: [], dense_entities: [], dense_values: [], }
 }
 
 ///|
@@ -363,3 +363,18 @@ pub fn[T] SparseSet::entity_at(
 pub fn[T] SparseSet::value_at(self : SparseSet[T], dense_index : Int) -> T {
   self.dense_values[dense_index]
 }
+
+///|
+pub extend Entity with @json.FromJson::{from_json}
+
+///|
+pub extend Entity with Debug::{to_repr}
+
+///|
+pub extend Entity with Eq::{not_equal, equal}
+
+///|
+pub extend Entity with Hash::{hash, hash_combine}
+
+///|
+pub extend Entity with ToJson::{to_json}

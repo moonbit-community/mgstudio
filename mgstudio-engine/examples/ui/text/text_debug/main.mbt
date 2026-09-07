@@ -248,7 +248,7 @@ fn setup(
       @text.TextFont::TextFont()
       .with_font(font)
       .with_font_size(@text.FontSize::Px(25.0F)),
-      { ..Node(), max_width: Px(300.0F) },
+      { ..Node(), max_width: Px(300.0F), },
       maroon(),
       text_color=yellow(),
       layout=@text.TextLayout::new_with_justify(Right),
@@ -262,7 +262,7 @@ fn setup(
       @text.TextFont::TextFont()
       .with_font(font)
       .with_font_size(@text.FontSize::Px(25.0F)),
-      { ..Node(), max_width: Px(300.0F) },
+      { ..Node(), max_width: Px(300.0F), },
       maroon(),
     ),
   )
@@ -285,7 +285,7 @@ fn setup(
       @text.TextFont::TextFont()
       .with_font(font)
       .with_font_size(@text.FontSize::Px(33.0F)),
-      { ..Node(), max_width: Px(400.0F) },
+      { ..Node(), max_width: Px(400.0F), },
       maroon(),
       text_color=pink(),
       layout=@text.TextLayout::new_with_justify(Center),
@@ -299,7 +299,7 @@ fn setup(
       @text.TextFont::TextFont()
       .with_font(font)
       .with_font_size(@text.FontSize::Px(29.0F)),
-      { ..Node(), max_width: Px(300.0F) },
+      { ..Node(), max_width: Px(300.0F), },
       maroon(),
       text_color=yellow(),
       layout=@text.TextLayout::new_with_justify(Left),
@@ -313,7 +313,7 @@ fn setup(
       @text.TextFont::TextFont()
       .with_font(font)
       .with_font_size(@text.FontSize::Px(29.0F)),
-      { ..Node(), max_width: Px(300.0F) },
+      { ..Node(), max_width: Px(300.0F), },
       maroon(),
       text_color=green_yellow(),
       layout=@text.TextLayout::new_with_justify(Justified),
@@ -329,7 +329,7 @@ fn setup(
       .with_font_size(@text.FontSize::Px(21.0F)),
       @text.TextColor::new(@color.Color::white()),
       @ui.Node::Node(),
-      TextChanges::{  },
+      TextChanges::{ },
       background(maroon()),
     ),
   )

@@ -98,13 +98,13 @@ fn spawn_body(
     @transform.Transform::from_xyz(position.x, position.y, 0.0F).with_scale(
       @math.Vec3::splat(radius),
     ),
-    Mass::{ value: mass },
-    Velocity::{ linear: velocity },
-    Acceleration::{ linear: @math.Vec2::new(0.0F, 0.0F) },
+    Mass::{ value: mass, },
+    Velocity::{ linear: velocity, },
+    Acceleration::{ linear: @math.Vec2::new(0.0F, 0.0F), },
   )
   let entity = commands.spawn(bundle)
   if star {
-    ignore(commands.entity(entity).insert_component(Star::{  }))
+    ignore(commands.entity(entity).insert_component(Star::{ }))
   }
 }
 

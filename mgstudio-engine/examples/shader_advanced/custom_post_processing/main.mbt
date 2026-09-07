@@ -69,7 +69,7 @@ fn setup(
       (
         @mesh.Mesh3d::new(cube_mesh),
         @pbr.MeshMaterial3dTyped::new(cube_material),
-        Rotates::{  },
+        Rotates::{ },
         @transform.Transform::from_xyz(0.0F, 1.0F, 0.0F),
       ),
     ),

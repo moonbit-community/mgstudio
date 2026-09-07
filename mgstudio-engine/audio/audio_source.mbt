@@ -64,7 +64,7 @@ priv struct AudioSourceAssetPaths {
 
 ///|
 fn AudioSourceAssetPaths::new() -> AudioSourceAssetPaths {
-  { paths: [] }
+  { paths: [], }
 }
 
 ///|
@@ -221,3 +221,22 @@ fn audio_source_load_registered(
     None => abort("Failed to decode AudioSource bytes for asset path \{path}")
   }
 }
+
+///|
+pub extend AudioSource with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend AudioSource with @json.FromJson::{from_json}
+
+///|
+pub extend AudioSource with AudioPlayerSource::{
+  audio_player_source_debug_name,
+  audio_player_component_key,
+}
+
+///|
+pub extend AudioSource with ToJson::{to_json}

@@ -26,7 +26,7 @@ pub struct UpscalingNode {
 
 ///|
 pub fn UpscalingNode::UpscalingNode() -> UpscalingNode {
-  { label: UPSCALING_PASS_LABEL }
+  { label: UPSCALING_PASS_LABEL, }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn UpscalingNodeState::new(
   has_specialized_pipeline? : Bool = false,
   has_camera_viewport? : Bool = false,
 ) -> UpscalingNodeState {
-  { camera_output_mode_skip, has_specialized_pipeline, has_camera_viewport }
+  { camera_output_mode_skip, has_specialized_pipeline, has_camera_viewport, }
 }
 
 ///|
@@ -78,7 +78,7 @@ pub fn UpscalingBindGroupCacheState::new(
   has_cached_bind_group? : Bool = false,
   cached_main_texture_view_id? : Int = -1,
 ) -> UpscalingBindGroupCacheState {
-  { has_cached_bind_group, cached_main_texture_view_id }
+  { has_cached_bind_group, cached_main_texture_view_id, }
 }
 
 ///|

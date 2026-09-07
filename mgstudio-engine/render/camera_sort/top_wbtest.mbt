@@ -30,7 +30,7 @@ test "render camera sort: SortedCameras stores Bevy-shaped camera metadata" {
     false,
     Skip,
   )
-  let sorted = SortedCameras::{ cameras: [first, second] }
+  let sorted = SortedCameras::{ cameras: [first, second], }
   let entities = sorted.camera_entities()
 
   debug_inspect(sorted.len(), content="2")

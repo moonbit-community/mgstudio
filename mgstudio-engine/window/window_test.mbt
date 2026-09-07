@@ -108,7 +108,7 @@ impl @raw_windowing.DisplayHandleProvider for UnavailableHandleProvider with fn 
 
 ///|
 fn test_raw_handle(window : HostWindow) -> RawHandleWrapper {
-  let provider = UnavailableHandleProvider::{  }
+  let provider = UnavailableHandleProvider::{ }
   RawHandleWrapper::new(
     window,
     @raw_windowing.WindowHandle::from_provider(
@@ -356,7 +356,7 @@ test "window: compatibility helpers read and write ECS primary window state" {
   defer world.close()
   let entity = world.spawn()
   try! (world.entity_mut(entity).insert_component(configured_window) |> ignore)
-  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{ }) |> ignore)
 
   let seen_width : Ref[Int] = Ref(0)
   let seen_height : Ref[Int] = Ref(0)
@@ -469,8 +469,7 @@ test "window: window refs resolve entity-backed metrics" {
   defer world.close()
   let primary = world.spawn()
   try! (world.entity_mut(primary).insert_component(primary_window) |> ignore)
-  try! (world.entity_mut(primary).insert_component(PrimaryWindow::{  })
-  |> ignore)
+  try! (world.entity_mut(primary).insert_component(PrimaryWindow::{ }) |> ignore)
   let secondary = world.spawn()
   try! (world.entity_mut(secondary).insert_component(secondary_window) |> ignore)
 
@@ -622,7 +621,9 @@ test "window: close_when_requested marks windows without immediate despawn" {
     .add_message(ecs_key_window_destroyed)
     .add_systems(Update, @app.system_config_param2(close_when_requested))
   ignore(
-    app.world().send_message(ecs_key_window_close_requested, { window: entity }),
+    app
+    .world()
+    .send_message(ecs_key_window_close_requested, { window: entity, }),
   )
 
   app = app.run_once()
@@ -652,8 +653,7 @@ test "window: exit_on_primary_closed only exits after primary window disappears"
   let secondary = world.spawn()
   try! (world.entity_mut(primary).insert_component(@window.Window::Window())
   |> ignore)
-  try! (world.entity_mut(primary).insert_component(PrimaryWindow::{  })
-  |> ignore)
+  try! (world.entity_mut(primary).insert_component(PrimaryWindow::{ }) |> ignore)
   try! (world.entity_mut(secondary).insert_component(@window.Window::Window())
   |> ignore)
   let mut app = @app.App::new(world)
@@ -698,7 +698,7 @@ test "window: monitor ECS types align with bevy monitor data model" {
   }
 
   try! (world.entity_mut(monitor_entity).insert_component(monitor) |> ignore)
-  try! (world.entity_mut(monitor_entity).insert_component(PrimaryMonitor::{  })
+  try! (world.entity_mut(monitor_entity).insert_component(PrimaryMonitor::{ })
   |> ignore)
 
   let stored_monitor = match monitor_component_value(world, monitor_entity) {
@@ -807,7 +807,7 @@ test "window: cursor events write back window cursor state like bevy winit" {
   debug_inspect(physical.x, content="24")
   debug_inspect(physical.y, content="48")
 
-  window_emit_cursor_left(world, { window: entity })
+  window_emit_cursor_left(world, { window: entity, })
   let left = window_component_value(world, entity).unwrap()
   debug_inspect(left.physical_cursor_position() is None, content="true")
 }
@@ -820,7 +820,7 @@ test "window: aggregate event bus mirrors window-owned emit helpers" {
   let entity = world.spawn()
   try! (world.entity_mut(entity).insert_component(@window.Window::Window())
   |> ignore)
-  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(PrimaryWindow::{ }) |> ignore)
 
   let app = window_plugin(@app.App::new(world)).run_once()
   let world0 = app.world()
@@ -830,17 +830,17 @@ test "window: aggregate event bus mirrors window-owned emit helpers" {
     position: @math.Vec2::new(1.0F, 2.0F),
     delta: None,
   })
-  window_emit_cursor_entered(world0, { window: entity })
-  window_emit_cursor_left(world0, { window: entity })
+  window_emit_cursor_entered(world0, { window: entity, })
+  window_emit_cursor_left(world0, { window: entity, })
   window_emit_file_drag_and_drop(world0, HoveredFile(entity, "assets/icon.png"))
   window_emit_ime(world0, Enabled(entity))
-  window_emit_mouse_button_input(world0, { button: Left, state: Pressed })
-  window_emit_mouse_motion(world0, { delta: @math.Vec2::new(3.0F, -1.0F) })
-  window_emit_mouse_wheel(world0, { unit: Line, x: 1.0F, y: -2.0F })
-  window_emit_pinch_gesture(world0, { delta: 0.5F })
-  window_emit_rotation_gesture(world0, { delta: -0.25F })
-  window_emit_double_tap_gesture(world0, DoubleTapGesture::{  })
-  window_emit_pan_gesture(world0, { delta: @math.Vec2::new(2.0F, -3.0F) })
+  window_emit_mouse_button_input(world0, { button: Left, state: Pressed, })
+  window_emit_mouse_motion(world0, { delta: @math.Vec2::new(3.0F, -1.0F), })
+  window_emit_mouse_wheel(world0, { unit: Line, x: 1.0F, y: -2.0F, })
+  window_emit_pinch_gesture(world0, { delta: 0.5F, })
+  window_emit_rotation_gesture(world0, { delta: -0.25F, })
+  window_emit_double_tap_gesture(world0, DoubleTapGesture::{ })
+  window_emit_pan_gesture(world0, { delta: @math.Vec2::new(2.0F, -3.0F), })
   window_emit_touch_input(world0, {
     id: 7,
     phase: Started,
@@ -853,7 +853,7 @@ test "window: aggregate event bus mirrors window-owned emit helpers" {
     repeat: false,
     text: Some(" "),
   })
-  window_emit_keyboard_focus_lost(world0, KeyboardFocusLost::{  })
+  window_emit_keyboard_focus_lost(world0, KeyboardFocusLost::{ })
 
   let events = read_window_events(world0)
   let mut cursor_moved_count = 0

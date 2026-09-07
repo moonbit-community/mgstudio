@@ -18,7 +18,7 @@ pub struct TextPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TextPlugin::TextPlugin() -> TextPlugin {
-  TextPlugin::{  }
+  TextPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for TextPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for TextPlugin with fn build(_self, app) {
   text_plugin(app)
+}
+
+///|
+pub extend TextPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

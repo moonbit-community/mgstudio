@@ -24,7 +24,7 @@ pub struct PrepassBindings3d {
 
 ///|
 pub fn PrepassBindings3d::PrepassBindings3d() -> PrepassBindings3d {
-  { depth: false, normal: false, motion_vector: false, deferred: false }
+  { depth: false, normal: false, motion_vector: false, deferred: false, }
 }
 
 ///|
@@ -72,5 +72,5 @@ pub struct PrepassPluginState {
 
 ///|
 pub fn PrepassPluginState::PrepassPluginState() -> PrepassPluginState {
-  { enabled: true, view_count: 0 }
+  { enabled: true, view_count: 0, }
 }

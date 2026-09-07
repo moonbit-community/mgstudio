@@ -41,7 +41,7 @@ impl @app.Resource for SpriteStats with fn resource() {
 
 ///|
 fn SpriteStats::SpriteStats() -> SpriteStats {
-  { print_timer: 0.0F }
+  { print_timer: 0.0F, }
 }
 
 ///|

@@ -184,24 +184,24 @@ test "render3d: preprocess indirect index maps preserve per-draw indexed slots" 
     draw_items,
     Indirect(
       [
-        { input_index: 0, output_or_indirect_parameters_index: 0 },
-        { input_index: 2, output_or_indirect_parameters_index: 1 },
+        { input_index: 0, output_or_indirect_parameters_index: 0, },
+        { input_index: 2, output_or_indirect_parameters_index: 1, },
       ],
-      [{ input_index: 1, output_or_indirect_parameters_index: 0 }],
+      [{ input_index: 1, output_or_indirect_parameters_index: 0, }],
       None,
     ),
     {
       indexed: {
         indirect_parameters_cpu_metadata: [
-          { base_output_index: 0, batch_set_index: -1 },
-          { base_output_index: 2, batch_set_index: -1 },
+          { base_output_index: 0, batch_set_index: -1, },
+          { base_output_index: 2, batch_set_index: -1, },
         ],
         indirect_parameters_gpu_metadata: [],
         indirect_batch_sets: [],
       },
       non_indexed: {
         indirect_parameters_cpu_metadata: [
-          { base_output_index: 1, batch_set_index: -1 },
+          { base_output_index: 1, batch_set_index: -1, },
         ],
         indirect_parameters_gpu_metadata: [],
         indirect_batch_sets: [],
@@ -1034,7 +1034,7 @@ test "render3d: queue phase uses bevy MaterialProperties render phase" {
     )
   let mesh = ExtractedMesh3d::{
     ..base,
-    payload: { ..base.payload, material_properties: properties },
+    payload: { ..base.payload, material_properties: properties, },
   }
   let (view, cache) = render3d_test_queue_pipeline_cache([mesh])
   let material_slots = render3d_test_queue_material_slots([mesh])
@@ -1226,7 +1226,7 @@ test "render3d: queue phase reads mesh layers from RenderMeshInstances" {
   let camera_layer = @camera_render_layers.RenderLayers::layer(1)
   let mesh = ExtractedMesh3d::{
     ..base,
-    payload: { ..base.payload, layers: payload_layer },
+    payload: { ..base.payload, layers: payload_layer, },
   }
   let mesh_instances = RenderMeshInstances::new()
   mesh_instances.insert(

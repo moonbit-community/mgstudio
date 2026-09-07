@@ -36,8 +36,7 @@ fn skybox_test_approx(a : Float, b : Float) -> Bool {
 test "core pipeline skybox: embedded shader materializes through Shader assets" {
   @render.register_embedded_wgsl_sources()
   @shader_source.load_embedded_shader_source_with_import_path(
-    "tests/pbr_utils.wgsl",
-    "#define_import_path bevy_pbr::utils\nfn coords_to_viewport_uv(position: vec2<f32>, viewport: vec4<f32>) -> vec2<f32> { return (position - viewport.xy) / viewport.zw; }\n",
+    "tests/pbr_utils.wgsl", "#define_import_path bevy_pbr::utils\nfn coords_to_viewport_uv(position: vec2<f32>, viewport: vec4<f32>) -> vec2<f32> { return (position - viewport.xy) / viewport.zw; }\n",
     "bevy_pbr::utils",
   )
   register_embedded_wgsl_sources()
@@ -48,7 +47,9 @@ test "core pipeline skybox: embedded shader materializes through Shader assets" 
     .finish()
   defer app.shutdown() |> ignore
   let initial = @shader.shader_runtime_compile_source(
-    app.world(), SKYBOX_SHADER_PATH, [],
+    app.world(),
+    SKYBOX_SHADER_PATH,
+    [],
   ) catch {
     err => abort(err.message())
   }
@@ -57,7 +58,9 @@ test "core pipeline skybox: embedded shader materializes through Shader assets" 
   for _ in 0..<6 {
     app = app.update()
     compiled = @shader.shader_runtime_compile_source(
-      app.world(), SKYBOX_SHADER_PATH, [],
+      app.world(),
+      SKYBOX_SHADER_PATH,
+      [],
     ) catch {
       err => abort(err.message())
     }

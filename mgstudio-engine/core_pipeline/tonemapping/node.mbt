@@ -34,12 +34,12 @@ pub fn TonemappingNode::new(label~ : String) -> TonemappingNode {
 
 ///|
 pub fn TonemappingNode::pass_2d() -> TonemappingNode {
-  { label: TONEMAPPING_PASS_2D_LABEL }
+  { label: TONEMAPPING_PASS_2D_LABEL, }
 }
 
 ///|
 pub fn TonemappingNode::pass_3d() -> TonemappingNode {
-  { label: TONEMAPPING_PASS_3D_LABEL }
+  { label: TONEMAPPING_PASS_3D_LABEL, }
 }
 
 ///|
@@ -60,7 +60,7 @@ pub fn TonemappingNodeState::new(
   view_target_is_hdr? : Bool = false,
   has_specialized_pipeline? : Bool = false,
 ) -> TonemappingNodeState {
-  { tonemapping_enabled, view_target_is_hdr, has_specialized_pipeline }
+  { tonemapping_enabled, view_target_is_hdr, has_specialized_pipeline, }
 }
 
 ///|

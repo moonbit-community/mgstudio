@@ -29,12 +29,12 @@ fn archetype_sorted_unique_local_component_ids(
 
 ///|
 fn archetype_signature_trie_node_new() -> ArchetypeSignatureTrieNode {
-  { children: Map([]), value: None }
+  { children: Map([]), value: None, }
 }
 
 ///|
 fn archetype_signature_index_new() -> ArchetypeSignatureIndex {
-  { nodes: [archetype_signature_trie_node_new()] }
+  { nodes: [archetype_signature_trie_node_new()], }
 }
 
 ///|
@@ -862,7 +862,7 @@ fn World::bundle_migration_plan(
   } else {
     NewArchetypeNewTable
   }
-  { from_archetype_id, to_archetype_id, from_table_id, to_table_id, path }
+  { from_archetype_id, to_archetype_id, from_table_id, to_table_id, path, }
 }
 
 ///|
@@ -1429,3 +1429,6 @@ pub fn World::archetype_count(self : World) -> Int {
 pub fn World::archetype_generation(self : World) -> Int {
   self.next_archetype_id
 }
+
+///|
+pub extend ArchetypeBundleMigrationPath with Eq::{not_equal, equal}

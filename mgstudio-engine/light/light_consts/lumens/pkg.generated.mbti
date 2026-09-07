@@ -17,4 +17,3 @@ pub const VERY_LARGE_CINEMA_LIGHT : Float = 1_000_000.0
 // Type aliases
 
 // Traits
-

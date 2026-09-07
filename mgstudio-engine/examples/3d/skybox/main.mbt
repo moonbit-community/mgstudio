@@ -32,7 +32,7 @@ priv struct CubemapAsset {
 
 ///|
 fn CubemapAsset::new(path : String, required_format : Int) -> CubemapAsset {
-  { path, required_format }
+  { path, required_format, }
 }
 
 ///|
@@ -68,7 +68,7 @@ fn Cubemap::new(
   index~ : Int,
   image_handle~ : @asset.Handle[@asset.Image],
 ) -> Cubemap {
-  { is_loaded, index, image_handle }
+  { is_loaded, index, image_handle, }
 }
 
 ///|

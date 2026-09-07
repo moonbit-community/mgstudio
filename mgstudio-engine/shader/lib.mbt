@@ -268,3 +268,10 @@ pub fn Shader::from_spirv(source : Bytes, path : String) -> Shader {
 pub fn shader_from_source(source : String) -> Shader {
   Shader::new(source)
 }
+
+///|
+pub extend Shader with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}

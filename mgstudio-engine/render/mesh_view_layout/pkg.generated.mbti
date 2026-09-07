@@ -65,8 +65,13 @@ pub fn MeshPipelineViewLayoutKey::MeshPipelineViewLayoutKey() -> Self
 pub fn MeshPipelineViewLayoutKey::atmosphere(Self) -> Bool
 pub fn MeshPipelineViewLayoutKey::bits(Self) -> UInt
 pub fn MeshPipelineViewLayoutKey::contains(Self, UInt) -> Bool
+pub fn MeshPipelineViewLayoutKey::equal(Self, Self) -> Bool
+pub fn MeshPipelineViewLayoutKey::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MeshPipelineViewLayoutKey::label(Self) -> String
 pub fn MeshPipelineViewLayoutKey::multisampled(Self) -> Bool
+pub fn MeshPipelineViewLayoutKey::not_equal(Self, Self) -> Bool
+pub fn MeshPipelineViewLayoutKey::to_json(Self) -> Json
+pub fn MeshPipelineViewLayoutKey::to_repr(Self) -> @debug.Repr
 
 pub struct MeshPipelineViewLayouts {
   clustered_forward_buffer_read_only : Bool
@@ -122,4 +127,3 @@ pub enum MeshViewTextureSampleType {
 // Type aliases
 
 // Traits
-

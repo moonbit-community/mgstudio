@@ -27,7 +27,7 @@ pub fn[C, F] SyncComponentPlugin::SyncComponentPlugin() -> SyncComponentPlugin[
   C,
   F,
 ] {
-  SyncComponentPlugin::{  }
+  SyncComponentPlugin::{ }
 }
 
 ///|
@@ -147,4 +147,14 @@ pub fn[C] sync_component(
 ) -> @ecs.World {
   ignore(world.remove_by_key(entity, component_key) catch { _ => false })
   world
+}
+
+///|
+pub extend SyncComponentPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

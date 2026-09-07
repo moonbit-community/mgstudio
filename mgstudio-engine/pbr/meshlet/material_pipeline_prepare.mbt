@@ -157,7 +157,7 @@ pub let ecs_key_meshlet_view_materials_main_opaque_pass : @ecs.ComponentKey[
 
 ///|
 pub fn MeshletViewMaterialsMainOpaquePass::MeshletViewMaterialsMainOpaquePass() -> MeshletViewMaterialsMainOpaquePass {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -196,7 +196,7 @@ pub let ecs_key_meshlet_view_materials_prepass : @ecs.ComponentKey[
 
 ///|
 pub fn MeshletViewMaterialsPrepass::MeshletViewMaterialsPrepass() -> MeshletViewMaterialsPrepass {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -235,7 +235,7 @@ pub let ecs_key_meshlet_view_materials_deferred_gbuffer_prepass : @ecs.Component
 
 ///|
 pub fn MeshletViewMaterialsDeferredGBufferPrepass::MeshletViewMaterialsDeferredGBufferPrepass() -> MeshletViewMaterialsDeferredGBufferPrepass {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -502,42 +502,42 @@ pub fn MeshletPreparedMaterialInput::with_material_shader_def_count(
 pub fn MeshletPreparedMaterialInput::without_material_layout(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_material_layout: false }
+  { ..self, has_material_layout: false, }
 }
 
 ///|
 pub fn MeshletPreparedMaterialInput::without_material_bind_group_allocator(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_material_bind_group_allocator: false }
+  { ..self, has_material_bind_group_allocator: false, }
 }
 
 ///|
 pub fn MeshletPreparedMaterialInput::without_material_bind_group(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_material_bind_group: false }
+  { ..self, has_material_bind_group: false, }
 }
 
 ///|
 pub fn MeshletPreparedMaterialInput::with_meshlet_fragment_shader_override(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_meshlet_fragment_shader_override: true }
+  { ..self, has_meshlet_fragment_shader_override: true, }
 }
 
 ///|
 pub fn MeshletPreparedMaterialInput::with_meshlet_prepass_fragment_shader_override(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_meshlet_prepass_fragment_shader_override: true }
+  { ..self, has_meshlet_prepass_fragment_shader_override: true, }
 }
 
 ///|
 pub fn MeshletPreparedMaterialInput::with_meshlet_deferred_fragment_shader_override(
   self : MeshletPreparedMaterialInput,
 ) -> MeshletPreparedMaterialInput {
-  { ..self, has_meshlet_deferred_fragment_shader_override: true }
+  { ..self, has_meshlet_deferred_fragment_shader_override: true, }
 }
 
 ///|
@@ -927,4 +927,19 @@ pub impl @ecs.Component for MeshletViewMaterialsPrepass with fn component() {
 ///|
 pub impl @ecs.Component for MeshletViewMaterialsDeferredGBufferPrepass with fn component() {
   ecs_key_meshlet_view_materials_deferred_gbuffer_prepass
+}
+
+///|
+pub extend MeshletViewMaterialsDeferredGBufferPrepass with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend MeshletViewMaterialsMainOpaquePass with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend MeshletViewMaterialsPrepass with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

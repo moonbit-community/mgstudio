@@ -55,10 +55,16 @@ pub struct ColorPlanePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ColorPlanePlugin::ColorPlanePlugin() -> ColorPlanePlugin {
-  ColorPlanePlugin::{  }
+  ColorPlanePlugin::{ }
 }
 
 ///|
 pub fn color_plane_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   ensure_controls_runtime(app)
 }
+
+///|
+pub extend ColorPlane with Debug::{to_repr}
+
+///|
+pub extend ColorPlane with Eq::{not_equal, equal}

@@ -40,7 +40,7 @@ pub struct ComponentUniforms[C] {
 
 ///|
 pub fn[C] ComponentUniforms::ComponentUniforms() -> ComponentUniforms[C] {
-  { uniforms: [] }
+  { uniforms: [], }
 }
 
 ///|
@@ -164,7 +164,7 @@ pub struct UniformComponentPlugin[_] {}
 pub fn[C] UniformComponentPlugin::UniformComponentPlugin() -> UniformComponentPlugin[
   C,
 ] {
-  UniformComponentPlugin::{  }
+  UniformComponentPlugin::{ }
 }
 
 ///|
@@ -212,4 +212,14 @@ pub fn[C : @ecs.Component + UniformComponent] uniform_component_plugin_with(
       .in_set(render_system_set_prepare_resources),
     )
   })
+}
+
+///|
+pub extend UniformComponentPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

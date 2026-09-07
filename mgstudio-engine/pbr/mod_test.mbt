@@ -1344,7 +1344,9 @@ test "render3d: prepare_lights runs after the camera driver set" {
       .insert_resource(@render.render_queue_resource_key, render_queue)
       render_app
       .world()
-      .insert_resource(prepare_lights_schedule_probe_key, { spawned_view: None })
+      .insert_resource(prepare_lights_schedule_probe_key, {
+        spawned_view: None,
+      })
       render_app.add_systems(
         @render.render_schedule_stage(),
         @app.system(prepare_lights_schedule_spawn_view)

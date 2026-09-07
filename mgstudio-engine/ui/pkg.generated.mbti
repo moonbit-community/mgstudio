@@ -199,7 +199,10 @@ pub(all) suberror ValParseError {
 pub struct AccessibilityLabel {
   text : String
 } derive(ToJson, @json.FromJson)
+pub fn AccessibilityLabel::component() -> @ecs.ComponentKey[Self]
+pub fn AccessibilityLabel::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AccessibilityLabel::new(String) -> Self
+pub fn AccessibilityLabel::to_json(Self) -> Json
 pub impl @ecs.Component for AccessibilityLabel
 
 pub(all) enum AlignContent {
@@ -214,6 +217,11 @@ pub(all) enum AlignContent {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn AlignContent::equal(Self, Self) -> Bool
+pub fn AlignContent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AlignContent::not_equal(Self, Self) -> Bool
+pub fn AlignContent::to_json(Self) -> Json
+pub fn AlignContent::to_repr(Self) -> @debug.Repr
 
 pub(all) enum AlignItems {
   Baseline
@@ -225,6 +233,11 @@ pub(all) enum AlignItems {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn AlignItems::equal(Self, Self) -> Bool
+pub fn AlignItems::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AlignItems::not_equal(Self, Self) -> Bool
+pub fn AlignItems::to_json(Self) -> Json
+pub fn AlignItems::to_repr(Self) -> @debug.Repr
 
 pub(all) enum AlignSelf {
   Auto
@@ -236,30 +249,48 @@ pub(all) enum AlignSelf {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn AlignSelf::equal(Self, Self) -> Bool
+pub fn AlignSelf::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AlignSelf::not_equal(Self, Self) -> Bool
+pub fn AlignSelf::to_json(Self) -> Json
+pub fn AlignSelf::to_repr(Self) -> @debug.Repr
 
 pub struct AutoDirectionalNavigation {
   respect_tab_order : Bool
 } derive(ToJson, @json.FromJson)
 pub fn AutoDirectionalNavigation::AutoDirectionalNavigation() -> Self
+pub fn AutoDirectionalNavigation::component() -> @ecs.ComponentKey[Self]
+pub fn AutoDirectionalNavigation::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AutoDirectionalNavigation::to_json(Self) -> Json
 pub impl @ecs.Component for AutoDirectionalNavigation
 
 pub struct AutoDirectionalNavigator {
   world : @ecs.World
 }
+pub fn AutoDirectionalNavigator::access(@ecs.World) -> @app.SystemAccess
+pub fn AutoDirectionalNavigator::get(@app.SystemParamState[Self]) -> Self raise
+pub fn AutoDirectionalNavigator::init_state(@ecs.World) -> @app.SystemParamState[Self]
 pub fn AutoDirectionalNavigator::input_focus(Self) -> @core.Entity?
 pub fn AutoDirectionalNavigator::navigate(Self, @math.CompassOctant) -> @core.Entity raise @input_focus.DirectionalNavigationError
+pub fn AutoDirectionalNavigator::store(Self, @app.SystemParamState[Self]) -> Unit
 pub impl @app.SystemParam for AutoDirectionalNavigator
 
 pub struct BackgroundColor {
   color : @color.Color
 } derive(ToJson, @json.FromJson)
+pub fn BackgroundColor::component() -> @ecs.ComponentKey[Self]
+pub fn BackgroundColor::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BackgroundColor::new(@color.Color) -> Self
+pub fn BackgroundColor::to_json(Self) -> Json
 pub impl @ecs.Component for BackgroundColor
 
 pub struct BorderColor {
   color : @color.Color
 } derive(ToJson, @json.FromJson)
+pub fn BorderColor::component() -> @ecs.ComponentKey[Self]
+pub fn BorderColor::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BorderColor::new(@color.Color) -> Self
+pub fn BorderColor::to_json(Self) -> Json
 pub impl @ecs.Component for BorderColor
 
 pub struct BorderRadius {
@@ -273,6 +304,7 @@ pub fn BorderRadius::all(Val) -> Self
 pub fn BorderRadius::bottom(Val) -> Self
 pub fn BorderRadius::bottom_left(Val) -> Self
 pub fn BorderRadius::bottom_right(Val) -> Self
+pub fn BorderRadius::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BorderRadius::left(Val) -> Self
 pub fn BorderRadius::new(Val, Val, Val, Val) -> Self
 pub fn BorderRadius::percent(Float, Float, Float, Float) -> Self
@@ -280,6 +312,7 @@ pub fn BorderRadius::px(Float, Float, Float, Float) -> Self
 pub fn BorderRadius::resolve(Self, Float, @math.Vec2, @math.Vec2) -> ResolvedBorderRadius
 pub fn BorderRadius::resolve_single_corner(Val, Float, Float, @math.Vec2) -> Float
 pub fn BorderRadius::right(Val) -> Self
+pub fn BorderRadius::to_json(Self) -> Json
 pub fn BorderRadius::top(Val) -> Self
 pub fn BorderRadius::top_left(Val) -> Self
 pub fn BorderRadius::top_right(Val) -> Self
@@ -299,9 +332,11 @@ pub struct BorderRect {
   bottom : Float
 } derive(ToJson, @json.FromJson)
 pub fn BorderRect::BorderRect() -> Self
+pub fn BorderRect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BorderRect::new(Float, Float, Float, Float) -> Self
 pub fn BorderRect::rectangle(Float, Float) -> Self
 pub fn BorderRect::square(Float) -> Self
+pub fn BorderRect::to_json(Self) -> Json
 
 pub struct BoxShadow {
   color : @color.Color
@@ -311,7 +346,10 @@ pub struct BoxShadow {
   blur_radius : Val
 } derive(ToJson, @json.FromJson)
 pub fn BoxShadow::BoxShadow() -> Self
+pub fn BoxShadow::component() -> @ecs.ComponentKey[Self]
+pub fn BoxShadow::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BoxShadow::new(@color.Color, Val, Val, Val, Val) -> Self
+pub fn BoxShadow::to_json(Self) -> Json
 pub impl @ecs.Component for BoxShadow
 
 pub(all) enum BoxSizing {
@@ -319,10 +357,18 @@ pub(all) enum BoxSizing {
   ContentBox
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn BoxSizing::default() -> Self
+pub fn BoxSizing::equal(Self, Self) -> Bool
+pub fn BoxSizing::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BoxSizing::not_equal(Self, Self) -> Bool
+pub fn BoxSizing::to_json(Self) -> Json
+pub fn BoxSizing::to_repr(Self) -> @debug.Repr
 
 pub struct Button {
 } derive(ToJson, @json.FromJson)
 pub fn Button::Button() -> Self
+pub fn Button::component() -> @ecs.ComponentKey[Self]
+pub fn Button::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Button::to_json(Self) -> Json
 pub impl @ecs.Component for Button
 
 pub struct ButtonColors {
@@ -330,23 +376,35 @@ pub struct ButtonColors {
   hovered : @color.Color
   pressed : @color.Color
 } derive(ToJson, @json.FromJson)
+pub fn ButtonColors::component() -> @ecs.ComponentKey[Self]
+pub fn ButtonColors::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ButtonColors::new(@color.Color, @color.Color, @color.Color) -> Self
+pub fn ButtonColors::to_json(Self) -> Json
 pub impl @ecs.Component for ButtonColors
 
 pub struct CalculatedClip {
   clip : @math.Rect
 } derive(ToJson, @json.FromJson)
+pub fn CalculatedClip::component() -> @ecs.ComponentKey[Self]
+pub fn CalculatedClip::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn CalculatedClip::new(@math.Rect) -> Self
+pub fn CalculatedClip::to_json(Self) -> Json
 pub impl @ecs.Component for CalculatedClip
 
 pub struct Checkable {
 } derive(ToJson, @json.FromJson)
 pub fn Checkable::Checkable() -> Self
+pub fn Checkable::component() -> @ecs.ComponentKey[Self]
+pub fn Checkable::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Checkable::to_json(Self) -> Json
 pub impl @ecs.Component for Checkable
 
 pub struct Checked {
 } derive(ToJson, @json.FromJson)
 pub fn Checked::Checked() -> Self
+pub fn Checked::component() -> @ecs.ComponentKey[Self]
+pub fn Checked::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Checked::to_json(Self) -> Json
 pub impl @ecs.Component for Checked
 
 pub struct ComputedUiRenderTargetInfo {
@@ -354,25 +412,34 @@ pub struct ComputedUiRenderTargetInfo {
   physical_size : @math.IVec2
 } derive(ToJson, @json.FromJson)
 pub fn ComputedUiRenderTargetInfo::ComputedUiRenderTargetInfo() -> Self
+pub fn ComputedUiRenderTargetInfo::component() -> @ecs.ComponentKey[Self]
+pub fn ComputedUiRenderTargetInfo::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ComputedUiRenderTargetInfo::logical_size(Self) -> @math.Vec2
 pub fn ComputedUiRenderTargetInfo::new(Float, @math.IVec2) -> Self
 pub fn ComputedUiRenderTargetInfo::physical_size(Self) -> @math.IVec2
 pub fn ComputedUiRenderTargetInfo::scale_factor(Self) -> Float
+pub fn ComputedUiRenderTargetInfo::to_json(Self) -> Json
 pub impl @ecs.Component for ComputedUiRenderTargetInfo
 
 pub struct ComputedUiTargetCamera {
   camera : @core.Entity
 } derive(ToJson, @json.FromJson)
 pub fn ComputedUiTargetCamera::ComputedUiTargetCamera() -> Self
+pub fn ComputedUiTargetCamera::component() -> @ecs.ComponentKey[Self]
+pub fn ComputedUiTargetCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ComputedUiTargetCamera::get(Self) -> @core.Entity?
 pub fn ComputedUiTargetCamera::new(@core.Entity) -> Self
+pub fn ComputedUiTargetCamera::to_json(Self) -> Json
 pub impl @ecs.Component for ComputedUiTargetCamera
 
 pub struct ContentSize {
   size : @math.Vec2
 } derive(ToJson, @json.FromJson)
+pub fn ContentSize::component() -> @ecs.ComponentKey[Self]
+pub fn ContentSize::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContentSize::new(@math.Vec2) -> Self
 pub fn ContentSize::size(Self) -> @math.Vec2
+pub fn ContentSize::to_json(Self) -> Json
 pub impl @ecs.Component for ContentSize
 
 pub(all) enum Display {
@@ -381,6 +448,11 @@ pub(all) enum Display {
   Grid
   None
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn Display::equal(Self, Self) -> Bool
+pub fn Display::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Display::not_equal(Self, Self) -> Bool
+pub fn Display::to_json(Self) -> Json
+pub fn Display::to_repr(Self) -> @debug.Repr
 
 pub(all) enum FlexDirection {
   Column
@@ -388,29 +460,51 @@ pub(all) enum FlexDirection {
   Row
   RowReverse
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn FlexDirection::equal(Self, Self) -> Bool
+pub fn FlexDirection::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FlexDirection::not_equal(Self, Self) -> Bool
+pub fn FlexDirection::to_json(Self) -> Json
+pub fn FlexDirection::to_repr(Self) -> @debug.Repr
 
 pub(all) enum FlexWrap {
   NoWrap
   Wrap
   WrapReverse
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn FlexWrap::equal(Self, Self) -> Bool
+pub fn FlexWrap::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FlexWrap::not_equal(Self, Self) -> Bool
+pub fn FlexWrap::to_json(Self) -> Json
+pub fn FlexWrap::to_repr(Self) -> @debug.Repr
 
 pub(all) enum FocusPolicy {
   Block
   Pass
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn FocusPolicy::component() -> @ecs.ComponentKey[Self]
 pub fn FocusPolicy::default() -> Self
+pub fn FocusPolicy::equal(Self, Self) -> Bool
+pub fn FocusPolicy::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FocusPolicy::not_equal(Self, Self) -> Bool
+pub fn FocusPolicy::to_json(Self) -> Json
+pub fn FocusPolicy::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for FocusPolicy
 
 pub struct GhostNode {
 } derive(ToJson, @json.FromJson)
 pub fn GhostNode::GhostNode() -> Self
+pub fn GhostNode::component() -> @ecs.ComponentKey[Self]
+pub fn GhostNode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GhostNode::to_json(Self) -> Json
 pub impl @ecs.Component for GhostNode
 
 pub struct GlobalZIndex {
   value : Int
 } derive(ToJson, @json.FromJson)
+pub fn GlobalZIndex::component() -> @ecs.ComponentKey[Self]
+pub fn GlobalZIndex::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GlobalZIndex::new(Int) -> Self
+pub fn GlobalZIndex::to_json(Self) -> Json
 pub impl @ecs.Component for GlobalZIndex
 
 pub(all) enum GridAutoFlow {
@@ -419,6 +513,11 @@ pub(all) enum GridAutoFlow {
   Row
   RowDense
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn GridAutoFlow::equal(Self, Self) -> Bool
+pub fn GridAutoFlow::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GridAutoFlow::not_equal(Self, Self) -> Bool
+pub fn GridAutoFlow::to_json(Self) -> Json
+pub fn GridAutoFlow::to_repr(Self) -> @debug.Repr
 
 pub struct GridPlacement {
   start : Int?
@@ -429,10 +528,12 @@ pub fn GridPlacement::GridPlacement() -> Self
 pub fn GridPlacement::auto() -> Self
 pub fn GridPlacement::end(Int) -> Self
 pub fn GridPlacement::end_span(Int, Int) -> Self
+pub fn GridPlacement::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GridPlacement::span(Int) -> Self
 pub fn GridPlacement::start(Int) -> Self
 pub fn GridPlacement::start_end(Int, Int) -> Self
 pub fn GridPlacement::start_span(Int, Int) -> Self
+pub fn GridPlacement::to_json(Self) -> Json
 
 pub(all) enum GridTrack {
   Auto
@@ -442,12 +543,22 @@ pub(all) enum GridTrack {
   MinContent
   MaxContent
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn GridTrack::equal(Self, Self) -> Bool
+pub fn GridTrack::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GridTrack::not_equal(Self, Self) -> Bool
+pub fn GridTrack::to_json(Self) -> Json
+pub fn GridTrack::to_repr(Self) -> @debug.Repr
 
 pub(all) enum GridTrackRepetition {
   Count(Int)
   AutoFill
   AutoFit
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn GridTrackRepetition::equal(Self, Self) -> Bool
+pub fn GridTrackRepetition::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GridTrackRepetition::not_equal(Self, Self) -> Bool
+pub fn GridTrackRepetition::to_json(Self) -> Json
+pub fn GridTrackRepetition::to_repr(Self) -> @debug.Repr
 
 pub struct ImageNode {
   color : @color.Color
@@ -459,8 +570,11 @@ pub struct ImageNode {
   image_mode : NodeImageMode
 } derive(ToJson, @json.FromJson)
 pub fn ImageNode::ImageNode() -> Self
+pub fn ImageNode::component() -> @ecs.ComponentKey[Self]
 pub fn ImageNode::from_atlas_image(@asset.Handle[@image.Image], @asset.TextureAtlas) -> Self
+pub fn ImageNode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ImageNode::new(@asset.Handle[@image.Image]) -> Self
+pub fn ImageNode::to_json(Self) -> Json
 pub fn ImageNode::with_color(Self, @color.Color) -> Self
 pub fn ImageNode::with_flip_x(Self) -> Self
 pub fn ImageNode::with_flip_y(Self) -> Self
@@ -473,7 +587,10 @@ pub struct ImageNodeSize {
   size : @math.UVec2
 } derive(ToJson, @json.FromJson)
 pub fn ImageNodeSize::ImageNodeSize() -> Self
+pub fn ImageNodeSize::component() -> @ecs.ComponentKey[Self]
+pub fn ImageNodeSize::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ImageNodeSize::size(Self) -> @math.UVec2
+pub fn ImageNodeSize::to_json(Self) -> Json
 pub impl @ecs.Component for ImageNodeSize
 
 pub(all) enum Interaction {
@@ -481,16 +598,28 @@ pub(all) enum Interaction {
   Hovered
   Pressed
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn Interaction::component() -> @ecs.ComponentKey[Self]
+pub fn Interaction::equal(Self, Self) -> Bool
+pub fn Interaction::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Interaction::not_equal(Self, Self) -> Bool
+pub fn Interaction::to_json(Self) -> Json
+pub fn Interaction::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for Interaction
 
 pub struct InteractionDisabled {
 } derive(ToJson, @json.FromJson)
 pub fn InteractionDisabled::InteractionDisabled() -> Self
+pub fn InteractionDisabled::component() -> @ecs.ComponentKey[Self]
+pub fn InteractionDisabled::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn InteractionDisabled::to_json(Self) -> Json
 pub impl @ecs.Component for InteractionDisabled
 
 pub struct IsDefaultUiCamera {
 } derive(ToJson, @json.FromJson)
 pub fn IsDefaultUiCamera::IsDefaultUiCamera() -> Self
+pub fn IsDefaultUiCamera::component() -> @ecs.ComponentKey[Self]
+pub fn IsDefaultUiCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn IsDefaultUiCamera::to_json(Self) -> Json
 pub impl @ecs.Component for IsDefaultUiCamera
 
 pub(all) enum JustifyContent {
@@ -505,6 +634,11 @@ pub(all) enum JustifyContent {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn JustifyContent::equal(Self, Self) -> Bool
+pub fn JustifyContent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn JustifyContent::not_equal(Self, Self) -> Bool
+pub fn JustifyContent::to_json(Self) -> Json
+pub fn JustifyContent::to_repr(Self) -> @debug.Repr
 
 pub(all) enum JustifyItems {
   Baseline
@@ -514,6 +648,11 @@ pub(all) enum JustifyItems {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn JustifyItems::equal(Self, Self) -> Bool
+pub fn JustifyItems::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn JustifyItems::not_equal(Self, Self) -> Bool
+pub fn JustifyItems::to_json(Self) -> Json
+pub fn JustifyItems::to_repr(Self) -> @debug.Repr
 
 pub(all) enum JustifySelf {
   Auto
@@ -523,10 +662,18 @@ pub(all) enum JustifySelf {
   Start
   Stretch
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn JustifySelf::equal(Self, Self) -> Bool
+pub fn JustifySelf::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn JustifySelf::not_equal(Self, Self) -> Bool
+pub fn JustifySelf::to_json(Self) -> Json
+pub fn JustifySelf::to_repr(Self) -> @debug.Repr
 
 pub struct Label {
 } derive(ToJson, @json.FromJson)
 pub fn Label::Label() -> Self
+pub fn Label::component() -> @ecs.ComponentKey[Self]
+pub fn Label::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Label::to_json(Self) -> Json
 pub impl @ecs.Component for Label
 
 pub(all) struct Node {
@@ -573,6 +720,9 @@ pub(all) struct Node {
   grid_column : GridPlacement
 } derive(ToJson, @json.FromJson)
 pub fn Node::Node() -> Self
+pub fn Node::component() -> @ecs.ComponentKey[Self]
+pub fn Node::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Node::to_json(Self) -> Json
 pub fn Node::with_align_items(Self, AlignItems) -> Self
 pub fn Node::with_border(Self, UiRect) -> Self
 pub fn Node::with_border_radius(Self, BorderRadius) -> Self
@@ -608,6 +758,8 @@ pub(all) enum NodeImageMode {
   Tiled(Bool, Bool, Float)
 } derive(ToJson, @json.FromJson)
 pub fn NodeImageMode::default() -> Self
+pub fn NodeImageMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn NodeImageMode::to_json(Self) -> Json
 pub fn NodeImageMode::uses_slices(Self) -> Bool
 
 pub struct Outline {
@@ -616,7 +768,10 @@ pub struct Outline {
   color : @color.Color
 } derive(ToJson, @json.FromJson)
 pub fn Outline::Outline() -> Self
+pub fn Outline::component() -> @ecs.ComponentKey[Self]
+pub fn Outline::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Outline::new(Val, Val, @color.Color) -> Self
+pub fn Outline::to_json(Self) -> Json
 pub impl @ecs.Component for Outline
 
 pub struct Overflow {
@@ -624,7 +779,9 @@ pub struct Overflow {
   y : OverflowAxis
 } derive(ToJson, @json.FromJson)
 pub fn Overflow::Overflow() -> Self
+pub fn Overflow::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Overflow::new(OverflowAxis, OverflowAxis) -> Self
+pub fn Overflow::to_json(Self) -> Json
 
 pub(all) enum OverflowAxis {
   Clip
@@ -632,12 +789,22 @@ pub(all) enum OverflowAxis {
   Scroll
   Visible
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn OverflowAxis::equal(Self, Self) -> Bool
+pub fn OverflowAxis::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OverflowAxis::not_equal(Self, Self) -> Bool
+pub fn OverflowAxis::to_json(Self) -> Json
+pub fn OverflowAxis::to_repr(Self) -> @debug.Repr
 
 pub(all) enum OverflowClipBox {
   BorderBox
   PaddingBox
   ContentBox
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn OverflowClipBox::equal(Self, Self) -> Bool
+pub fn OverflowClipBox::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OverflowClipBox::not_equal(Self, Self) -> Bool
+pub fn OverflowClipBox::to_json(Self) -> Json
+pub fn OverflowClipBox::to_repr(Self) -> @debug.Repr
 
 pub struct OverflowClipMargin {
   visual_box : OverflowClipBox
@@ -646,18 +813,28 @@ pub struct OverflowClipMargin {
 pub fn OverflowClipMargin::OverflowClipMargin() -> Self
 pub fn OverflowClipMargin::border_box() -> Self
 pub fn OverflowClipMargin::content_box() -> Self
+pub fn OverflowClipMargin::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn OverflowClipMargin::new(OverflowClipBox, Float) -> Self
 pub fn OverflowClipMargin::padding_box() -> Self
+pub fn OverflowClipMargin::to_json(Self) -> Json
 pub fn OverflowClipMargin::with_margin(Self, Float) -> Self
 
 pub(all) enum PositionType {
   Relative
   Absolute
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn PositionType::equal(Self, Self) -> Bool
+pub fn PositionType::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PositionType::not_equal(Self, Self) -> Bool
+pub fn PositionType::to_json(Self) -> Json
+pub fn PositionType::to_repr(Self) -> @debug.Repr
 
 pub struct Pressed {
 } derive(ToJson, @json.FromJson)
 pub fn Pressed::Pressed() -> Self
+pub fn Pressed::component() -> @ecs.ComponentKey[Self]
+pub fn Pressed::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Pressed::to_json(Self) -> Json
 pub impl @ecs.Component for Pressed
 
 pub struct RelativeCursorPosition {
@@ -665,7 +842,10 @@ pub struct RelativeCursorPosition {
   normalized : @math.Vec2?
 } derive(ToJson, @json.FromJson)
 pub fn RelativeCursorPosition::RelativeCursorPosition() -> Self
+pub fn RelativeCursorPosition::component() -> @ecs.ComponentKey[Self]
 pub fn RelativeCursorPosition::cursor_over(Self) -> Bool
+pub fn RelativeCursorPosition::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RelativeCursorPosition::to_json(Self) -> Json
 pub impl @ecs.Component for RelativeCursorPosition
 
 pub struct RepeatedGridTrack {
@@ -673,7 +853,9 @@ pub struct RepeatedGridTrack {
   tracks : Array[GridTrack]
 } derive(ToJson, @json.FromJson)
 pub fn RepeatedGridTrack::RepeatedGridTrack() -> Self
+pub fn RepeatedGridTrack::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RepeatedGridTrack::new(GridTrackRepetition, Array[GridTrack]) -> Self
+pub fn RepeatedGridTrack::to_json(Self) -> Json
 
 pub struct ResolvedBorderRadius {
   top_left : Float
@@ -682,8 +864,10 @@ pub struct ResolvedBorderRadius {
   bottom_left : Float
 } derive(ToJson, @json.FromJson)
 pub fn ResolvedBorderRadius::ResolvedBorderRadius() -> Self
+pub fn ResolvedBorderRadius::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ResolvedBorderRadius::new(Float, Float, Float, Float) -> Self
 pub fn ResolvedBorderRadius::outline_radius(Self, Float) -> Self
+pub fn ResolvedBorderRadius::to_json(Self) -> Json
 pub fn ResolvedBorderRadius::zero() -> Self
 
 pub struct ScrollPosition {
@@ -691,7 +875,10 @@ pub struct ScrollPosition {
   offset_y : Float
 } derive(ToJson, @json.FromJson)
 pub fn ScrollPosition::ScrollPosition() -> Self
+pub fn ScrollPosition::component() -> @ecs.ComponentKey[Self]
+pub fn ScrollPosition::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ScrollPosition::new(Float, Float) -> Self
+pub fn ScrollPosition::to_json(Self) -> Json
 pub fn ScrollPosition::with_delta(Self, Float, Float) -> Self
 pub fn ScrollPosition::with_x(Self, Float) -> Self
 pub fn ScrollPosition::with_y(Self, Float) -> Self
@@ -704,10 +891,16 @@ pub(all) enum SliceScaleMode {
   Tile(Float)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn SliceScaleMode::default() -> Self
+pub fn SliceScaleMode::equal(Self, Self) -> Bool
+pub fn SliceScaleMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SliceScaleMode::not_equal(Self, Self) -> Bool
+pub fn SliceScaleMode::to_json(Self) -> Json
+pub fn SliceScaleMode::to_repr(Self) -> @debug.Repr
 
 pub struct TextUiReader {
   inner : @text.TextReader
 }
+pub fn TextUiReader::access(@ecs.World) -> @app.SystemAccess
 pub fn TextUiReader::color(Self, @core.Entity, Int) -> @text.TextColor
 pub fn TextUiReader::font(Self, @core.Entity, Int) -> @text.TextFont
 pub fn TextUiReader::get(Self, @core.Entity, Int) -> (@core.Entity, Int, String, @text.TextFont, @text.TextColor, @text.LineHeight)?
@@ -715,19 +908,25 @@ pub fn TextUiReader::get_color(Self, @core.Entity, Int) -> @text.TextColor?
 pub fn TextUiReader::get_font(Self, @core.Entity, Int) -> @text.TextFont?
 pub fn TextUiReader::get_line_height(Self, @core.Entity, Int) -> @text.LineHeight?
 pub fn TextUiReader::get_text(Self, @core.Entity, Int) -> String?
+pub fn TextUiReader::init_state(@ecs.World) -> @app.SystemParamState[Self]
 pub fn TextUiReader::line_height(Self, @core.Entity, Int) -> @text.LineHeight
 pub fn TextUiReader::new(@ecs.World) -> Self
+pub fn TextUiReader::store(Self, @app.SystemParamState[Self]) -> Unit
 pub fn TextUiReader::text(Self, @core.Entity, Int) -> String
 pub impl @app.SystemParam for TextUiReader
 
 pub struct TextUiWriter {
   inner : @text.TextWriter
 }
+pub fn TextUiWriter::access(@ecs.World) -> @app.SystemAccess
+pub fn TextUiWriter::get(@app.SystemParamState[Self]) -> Self raise
+pub fn TextUiWriter::init_state(@ecs.World) -> @app.SystemParamState[Self]
 pub fn TextUiWriter::new(@ecs.World) -> Self
 pub fn TextUiWriter::set_color(Self, @core.Entity, Int, @text.TextColor) -> Bool
 pub fn TextUiWriter::set_font(Self, @core.Entity, Int, @text.TextFont) -> Bool
 pub fn TextUiWriter::set_line_height(Self, @core.Entity, Int, @text.LineHeight) -> Bool
 pub fn TextUiWriter::set_text(Self, @core.Entity, Int, String) -> Bool
+pub fn TextUiWriter::store(Self, @app.SystemParamState[Self]) -> Unit
 pub impl @app.SystemParam for TextUiWriter
 
 pub struct TextureSlicer {
@@ -737,7 +936,9 @@ pub struct TextureSlicer {
   max_corner_scale : Float
 } derive(ToJson, @json.FromJson)
 pub fn TextureSlicer::TextureSlicer() -> Self
+pub fn TextureSlicer::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn TextureSlicer::new(BorderRect) -> Self
+pub fn TextureSlicer::to_json(Self) -> Json
 pub fn TextureSlicer::with_center_scale_mode(Self, SliceScaleMode) -> Self
 pub fn TextureSlicer::with_max_corner_scale(Self, Float) -> Self
 pub fn TextureSlicer::with_sides_scale_mode(Self, SliceScaleMode) -> Self
@@ -756,7 +957,9 @@ pub struct UiContext {
   mut wheel_delta : @math.Vec2
 }
 pub fn UiContext::UiContext() -> Self
+pub fn UiContext::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiContext::new(@asset.Handle[@image.Image], @math.Vec2, @math.Vec2, @core.Entity?, @transform.Transform, Float, @math.Vec2?, Bool, pointer_just_pressed? : Bool, pointer_just_released? : Bool, wheel_delta? : @math.Vec2) -> Self
+pub fn UiContext::to_json(Self) -> Json
 pub impl ToJson for UiContext
 pub impl @json.FromJson for UiContext
 
@@ -768,7 +971,10 @@ pub struct UiImage {
   flip_y : Bool
   rect : @math.Rect?
 } derive(ToJson, @json.FromJson)
+pub fn UiImage::component() -> @ecs.ComponentKey[Self]
+pub fn UiImage::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiImage::new(@asset.Handle[@image.Image]) -> Self
+pub fn UiImage::to_json(Self) -> Json
 pub fn UiImage::with_color(Self, @color.Color) -> Self
 pub fn UiImage::with_flip_x(Self) -> Self
 pub fn UiImage::with_flip_y(Self) -> Self
@@ -788,9 +994,11 @@ pub struct UiLayout {
 pub fn UiLayout::border(Self) -> @sprite.BorderRect
 pub fn UiLayout::border_box(Self) -> @math.Rect
 pub fn UiLayout::border_radius(Self) -> ResolvedBorderRadius
+pub fn UiLayout::component() -> @ecs.ComponentKey[Self]
 pub fn UiLayout::content_box(Self) -> @math.Rect
 pub fn UiLayout::content_inset(Self) -> @sprite.BorderRect
 pub fn UiLayout::from_computed(@math.Rect, @sprite.BorderRect, @sprite.BorderRect, ResolvedBorderRadius, Float, Float) -> Self
+pub fn UiLayout::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiLayout::is_empty(Self) -> Bool
 pub fn UiLayout::new(@math.Rect) -> Self
 pub fn UiLayout::outline_offset(Self) -> Float
@@ -803,12 +1011,19 @@ pub fn UiLayout::rect(Self) -> @math.Rect
 pub fn UiLayout::resolve_clip_rect(Self, Overflow, OverflowClipMargin) -> @math.Rect
 pub fn UiLayout::size(Self) -> @math.Vec2
 pub fn UiLayout::stack_index(Self) -> Int
+pub fn UiLayout::to_json(Self) -> Json
 pub fn UiLayout::with_stack_index(Self, Int) -> Self
 pub impl @ecs.Component for UiLayout
 
 pub struct UiPlugin {
 }
 pub fn UiPlugin::UiPlugin() -> Self
+pub fn UiPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UiPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UiPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UiPlugin::is_unique(Self) -> Bool
+pub fn UiPlugin::name(Self) -> String
+pub fn UiPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for UiPlugin
 
 pub(all) struct UiRect {
@@ -821,12 +1036,14 @@ pub fn UiRect::UiRect() -> Self
 pub fn UiRect::all(Val) -> Self
 pub fn UiRect::axes(Val, Val) -> Self
 pub fn UiRect::bottom(Val) -> Self
+pub fn UiRect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiRect::horizontal(Val) -> Self
 pub fn UiRect::left(Val) -> Self
 pub fn UiRect::new(Val, Val, Val, Val) -> Self
 pub fn UiRect::percent(Float, Float, Float, Float) -> Self
 pub fn UiRect::px(Float, Float, Float, Float) -> Self
 pub fn UiRect::right(Val) -> Self
+pub fn UiRect::to_json(Self) -> Json
 pub fn UiRect::top(Val) -> Self
 pub fn UiRect::vertical(Val) -> Self
 pub fn UiRect::with_bottom(Self, Val) -> Self
@@ -837,12 +1054,17 @@ pub fn UiRect::with_top(Self, Val) -> Self
 pub struct UiRoot {
 } derive(ToJson, @json.FromJson)
 pub fn UiRoot::UiRoot() -> Self
+pub fn UiRoot::component() -> @ecs.ComponentKey[Self]
+pub fn UiRoot::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn UiRoot::to_json(Self) -> Json
 pub impl @ecs.Component for UiRoot
 
 pub struct UiScale {
   value : Float
 } derive(ToJson, @json.FromJson)
+pub fn UiScale::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiScale::new(Float) -> Self
+pub fn UiScale::to_json(Self) -> Json
 
 pub struct UiStack {
   mut partition : Array[(Int, Int)]
@@ -850,14 +1072,19 @@ pub struct UiStack {
 } derive(ToJson, @json.FromJson)
 pub fn UiStack::UiStack() -> Self
 pub fn UiStack::clear(Self) -> Unit
+pub fn UiStack::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiStack::partition(Self) -> Array[(Int, Int)]
+pub fn UiStack::to_json(Self) -> Json
 pub fn UiStack::uinodes(Self) -> Array[@core.Entity]
 
 pub struct UiTargetCamera {
   camera : @core.Entity
 } derive(ToJson, @json.FromJson)
+pub fn UiTargetCamera::component() -> @ecs.ComponentKey[Self]
 pub fn UiTargetCamera::entity(Self) -> @core.Entity
+pub fn UiTargetCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiTargetCamera::new(@core.Entity) -> Self
+pub fn UiTargetCamera::to_json(Self) -> Json
 pub impl @ecs.Component for UiTargetCamera
 
 pub(all) struct UiTransform {
@@ -866,10 +1093,13 @@ pub(all) struct UiTransform {
   rotation : Float
 } derive(ToJson, @json.FromJson)
 pub fn UiTransform::UiTransform() -> Self
+pub fn UiTransform::component() -> @ecs.ComponentKey[Self]
+pub fn UiTransform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiTransform::from_rotation(Float) -> Self
 pub fn UiTransform::from_scale(@math.Vec2) -> Self
 pub fn UiTransform::from_translation(Val2) -> Self
 pub fn UiTransform::from_xy(Val, Val) -> Self
+pub fn UiTransform::to_json(Self) -> Json
 pub impl @ecs.Component for UiTransform
 
 pub(all) enum Val {
@@ -885,13 +1115,18 @@ pub fn Val::all(Self) -> UiRect
 pub fn Val::bottom(Self) -> UiRect
 pub fn Val::default() -> Self
 pub fn Val::div(Self, Float) -> Self
+pub fn Val::equal(Self, Self) -> Bool
+pub fn Val::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Val::horizontal(Self) -> UiRect
 pub fn Val::left(Self) -> UiRect
 pub fn Val::mul(Self, Float) -> Self
 pub fn Val::neg(Self) -> Self
+pub fn Val::not_equal(Self, Self) -> Bool
 pub fn Val::parse(String) -> Self raise ValParseError
 pub fn Val::resolve(Self, Float, Float, @math.Vec2) -> Float raise ValArithmeticError
 pub fn Val::right(Self) -> UiRect
+pub fn Val::to_json(Self) -> Json
+pub fn Val::to_repr(Self) -> @debug.Repr
 pub fn Val::top(Self) -> UiRect
 pub fn Val::vertical(Self) -> UiRect
 pub fn Val::zero() -> Self
@@ -903,15 +1138,20 @@ pub(all) struct Val2 {
 } derive(ToJson, @json.FromJson)
 pub fn Val2::Val2() -> Self
 pub fn Val2::all(Val) -> Self
+pub fn Val2::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Val2::new(Val, Val) -> Self
 pub fn Val2::percent(Float, Float) -> Self
 pub fn Val2::px(Float, Float) -> Self
 pub fn Val2::resolve(Self, Float, @math.Vec2, @math.Vec2) -> @math.Vec2
+pub fn Val2::to_json(Self) -> Json
 
 pub struct ZIndex {
   value : Int
 } derive(ToJson, @json.FromJson)
+pub fn ZIndex::component() -> @ecs.ComponentKey[Self]
+pub fn ZIndex::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ZIndex::new(Int) -> Self
+pub fn ZIndex::to_json(Self) -> Json
 pub impl @ecs.Component for ZIndex
 
 // Type aliases

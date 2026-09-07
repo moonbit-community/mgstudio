@@ -306,3 +306,12 @@ fn cylinder_build_cap(
     indices.push(offset + i + winding_1)
   }
 }
+
+///|
+pub extend CylinderAnchor with Debug::{to_repr}
+
+///|
+pub extend CylinderAnchor with Default::{default}
+
+///|
+pub extend CylinderAnchor with Eq::{not_equal, equal}

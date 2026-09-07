@@ -165,7 +165,7 @@ fn line_gizmo_binding(
   offset_bytes : UInt64,
   size_bytes : UInt64,
 ) -> LineGizmoVertexBufferBindingPlan {
-  { slot, buffer_kind, offset_bytes, size_bytes }
+  { slot, buffer_kind, offset_bytes, size_bytes, }
 }
 
 ///|
@@ -368,3 +368,9 @@ pub fn line_gizmo_render_command_plan(
     draw: draw_plan,
   })
 }
+
+///|
+pub extend LineGizmoDrawBufferKind with Debug::{to_repr}
+
+///|
+pub extend LineGizmoDrawBufferKind with Eq::{not_equal, equal}

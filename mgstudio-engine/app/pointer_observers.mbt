@@ -19,7 +19,7 @@ pub struct PickingEvents {
 
 ///|
 pub fn PickingEvents::PickingEvents() -> PickingEvents {
-  { events: [] }
+  { events: [], }
 }
 
 ///|
@@ -97,7 +97,7 @@ pub(open) trait PointerObserverKind {
 
 ///|
 pub impl PointerObserverKind for PointerMove with fn event_kind() {
-  ignore(PointerMove::{  })
+  ignore(PointerMove::{ })
   Move
 }
 
@@ -108,7 +108,7 @@ pub impl PointerObserverKind for PointerMove with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerEnter with fn event_kind() {
-  ignore(PointerEnter::{  })
+  ignore(PointerEnter::{ })
   Enter
 }
 
@@ -119,7 +119,7 @@ pub impl PointerObserverKind for PointerEnter with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerOver with fn event_kind() {
-  ignore(PointerOver::{  })
+  ignore(PointerOver::{ })
   Enter
 }
 
@@ -130,7 +130,7 @@ pub impl PointerObserverKind for PointerOver with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerLeave with fn event_kind() {
-  ignore(PointerLeave::{  })
+  ignore(PointerLeave::{ })
   Leave
 }
 
@@ -141,7 +141,7 @@ pub impl PointerObserverKind for PointerLeave with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerOut with fn event_kind() {
-  ignore(PointerOut::{  })
+  ignore(PointerOut::{ })
   Leave
 }
 
@@ -152,7 +152,7 @@ pub impl PointerObserverKind for PointerOut with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerDown with fn event_kind() {
-  ignore(PointerDown::{  })
+  ignore(PointerDown::{ })
   Down
 }
 
@@ -163,7 +163,7 @@ pub impl PointerObserverKind for PointerDown with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerUp with fn event_kind() {
-  ignore(PointerUp::{  })
+  ignore(PointerUp::{ })
   Up
 }
 
@@ -174,7 +174,7 @@ pub impl PointerObserverKind for PointerUp with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerClick with fn event_kind() {
-  ignore(PointerClick::{  })
+  ignore(PointerClick::{ })
   Click
 }
 
@@ -185,7 +185,7 @@ pub impl PointerObserverKind for PointerClick with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerDragStart with fn event_kind() {
-  ignore(PointerDragStart::{  })
+  ignore(PointerDragStart::{ })
   DragStart
 }
 
@@ -196,7 +196,7 @@ pub impl PointerObserverKind for PointerDragStart with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerDrag with fn event_kind() {
-  ignore(PointerDrag::{  })
+  ignore(PointerDrag::{ })
   Drag
 }
 
@@ -207,7 +207,7 @@ pub impl PointerObserverKind for PointerDrag with fn source_label() {
 
 ///|
 pub impl PointerObserverKind for PointerDragEnd with fn event_kind() {
-  ignore(PointerDragEnd::{  })
+  ignore(PointerDragEnd::{ })
   DragEnd
 }
 
@@ -276,7 +276,7 @@ pub impl[K] SystemParam for OnPointer[K] with fn init_state(world) {
 
 ///|
 pub impl[K] SystemParam for OnPointer[K] with fn get(_state) {
-  { event: current_pointer_event_abort_missing() }
+  { event: current_pointer_event_abort_missing(), }
 }
 
 ///|
@@ -300,7 +300,7 @@ priv struct PointerObserverRegistry {
 
 ///|
 fn PointerObserverRegistry::PointerObserverRegistry() -> PointerObserverRegistry {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -488,3 +488,48 @@ pub fn dispatch_pointer_observers_system(world : @ecs.World) -> Unit {
     }
   }
 }
+
+///|
+pub extend OnPointer with SystemParam::{init_state, get, access, store}
+
+///|
+pub extend PickingEvents with @json.FromJson::{from_json}
+
+///|
+pub extend PickingEvents with Resource::{resource}
+
+///|
+pub extend PickingEvents with ToJson::{to_json}
+
+///|
+pub extend PointerClick with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerDown with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerDrag with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerDragEnd with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerDragStart with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerEnter with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerLeave with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerMove with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerOut with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerOver with PointerObserverKind::{source_label, event_kind}
+
+///|
+pub extend PointerUp with PointerObserverKind::{source_label, event_kind}

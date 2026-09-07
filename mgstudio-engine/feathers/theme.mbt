@@ -22,7 +22,7 @@ pub struct ThemeToken {
 
 ///|
 pub fn ThemeToken::new(text : String) -> ThemeToken {
-  { name: text }
+  { name: text, }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub struct ThemeProps {
 
 ///|
 pub fn ThemeProps::ThemeProps() -> ThemeProps {
-  { color: [] }
+  { color: [], }
 }
 
 ///|
@@ -79,7 +79,7 @@ pub struct UiTheme {
 
 ///|
 pub fn UiTheme::UiTheme() -> UiTheme {
-  { props: ThemeProps() }
+  { props: ThemeProps(), }
 }
 
 ///|
@@ -195,3 +195,41 @@ pub impl @ecs.Component for ThemeFontColor with fn component() {
 pub impl @ecs.Component for ThemedText with fn component() {
   themed_text_component_key
 }
+
+///|
+pub extend ThemeBackgroundColor with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ThemeBackgroundColor with Debug::{to_repr}
+
+///|
+pub extend ThemeBorderColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ThemeBorderColor with Debug::{to_repr}
+
+///|
+pub extend ThemeFontColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ThemeFontColor with Debug::{to_repr}
+
+///|
+pub extend ThemeToken with Debug::{to_repr}
+
+///|
+pub extend ThemeToken with Eq::{not_equal, equal}
+
+///|
+pub extend ThemedText with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ThemedText with Debug::{to_repr}
+
+///|
+pub extend ThemedText with Default::{default}
+
+///|
+pub extend UiTheme with @Milky2018/mgstudio/app.Resource::{resource}

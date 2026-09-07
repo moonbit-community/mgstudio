@@ -77,3 +77,11 @@ pub impl LevelMetadataAccessor for LdtkProjectData with fn get_level_metadata_by
     Parent(data) => data.get_level_metadata_by_iid(iid)
   }
 }
+
+///|
+pub extend LdtkProjectData with LevelMetadataAccessor::{
+  get_level_metadata_by_iid,
+}
+
+///|
+pub extend LdtkProjectData with RawLevelAccessor::{root_levels, worlds}

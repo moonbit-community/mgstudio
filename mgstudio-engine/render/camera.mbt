@@ -25,7 +25,7 @@ pub struct ViewPendingQueues {
 
 ///|
 pub fn ViewPendingQueues::ViewPendingQueues() -> ViewPendingQueues {
-  { current_frame: HashSet([]), prev_frame: HashSet([]) }
+  { current_frame: HashSet([]), prev_frame: HashSet([]), }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub struct PendingQueues {
 
 ///|
 pub fn PendingQueues::PendingQueues() -> PendingQueues {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -575,7 +575,7 @@ pub struct TemporalJitter {
 
 ///|
 pub fn TemporalJitter::TemporalJitter() -> TemporalJitter {
-  { offset: @math.Vec2::new(0.0F, 0.0F) }
+  { offset: @math.Vec2::new(0.0F, 0.0F), }
 }
 
 ///|
@@ -638,3 +638,12 @@ pub fn render3d_projection_matrix_apply_temporal_jitter(
     ),
   }
 }
+
+///|
+pub extend TemporalJitter with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TemporalJitter with @json.FromJson::{from_json}
+
+///|
+pub extend TemporalJitter with ToJson::{to_json}

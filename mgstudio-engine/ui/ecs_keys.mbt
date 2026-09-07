@@ -367,3 +367,109 @@ pub fn get_ui_context_resource(
 ) -> @ecs.ResourceAccess[UiContext] {
   world.resource(ecs_key_ui_context)
 }
+
+///|
+pub extend AccessibilityLabel with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend BackgroundColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend BorderColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend BoxShadow with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Button with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ButtonColors with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CalculatedClip with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Checkable with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Checked with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ComputedUiRenderTargetInfo with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ComputedUiTargetCamera with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ContentSize with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend FocusPolicy with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GhostNode with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GlobalZIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ImageNode with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ImageNodeSize with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Interaction with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend InteractionDisabled with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend IsDefaultUiCamera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Label with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Node with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Outline with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Pressed with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RelativeCursorPosition with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ScrollPosition with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiImage with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiLayout with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiRoot with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiTargetCamera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiTransform with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ZIndex with @Milky2018/mgstudio/ecs.Component::{component}

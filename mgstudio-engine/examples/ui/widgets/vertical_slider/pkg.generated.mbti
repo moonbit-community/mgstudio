@@ -25,4 +25,3 @@ pub impl @ecs.Component for VerticalSlider
 // Type aliases
 
 // Traits
-

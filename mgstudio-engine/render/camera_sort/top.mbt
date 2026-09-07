@@ -48,7 +48,7 @@ pub fn SortedCamera::new(
   hdr : Bool,
   output_mode : CameraOutputMode,
 ) -> SortedCamera {
-  { entity, order, target, hdr, output_mode }
+  { entity, order, target, hdr, output_mode, }
 }
 
 ///|
@@ -90,7 +90,7 @@ pub struct SortedCameras {
 
 ///|
 pub fn SortedCameras::new() -> SortedCameras {
-  { cameras: [] }
+  { cameras: [], }
 }
 
 ///|
@@ -177,3 +177,12 @@ pub fn sorted_cameras_clear(
 ) -> Unit {
   sorted_cameras_ref.modify(fn(value) { value.cameras.clear() })
 }
+
+///|
+pub extend CameraOutputMode with Debug::{to_repr}
+
+///|
+pub extend CameraOutputMode with Eq::{not_equal, equal}
+
+///|
+pub extend SortedCameras with @Milky2018/mgstudio/app.Resource::{resource}

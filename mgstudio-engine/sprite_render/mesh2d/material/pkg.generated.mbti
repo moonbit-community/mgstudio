@@ -11,6 +11,7 @@ import {
   "Milky2018/mgstudio/render",
   "Milky2018/mgstudio/render/render_resource",
   "Milky2018/mgstudio/render/renderer",
+  "Milky2018/mgstudio/shader",
   "Milky2018/mgstudio/sprite_render/mesh2d/runtime",
   "moonbitlang/core/debug",
   "moonbitlang/core/hashmap",
@@ -18,11 +19,11 @@ import {
 }
 
 // Values
-pub fn[M : Material2d] draw_material2d_mesh_item(@runtime.ExtractedMesh2d, @render.RenderAssets[PreparedMaterial2d[M]], RenderMaterial2dInstances[M], Material2dPipeline[M]) -> Unit
+pub fn[M : Material2d] draw_material2d_mesh_item(@ecs.World, @runtime.ExtractedMesh2d, @render.RenderAssets[PreparedMaterial2d[M]], RenderMaterial2dInstances[M], Material2dPipeline[M]) -> Unit
 
-pub fn[M : Material2d] draw_material2d_mesh_item_with_prepared_material(@runtime.ExtractedMesh2d, PreparedMaterial2d[M], Material2dPipeline[M]) -> Unit
+pub fn[M : Material2d] draw_material2d_mesh_item_with_prepared_material(@ecs.World, @runtime.ExtractedMesh2d, PreparedMaterial2d[M], Material2dPipeline[M]) -> Unit
 
-pub fn draw_resolved_material2d_mesh_item(RenderMaterial2dResolvedSlots, @runtime.ExtractedMesh2d) -> Unit
+pub fn draw_resolved_material2d_mesh_item(@ecs.World, RenderMaterial2dResolvedSlots, @runtime.ExtractedMesh2d) -> Unit
 
 pub fn material2d_alpha_mode_kind_bits(AlphaMode2d) -> UInt
 
@@ -76,6 +77,8 @@ pub(all) enum AlphaMode2d {
   Mask(Float)
   Blend
 } derive(ToJson, @json.FromJson)
+pub fn AlphaMode2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AlphaMode2d::to_json(Self) -> Json
 
 pub struct Material2dBindGroup {
   bindings : Array[Material2dBinding]
@@ -120,10 +123,17 @@ pub struct Material2dKeys[M] {
 pub struct Material2dPipeline[_] {
   vertex_shader : String?
   fragment_shader : String?
+  vertex_shader_handle : @asset.Handle[@shader.Shader]?
+  fragment_shader_handle : @asset.Handle[@shader.Shader]?
+  specialized_pipeline_ids : @hashmap.HashMap[String, @render_resource.CachedRenderPipelineId]
 }
 pub fn[M] Material2dPipeline::Material2dPipeline() -> Self[M]
+pub fn[M] Material2dPipeline::fragment_shader_handle(Self[M]) -> @asset.Handle[@shader.Shader]?
 pub fn[M : Material2d] Material2dPipeline::key_for(Self[M], M, Material2dBindGroup) -> Material2dKey[M]
 pub fn[M] Material2dPipeline::new(String?, String?) -> Self[M]
+pub fn[M] Material2dPipeline::owns_fragment_shader_handle(Self[M]) -> Bool
+pub fn[M] Material2dPipeline::owns_vertex_shader_handle(Self[M]) -> Bool
+pub fn[M : Material2d] Material2dPipeline::resource() -> @ecs.ResourceKey[Self[M]]
 pub fn[M : Material2d] Material2dPipeline::specialize(Self[M], @render_resource.RenderPipelineDescriptor, @mesh.MeshVertexBufferLayout, Material2dKey[M]) -> @render_resource.RenderPipelineDescriptor
 pub impl[M : Material2d] @app.Resource for Material2dPipeline[M]
 
@@ -133,6 +143,12 @@ pub struct Material2dPlugin[M] {
   asset_init : (() -> M)?
 }
 pub fn[M] Material2dPlugin::Material2dPlugin() -> Self[M]
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::build(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::cleanup(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::finish(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::is_unique(Self[M]) -> Bool
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::name(Self[M]) -> String
+pub fn[M : Material2d + @asset.Asset] Material2dPlugin::ready(Self[M], @app.App[@ecs.World]) -> Bool
 pub fn[M] Material2dPlugin::with_asset_init(Self[M], () -> M) -> Self[M]
 pub fn[M] Material2dPlugin::with_fragment_shader(Self[M], String) -> Self[M]
 pub fn[M] Material2dPlugin::with_vertex_shader(Self[M], String) -> Self[M]
@@ -148,16 +164,25 @@ pub(all) enum Material2dTextureSampleType {
   Float
   UInt
 } derive(Eq, @debug.Debug)
+pub fn Material2dTextureSampleType::equal(Self, Self) -> Bool
+pub fn Material2dTextureSampleType::not_equal(Self, Self) -> Bool
+pub fn Material2dTextureSampleType::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Material2dTextureViewDimension {
   D2
   D2Array
 } derive(Eq, @debug.Debug)
+pub fn Material2dTextureViewDimension::equal(Self, Self) -> Bool
+pub fn Material2dTextureViewDimension::not_equal(Self, Self) -> Bool
+pub fn Material2dTextureViewDimension::to_repr(Self) -> @debug.Repr
 
 pub struct MeshMaterial2d[M] {
   handle : @asset.Handle[M]
 }
+pub fn[M : Material2d] MeshMaterial2d::component() -> @ecs.ComponentKey[Self[M]]
+pub fn[M] MeshMaterial2d::from_json(Json, @json.JsonPath) -> Self[M] raise @json.JsonDecodeError
 pub fn[M] MeshMaterial2d::new(@asset.Handle[M]) -> Self[M]
+pub fn[M] MeshMaterial2d::to_json(Self[M]) -> Json
 pub impl[M : Material2d] @ecs.Component for MeshMaterial2d[M]
 pub impl[M] ToJson for MeshMaterial2d[M]
 pub impl[M] @json.FromJson for MeshMaterial2d[M]
@@ -171,6 +196,8 @@ pub struct PreparedMaterial2d[M] {
 }
 pub fn[M : Material2d] PreparedMaterial2d::from_material(@asset.Handle[M], M, Material2dPipeline[M]) -> Self[M]
 pub fn[M] PreparedMaterial2d::prepared_handle(@asset.Handle[M]) -> @asset.Handle[Self[M]]
+pub fn[M : Material2d] PreparedMaterial2d::render_asset_resource_debug_name() -> String
+pub fn[M : Material2d] PreparedMaterial2d::render_asset_resource_keys() -> @render.RenderAssetResourceKeys[Self[M]]
 pub impl[M : Material2d] @render.RenderAssetResource for PreparedMaterial2d[M]
 
 pub struct RenderMaterial2dInstances[M] {
@@ -181,14 +208,15 @@ pub fn[M] RenderMaterial2dInstances::contains(Self[M], @core.Entity) -> Bool
 pub fn[M] RenderMaterial2dInstances::get(Self[M], @core.Entity) -> @asset.Handle[M]?
 pub fn[M] RenderMaterial2dInstances::new() -> Self[M]
 pub fn[M] RenderMaterial2dInstances::remove(Self[M], @core.Entity) -> Unit
+pub fn[M : Material2d] RenderMaterial2dInstances::resource() -> @ecs.ResourceKey[Self[M]]
 pub fn[M] RenderMaterial2dInstances::set(Self[M], @core.Entity, @asset.Handle[M]) -> Unit
 pub impl[M : Material2d] @app.Resource for RenderMaterial2dInstances[M]
 
 pub(all) struct RenderMaterial2dResolvedMaterial {
   phase : Int
-  draw_mesh_fn : (@runtime.ExtractedMesh2d) -> Unit
+  draw_mesh_fn : (@ecs.World, @runtime.ExtractedMesh2d) -> Unit
 }
-pub fn RenderMaterial2dResolvedMaterial::draw_mesh(Self, @runtime.ExtractedMesh2d) -> Unit
+pub fn RenderMaterial2dResolvedMaterial::draw_mesh(Self, @ecs.World, @runtime.ExtractedMesh2d) -> Unit
 pub fn RenderMaterial2dResolvedMaterial::phase(Self) -> Int
 
 pub(all) enum RenderMaterial2dResolvedSlot {
@@ -205,6 +233,7 @@ pub fn RenderMaterial2dResolvedSlots::is_pending(Self, @core.Entity) -> Bool
 pub fn RenderMaterial2dResolvedSlots::is_resolved(Self, @core.Entity) -> Bool
 pub fn RenderMaterial2dResolvedSlots::new() -> Self
 pub fn RenderMaterial2dResolvedSlots::remove(Self, @core.Entity) -> Unit
+pub fn RenderMaterial2dResolvedSlots::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderMaterial2dResolvedSlots::set_pending(Self, @core.Entity) -> Unit
 pub fn RenderMaterial2dResolvedSlots::set_resolved(Self, @core.Entity, RenderMaterial2dResolvedMaterial) -> Unit
 pub impl @app.Resource for RenderMaterial2dResolvedSlots
@@ -219,4 +248,3 @@ pub(open) trait Material2d {
   fn bind_group(Self) -> Material2dBindGroup
   fn specialize(@render_resource.RenderPipelineDescriptor, @mesh.MeshVertexBufferLayout, Material2dKey[Self]) -> @render_resource.RenderPipelineDescriptor
 }
-

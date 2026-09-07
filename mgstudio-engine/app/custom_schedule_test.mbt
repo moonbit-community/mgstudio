@@ -139,7 +139,7 @@ test "app: multithreaded schedules defer Commands until the compatible batch end
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }),
     )
     .add_systems(
@@ -173,7 +173,7 @@ test "app: single-threaded schedules do not auto-apply Commands without deferred
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }),
     )
     .add_systems(
@@ -202,7 +202,7 @@ test "app: auto_insert_apply_deferred inserts apply boundary for chained deferre
   let deferred_system : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   })
   let read_system : SystemConfig[@ecs.World] = system_config_param(fn(
     query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -236,7 +236,7 @@ test "app: disabling auto_insert_apply_deferred removes automatic apply boundari
   let deferred_system : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   })
   let read_system : SystemConfig[@ecs.World] = system_config_param(fn(
     query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -271,7 +271,7 @@ test "app: chain_ignore_deferred keeps chained deferred systems in one buffer ep
   let deferred_system : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   })
   let read_system : SystemConfig[@ecs.World] = system_config_param(fn(
     query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -308,7 +308,7 @@ test "app: explicit apply_deferred_system syncs commands when auto insertion is 
   let deferred_system : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   })
   let read_system : SystemConfig[@ecs.World] = system_config_param(fn(
     query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -364,7 +364,6 @@ test "app: deferred command batches are scoped to the executing world" {
           fn(world) {
             let entity = world.spawn_empty()
             world.set_by_key(entity, schedule_batch_marker_key, ScheduleBatchMarker::{
-
             }) catch {
               _ => abort("failed to insert deferred schedule batch marker")
             }
@@ -396,7 +395,7 @@ test "app: configure_sets before_ignore_deferred preserves order without forcing
   let deferred_system : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   }).in_set(set_a)
   let read_system : SystemConfig[@ecs.World] = system_config_param(fn(
     query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -436,7 +435,7 @@ test "app: do_not_consider_ignore_deferred_before_exclusive_system" {
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }).in_set(set_a),
     )
     .add_systems(
@@ -470,7 +469,7 @@ test "app: bubble_sync_point_through_ignore_deferred_node" {
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }).in_set(set_a),
     )
     .add_systems(stage, system(fn(_world : @ecs.World) {  }).in_set(set_b))
@@ -505,7 +504,7 @@ test "app: explicit_sync_point_used_as_auto_sync_point" {
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }).in_set(set_a),
     )
     .add_systems(
@@ -550,7 +549,7 @@ test "app: conditional_explicit_sync_point_not_used_as_auto_sync_point" {
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }).in_set(set_a),
     )
     .add_systems(
@@ -601,7 +600,7 @@ test "app: conditional explicit sync point in child set is not reused as auto sy
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }).in_set(set_a),
     )
     .add_systems(
@@ -684,7 +683,7 @@ test "app: disabling apply_final_deferred keeps deferred commands pending until 
     .add_systems(
       enqueue_stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }),
     )
 
@@ -715,7 +714,7 @@ test "app: add_schedule reinserts and replaces previous schedule content" {
     .add_systems(
       stage,
       system_config_param(fn(commands : Commands) {
-        ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+        ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
       }),
     )
 
@@ -913,7 +912,7 @@ test "app: failed set run_if marks remaining set systems completed" {
 
 ///|
 test "app: runtime-invalid system is still scheduled and validated during execution" {
-  ignore(MissingRunIfParityResource::{  })
+  ignore(MissingRunIfParityResource::{ })
   let validation_kinds : Array[ErrorContextKind] = []
   let run_if_hits = Ref(0)
   let body_runs = Ref(0)
@@ -995,12 +994,12 @@ test "app: consecutive deferred chain inserts one sync point per deferred edge" 
   let command_a : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   }).named("tests.command_a")
   let command_b : SystemConfig[@ecs.World] = system_config_param(fn(
     commands : Commands,
   ) {
-    ignore(commands.spawn_component(ScheduleBatchMarker::{  }))
+    ignore(commands.spawn_component(ScheduleBatchMarker::{ }))
   }).named("tests.command_b")
   let reader : SystemConfig[@ecs.World] = system_config_param(fn(
     _query : @ecs.Query[@ecs.Read[ScheduleBatchMarker], @ecs.All],
@@ -1164,7 +1163,7 @@ test "app: ambiguity detection can be promoted to build error" {
     .set_error_handler(fn(_error, context) {
       validation_kinds.push(context.kind())
     })
-    .insert_resource(MissingRunIfParityResource::{  })
+    .insert_resource(MissingRunIfParityResource::{ })
     .add_schedule(
       Schedule::new(stage)
       .set_executor_kind(SingleThreaded)
@@ -1205,7 +1204,7 @@ test "app: allowed ambiguous resource suppresses resource ambiguity" {
     .set_error_handler(fn(_error, context) {
       validation_kinds.push(context.kind())
     })
-    .insert_resource(MissingRunIfParityResource::{  })
+    .insert_resource(MissingRunIfParityResource::{ })
     .allow_ambiguous_resource(key~)
     .add_schedule(
       Schedule::new(stage)
@@ -1232,3 +1231,6 @@ test "app: allowed ambiguous resource suppresses resource ambiguity" {
   ignore(app)
   debug_inspect(validation_kinds, content="[]")
 }
+
+///|
+extend MissingRunIfParityResource with @app.Resource::{resource}

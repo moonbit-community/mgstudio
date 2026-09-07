@@ -42,7 +42,7 @@ pub impl @ecs.Component for StepSprite with fn component() {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(StepState::{ ticks: 0 })
+  commands.insert_resource(StepState::{ ticks: 0, })
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
   ignore(
     commands.spawn(
@@ -51,7 +51,7 @@ fn setup(commands : @app.Commands) -> Unit {
           @color.Color::srgb(0.95F, 0.92F, 0.28F),
         ),
         @transform.Transform::from_xyz(-520.0F, 0.0F, 0.0F),
-        StepSprite::{  },
+        StepSprite::{ },
       ),
     ),
   )

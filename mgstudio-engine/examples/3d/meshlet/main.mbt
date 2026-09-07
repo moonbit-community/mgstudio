@@ -201,7 +201,7 @@ fn setup(world : @ecs.World) -> Unit {
     )
     |> fn(entity) {
       if x_int == 1 {
-        try! world.set_by_key(entity, bunny_wiggler_key, BunnyWiggler::{  })
+        try! world.set_by_key(entity, bunny_wiggler_key, BunnyWiggler::{ })
       }
       entity
     }

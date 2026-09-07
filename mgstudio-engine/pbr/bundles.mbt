@@ -234,7 +234,7 @@ pub fn Camera3dBundle::with_decal_config(
   self : Camera3dBundle,
   decal_config : CameraDecalConfig3d,
 ) -> Camera3dBundle {
-  { ..self, decal_config: Some(decal_config) }
+  { ..self, decal_config: Some(decal_config), }
 }
 
 ///|
@@ -242,7 +242,7 @@ pub fn Camera3dBundle::with_deferred_config(
   self : Camera3dBundle,
   deferred_config : CameraDeferredConfig3d,
 ) -> Camera3dBundle {
-  { ..self, deferred_config: Some(deferred_config) }
+  { ..self, deferred_config: Some(deferred_config), }
 }
 
 ///|
@@ -598,4 +598,12 @@ pub fn MeshMaterial3dBundle::spawn(
   loc~ : SourceLoc,
 ) -> @core.Entity {
   try! world.spawn_bundle(self, loc~)
+}
+
+///|
+pub extend Camera3dBundle with @Milky2018/mgstudio/ecs.Bundle::{insert_into}
+
+///|
+pub extend MeshMaterial3dBundle with @Milky2018/mgstudio/ecs.Bundle::{
+  insert_into,
 }

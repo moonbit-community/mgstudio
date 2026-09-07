@@ -66,4 +66,3 @@ pub using @asset {type AssetSourceId}
 pub using @asset {type AssetPath as ParsedAssetPath}
 
 // Traits
-

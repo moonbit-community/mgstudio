@@ -112,7 +112,7 @@ pub struct StandardMaterialKey {
 
 ///|
 pub fn StandardMaterialKey::empty() -> StandardMaterialKey {
-  { bits: 0UL }
+  { bits: 0UL, }
 }
 
 ///|
@@ -138,7 +138,7 @@ pub fn StandardMaterialKey::with_flag(
   self : StandardMaterialKey,
   flag : UInt64,
 ) -> StandardMaterialKey {
-  { bits: self.bits | flag }
+  { bits: self.bits | flag, }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub fn StandardMaterialKey::without_flag(
   self : StandardMaterialKey,
   flag : UInt64,
 ) -> StandardMaterialKey {
-  { bits: self.bits & (0xffffffffffffffffUL ^ flag) }
+  { bits: self.bits & (0xffffffffffffffffUL ^ flag), }
 }
 
 ///|
@@ -1141,4 +1141,20 @@ pub fn pbr_default_opaque_renderer_method_forward() -> DefaultOpaqueRendererMeth
 ///|
 pub fn pbr_default_opaque_renderer_method_deferred() -> DefaultOpaqueRendererMethod {
   DefaultOpaqueRendererMethod::deferred()
+}
+
+///|
+pub extend StandardMaterialKey with Debug::{to_repr}
+
+///|
+pub extend StandardMaterialKey with Eq::{not_equal, equal}
+
+///|
+pub extend StandardMaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

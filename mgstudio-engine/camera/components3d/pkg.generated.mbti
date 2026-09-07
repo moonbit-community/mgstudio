@@ -17,8 +17,11 @@ pub struct Camera3d {
   depth_texture_usages : Camera3dDepthTextureUsage
 } derive(ToJson, @json.FromJson)
 pub fn Camera3d::Camera3d() -> Self
+pub fn Camera3d::component() -> @ecs.ComponentKey[Self]
 pub fn Camera3d::depth_load_op(Self) -> Camera3dDepthLoadOp
 pub fn Camera3d::depth_texture_usages(Self) -> Camera3dDepthTextureUsage
+pub fn Camera3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Camera3d::to_json(Self) -> Json
 pub fn Camera3d::with_depth_texture_usages(Self, Camera3dDepthTextureUsage) -> Self
 pub impl @ecs.Component for Camera3d
 
@@ -27,13 +30,17 @@ pub enum Camera3dDepthLoadOp {
   Load
 } derive(ToJson, @json.FromJson)
 pub fn Camera3dDepthLoadOp::default() -> Self
+pub fn Camera3dDepthLoadOp::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Camera3dDepthLoadOp::to_json(Self) -> Json
 
 pub struct Camera3dDepthTextureUsage {
   bits : UInt
 } derive(ToJson, @json.FromJson)
 pub fn Camera3dDepthTextureUsage::Camera3dDepthTextureUsage() -> Self
+pub fn Camera3dDepthTextureUsage::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Camera3dDepthTextureUsage::has_texture_binding(Self) -> Bool
 pub fn Camera3dDepthTextureUsage::to_image_usage_bits(Self) -> Int
+pub fn Camera3dDepthTextureUsage::to_json(Self) -> Json
 pub fn Camera3dDepthTextureUsage::with_copy_src(Self) -> Self
 pub fn Camera3dDepthTextureUsage::with_texture_binding(Self) -> Self
 

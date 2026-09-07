@@ -58,7 +58,7 @@ fn query_data_table_row_fetch(
   table_id : Int,
   row_index : Int,
 ) -> QueryDataTableRowFetch {
-  { world, entity, table_id, row_index }
+  { world, entity, table_id, row_index, }
 }
 
 ///|
@@ -67,7 +67,7 @@ fn QueryDataTableRowFetch::planned(
   plan : QueryDataFetchPlan,
   offset : Int,
 ) -> QueryDataPlannedFetch {
-  { row: self, plan, offset }
+  { row: self, plan, offset, }
 }
 
 ///|
@@ -77,7 +77,7 @@ fn QueryDataTableRowFetch::sparse_anchor(
   plan : QueryDataFetchPlan,
   offset : Int,
 ) -> QueryDataSparseAnchorFetch {
-  { row: self, anchor_local_component_id, plan, offset }
+  { row: self, anchor_local_component_id, plan, offset, }
 }
 
 ///|
@@ -85,7 +85,7 @@ fn QueryDataPlannedFetch::with_offset(
   self : QueryDataPlannedFetch,
   offset : Int,
 ) -> QueryDataPlannedFetch {
-  { row: self.row, plan: self.plan, offset }
+  { row: self.row, plan: self.plan, offset, }
 }
 
 ///|
@@ -106,7 +106,7 @@ fn QueryDataTableBinding::with_offset(
   self : QueryDataTableBinding,
   offset : Int,
 ) -> QueryDataTableBinding {
-  { world: self.world, table_id: self.table_id, plan: self.plan, offset }
+  { world: self.world, table_id: self.table_id, plan: self.plan, offset, }
 }
 
 ///|
@@ -1130,7 +1130,7 @@ pub impl[T : Component] QueryData for ReadValue[T] with fn matches(
 ///|
 pub impl[T : Component] QueryData for ReadValue[T] with fn fetch(world, entity) {
   let key = T::component()
-  { key, value: query_data_require_component(world, entity, key) }
+  { key, value: query_data_require_component(world, entity, key), }
 }
 
 ///|
@@ -1158,7 +1158,7 @@ pub impl[T : Component] QueryData for ReadValue[T] with fn bind_table_fetch(
     if row_index < 0 || row_index >= values.length() {
       abort("ReadValue query bound table row is out of bounds")
     }
-    { key, value: values[row_index] }
+    { key, value: values[row_index], }
   }
 }
 
@@ -1423,7 +1423,7 @@ pub impl QueryData for EntityRef with fn fetch(world, entity) {
 
 ///|
 pub impl QueryData for EntityRef with fn fetch_table_row(fetch) {
-  { world: fetch.world, entity: fetch.entity }
+  { world: fetch.world, entity: fetch.entity, }
 }
 
 ///|
@@ -1473,7 +1473,7 @@ pub impl QueryData for EntityMut with fn fetch(world, entity) {
 
 ///|
 pub impl QueryData for EntityMut with fn fetch_table_row(fetch) {
-  { world: fetch.world, entity: fetch.entity }
+  { world: fetch.world, entity: fetch.entity, }
 }
 
 ///|
@@ -1612,7 +1612,7 @@ pub impl[T : Component] QueryData for Has[T] with fn matches(_world, _entity) {
 
 ///|
 pub impl[T : Component] QueryData for Has[T] with fn fetch(world, entity) {
-  { present: entity_has_component_id(world, T::component().id(), entity) }
+  { present: entity_has_component_id(world, T::component().id(), entity), }
 }
 
 ///|
@@ -1773,7 +1773,7 @@ pub impl[T : Component] QueryData for Optional[T] with fn fetch_plan_size() {
 ///|
 pub impl[T : Component] QueryData for Optional[T] with fn fetch_table_row(fetch) {
   let key = T::component()
-  { value: query_data_optional_component_value_at_fetch_location(fetch, key) }
+  { value: query_data_optional_component_value_at_fetch_location(fetch, key), }
 }
 
 ///|
@@ -3887,4 +3887,158 @@ pub impl[
   F::contiguous_compatible() &&
   G::contiguous_compatible() &&
   H::contiguous_compatible()
+}
+
+///|
+pub extend EntityMut with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend EntityRef with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend Has with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend Optional with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend Read with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend ReadValue with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
+}
+
+///|
+pub extend Write with QueryData::{
+  fetch_plan_size,
+  matches,
+  bind_table_fetch,
+  mentions_component,
+  collect_required_components,
+  fetch_table_row,
+  contiguous_compatible,
+  append_fetch_plan,
+  requires_entity_check,
+  iteration_anchor_components,
+  fetch,
+  iteration_anchor_component,
+  prepare_fetch_plan,
+  collect_access,
+  fetch_table_row_with_plan_offset,
+  is_dense,
+  matches_component_set,
+  fetch_sparse_anchor_with_plan_offset,
 }

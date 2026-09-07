@@ -23,7 +23,7 @@ pub fn LdtkJsonWithMetadata::new(
   json_data : LdtkJson,
   level_map : @hashmap.HashMap[String, LevelMetadata],
 ) -> LdtkJsonWithMetadata {
-  { json_data, level_map }
+  { json_data, level_map, }
 }
 
 ///|
@@ -112,3 +112,11 @@ pub fn LdtkJsonWithMetadata::find_loaded_level_by_level_selection(
     _ => None
   }
 }
+
+///|
+pub extend LdtkJsonWithMetadata with LevelMetadataAccessor::{
+  get_level_metadata_by_iid,
+}
+
+///|
+pub extend LdtkJsonWithMetadata with RawLevelAccessor::{root_levels, worlds}

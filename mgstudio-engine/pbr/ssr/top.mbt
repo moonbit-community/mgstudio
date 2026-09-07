@@ -27,7 +27,7 @@ pub struct ScreenSpaceReflectionsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ScreenSpaceReflectionsPlugin::ScreenSpaceReflectionsPlugin() -> ScreenSpaceReflectionsPlugin {
-  ScreenSpaceReflectionsPlugin::{  }
+  ScreenSpaceReflectionsPlugin::{ }
 }
 
 ///|
@@ -48,7 +48,7 @@ pub struct ScreenSpaceReflectionsPipelineId {
 
 ///|
 pub fn ScreenSpaceReflectionsPipelineId::ScreenSpaceReflectionsPipelineId() -> ScreenSpaceReflectionsPipelineId {
-  { id: -1 }
+  { id: -1, }
 }
 
 ///|
@@ -60,7 +60,7 @@ pub struct ScreenSpaceReflectionsPipelineKey {
 
 ///|
 pub fn ScreenSpaceReflectionsPipelineKey::ScreenSpaceReflectionsPipelineKey() -> ScreenSpaceReflectionsPipelineKey {
-  { is_hdr: false, has_environment_maps: false, has_atmosphere: false }
+  { is_hdr: false, has_environment_maps: false, has_atmosphere: false, }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub struct ScreenSpaceReflectionsPluginState {
 
 ///|
 pub fn ScreenSpaceReflectionsPluginState::ScreenSpaceReflectionsPluginState() -> ScreenSpaceReflectionsPluginState {
-  { enabled: true, pipeline_id: ScreenSpaceReflectionsPipelineId() }
+  { enabled: true, pipeline_id: ScreenSpaceReflectionsPipelineId(), }
 }
 
 ///|
@@ -216,7 +216,7 @@ pub fn pbr_ssr_uniform_with_linear_steps(
   uniform : ScreenSpaceReflectionsUniform,
   linear_steps : Int,
 ) -> ScreenSpaceReflectionsUniform {
-  { ..uniform, linear_steps: if linear_steps <= 0 { 1 } else { linear_steps } }
+  { ..uniform, linear_steps: if linear_steps <= 0 { 1 } else { linear_steps }, }
 }
 
 ///|
@@ -258,4 +258,19 @@ pub fn ssr_plugin_install_with(
       ScreenSpaceReflectionsPluginState(),
     )
   }
+}
+
+///|
+pub extend ScreenSpaceReflectionsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ScreenSpaceReflectionsPluginState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

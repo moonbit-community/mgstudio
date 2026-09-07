@@ -38,7 +38,7 @@ pub impl[P0 : SystemParam, P1 : SystemParam] SystemParam for ParamSet2[P0, P1] w
   let state1 = P1::init_state(world)
   SystemParamState::new(
     fn() raise {
-      { param0: P0::get(state0), param1: P1::get(state1), state0, state1 }
+      { param0: P0::get(state0), param1: P1::get(state1), state0, state1, }
     },
     fn(value : ParamSet2[P0, P1]) {
       P0::store(value.param0, value.state0)
@@ -71,3 +71,6 @@ pub impl[P0 : SystemParam, P1 : SystemParam] SystemParam for ParamSet2[P0, P1] w
   system_access_merge_unchecked(access, P1::access(world))
   access
 }
+
+///|
+pub extend ParamSet2 with SystemParam::{init_state, get, access, store}

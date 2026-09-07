@@ -63,7 +63,7 @@ fn setup(
     if i % 2 == 0 {
       commands.spawn(
         (
-          PhaseA::{  },
+          PhaseA::{ },
           @mesh.Mesh3d::new(mesh),
           @pbr.MeshMaterial3d::new(material)
           .with_extension_fragment_shader_path(Some(SHADER_PATH))
@@ -75,7 +75,7 @@ fn setup(
     } else {
       commands.spawn(
         (
-          PhaseB::{  },
+          PhaseB::{ },
           @mesh.Mesh3d::new(mesh),
           @pbr.MeshMaterial3d::new(material)
           .with_extension_fragment_shader_path(Some(SHADER_PATH))

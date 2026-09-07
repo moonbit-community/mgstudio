@@ -29,7 +29,7 @@ pub struct ComputePipeline {
 
 ///|
 pub fn RenderPipeline::new(value : @wgpu.RenderPipeline) -> RenderPipeline {
-  { id: next_render_pipeline_id(), value }
+  { id: next_render_pipeline_id(), value, }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub fn RenderPipeline::release(self : RenderPipeline) -> Unit {
 
 ///|
 pub fn ComputePipeline::new(value : @wgpu.ComputePipeline) -> ComputePipeline {
-  { id: next_compute_pipeline_id(), value }
+  { id: next_compute_pipeline_id(), value, }
 }
 
 ///|

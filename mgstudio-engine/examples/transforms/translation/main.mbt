@@ -31,7 +31,7 @@ impl @ecs.Component for Movable with fn component() {
 
 ///|
 fn Movable::new(spawn : @math.Vec3) -> Movable {
-  { spawn, max_distance: 5.0F, speed: 2.0F }
+  { spawn, max_distance: 5.0F, speed: 2.0F, }
 }
 
 ///|

@@ -290,3 +290,8 @@ pub fn gltf_pbr_material_handler_enabled() -> Bool {
   }
   gltf_extension_bootstrap_state.pbr_material_handler_enabled
 }
+
+///|
+pub extend GltfExtensionRuntimeState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}

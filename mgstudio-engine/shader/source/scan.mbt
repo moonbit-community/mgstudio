@@ -21,7 +21,7 @@ pub(all) struct ShaderSourceScanOptions {
 
 ///|
 pub fn ShaderSourceScanOptions::default() -> ShaderSourceScanOptions {
-  { recursive: true, extensions: [".wgsl"], exclude_prefixes: [] }
+  { recursive: true, extensions: [".wgsl"], exclude_prefixes: [], }
 }
 
 ///|
@@ -170,3 +170,9 @@ pub fn scan_shader_source_files(
   )
   files
 }
+
+///|
+pub extend ShaderSourceScanOptions with Debug::{to_repr}
+
+///|
+pub extend ShaderSourceScanOptions with Eq::{not_equal, equal}

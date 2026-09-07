@@ -52,4 +52,3 @@ pub using @math {type RayCast2d}
 pub using @math {type RayCast3d}
 
 // Traits
-

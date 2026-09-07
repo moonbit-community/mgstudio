@@ -339,7 +339,7 @@ fn render3d_lighting_with_clusterable_indices(
       }
     None => lighting.spot_light_index
   }
-  { ..lighting, point_light_index, spot_light_index }
+  { ..lighting, point_light_index, spot_light_index, }
 }
 
 ///|

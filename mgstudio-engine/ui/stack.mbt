@@ -51,7 +51,7 @@ pub struct UiStack {
 
 ///|
 pub fn UiStack::UiStack() -> UiStack {
-  { partition: [], uinodes: [] }
+  { partition: [], uinodes: [], }
 }
 
 ///|
@@ -69,3 +69,27 @@ pub fn UiStack::clear(self : UiStack) -> Unit {
   self.partition = []
   self.uinodes = []
 }
+
+///|
+pub extend GlobalZIndex with @json.FromJson::{from_json}
+
+///|
+pub extend GlobalZIndex with ToJson::{to_json}
+
+///|
+pub extend UiScale with @json.FromJson::{from_json}
+
+///|
+pub extend UiScale with ToJson::{to_json}
+
+///|
+pub extend UiStack with @json.FromJson::{from_json}
+
+///|
+pub extend UiStack with ToJson::{to_json}
+
+///|
+pub extend ZIndex with @json.FromJson::{from_json}
+
+///|
+pub extend ZIndex with ToJson::{to_json}

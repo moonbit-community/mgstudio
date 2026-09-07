@@ -22,7 +22,7 @@ pub struct CiTestingSetup {
 
 ///|
 pub fn CiTestingSetup::CiTestingSetup() -> CiTestingSetup {
-  { fixed_frame_time: None }
+  { fixed_frame_time: None, }
 }
 
 ///|
@@ -31,7 +31,7 @@ pub fn CiTestingSetup::with_fixed_frame_time(
   fixed_frame_time : @core.Duration,
 ) -> CiTestingSetup {
   self |> ignore
-  { fixed_frame_time: Some(fixed_frame_time) }
+  { fixed_frame_time: Some(fixed_frame_time), }
 }
 
 ///|
@@ -57,7 +57,7 @@ pub fn CiTestingEventOnFrame::new(
   frame : Int,
   event : CiTestingEvent,
 ) -> CiTestingEventOnFrame {
-  { frame, event }
+  { frame, event, }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub struct CiTestingConfig {
 
 ///|
 pub fn CiTestingConfig::CiTestingConfig() -> CiTestingConfig {
-  { setup: CiTestingSetup(), events: [] }
+  { setup: CiTestingSetup(), events: [], }
 }
 
 ///|
@@ -124,3 +124,9 @@ pub impl @app.Resource for CiTestingConfig with fn resource() {
 pub impl @ecs.Message for CiTestingCustomEvent with fn message() {
   ci_testing_custom_event_message_key
 }
+
+///|
+pub extend CiTestingConfig with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend CiTestingCustomEvent with @Milky2018/mgstudio/ecs.Message::{message}

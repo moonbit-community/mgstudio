@@ -158,7 +158,6 @@ fn setup_ui(world : @ecs.World) -> Unit {
     @hierarchy.Parent::new(root),
   )
   try! world.set_by_key(controls_entity, controls_text_component_key, ControlsText::{
-
   })
   try! world.set_by_key(
     controls_entity,
@@ -266,7 +265,6 @@ fn setup_scene(world : @ecs.World) -> Unit {
     @pbr.WireframeColor::new(color_lime()),
   )
   try! world.set_by_key(green_cube, color_toggle_cube_component_key, ColorToggleCube::{
-
   })
 
   let purple_cube = @pbr.MeshMaterial3dBundle::new(

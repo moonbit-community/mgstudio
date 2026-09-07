@@ -112,7 +112,7 @@ priv struct ComponentInsertTransaction {
 
 ///|
 fn component_write_transaction_state_new() -> ComponentWriteTransactionState {
-  { active: None }
+  { active: None, }
 }
 
 ///|
@@ -120,7 +120,7 @@ fn ComponentWriteTransaction::ComponentWriteTransaction(
   entity : @core.Entity,
   writes : ComponentWriteSet,
 ) -> ComponentWriteTransaction {
-  { entity_id: entity.id, writes }
+  { entity_id: entity.id, writes, }
 }
 
 ///|

@@ -57,7 +57,7 @@ pub fn MeshVertexAttribute::new(
   id : UInt64,
   format : MeshVertexFormat,
 ) -> MeshVertexAttribute {
-  { name, id: MeshVertexAttributeId::new(id), format }
+  { name, id: MeshVertexAttributeId::new(id), format, }
 }
 
 ///|
@@ -237,7 +237,7 @@ pub fn MeshAttributeData::new(
   attribute : MeshVertexAttribute,
   values : VertexAttributeValues,
 ) -> MeshAttributeData {
-  { attribute, values }
+  { attribute, values, }
 }
 
 ///|
@@ -273,7 +273,7 @@ pub fn VertexAttribute::new(
   format~ : MeshVertexFormat,
   shader_location~ : Int,
 ) -> VertexAttribute {
-  { offset, format, shader_location }
+  { offset, format, shader_location, }
 }
 
 ///|
@@ -304,7 +304,7 @@ pub fn VertexBufferLayout::new(
   step_mode~ : MeshVertexStepMode,
   attributes~ : Array[VertexAttribute],
 ) -> VertexBufferLayout {
-  { array_stride, step_mode, attributes }
+  { array_stride, step_mode, attributes, }
 }
 
 ///|
@@ -371,7 +371,7 @@ pub fn VertexAttributeDescriptor::new(
   id~ : MeshVertexAttributeId,
   name~ : String,
 ) -> VertexAttributeDescriptor {
-  { shader_location, id, name }
+  { shader_location, id, name, }
 }
 
 ///|
@@ -434,7 +434,7 @@ pub fn MeshVertexBufferLayout::new(
   attribute_ids~ : Array[MeshVertexAttributeId],
   layout~ : VertexBufferLayout,
 ) -> MeshVertexBufferLayout {
-  { attribute_ids, layout }
+  { attribute_ids, layout, }
 }
 
 ///|
@@ -543,7 +543,7 @@ pub struct MeshVertexBufferLayouts {
 
 ///|
 pub fn MeshVertexBufferLayouts::MeshVertexBufferLayouts() -> MeshVertexBufferLayouts {
-  { layouts: [] }
+  { layouts: [], }
 }
 
 ///|
@@ -611,11 +611,11 @@ pub fn MeshVertexBufferLayouts::insert(
 ) -> MeshVertexBufferLayoutRef {
   for index in 0..<self.layouts.length() {
     if self.layouts[index].equal(layout) {
-      return { index, layout: self.layouts[index] }
+      return { index, layout: self.layouts[index], }
     }
   }
   self.layouts.push(layout)
-  { index: self.layouts.length() - 1, layout }
+  { index: self.layouts.length() - 1, layout, }
 }
 
 ///|
@@ -951,3 +951,33 @@ pub fn Mesh3dGeometry::with_removed_attribute(
   ignore(self.remove_attribute(id))
   self
 }
+
+///|
+pub extend MeshVertexAttribute with Debug::{to_repr}
+
+///|
+pub extend MeshVertexAttributeId with Debug::{to_repr}
+
+///|
+pub extend MeshVertexAttributeId with Eq::{not_equal, equal}
+
+///|
+pub extend MeshVertexBufferLayout with Debug::{to_repr}
+
+///|
+pub extend MeshVertexFormat with Debug::{to_repr}
+
+///|
+pub extend MeshVertexFormat with Eq::{not_equal, equal}
+
+///|
+pub extend MeshVertexStepMode with Debug::{to_repr}
+
+///|
+pub extend MeshVertexStepMode with Eq::{not_equal, equal}
+
+///|
+pub extend VertexAttribute with Debug::{to_repr}
+
+///|
+pub extend VertexBufferLayout with Debug::{to_repr}

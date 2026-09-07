@@ -163,7 +163,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { emissive_decals: false }
+  { emissive_decals: false, }
 }
 
 ///|
@@ -183,7 +183,7 @@ priv struct SeededRng {
 
 ///|
 fn SeededRng::SeededRng() -> SeededRng {
-  { rng: @example_rng.ChaCha8Rng::seed_from_u64(19878367467712UL) }
+  { rng: @example_rng.ChaCha8Rng::seed_from_u64(19878367467712UL), }
 }
 
 ///|
@@ -203,7 +203,7 @@ priv struct DecalSpawnTimer {
 
 ///|
 impl @app.FromWorld for DecalSpawnTimer with fn from_world(_world) {
-  { timer: None }
+  { timer: None, }
 }
 
 ///|
@@ -418,7 +418,7 @@ fn spawn_decal(
   let timer = decal_spawn_timer(decal_spawn_timer_state.get()).tick(
     time.get().delta(),
   )
-  decal_spawn_timer_state.set({ timer: Some(timer) })
+  decal_spawn_timer_state.set({ timer: Some(timer), })
   if !timer.just_finished() {
     return
   }

@@ -18,4 +18,3 @@ pub impl @ecs.Component for WorkerCube
 // Type aliases
 
 // Traits
-

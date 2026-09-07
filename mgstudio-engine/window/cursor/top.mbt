@@ -60,7 +60,7 @@ pub(all) struct CursorOptions {
 
 ///|
 pub fn CursorOptions::CursorOptions() -> CursorOptions {
-  { visible: true, grab_mode: GrabNone, hit_test: true }
+  { visible: true, grab_mode: GrabNone, hit_test: true, }
 }
 
 ///|
@@ -82,3 +82,24 @@ pub impl @ecs.Component for CursorOptions with fn component() {
 pub impl @ecs.Component for CursorIcon with fn component() {
   ecs_key_cursor_icon
 }
+
+///|
+pub extend CursorGrabMode with Debug::{to_repr}
+
+///|
+pub extend CursorGrabMode with Eq::{not_equal, equal}
+
+///|
+pub extend CursorIcon with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CursorIcon with Default::{default}
+
+///|
+pub extend CursorOptions with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CursorOptions with Debug::{to_repr}
+
+///|
+pub extend CursorOptions with Eq::{not_equal, equal}

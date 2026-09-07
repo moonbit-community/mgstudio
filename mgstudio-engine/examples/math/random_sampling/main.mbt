@@ -158,7 +158,7 @@ fn setup(
   })
   world.insert_resource(SampledShape::resource(), { shape, })
   world.insert_resource(Mode::resource(), Interior)
-  world.insert_resource(MousePressed::resource(), { value: false })
+  world.insert_resource(MousePressed::resource(), { value: false, })
 
   @pbr.MeshMaterial3dBundle::new(
     @mesh.Mesh3d::new(
@@ -392,7 +392,7 @@ fn spawn_sample_point(
     @pbr.MeshMaterial3dTyped::new(point_material.handle),
     @transform.Transform::from_translation(sample),
   ).spawn(world)
-  try! world.set_by_key(entity, SamplePoint::component(), SamplePoint::{  })
+  try! world.set_by_key(entity, SamplePoint::component(), SamplePoint::{ })
 }
 
 ///|

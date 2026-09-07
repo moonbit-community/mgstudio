@@ -28,7 +28,7 @@ pub struct OitResolvePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn OitResolvePlugin::OitResolvePlugin() -> OitResolvePlugin {
-  OitResolvePlugin::{  }
+  OitResolvePlugin::{ }
 }
 
 ///|
@@ -78,7 +78,7 @@ pub fn OitSupportState::new(
   has_fragment_writable_storage? : Bool = false,
   max_storage_buffers_per_shader_stage? : Int = 0,
 ) -> OitSupportState {
-  { has_fragment_writable_storage, max_storage_buffers_per_shader_stage }
+  { has_fragment_writable_storage, max_storage_buffers_per_shader_stage, }
 }
 
 ///|
@@ -110,7 +110,7 @@ pub fn OitResolvePipeline::OitResolvePipeline() -> OitResolvePipeline {
 
 ///|
 pub fn OitResolvePipeline::new() -> OitResolvePipeline {
-  { has_view_bind_group_layout: true, has_depth_bind_group_layout: true }
+  { has_view_bind_group_layout: true, has_depth_bind_group_layout: true, }
 }
 
 ///|
@@ -151,7 +151,7 @@ pub fn OitResolvePipelineKey::new(
   } else {
     sorted_fragment_max_count
   }
-  { hdr, sorted_fragment_max_count, depth_prepass }
+  { hdr, sorted_fragment_max_count, depth_prepass, }
 }
 
 ///|
@@ -170,4 +170,23 @@ pub fn oit_resolve_pipeline_uses_depth_bind_group(
   key : OitResolvePipelineKey,
 ) -> Bool {
   !key.depth_prepass
+}
+
+///|
+pub extend OitResolvePipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend OitResolvePipelineKey with Debug::{to_repr}
+
+///|
+pub extend OitResolvePipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend OitResolvePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -114,7 +114,7 @@ pub fn Physics2dContext::cast_ray_entity(
     .cast_ray(self.rigid_bodies, self.colliders, ray, max_toi, solid) {
     Some((h, toi)) =>
       match entity_from_collider_handle(self, h) {
-        Some(e) => Some({ entity: e, toi })
+        Some(e) => Some({ entity: e, toi, })
         None => None
       }
     None => None
@@ -141,7 +141,7 @@ pub fn Physics2dContext::cast_ray_entity_with_filter(
     .cast_ray(self.rigid_bodies, self.colliders, ray, max_toi, solid) {
     Some((h, toi)) =>
       match entity_from_collider_handle(self, h) {
-        Some(e) => Some({ entity: e, toi })
+        Some(e) => Some({ entity: e, toi, })
         None => None
       }
     None => None

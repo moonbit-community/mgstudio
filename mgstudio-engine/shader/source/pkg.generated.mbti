@@ -22,11 +22,17 @@ pub fn embedded_shader_source_files() -> Array[@contract.WgslSourceFile]
 
 pub fn embedded_shader_source_required(String) -> String raise @compose.ComposerError
 
+pub fn embedded_shader_sources_generation() -> Int
+
 pub fn load_embedded_shader_source(String, String) -> Unit
 
 pub fn load_embedded_shader_source_files(Array[@contract.WgslSourceFile]) -> Unit
 
+pub fn load_embedded_shader_source_with_import_path(String, String, String) -> Unit
+
 pub fn scan_shader_source_files(String, ShaderSourceScanOptions) -> Array[@contract.WgslSourceFile] raise @fs.IOError
+
+pub fn shader_source_import_targets(String) -> Array[String]
 
 // Errors
 
@@ -37,9 +43,11 @@ pub(all) struct ShaderSourceScanOptions {
   exclude_prefixes : Array[String]
 } derive(Eq, @debug.Debug)
 pub fn ShaderSourceScanOptions::default() -> Self
+pub fn ShaderSourceScanOptions::equal(Self, Self) -> Bool
+pub fn ShaderSourceScanOptions::not_equal(Self, Self) -> Bool
+pub fn ShaderSourceScanOptions::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub using @contract {type WgslSourceFile as ShaderSourceFile}
 
 // Traits
-

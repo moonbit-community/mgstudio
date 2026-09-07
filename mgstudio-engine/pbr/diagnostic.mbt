@@ -83,7 +83,7 @@ pub struct MaterialAllocatorDiagnosticsSnapshot {
 
 ///|
 pub fn MaterialAllocatorDiagnosticsSnapshot::MaterialAllocatorDiagnosticsSnapshot() -> MaterialAllocatorDiagnosticsSnapshot {
-  { slabs: 0, slabs_size: 0, allocations: 0U }
+  { slabs: 0, slabs_size: 0, allocations: 0U, }
 }
 
 ///|

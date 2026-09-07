@@ -53,7 +53,7 @@ pub fn ColorMaterial::new(
   texture? : @asset.Handle[@asset.Image]? = None,
   uv_transform? : @transform.Affine2 = @transform.Affine2::identity(),
 ) -> ColorMaterial {
-  { color, alpha_mode, texture, uv_transform }
+  { color, alpha_mode, texture, uv_transform, }
 }
 
 ///|
@@ -150,7 +150,7 @@ pub fn ColorMaterial::with_texture(
   self : ColorMaterial,
   texture : @asset.Handle[@asset.Image],
 ) -> ColorMaterial {
-  { ..self, texture: Some(texture) }
+  { ..self, texture: Some(texture), }
 }
 
 ///|
@@ -331,7 +331,7 @@ pub struct ColorMaterialPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ColorMaterialPlugin::ColorMaterialPlugin() -> ColorMaterialPlugin {
-  ColorMaterialPlugin::{  }
+  ColorMaterialPlugin::{ }
 }
 
 ///|
@@ -387,4 +387,32 @@ pub fn color_material_mesh_material2d_component() -> @ecs.ComponentKey[
   @sprite_render_mesh2d_material.MeshMaterial2d[ColorMaterial],
 ] {
   color_material_mesh_material2d_key
+}
+
+///|
+pub extend ColorMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend ColorMaterial with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_keys,
+  specialize,
+  bind_group,
+  material2d_debug_name,
+}
+
+///|
+pub extend ColorMaterial with Default::{default}
+
+///|
+pub extend ColorMaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

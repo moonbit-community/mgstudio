@@ -811,7 +811,7 @@ pub fn ExtractedMeshletInstance::with_render_layers(
   self : ExtractedMeshletInstance,
   render_layer_mask : Int,
 ) -> ExtractedMeshletInstance {
-  { ..self, render_layer_mask: non_negative(render_layer_mask) }
+  { ..self, render_layer_mask: non_negative(render_layer_mask), }
 }
 
 ///|
@@ -827,7 +827,7 @@ pub fn ExtractedMeshletInstance::with_material_slot(
   self : ExtractedMeshletInstance,
   material_slot : Int,
 ) -> ExtractedMeshletInstance {
-  { ..self, material_slot: non_negative(material_slot) }
+  { ..self, material_slot: non_negative(material_slot), }
 }
 
 ///|

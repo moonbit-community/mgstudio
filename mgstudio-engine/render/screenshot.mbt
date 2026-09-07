@@ -107,17 +107,17 @@ let render_screenshots_prepared_resource_key : @ecs.ResourceKey[
 
 ///|
 fn PendingScreenshotEntityCaptures::PendingScreenshotEntityCaptures() -> PendingScreenshotEntityCaptures {
-  { captures: [] }
+  { captures: [], }
 }
 
 ///|
 fn CapturedScreenshots::CapturedScreenshots() -> CapturedScreenshots {
-  { captures: [] }
+  { captures: [], }
 }
 
 ///|
 fn RenderScreenshotTargets::RenderScreenshotTargets() -> RenderScreenshotTargets {
-  let targets = RenderScreenshotTargets::{ targets: Map([]) }
+  let targets = RenderScreenshotTargets::{ targets: Map([]), }
   if targets.targets.length() != 0 {
     abort("RenderScreenshotTargets must initialize empty")
   }
@@ -126,7 +126,7 @@ fn RenderScreenshotTargets::RenderScreenshotTargets() -> RenderScreenshotTargets
 
 ///|
 fn RenderScreenshotsPrepared::RenderScreenshotsPrepared() -> RenderScreenshotsPrepared {
-  let prepared = RenderScreenshotsPrepared::{ prepared: Map([]) }
+  let prepared = RenderScreenshotsPrepared::{ prepared: Map([]), }
   if prepared.prepared.length() != 0 {
     abort("RenderScreenshotsPrepared must initialize empty")
   }
@@ -144,7 +144,7 @@ pub struct ScreenshotPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ScreenshotPlugin::ScreenshotPlugin() -> ScreenshotPlugin {
-  ScreenshotPlugin::{  }
+  ScreenshotPlugin::{ }
 }
 
 ///|
@@ -159,24 +159,24 @@ pub impl @app.Plugin for ScreenshotPlugin with fn build(_self, app) {
 
 ///|
 pub fn Screenshot::window(window : @core.Entity) -> Screenshot {
-  { target: Window(Entity(window)) }
+  { target: Window(Entity(window)), }
 }
 
 ///|
 pub fn Screenshot::primary_window() -> Screenshot {
-  { target: Window(Primary) }
+  { target: Window(Primary), }
 }
 
 ///|
 pub fn Screenshot::image(image : @asset.Handle[@asset.Image]) -> Screenshot {
-  { target: Image(image) }
+  { target: Image(image), }
 }
 
 ///|
 pub fn Screenshot::texture_view(
   texture_view : ManualTextureViewHandle,
 ) -> Screenshot {
-  { target: TextureView(texture_view) }
+  { target: TextureView(texture_view), }
 }
 
 ///|
@@ -478,7 +478,7 @@ fn extract_screenshots(world : @ecs.World) -> Unit {
       continue
     }
     seen_targets.push(target_key)
-    try! (world.entity_mut(entity).insert_component(Capturing::{  }) |> ignore)
+    try! (world.entity_mut(entity).insert_component(Capturing::{ }) |> ignore)
     targets.modify(fn(state) { state.targets.set(entity, target_key) })
   }
 }
@@ -501,7 +501,7 @@ pub fn screenshot_queue_capture_requests(world : @ecs.World) -> Unit {
       continue
     }
     ensure_pending_screenshot_entity_captures(world).modify(fn(state) {
-      state.captures.push({ capture_id, entity })
+      state.captures.push({ capture_id, entity, })
     })
   }
 }
@@ -524,7 +524,7 @@ fn screenshot_collect_capture_requests(world : @ecs.World) -> Unit {
       image: @asset.Image::new(capture.width, capture.height, capture.pixels),
     })
   }
-  pending.set({ captures: remaining })
+  pending.set({ captures: remaining, })
   if completed.length() > 0 {
     ensure_captured_screenshots(world).modify(fn(state) {
       for capture in completed {
@@ -542,9 +542,9 @@ pub fn trigger_screenshots(world : @ecs.World) -> Unit {
   for capture in captures {
     let entity = capture.entity
     guard world.is_alive(entity) else { continue }
-    try! (world.entity_mut(entity).insert_component(Captured::{  }) |> ignore)
+    try! (world.entity_mut(entity).insert_component(Captured::{ }) |> ignore)
     world.trigger(
-      ScreenshotCaptured::{ entity, image: capture.image },
+      ScreenshotCaptured::{ entity, image: capture.image, },
       caller=Some("mgstudio_render::view::window::trigger_screenshots"),
     )
   }
@@ -596,4 +596,32 @@ pub fn screenshot_clear_system(world : @ecs.World) -> Unit {
       _ => ()
     }
   }
+}
+
+///|
+pub extend Captured with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Capturing with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Screenshot with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ScreenshotCaptured with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend ScreenshotPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

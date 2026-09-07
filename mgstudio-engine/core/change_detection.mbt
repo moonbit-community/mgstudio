@@ -80,7 +80,7 @@ pub struct ComponentTicks {
 
 ///|
 pub fn ComponentTicks::new(change_tick : Tick) -> ComponentTicks {
-  { added: change_tick, changed: change_tick }
+  { added: change_tick, changed: change_tick, }
 }
 
 ///|
@@ -120,7 +120,7 @@ pub struct SystemTicks {
 
 ///|
 pub fn SystemTicks::new(last_run : Tick, this_run : Tick) -> SystemTicks {
-  { last_run, this_run }
+  { last_run, this_run, }
 }
 
 ///|
@@ -136,7 +136,7 @@ pub struct SystemTickContext {
 
 ///|
 pub fn SystemTickContext::new() -> SystemTickContext {
-  { last_run: 0, this_run: 0 }
+  { last_run: 0, this_run: 0, }
 }
 
 ///|
@@ -150,5 +150,5 @@ pub fn SystemTickContext::set(
 
 ///|
 pub fn SystemTickContext::ticks(self : SystemTickContext) -> SystemTicks {
-  { last_run: self.last_run, this_run: self.this_run }
+  { last_run: self.last_run, this_run: self.this_run, }
 }

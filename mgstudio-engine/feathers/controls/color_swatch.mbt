@@ -39,7 +39,7 @@ pub fn ColorSwatchValue::ColorSwatchValue() -> ColorSwatchValue {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn color_swatch() -> (ColorSwatch, ColorSwatchValue, ColorSwatchFg) {
-  (ColorSwatch::{  }, ColorSwatchValue(), ColorSwatchFg::{  })
+  (ColorSwatch::{ }, ColorSwatchValue(), ColorSwatchFg::{ })
 }
 
 ///|
@@ -48,10 +48,22 @@ pub struct ColorSwatchPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ColorSwatchPlugin::ColorSwatchPlugin() -> ColorSwatchPlugin {
-  ColorSwatchPlugin::{  }
+  ColorSwatchPlugin::{ }
 }
 
 ///|
 pub fn color_swatch_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   ensure_controls_runtime(app)
 }
+
+///|
+pub extend ColorSwatch with Debug::{to_repr}
+
+///|
+pub extend ColorSwatch with Default::{default}
+
+///|
+pub extend ColorSwatchFg with Debug::{to_repr}
+
+///|
+pub extend ColorSwatchFg with Default::{default}

@@ -77,7 +77,7 @@ test "app identity transition: default enter and exit ignore same-state transiti
   defer lifecycle_world_73_0.close()
   let app = App::new(lifecycle_world_73_0)
     .add_plugins(@app.StatesPlugin::StatesPlugin())
-    .insert_resource(TriggerIdentityOnce::{ done: false })
+    .insert_resource(TriggerIdentityOnce::{ done: false, })
     .insert_state(TestState::A)
     .add_on_enter_system(TestState::A, on_enter_a)
     .add_on_exit_system(TestState::A, on_exit_a)
@@ -102,7 +102,7 @@ test "app identity transition: DespawnOnExit removes scoped entities" {
   defer lifecycle_world_96_0.close()
   let app = App::new(lifecycle_world_96_0)
     .add_plugins(@app.StatesPlugin::StatesPlugin())
-    .insert_resource(TriggerIdentityOnce::{ done: false })
+    .insert_resource(TriggerIdentityOnce::{ done: false, })
     .insert_state(TestState::A)
     .add_systems(Update, system_config_param(trigger_identity_transition_once))
 
@@ -110,7 +110,7 @@ test "app identity transition: DespawnOnExit removes scoped entities" {
   app
   .world()
   .set_by_key(entity, ecs_key_despawn_on_exit, DespawnOnExit::new(TestState::A))
-  app.world().set_by_key(entity, despawn_marker_key, DespawnMarker::{  })
+  app.world().set_by_key(entity, despawn_marker_key, DespawnMarker::{ })
 
   app.run_startup() |> ignore
   app.run_once() |> ignore
@@ -148,7 +148,7 @@ test "app identity transition: DespawnOnEnter removes scoped entities" {
     ecs_key_despawn_on_enter,
     DespawnOnEnter::new(TestState::B),
   )
-  app.world().set_by_key(entity, despawn_marker_key, DespawnMarker::{  })
+  app.world().set_by_key(entity, despawn_marker_key, DespawnMarker::{ })
 
   app.run_startup() |> ignore
   app.run_once() |> ignore

@@ -59,7 +59,7 @@ fn setup(commands : @app.Commands) -> Unit {
             ),
             @transform.Transform::from_xyz(x, y, 0.0F),
             @picking.Pickable::Pickable(),
-            PickableSpriteColors::{ ..colors },
+            PickableSpriteColors::{ ..colors, },
           ),
         ),
       )

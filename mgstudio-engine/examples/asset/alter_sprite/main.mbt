@@ -25,7 +25,7 @@ pub struct Bird {
 
 ///|
 pub fn Bird::normal() -> Bird {
-  { variant: Normal }
+  { variant: Normal, }
 }
 
 ///|
@@ -86,7 +86,7 @@ fn setup(
     commands.spawn(
       (
         @ecs.Name::new("Bird Left"),
-        Left::{  },
+        Left::{ },
         @sprite.Sprite::from_image(texture_left),
         @transform.Transform::from_xyz(-200.0F, 0.0F, 0.0F),
         bird_left,

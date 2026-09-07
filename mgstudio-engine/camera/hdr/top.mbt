@@ -21,7 +21,7 @@ pub struct Hdr {} derive(Eq, Debug, ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Hdr::Hdr() -> Hdr {
-  Hdr::{  }
+  Hdr::{ }
 }
 
 ///|
@@ -33,3 +33,18 @@ pub let ecs_key_hdr : @ecs.ComponentKey[Hdr] = @ecs.register_component(
 pub impl @ecs.Component for Hdr with fn component() {
   ecs_key_hdr
 }
+
+///|
+pub extend Hdr with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Hdr with @json.FromJson::{from_json}
+
+///|
+pub extend Hdr with Debug::{to_repr}
+
+///|
+pub extend Hdr with Eq::{not_equal, equal}
+
+///|
+pub extend Hdr with ToJson::{to_json}

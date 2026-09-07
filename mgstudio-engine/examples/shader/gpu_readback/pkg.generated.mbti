@@ -20,4 +20,3 @@ pub impl @app.Resource for ReadbackState
 // Type aliases
 
 // Traits
-

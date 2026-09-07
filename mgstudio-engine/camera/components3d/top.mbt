@@ -33,21 +33,23 @@ pub struct Camera3dDepthTextureUsage {
 
 ///|
 pub fn Camera3dDepthTextureUsage::Camera3dDepthTextureUsage() -> Camera3dDepthTextureUsage {
-  { bits: @asset.IMAGE_USAGE_RENDER_ATTACHMENT.reinterpret_as_uint() }
+  { bits: @asset.IMAGE_USAGE_RENDER_ATTACHMENT.reinterpret_as_uint(), }
 }
 
 ///|
 pub fn Camera3dDepthTextureUsage::with_texture_binding(
   self : Camera3dDepthTextureUsage,
 ) -> Camera3dDepthTextureUsage {
-  { bits: self.bits | @asset.IMAGE_USAGE_TEXTURE_BINDING.reinterpret_as_uint() }
+  {
+    bits: self.bits | @asset.IMAGE_USAGE_TEXTURE_BINDING.reinterpret_as_uint(),
+  }
 }
 
 ///|
 pub fn Camera3dDepthTextureUsage::with_copy_src(
   self : Camera3dDepthTextureUsage,
 ) -> Camera3dDepthTextureUsage {
-  { bits: self.bits | @asset.IMAGE_USAGE_COPY_SRC.reinterpret_as_uint() }
+  { bits: self.bits | @asset.IMAGE_USAGE_COPY_SRC.reinterpret_as_uint(), }
 }
 
 ///|
@@ -107,3 +109,24 @@ pub let ecs_key_camera3d : @ecs.ComponentKey[Camera3d] = @ecs.register_component
 pub impl @ecs.Component for Camera3d with fn component() {
   ecs_key_camera3d
 }
+
+///|
+pub extend Camera3d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Camera3d with @json.FromJson::{from_json}
+
+///|
+pub extend Camera3d with ToJson::{to_json}
+
+///|
+pub extend Camera3dDepthLoadOp with @json.FromJson::{from_json}
+
+///|
+pub extend Camera3dDepthLoadOp with ToJson::{to_json}
+
+///|
+pub extend Camera3dDepthTextureUsage with @json.FromJson::{from_json}
+
+///|
+pub extend Camera3dDepthTextureUsage with ToJson::{to_json}

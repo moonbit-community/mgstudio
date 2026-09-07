@@ -35,7 +35,7 @@ pub fn AnimationClipEvent::new(
   label : String,
   payload : String,
 ) -> AnimationClipEvent {
-  { time, label, payload, trigger: None }
+  { time, label, payload, trigger: None, }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn AnimationClipEvent::new_callback(
   time : Float,
   trigger : AnimationEventTriggerFn,
 ) -> AnimationClipEvent {
-  { time, label: "", payload: "", trigger: Some(trigger) }
+  { time, label: "", payload: "", trigger: Some(trigger), }
 }
 
 ///|
@@ -64,7 +64,7 @@ pub fn[T : AnimationEvent + @ecs.TriggerEvent] AnimationClipEvent::new_typed(
     let event_value = @ecs.TriggerEvent::set_observer_entity(event, entity)
     world.trigger(event_value, caller=Some("mgstudio.animation.trigger_events"))
   }
-  { time, label: "", payload: "", trigger: Some(trigger) }
+  { time, label: "", payload: "", trigger: Some(trigger), }
 }
 
 ///|
@@ -405,4 +405,10 @@ fn animation_emit_triggered_events(
       payload: event.payload,
     })
   }
+}
+
+///|
+pub extend AnimationTriggeredEvent with @Milky2018/mgstudio/core.Message::{
+  reader,
+  writer,
 }

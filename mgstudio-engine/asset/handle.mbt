@@ -21,7 +21,7 @@ pub struct Handle[T] {
 
 ///|
 pub fn[T] Handle::new(id : Int) -> Handle[T] {
-  { id, phantom: None }
+  { id, phantom: None, }
 }
 
 ///|
@@ -49,3 +49,9 @@ pub fn[T] Handle::asset_id(self : Handle[T]) -> AssetId[T] {
 pub fn[T] Handle::from_asset_id(asset_id : AssetId[T]) -> Handle[T] {
   Handle::new(asset_id.index())
 }
+
+///|
+pub extend Handle with @json.FromJson::{from_json}
+
+///|
+pub extend Handle with ToJson::{to_json}

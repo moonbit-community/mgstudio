@@ -104,7 +104,7 @@ fn setup(
     @math.Vec3::new(0.0F, 1.0F, 0.0F),
   )
   let lights = commands.spawn(
-    (light_transform, @visibility.Visibility::Inherited, Lights::{  }),
+    (light_transform, @visibility.Visibility::Inherited, Lights::{ }),
   )
   ignore(
     commands.spawn(

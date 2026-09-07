@@ -27,7 +27,7 @@ pub fn CustomMesh2dPipelineDescriptor::new(
   shader_path : String,
   phase? : Int = 1,
 ) -> CustomMesh2dPipelineDescriptor {
-  { shader_path, phase, specialized_pipeline_ids: HashMap([]) }
+  { shader_path, phase, specialized_pipeline_ids: HashMap([]), }
 }
 
 ///|
@@ -57,7 +57,7 @@ struct CustomMesh2dPipelineRegistrations {
 
 ///|
 pub fn CustomMesh2dPipelineRegistrations::new() -> CustomMesh2dPipelineRegistrations {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -120,7 +120,7 @@ pub struct CustomMesh2dPipelineSlots {
 
 ///|
 pub fn CustomMesh2dPipelineSlots::new() -> CustomMesh2dPipelineSlots {
-  { slots: HashMap([]) }
+  { slots: HashMap([]), }
 }
 
 ///|
@@ -216,7 +216,7 @@ pub fn[T] register_custom_mesh2d_pipeline_world(
   if world.get_resource_mut(CustomMesh2dPipelineRegistrations::resource())
     is Some(registrations) {
     registrations.modify(fn(value) {
-      value.register({ type_name, extract_slots_fn: extract_slots })
+      value.register({ type_name, extract_slots_fn: extract_slots, })
     })
   }
 }
@@ -470,7 +470,7 @@ priv struct Wireframe2dPipeline {
 
 ///|
 fn Wireframe2dPipeline::new() -> Wireframe2dPipeline {
-  { specialized_pipeline_ids: HashMap([]) }
+  { specialized_pipeline_ids: HashMap([]), }
 }
 
 ///|
@@ -588,4 +588,14 @@ fn wireframe2d_pipeline_id(
       Some(id)
     }
   }
+}
+
+///|
+pub extend CustomMesh2dPipelineRegistrations with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend CustomMesh2dPipelineSlots with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

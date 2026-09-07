@@ -38,10 +38,18 @@ pub(all) enum ButtonState {
   Pressed
   Released
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn ButtonState::equal(Self, Self) -> Bool
+pub fn ButtonState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ButtonState::is_pressed(Self) -> Bool
+pub fn ButtonState::not_equal(Self, Self) -> Bool
+pub fn ButtonState::to_json(Self) -> Json
+pub fn ButtonState::to_repr(Self) -> @debug.Repr
 
 pub(all) struct DoubleTapGesture {
 } derive(ToJson, @json.FromJson)
+pub fn DoubleTapGesture::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DoubleTapGesture::message() -> @ecs.MessageKey[Self]
+pub fn DoubleTapGesture::to_json(Self) -> Json
 pub impl @ecs.Message for DoubleTapGesture
 
 pub(all) enum Key {
@@ -61,6 +69,10 @@ pub(all) enum Key {
   Escape
   Function(Int)
 } derive(Eq, ToJson, @json.FromJson)
+pub fn Key::equal(Self, Self) -> Bool
+pub fn Key::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Key::not_equal(Self, Self) -> Bool
+pub fn Key::to_json(Self) -> Json
 
 pub(all) enum KeyCode {
   KeyA
@@ -138,14 +150,29 @@ pub(all) enum KeyCode {
   BracketRight
   Quote
 } derive(Eq, Hash, ToJson, @debug.Debug, @json.FromJson)
+pub fn KeyCode::equal(Self, Self) -> Bool
+pub fn KeyCode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn KeyCode::hash(Self) -> Int
+pub fn KeyCode::hash_combine(Self, Hasher) -> Unit
+pub fn KeyCode::not_equal(Self, Self) -> Bool
+pub fn KeyCode::to_json(Self) -> Json
+pub fn KeyCode::to_repr(Self) -> @debug.Repr
 
 pub(all) struct KeyboardCharacter {
   character : String
 } derive(ToJson, @json.FromJson)
+pub fn KeyboardCharacter::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn KeyboardCharacter::message() -> @ecs.MessageKey[Self]
+pub fn KeyboardCharacter::to_json(Self) -> Json
 pub impl @ecs.Message for KeyboardCharacter
 
 pub(all) struct KeyboardFocusLost {
 } derive(Eq, ToJson, @json.FromJson)
+pub fn KeyboardFocusLost::equal(Self, Self) -> Bool
+pub fn KeyboardFocusLost::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn KeyboardFocusLost::message() -> @ecs.MessageKey[Self]
+pub fn KeyboardFocusLost::not_equal(Self, Self) -> Bool
+pub fn KeyboardFocusLost::to_json(Self) -> Json
 pub impl @ecs.Message for KeyboardFocusLost
 
 pub(all) struct KeyboardInput {
@@ -155,6 +182,9 @@ pub(all) struct KeyboardInput {
   repeat : Bool
   text : String?
 } derive(ToJson, @json.FromJson)
+pub fn KeyboardInput::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn KeyboardInput::message() -> @ecs.MessageKey[Self]
+pub fn KeyboardInput::to_json(Self) -> Json
 pub impl @ecs.Message for KeyboardInput
 
 pub(all) enum MouseButton {
@@ -162,43 +192,70 @@ pub(all) enum MouseButton {
   Right
   Middle
 } derive(Eq, Hash, ToJson, @debug.Debug, @json.FromJson)
+pub fn MouseButton::equal(Self, Self) -> Bool
+pub fn MouseButton::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MouseButton::hash(Self) -> Int
+pub fn MouseButton::hash_combine(Self, Hasher) -> Unit
+pub fn MouseButton::not_equal(Self, Self) -> Bool
+pub fn MouseButton::to_json(Self) -> Json
+pub fn MouseButton::to_repr(Self) -> @debug.Repr
 
 pub(all) struct MouseButtonInput {
   button : MouseButton
   state : ButtonState
 } derive(ToJson, @json.FromJson)
+pub fn MouseButtonInput::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MouseButtonInput::message() -> @ecs.MessageKey[Self]
+pub fn MouseButtonInput::to_json(Self) -> Json
 pub impl @ecs.Message for MouseButtonInput
 
 pub(all) struct MouseMotion {
   delta : @math.Vec2
 } derive(ToJson, @json.FromJson)
+pub fn MouseMotion::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MouseMotion::message() -> @ecs.MessageKey[Self]
+pub fn MouseMotion::to_json(Self) -> Json
 pub impl @ecs.Message for MouseMotion
 
 pub(all) enum MouseScrollUnit {
   Line
   Pixel
 } derive(ToJson, @json.FromJson)
+pub fn MouseScrollUnit::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MouseScrollUnit::to_json(Self) -> Json
 
 pub(all) struct MouseWheel {
   unit : MouseScrollUnit
   x : Float
   y : Float
 } derive(ToJson, @json.FromJson)
+pub fn MouseWheel::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MouseWheel::message() -> @ecs.MessageKey[Self]
+pub fn MouseWheel::to_json(Self) -> Json
 pub impl @ecs.Message for MouseWheel
 
 pub(all) struct PanGesture {
   delta : @math.Vec2
 } derive(ToJson, @json.FromJson)
+pub fn PanGesture::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PanGesture::message() -> @ecs.MessageKey[Self]
+pub fn PanGesture::to_json(Self) -> Json
 pub impl @ecs.Message for PanGesture
 
 pub(all) struct PinchGesture {
   delta : Float
 } derive(ToJson, @json.FromJson)
+pub fn PinchGesture::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PinchGesture::message() -> @ecs.MessageKey[Self]
+pub fn PinchGesture::to_json(Self) -> Json
 pub impl @ecs.Message for PinchGesture
 
 pub(all) struct RotationGesture {
   delta : Float
 } derive(ToJson, @json.FromJson)
+pub fn RotationGesture::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RotationGesture::message() -> @ecs.MessageKey[Self]
+pub fn RotationGesture::to_json(Self) -> Json
 pub impl @ecs.Message for RotationGesture
 
 pub(all) struct TouchInput {
@@ -206,6 +263,9 @@ pub(all) struct TouchInput {
   phase : TouchPhase
   position : @math.Vec2
 } derive(ToJson, @json.FromJson)
+pub fn TouchInput::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TouchInput::message() -> @ecs.MessageKey[Self]
+pub fn TouchInput::to_json(Self) -> Json
 pub impl @ecs.Message for TouchInput
 
 pub(all) enum TouchPhase {
@@ -214,8 +274,9 @@ pub(all) enum TouchPhase {
   Ended
   Canceled
 } derive(ToJson, @json.FromJson)
+pub fn TouchPhase::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TouchPhase::to_json(Self) -> Json
 
 // Type aliases
 
 // Traits
-

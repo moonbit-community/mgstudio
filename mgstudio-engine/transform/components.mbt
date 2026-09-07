@@ -31,17 +31,17 @@ pub struct Affine2 {
 
 ///|
 pub fn Affine2::identity() -> Affine2 {
-  { a: 1.0F, b: 0.0F, c: 0.0F, d: 1.0F, tx: 0.0F, ty: 0.0F }
+  { a: 1.0F, b: 0.0F, c: 0.0F, d: 1.0F, tx: 0.0F, ty: 0.0F, }
 }
 
 ///|
 pub fn Affine2::from_scale(scale : @math.Vec2) -> Affine2 {
-  { a: scale.x, b: 0.0F, c: 0.0F, d: scale.y, tx: 0.0F, ty: 0.0F }
+  { a: scale.x, b: 0.0F, c: 0.0F, d: scale.y, tx: 0.0F, ty: 0.0F, }
 }
 
 ///|
 pub fn Affine2::from_translation(translation : @math.Vec2) -> Affine2 {
-  { a: 1.0F, b: 0.0F, c: 0.0F, d: 1.0F, tx: translation.x, ty: translation.y }
+  { a: 1.0F, b: 0.0F, c: 0.0F, d: 1.0F, tx: translation.x, ty: translation.y, }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub fn Affine2::mul(self : Affine2, other : Affine2) -> Affine2 {
   let d = self.b * other.c + self.d * other.d
   let tx = self.a * other.tx + self.c * other.ty + self.tx
   let ty = self.b * other.tx + self.d * other.ty + self.ty
-  { a, b, c, d, tx, ty }
+  { a, b, c, d, tx, ty, }
 }
 
 ///|
@@ -105,7 +105,7 @@ pub struct GlobalTransform {
 
 ///|
 pub fn GlobalTransform::identity() -> GlobalTransform {
-  { affine: @math.Affine3::identity() }
+  { affine: @math.Affine3::identity(), }
 }
 
 ///|
@@ -206,7 +206,7 @@ pub fn GlobalTransform::from_transform(
       transform.rotation.y == 0.0F &&
       transform.rotation.z == 0.0F &&
       transform.rotation.w == 1.0F {
-      return { affine: @math.Affine3::from_translation(transform.translation) }
+      return { affine: @math.Affine3::from_translation(transform.translation), }
     }
     return {
       affine: @math.Affine3::from_rotation_translation(
@@ -229,7 +229,7 @@ pub fn GlobalTransform::mul(
   self : GlobalTransform,
   other : GlobalTransform,
 ) -> GlobalTransform {
-  { affine: self.affine.mul(other.affine) }
+  { affine: self.affine.mul(other.affine), }
 }
 
 ///|
@@ -244,7 +244,7 @@ pub fn GlobalTransform::mul_transform(
       transform.rotation.y == 0.0F &&
       transform.rotation.z == 0.0F &&
       transform.rotation.w == 1.0F {
-      return { affine: self.affine.mul_translation(transform.translation) }
+      return { affine: self.affine.mul_translation(transform.translation), }
     }
     return {
       affine: self.affine.mul_rotation_translation(
@@ -511,7 +511,7 @@ pub fn GlobalTransform::to_transform_approx(
 
 ///|
 pub fn GlobalTransform::inverse(self : GlobalTransform) -> GlobalTransform {
-  { affine: self.affine.inverse() }
+  { affine: self.affine.inverse(), }
 }
 
 ///|
@@ -537,7 +537,7 @@ pub struct TransformTreeChanged {} derive(Eq, Debug, ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformTreeChanged::TransformTreeChanged() -> TransformTreeChanged {
-  TransformTreeChanged::{  }
+  TransformTreeChanged::{ }
 }
 
 ///|
@@ -589,3 +589,47 @@ pub let static_transform_optimizations_resource_key : @ecs.ResourceKey[
 pub impl @app.Resource for StaticTransformOptimizations with fn resource() {
   static_transform_optimizations_resource_key
 }
+
+///|
+pub extend GlobalTransform with @json.FromJson::{from_json}
+
+///|
+pub extend GlobalTransform with Default::{default}
+
+///|
+pub extend GlobalTransform with ToJson::{to_json}
+
+///|
+pub extend StaticTransformOptimizations with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend StaticTransformOptimizations with @json.FromJson::{from_json}
+
+///|
+pub extend StaticTransformOptimizations with Debug::{to_repr}
+
+///|
+pub extend StaticTransformOptimizations with Default::{default}
+
+///|
+pub extend StaticTransformOptimizations with Eq::{not_equal, equal}
+
+///|
+pub extend StaticTransformOptimizations with ToJson::{to_json}
+
+///|
+pub extend TransformTreeChanged with @json.FromJson::{from_json}
+
+///|
+pub extend TransformTreeChanged with Debug::{to_repr}
+
+///|
+pub extend TransformTreeChanged with Default::{default}
+
+///|
+pub extend TransformTreeChanged with Eq::{not_equal, equal}
+
+///|
+pub extend TransformTreeChanged with ToJson::{to_json}

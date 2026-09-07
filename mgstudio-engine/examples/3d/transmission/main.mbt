@@ -85,7 +85,7 @@ fn ExampleControls::ExampleControls(
   specular_transmission~ : Bool,
   color~ : Bool,
 ) -> ExampleControls {
-  { diffuse_transmission, specular_transmission, color }
+  { diffuse_transmission, specular_transmission, color, }
 }
 
 ///|
@@ -124,7 +124,7 @@ priv struct ExampleRandom {
 
 ///|
 fn ExampleRandom::ExampleRandom() -> ExampleRandom {
-  { rng: @random.Rand::new() }
+  { rng: @random.Rand::new(), }
 }
 
 ///|
@@ -335,7 +335,7 @@ fn setup_scene(
         @transform.Transform::from_xyz(-1.0F, 1.15F, 0.0F).with_scale(
           @math.Vec3::new(0.1F, 0.2F, 0.1F),
         ),
-        Flicker::{  },
+        Flicker::{ },
         @pbr.NotShadowCaster::NotShadowCaster(),
       ),
     ),
@@ -527,7 +527,7 @@ fn setup_scene(
           5.0F,
           true,
         ).with_radius(0.2F),
-        Flicker::{  },
+        Flicker::{ },
       ),
     ),
   )
@@ -587,7 +587,7 @@ fn setup_text(commands : @app.Commands) -> Unit {
         .with_position_type(Absolute)
         .with_top(@ui.px(12.0F))
         .with_left(@ui.px(12.0F)),
-        ExampleDisplay::{  },
+        ExampleDisplay::{ },
       ),
     ),
   )

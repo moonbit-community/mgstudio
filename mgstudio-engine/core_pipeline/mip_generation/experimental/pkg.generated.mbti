@@ -41,6 +41,9 @@ pub(all) enum DownsampleDepthPassKind {
   Early
   Late
 } derive(Eq, @debug.Debug)
+pub fn DownsampleDepthPassKind::equal(Self, Self) -> Bool
+pub fn DownsampleDepthPassKind::not_equal(Self, Self) -> Bool
+pub fn DownsampleDepthPassKind::to_repr(Self) -> @debug.Repr
 
 pub struct DownsampleDepthPipelinePairState {
   first_pipeline_ready : Bool
@@ -50,6 +53,7 @@ pub struct DownsampleDepthPipelinePairState {
 }
 pub fn DownsampleDepthPipelinePairState::DownsampleDepthPipelinePairState() -> Self
 pub fn DownsampleDepthPipelinePairState::new(first_pipeline_ready? : Bool, second_pipeline_ready? : Bool, first_multisample_pipeline_ready? : Bool, second_multisample_pipeline_ready? : Bool) -> Self
+pub fn DownsampleDepthPipelinePairState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DownsampleDepthPipelinePairState
 
 pub struct DownsampleDepthViewState {
@@ -70,9 +74,14 @@ pub fn ExperimentalDepthMipGenerationNode::label(Self) -> String
 pub struct ExperimentalMipGeneration {
 }
 pub fn ExperimentalMipGeneration::ExperimentalMipGeneration() -> Self
+pub fn ExperimentalMipGeneration::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ExperimentalMipGeneration::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ExperimentalMipGeneration::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ExperimentalMipGeneration::is_unique(Self) -> Bool
+pub fn ExperimentalMipGeneration::name(Self) -> String
+pub fn ExperimentalMipGeneration::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ExperimentalMipGeneration
 
 // Type aliases
 
 // Traits
-

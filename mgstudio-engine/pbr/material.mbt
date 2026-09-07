@@ -58,7 +58,7 @@ pub struct MaterialsPlugin {
 
 ///|
 pub fn MaterialsPlugin::MaterialsPlugin() -> MaterialsPlugin {
-  { debug_flags: RenderDebugFlags() }
+  { debug_flags: RenderDebugFlags(), }
 }
 
 ///|
@@ -91,7 +91,7 @@ pub struct PendingMeshMaterialQueues {
 
 ///|
 pub fn PendingMeshMaterialQueues::PendingMeshMaterialQueues() -> PendingMeshMaterialQueues {
-  { queues: PendingQueues() }
+  { queues: PendingQueues(), }
 }
 
 ///|
@@ -152,7 +152,7 @@ pub impl @app.Resource for PendingMeshMaterialQueues with fn resource() {
 
 ///|
 pub fn MaterialsPluginState::MaterialsPluginState() -> MaterialsPluginState {
-  { debug_flags: RenderDebugFlags() }
+  { debug_flags: RenderDebugFlags(), }
 }
 
 ///|
@@ -164,7 +164,7 @@ pub fn MaterialsPluginState::new() -> MaterialsPluginState {
 pub fn MaterialsPluginState::from_plugin(
   plugin : MaterialsPlugin,
 ) -> MaterialsPluginState {
-  { debug_flags: plugin.debug_flags }
+  { debug_flags: plugin.debug_flags, }
 }
 
 ///|
@@ -853,4 +853,19 @@ pub fn render3d_material_properties_for_standard_material(
     }
   }
   properties
+}
+
+///|
+pub extend MaterialsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PendingMeshMaterialQueues with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

@@ -39,7 +39,7 @@ pub impl @ecs.Component for AtmosphereEnvironmentMap with fn component() {
 
 ///|
 pub fn AtmosphereEnvironmentMap::AtmosphereEnvironmentMap() -> AtmosphereEnvironmentMap {
-  { environment_map: None, size: @math.UVec2::new(512, 512) }
+  { environment_map: None, size: @math.UVec2::new(512, 512), }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn pbr_atmosphere_environment_map(
   environment_map : @asset.Handle[@asset.Image]?,
   size : @math.UVec2,
 ) -> AtmosphereEnvironmentMap {
-  { environment_map, size: pbr_validate_atmosphere_environment_map_size(size) }
+  { environment_map, size: pbr_validate_atmosphere_environment_map_size(size), }
 }
 
 ///|
@@ -187,4 +187,9 @@ pub fn prepare_atmosphere_probe_components(world : @ecs.World) -> Unit {
       )
     }
   })
+}
+
+///|
+pub extend AtmosphereEnvironmentMap with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

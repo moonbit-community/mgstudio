@@ -145,7 +145,7 @@ pub impl ToJson for RigidBody3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RigidBody3d with fn from_json(json, path) {
-  { body_type: rigid_body_type_from_json(json, path) }
+  { body_type: rigid_body_type_from_json(json, path), }
 }
 
 ///|
@@ -270,7 +270,7 @@ pub impl ToJson for Collider3d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Collider3d with fn from_json(json, path) {
   let (shape, sensor) : (ColliderShape3d, Bool) = @json.from_json(json, path~)
-  { shape, sensor }
+  { shape, sensor, }
 }
 
 ///|
@@ -280,7 +280,7 @@ pub impl ToJson for ActiveEvents3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveEvents3d with fn from_json(json, path) {
-  { events: active_events_from_json(json, path) }
+  { events: active_events_from_json(json, path), }
 }
 
 ///|
@@ -293,7 +293,7 @@ pub impl @json.FromJson for ContactForceEventThreshold3d with fn from_json(
   json,
   path,
 ) {
-  { threshold: @json.from_json(json, path~) }
+  { threshold: @json.from_json(json, path~), }
 }
 
 ///|
@@ -303,7 +303,7 @@ pub impl ToJson for ActiveCollisionTypes3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveCollisionTypes3d with fn from_json(json, path) {
-  { types: active_collision_types_from_json(json, path) }
+  { types: active_collision_types_from_json(json, path), }
 }
 
 ///|
@@ -313,7 +313,7 @@ pub impl ToJson for ActiveHooks3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveHooks3d with fn from_json(json, path) {
-  { hooks: active_hooks_from_json(json, path) }
+  { hooks: active_hooks_from_json(json, path), }
 }
 
 ///|
@@ -324,7 +324,7 @@ pub impl ToJson for Velocity3d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Velocity3d with fn from_json(json, path) {
   let (linvel, angvel) : (@math.Vec3, @math.Vec3) = @json.from_json(json, path~)
-  { linvel, angvel }
+  { linvel, angvel, }
 }
 
 ///|
@@ -334,7 +334,7 @@ pub impl ToJson for RapierBodyHandle3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RapierBodyHandle3d with fn from_json(json, path) {
-  { handle: rigid_body_handle_from_json(json, path) }
+  { handle: rigid_body_handle_from_json(json, path), }
 }
 
 ///|
@@ -344,7 +344,7 @@ pub impl ToJson for RapierColliderHandle3d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RapierColliderHandle3d with fn from_json(json, path) {
-  { handle: collider_handle3d_from_json(json, path) }
+  { handle: collider_handle3d_from_json(json, path), }
 }
 
 ///|
@@ -411,3 +411,81 @@ pub impl @json.FromJson for Physics3dContext with fn from_json(json, path) {
   let id : Int = @json.from_json(json, path~)
   physics3d_context_serde_values.get(id).unwrap_or(Physics3dContext::new())
 }
+
+///|
+pub extend ActiveCollisionTypes3d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveCollisionTypes3d with ToJson::{to_json}
+
+///|
+pub extend ActiveEvents3d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveEvents3d with ToJson::{to_json}
+
+///|
+pub extend ActiveHooks3d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveHooks3d with ToJson::{to_json}
+
+///|
+pub extend Collider3d with @json.FromJson::{from_json}
+
+///|
+pub extend Collider3d with ToJson::{to_json}
+
+///|
+pub extend ColliderShape3d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderShape3d with ToJson::{to_json}
+
+///|
+pub extend ContactForceEventThreshold3d with @json.FromJson::{from_json}
+
+///|
+pub extend ContactForceEventThreshold3d with ToJson::{to_json}
+
+///|
+pub extend Physics3dConfig with @json.FromJson::{from_json}
+
+///|
+pub extend Physics3dConfig with ToJson::{to_json}
+
+///|
+pub extend Physics3dContext with @json.FromJson::{from_json}
+
+///|
+pub extend Physics3dContext with ToJson::{to_json}
+
+///|
+pub extend Physics3dEvents with @json.FromJson::{from_json}
+
+///|
+pub extend Physics3dEvents with ToJson::{to_json}
+
+///|
+pub extend RapierBodyHandle3d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierBodyHandle3d with ToJson::{to_json}
+
+///|
+pub extend RapierColliderHandle3d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierColliderHandle3d with ToJson::{to_json}
+
+///|
+pub extend RigidBody3d with @json.FromJson::{from_json}
+
+///|
+pub extend RigidBody3d with ToJson::{to_json}
+
+///|
+pub extend Velocity3d with @json.FromJson::{from_json}
+
+///|
+pub extend Velocity3d with ToJson::{to_json}

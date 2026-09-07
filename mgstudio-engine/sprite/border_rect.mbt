@@ -27,15 +27,21 @@ pub fn BorderRect::new(
   top : Float,
   bottom : Float,
 ) -> BorderRect {
-  { left, right, top, bottom }
+  { left, right, top, bottom, }
 }
 
 ///|
 pub fn BorderRect::square(value : Float) -> BorderRect {
-  { left: value, right: value, top: value, bottom: value }
+  { left: value, right: value, top: value, bottom: value, }
 }
 
 ///|
 pub fn BorderRect::BorderRect() -> BorderRect {
   BorderRect::square(0.0F)
 }
+
+///|
+pub extend BorderRect with @json.FromJson::{from_json}
+
+///|
+pub extend BorderRect with ToJson::{to_json}

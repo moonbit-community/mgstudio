@@ -18,7 +18,7 @@ pub struct VisibilityPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn VisibilityPlugin::VisibilityPlugin() -> VisibilityPlugin {
-  VisibilityPlugin::{  }
+  VisibilityPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for VisibilityPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for VisibilityPlugin with fn build(_self, app) {
   visibility_plugin(app)
+}
+
+///|
+pub extend VisibilityPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

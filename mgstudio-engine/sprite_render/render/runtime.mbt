@@ -1723,7 +1723,7 @@ fn render2d_window_target_info(
   if scale_factor <= 0.0F {
     scale_factor = 1.0F
   }
-  Some({ size: @math.IVec2::new(width, height), scale_factor })
+  Some({ size: @math.IVec2::new(width, height), scale_factor, })
 }
 
 ///|
@@ -2365,14 +2365,14 @@ fn render2d_extract_camera_entity_ecs(
     } else {
       target_info.scale_factor
     }
-    computed = { target_size: target_info.physical_size, scale_factor }
+    computed = { target_size: target_info.physical_size, scale_factor, }
   } else if render2d_target_info(source_world, target) is Some(info) {
     let scale_factor = if info.scale_factor <= 0.0F {
       1.0F
     } else {
       info.scale_factor
     }
-    computed = { target_size: info.size, scale_factor }
+    computed = { target_size: info.size, scale_factor, }
   }
   let extracted_camera : ExtractedCamera2d = {
     entity,
@@ -2855,7 +2855,7 @@ pub fn SceneCullContext::new(
   half_width : Float,
   half_height : Float,
 ) -> SceneCullContext {
-  { center_x, center_y, cosv, sinv, half_width, half_height }
+  { center_x, center_y, cosv, sinv, half_width, half_height, }
 }
 
 ///|
@@ -3526,7 +3526,7 @@ fn[M] draw_material2d_scene_phase_items_for_layers(
   }
   ignore(sort_opaque_scene_draw_items(opaque_items))
   ignore(sort_transparent_scene_draw_items(transparent_items))
-  { opaque_items, transparent_items }
+  { opaque_items, transparent_items, }
 }
 
 ///|
@@ -3739,7 +3739,7 @@ fn draw_resolved_scene_phase_items_for_layers(
   }
   ignore(sort_opaque_scene_draw_items(opaque_items))
   ignore(sort_transparent_scene_draw_items(transparent_items))
-  { opaque_items, transparent_items }
+  { opaque_items, transparent_items, }
 }
 
 ///|
@@ -4154,7 +4154,7 @@ fn extracted_mesh2d_item(
 ) -> ExtractedMesh2d {
   {
     entity: phase_entity_ref_for_main(entity),
-    payload: { mesh_id, transform, layers, wireframe, wireframe_color },
+    payload: { mesh_id, transform, layers, wireframe, wireframe_color, },
   }
 }
 
@@ -4471,7 +4471,7 @@ test "render2d: queue counts keep overlay UI isolated per camera pass" {
       deband_dither_enabled: false,
       color_grading: None,
       contrast_adaptive_sharpening: None,
-      computed: { target_size: @math.IVec2::new(640, 360), scale_factor: 1.0F },
+      computed: { target_size: @math.IVec2::new(640, 360), scale_factor: 1.0F, },
     })
     rs.cameras.push({
       entity: camera_b,
@@ -4490,7 +4490,7 @@ test "render2d: queue counts keep overlay UI isolated per camera pass" {
       deband_dither_enabled: false,
       color_grading: None,
       contrast_adaptive_sharpening: None,
-      computed: { target_size: @math.IVec2::new(640, 360), scale_factor: 1.0F },
+      computed: { target_size: @math.IVec2::new(640, 360), scale_factor: 1.0F, },
     })
     rs.prepared_camera_indices.clear()
     rs.prepared_camera_indices.push(0)
@@ -6584,7 +6584,7 @@ pub struct Render2dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Render2dPlugin::Render2dPlugin() -> Render2dPlugin {
-  Render2dPlugin::{  }
+  Render2dPlugin::{ }
 }
 
 ///|
@@ -6593,7 +6593,7 @@ pub struct Render2dEcsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Render2dEcsPlugin::Render2dEcsPlugin() -> Render2dEcsPlugin {
-  Render2dEcsPlugin::{  }
+  Render2dEcsPlugin::{ }
 }
 
 ///|
@@ -6712,4 +6712,24 @@ fn render2d_plugin_ecs_install(
     .insert_resource(render2d_diagnostics_resource_key, diagnostics)
     configure_render2d_render_sub_app_ecs(sub_app)
   })
+}
+
+///|
+pub extend Render2dEcsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend Render2dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

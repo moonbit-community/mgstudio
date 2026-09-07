@@ -136,12 +136,12 @@ fn Mesh3dDownsampleDepthPipeline::new(
 
 ///|
 fn Mesh3dPreprocessPipelineKey::direct() -> Mesh3dPreprocessPipelineKey {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
 fn Mesh3dPreprocessPipelineKey::frustum_culling() -> Mesh3dPreprocessPipelineKey {
-  { bits: MESH3D_PREPROCESS_KEY_FRUSTUM_CULLING }
+  { bits: MESH3D_PREPROCESS_KEY_FRUSTUM_CULLING, }
 }
 
 ///|

@@ -38,7 +38,7 @@ pub struct OverrideCursor {
 
 ///|
 pub fn DefaultCursor::DefaultCursor() -> DefaultCursor {
-  { cursor: System("default") }
+  { cursor: System("default"), }
 }
 
 ///|
@@ -48,7 +48,7 @@ pub impl @app.Resource for DefaultCursor with fn resource() {
 
 ///|
 pub fn OverrideCursor::OverrideCursor() -> OverrideCursor {
-  { cursor: None }
+  { cursor: None, }
 }
 
 ///|
@@ -65,7 +65,7 @@ let cursor_icon_plugin_marker_key : @ecs.ResourceKey[CursorIconPluginMarker] = @
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CursorIconPlugin::CursorIconPlugin() -> CursorIconPlugin {
-  CursorIconPlugin::{  }
+  CursorIconPlugin::{ }
 }
 
 ///|
@@ -76,7 +76,16 @@ pub fn cursor_icon_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   } else {
     app
     .world()
-    .insert_resource(cursor_icon_plugin_marker_key, CursorIconPluginMarker::{  })
+    .insert_resource(cursor_icon_plugin_marker_key, CursorIconPluginMarker::{ })
     app.init_resource(fn() { DefaultCursor::DefaultCursor() })
   }
 }
+
+///|
+pub extend DefaultCursor with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend EntityCursor with Debug::{to_repr}
+
+///|
+pub extend EntityCursor with Eq::{not_equal, equal}

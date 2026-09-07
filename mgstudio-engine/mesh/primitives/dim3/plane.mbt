@@ -30,7 +30,7 @@ pub(all) struct PlaneMeshBuilder {
 
 ///|
 pub fn PlaneMeshBuilder::PlaneMeshBuilder() -> PlaneMeshBuilder {
-  { plane: Plane3d(), subdivisions: 0 }
+  { plane: Plane3d(), subdivisions: 0, }
 }
 
 ///|
@@ -91,7 +91,7 @@ pub fn PlaneMeshBuilder::subdivisions(
   self : PlaneMeshBuilder,
   subdivisions : Int,
 ) -> PlaneMeshBuilder {
-  { plane: self.plane, subdivisions }
+  { plane: self.plane, subdivisions, }
 }
 
 ///|
@@ -106,7 +106,7 @@ pub impl MeshBuilder for PlaneMeshBuilder with fn build(self) {
 
 ///|
 pub impl Meshable for @math.Plane3d with fn mesh(self) {
-  PlaneMeshBuilder::{ plane: self, subdivisions: 0 }.build()
+  PlaneMeshBuilder::{ plane: self, subdivisions: 0, }.build()
 }
 
 ///|

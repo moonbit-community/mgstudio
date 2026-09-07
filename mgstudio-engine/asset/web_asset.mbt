@@ -22,7 +22,7 @@ pub(all) struct WebAssetPlugin {
 
 ///|
 pub fn WebAssetPlugin::WebAssetPlugin() -> WebAssetPlugin {
-  { silence_startup_warning: false }
+  { silence_startup_warning: false, }
 }
 
 ///|
@@ -30,7 +30,7 @@ pub fn WebAssetPlugin::with_silence_startup_warning(
   _self : WebAssetPlugin,
   enabled : Bool,
 ) -> WebAssetPlugin {
-  { silence_startup_warning: enabled }
+  { silence_startup_warning: enabled, }
 }
 
 ///|
@@ -75,4 +75,14 @@ pub impl @app.Plugin for WebAssetPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for WebAssetPlugin with fn build(self, app) {
   web_asset_plugin(app, plugin=self)
+}
+
+///|
+pub extend WebAssetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

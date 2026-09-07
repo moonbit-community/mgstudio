@@ -43,7 +43,7 @@ pub(all) struct ConeMeshBuilder {
 
 ///|
 pub fn ConeMeshBuilder::ConeMeshBuilder() -> ConeMeshBuilder {
-  { cone: Cone(), resolution: 32, anchor: ConeAnchor::default() }
+  { cone: Cone(), resolution: 32, anchor: ConeAnchor::default(), }
 }
 
 ///|
@@ -52,12 +52,12 @@ pub fn ConeMeshBuilder::new(
   height : Float,
   resolution : Int,
 ) -> ConeMeshBuilder {
-  { cone: @math.Cone::new(radius, height), resolution, anchor: MidPoint }
+  { cone: @math.Cone::new(radius, height), resolution, anchor: MidPoint, }
 }
 
 ///|
 pub fn ConeMeshBuilder::from_cone(cone : @math.Cone) -> ConeMeshBuilder {
-  { cone, resolution: 32, anchor: ConeAnchor::default() }
+  { cone, resolution: 32, anchor: ConeAnchor::default(), }
 }
 
 ///|
@@ -65,7 +65,7 @@ pub fn ConeMeshBuilder::resolution(
   self : ConeMeshBuilder,
   resolution : Int,
 ) -> ConeMeshBuilder {
-  { cone: self.cone, resolution, anchor: self.anchor }
+  { cone: self.cone, resolution, anchor: self.anchor, }
 }
 
 ///|
@@ -73,7 +73,7 @@ pub fn ConeMeshBuilder::anchor(
   self : ConeMeshBuilder,
   anchor : ConeAnchor,
 ) -> ConeMeshBuilder {
-  { cone: self.cone, resolution: self.resolution, anchor }
+  { cone: self.cone, resolution: self.resolution, anchor, }
 }
 
 ///|
@@ -196,3 +196,12 @@ pub fn cone_mesh_with_base_anchor(
 ) -> @mesh.Mesh3dGeometry {
   cone_mesh_with_anchor(shape, resolution, Base)
 }
+
+///|
+pub extend ConeAnchor with Debug::{to_repr}
+
+///|
+pub extend ConeAnchor with Default::{default}
+
+///|
+pub extend ConeAnchor with Eq::{not_equal, equal}

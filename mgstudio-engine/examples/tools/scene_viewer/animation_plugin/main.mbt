@@ -43,7 +43,7 @@ fn setup(world : @ecs.World) -> Unit {
         @mesh.Mesh3d::new(mesh),
         @pbr.MeshMaterial3dTyped::new(material),
         @transform.Transform::identity(),
-        Spin::{ speed: 0.8F },
+        Spin::{ speed: 0.8F, },
       ),
     ),
   )

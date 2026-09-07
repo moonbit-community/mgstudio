@@ -45,7 +45,7 @@ fn setup(
   commands : @app.Commands,
   asset_server : @app.Res[@asset.AssetServer],
 ) -> Unit {
-  commands.insert_resource(ClickCounter::{ value: 0 })
+  commands.insert_resource(ClickCounter::{ value: 0, })
   commands.spawn(
     (@camera_components2d.Camera2d::Camera2d(), @camera_camera.Camera::Camera()),
   )
@@ -93,7 +93,7 @@ fn setup(
   commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      CounterLabel::{  },
+      CounterLabel::{ },
       @text.Text::new("Clicks: 0"),
       @text.TextFont::TextFont().with_font(font).with_font_size(24.0F),
       @text.TextColor::new(@color.Color::srgb(0.9F, 0.9F, 0.9F)),
@@ -108,7 +108,7 @@ fn setup(
       _pointer : @app.OnPointer[@app.PointerClick],
       counter : @app.ResMut[ClickCounter],
     ) {
-      counter.set({ value: counter.get().value + 1 })
+      counter.set({ value: counter.get().value + 1, })
     }),
   )
 }

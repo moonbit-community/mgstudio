@@ -45,4 +45,3 @@ pub(all) enum SelectedSectionColorGradingOption {
 // Type aliases
 
 // Traits
-

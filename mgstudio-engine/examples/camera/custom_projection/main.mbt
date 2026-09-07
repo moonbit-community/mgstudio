@@ -65,7 +65,7 @@ impl @camera_projection3d.CameraProjection3d for ObliquePerspectiveProjection wi
   width,
   height,
 ) {
-  { ..self, perspective: self.perspective.update(width, height) }
+  { ..self, perspective: self.perspective.update(width, height), }
 }
 
 ///|

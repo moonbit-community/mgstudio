@@ -112,7 +112,7 @@ pub struct TextPipeline {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TextPipeline::TextPipeline() -> TextPipeline {
-  TextPipeline::{  }
+  TextPipeline::{ }
 }
 
 ///|
@@ -204,11 +204,11 @@ fn build_text_buffer(
   let mut text = instance.content
   let spans : Array[TextSpanRange] = []
   let mut cursor = text.length()
-  spans.push({ start: 0, length: cursor })
+  spans.push({ start: 0, length: cursor, })
   for span in instance.spans {
     let content = span.span.content
     let length = content.length()
-    spans.push({ start: cursor, length })
+    spans.push({ start: cursor, length, })
     text = text + content
     cursor = cursor + length
   }
@@ -375,7 +375,7 @@ fn text_mark_all_instances_for_rerender() -> Unit {
     text_state.texts[i] = {
       ..instance,
       layout_dirty: true,
-      computed: { ..instance.computed, needs_rerender: true },
+      computed: { ..instance.computed, needs_rerender: true, },
     }
   }
   text_runtime_mark_layout_dirty()
@@ -644,7 +644,7 @@ fn text_layout_needs_update(instance : TextInstance) -> Bool {
 ///|
 fn text_update_layout(instance : TextInstance) -> TextInstance {
   if !text_layout_needs_update(instance) {
-    return { ..instance, layout_dirty: false }
+    return { ..instance, layout_dirty: false, }
   }
   let logical_viewport_size = text_current_logical_viewport_size(instance)
   let rem_size = text_runtime_state.rem_size

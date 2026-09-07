@@ -53,7 +53,7 @@ fn setup(world : @ecs.World) -> Unit {
       @transform.Transform::identity(),
     ),
   )
-  try! world.set_by_key(sprite, my_component_key, MyComponent::{  })
+  try! world.set_by_key(sprite, my_component_key, MyComponent::{ })
 }
 
 ///|
@@ -97,3 +97,6 @@ fn main {
   .add_component_observer2(react_on_removal)
   .run()
 }
+
+///|
+extend MyComponent with @Milky2018/mgstudio/ecs.Component::{component}

@@ -37,7 +37,7 @@ fn spawn_primitive(
       (
         @mesh.Mesh3d::new(mesh),
         @pbr.MeshMaterial3dTyped::new(material),
-        Spin::{  },
+        Spin::{ },
         @transform.Transform::from_xyz(x, 1.0F, 0.0F),
       ),
     ),

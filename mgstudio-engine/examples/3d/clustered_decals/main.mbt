@@ -84,7 +84,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { selection: Camera, drag_mode: Move }
+  { selection: Camera, drag_mode: Move, }
 }
 
 ///|
@@ -165,7 +165,7 @@ pub(all) struct CustomDecalExtension {}
 ///|
 #warnings("-unnecessary_annotation")
 fn CustomDecalExtension::CustomDecalExtension() -> CustomDecalExtension {
-  CustomDecalExtension::{  }
+  CustomDecalExtension::{ }
 }
 
 ///|
@@ -474,7 +474,7 @@ fn spawn_help_text(commands : @app.Commands, app_status : AppStatus) -> Unit {
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
         .with_left(Px(12.0F)),
-        HelpText::{  },
+        HelpText::{ },
       ),
     ),
   )

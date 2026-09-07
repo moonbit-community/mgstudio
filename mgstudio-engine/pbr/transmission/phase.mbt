@@ -143,3 +143,9 @@ pub fn transmissive3d_render_step_ranges(
   let steps = if transmission.steps <= 0 { 1 } else { transmission.steps }
   transmissive3d_split_range(items.length(), steps)
 }
+
+///|
+pub extend Transmissive3d with @json.FromJson::{from_json}
+
+///|
+pub extend Transmissive3d with ToJson::{to_json}

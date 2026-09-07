@@ -30,7 +30,7 @@ fn ComponentRemoveTransaction::ComponentRemoveTransaction(
   entity : @core.Entity,
   caller : String?,
 ) -> ComponentRemoveTransaction {
-  { entity, caller, removals: [] }
+  { entity, caller, removals: [], }
 }
 
 ///|
@@ -46,7 +46,7 @@ fn ComponentRemoveTransaction::add(
   definition_id : Int,
   local_id : Int,
 ) -> Unit {
-  self.removals.push({ definition_id, local_id })
+  self.removals.push({ definition_id, local_id, })
 }
 
 ///|

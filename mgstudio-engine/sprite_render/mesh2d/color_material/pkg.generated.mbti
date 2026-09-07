@@ -34,10 +34,18 @@ pub struct ColorMaterial {
 }
 pub fn ColorMaterial::ColorMaterial() -> Self
 pub fn ColorMaterial::alpha_mode(Self) -> @material.AlphaMode2d
+pub fn ColorMaterial::asset_as_image(Self) -> @image.Image?
+pub fn ColorMaterial::asset_debug_name() -> String
+pub fn ColorMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
+pub fn ColorMaterial::bind_group(Self) -> @material.Material2dBindGroup
 pub fn ColorMaterial::color(Self) -> @color.Color
+pub fn ColorMaterial::default() -> Self
 pub fn ColorMaterial::from_color(@color.Color) -> Self
 pub fn ColorMaterial::from_image(@asset.Handle[@image.Image]) -> Self
+pub fn ColorMaterial::material2d_debug_name() -> String
+pub fn ColorMaterial::material2d_keys() -> @material.Material2dKeys[Self]
 pub fn ColorMaterial::new(@color.Color, @material.AlphaMode2d, texture? : @asset.Handle[@image.Image]?, uv_transform? : @transform.Affine2) -> Self
+pub fn ColorMaterial::specialize(@render_resource.RenderPipelineDescriptor, @mesh.MeshVertexBufferLayout, @material.Material2dKey[Self]) -> @render_resource.RenderPipelineDescriptor
 pub fn ColorMaterial::texture(Self) -> @asset.Handle[@image.Image]?
 pub fn ColorMaterial::uv_transform(Self) -> @transform.Affine2
 pub fn ColorMaterial::with_alpha_mode(Self, @material.AlphaMode2d) -> Self
@@ -50,6 +58,12 @@ pub impl Default for ColorMaterial
 pub struct ColorMaterialPlugin {
 }
 pub fn ColorMaterialPlugin::ColorMaterialPlugin() -> Self
+pub fn ColorMaterialPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ColorMaterialPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ColorMaterialPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ColorMaterialPlugin::is_unique(Self) -> Bool
+pub fn ColorMaterialPlugin::name(Self) -> String
+pub fn ColorMaterialPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ColorMaterialPlugin
 
 // Type aliases
@@ -60,4 +74,3 @@ pub(open) trait IntoColorMaterial {
 }
 pub impl IntoColorMaterial for @asset.Handle[@image.Image]
 pub impl IntoColorMaterial for @color.Color
-

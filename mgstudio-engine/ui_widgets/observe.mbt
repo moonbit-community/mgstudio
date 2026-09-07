@@ -86,3 +86,41 @@ pub fn[E : @ecs.TriggerEvent] observe(
 ) -> @app.EntityCommands {
   commands.observe_fallible(observer)
 }
+
+///|
+pub extend Checkable with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Checkable with @json.FromJson::{from_json}
+
+///|
+pub extend Checkable with ToJson::{to_json}
+
+///|
+pub extend Checked with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Checked with @json.FromJson::{from_json}
+
+///|
+pub extend Checked with ToJson::{to_json}
+
+///|
+pub extend InteractionDisabled with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend InteractionDisabled with @json.FromJson::{from_json}
+
+///|
+pub extend InteractionDisabled with ToJson::{to_json}
+
+///|
+pub extend Pressed with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Pressed with @json.FromJson::{from_json}
+
+///|
+pub extend Pressed with ToJson::{to_json}

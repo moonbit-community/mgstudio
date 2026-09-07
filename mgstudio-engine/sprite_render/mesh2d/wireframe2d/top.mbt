@@ -71,7 +71,7 @@ pub struct Wireframe2d {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Wireframe2d::Wireframe2d() -> Wireframe2d {
-  Wireframe2d::{  }
+  Wireframe2d::{ }
 }
 
 ///|
@@ -89,7 +89,7 @@ pub struct NoWireframe2d {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoWireframe2d::NoWireframe2d() -> NoWireframe2d {
-  NoWireframe2d::{  }
+  NoWireframe2d::{ }
 }
 
 ///|
@@ -105,7 +105,7 @@ pub struct Wireframe2dColor {
 
 ///|
 pub fn Wireframe2dColor::Wireframe2dColor() -> Wireframe2dColor {
-  { color: Color::white() }
+  { color: Color::white(), }
 }
 
 ///|
@@ -183,7 +183,7 @@ pub struct Wireframe2dMaterial {
 
 ///|
 pub fn Wireframe2dMaterial::Wireframe2dMaterial() -> Wireframe2dMaterial {
-  { color: Color::white() }
+  { color: Color::white(), }
 }
 
 ///|
@@ -248,7 +248,7 @@ pub struct WireframeEntitiesNeedingSpecialization {
 
 ///|
 pub fn WireframeEntitiesNeedingSpecialization::WireframeEntitiesNeedingSpecialization() -> WireframeEntitiesNeedingSpecialization {
-  { changed: [], removed: [] }
+  { changed: [], removed: [], }
 }
 
 ///|
@@ -274,7 +274,7 @@ pub struct Wireframe2dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Wireframe2dPlugin::Wireframe2dPlugin() -> Wireframe2dPlugin {
-  Wireframe2dPlugin::{  }
+  Wireframe2dPlugin::{ }
 }
 
 ///|
@@ -289,7 +289,7 @@ pub impl @app.Plugin for Wireframe2dPlugin with fn build(_self, app) {
 
 ///|
 pub fn Wireframe2dConfig::Wireframe2dConfig() -> Wireframe2dConfig {
-  { global: false, default_color: Color::white() }
+  { global: false, default_color: Color::white(), }
 }
 
 ///|
@@ -297,7 +297,7 @@ pub fn Wireframe2dConfig::new(
   global : Bool,
   default_color : Color,
 ) -> Wireframe2dConfig {
-  { global, default_color }
+  { global, default_color, }
 }
 
 ///|
@@ -557,4 +557,70 @@ pub fn wireframe2d_material_color(
       }
     None => Color::white()
   }
+}
+
+///|
+pub extend GlobalWireframeMaterial with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Mesh2dWireframe with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoWireframe2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoWireframe2d with @json.FromJson::{from_json}
+
+///|
+pub extend NoWireframe2d with ToJson::{to_json}
+
+///|
+pub extend Wireframe2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Wireframe2d with @json.FromJson::{from_json}
+
+///|
+pub extend Wireframe2d with ToJson::{to_json}
+
+///|
+pub extend Wireframe2dColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Wireframe2dColor with @json.FromJson::{from_json}
+
+///|
+pub extend Wireframe2dColor with ToJson::{to_json}
+
+///|
+pub extend Wireframe2dConfig with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Wireframe2dConfig with @json.FromJson::{from_json}
+
+///|
+pub extend Wireframe2dConfig with ToJson::{to_json}
+
+///|
+pub extend Wireframe2dMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend Wireframe2dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend WireframeEntitiesNeedingSpecialization with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

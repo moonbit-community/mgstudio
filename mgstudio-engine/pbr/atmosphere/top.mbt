@@ -48,13 +48,13 @@ pub fn ExtractedAtmosphere::ExtractedAtmosphere(
   medium : @asset.Handle[@light.ScatteringMedium],
   world_to_atmosphere : @math.Affine3,
 ) -> ExtractedAtmosphere {
-  { inner_radius, outer_radius, ground_albedo, medium, world_to_atmosphere }
+  { inner_radius, outer_radius, ground_albedo, medium, world_to_atmosphere, }
 }
 
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AtmospherePlugin::AtmospherePlugin() -> AtmospherePlugin {
-  AtmospherePlugin::{  }
+  AtmospherePlugin::{ }
 }
 
 ///|
@@ -260,4 +260,19 @@ fn extract_atmosphere_from_worlds(
       settings.value(),
     )
   })
+}
+
+///|
+pub extend AtmospherePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ExtractedAtmosphere with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

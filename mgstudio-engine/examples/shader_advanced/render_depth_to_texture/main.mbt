@@ -71,7 +71,7 @@ fn setup(
     )
   commands.spawn(
     (
-      OffscreenObject::{  },
+      OffscreenObject::{ },
       @mesh.Mesh3d::new(offscreen_mesh),
       @pbr.MeshMaterial3dTyped::new(offscreen_material),
       @transform.Transform::identity(),

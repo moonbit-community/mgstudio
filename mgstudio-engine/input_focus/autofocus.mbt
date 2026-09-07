@@ -36,3 +36,12 @@ pub fn on_auto_focus_added(world : @ecs.World, entity : @core.Entity) -> Unit {
     None => ()
   }
 }
+
+///|
+pub extend AutoFocus with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AutoFocus with Debug::{to_repr}
+
+///|
+pub extend AutoFocus with Default::{default}

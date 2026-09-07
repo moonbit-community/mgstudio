@@ -18,4 +18,3 @@ pub(all) enum ExampleModel {
 // Type aliases
 
 // Traits
-

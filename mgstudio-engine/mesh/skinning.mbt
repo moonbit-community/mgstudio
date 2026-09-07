@@ -27,7 +27,7 @@ pub fn MeshJointIndices::new(
   z : Int,
   w : Int,
 ) -> MeshJointIndices {
-  { x, y, z, w }
+  { x, y, z, w, }
 }
 
 ///|
@@ -74,7 +74,7 @@ pub fn Influence::new(
   joint_index : JointIndex,
   joint_weight : Float,
 ) -> Influence {
-  { vertex_index, joint_index, joint_weight }
+  { vertex_index, joint_index, joint_weight, }
 }
 
 ///|
@@ -157,7 +157,7 @@ pub fn InfluenceIterator::new(
       }
     }
   }
-  { influences, cursor: 0 }
+  { influences, cursor: 0, }
 }
 
 ///|
@@ -184,7 +184,7 @@ pub struct JointAabb {
 
 ///|
 pub fn JointAabb::new(center : @math.Vec3, half_size : @math.Vec3) -> JointAabb {
-  { center, half_size }
+  { center, half_size, }
 }
 
 ///|
@@ -226,7 +226,7 @@ priv struct AabbAccumulator {
 
 ///|
 fn AabbAccumulator::new() -> AabbAccumulator {
-  { has_value: false, min: @math.Vec3::zero(), max: @math.Vec3::zero() }
+  { has_value: false, min: @math.Vec3::zero(), max: @math.Vec3::zero(), }
 }
 
 ///|
@@ -332,7 +332,7 @@ pub struct SkinnedMeshBounds {
 
 ///|
 pub fn SkinnedMeshBounds::SkinnedMeshBounds() -> SkinnedMeshBounds {
-  { aabbs: [], aabb_index_to_joint_index: [] }
+  { aabbs: [], aabb_index_to_joint_index: [], }
 }
 
 ///|
@@ -340,7 +340,7 @@ pub fn SkinnedMeshBounds::new(
   aabbs : Array[JointAabb],
   aabb_index_to_joint_index : Array[JointIndex],
 ) -> SkinnedMeshBounds {
-  { aabbs, aabb_index_to_joint_index }
+  { aabbs, aabb_index_to_joint_index, }
 }
 
 ///|
@@ -696,7 +696,7 @@ pub fn MeshCustomAttributeVec3::new_with_attribute(
   attribute : MeshVertexAttribute,
   values : Array[@math.Vec3],
 ) -> MeshCustomAttributeVec3 {
-  { attribute, values }
+  { attribute, values, }
 }
 
 ///|
@@ -1256,3 +1256,21 @@ pub fn SkinningMat4::write_row_major_f32(
   out[base_index + 14] = self.m32
   out[base_index + 15] = self.m33
 }
+
+///|
+pub extend Influence with Debug::{to_repr}
+
+///|
+pub extend Influence with Eq::{not_equal, equal}
+
+///|
+pub extend InfluenceIterator with Debug::{to_repr}
+
+///|
+pub extend JointAabb with ToJson::{to_json}
+
+///|
+pub extend JointIndex with Debug::{to_repr}
+
+///|
+pub extend JointIndex with Eq::{not_equal, equal}

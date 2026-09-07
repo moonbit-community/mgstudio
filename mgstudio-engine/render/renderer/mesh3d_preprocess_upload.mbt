@@ -798,7 +798,7 @@ fn mesh3d_preprocess_view_uniform_bytes(
     let plane = if i < view.frustum_planes.length() {
       view.frustum_planes[i]
     } else {
-      { normal_x: 0.0F, normal_y: 0.0F, normal_z: 0.0F, distance: 0.0F }
+      { normal_x: 0.0F, normal_y: 0.0F, normal_z: 0.0F, distance: 0.0F, }
     }
     for word in mesh3d_preprocess_frustum_plane_words(plane) {
       words.push(word)

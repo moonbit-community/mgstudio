@@ -117,7 +117,7 @@ test "ecs table batch: Has visits absent and present table rows" {
   defer world.close()
   let absent = world.spawn_empty()
   let present = world.spawn()
-  try! world.set_by_key(present, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(present, table_batch_position_key, { value: 1, })
   let query : Query[Has[TableBatchPosition], All] = query(world)
   let mut absent_value : Bool? = None
   let mut present_value : Bool? = None
@@ -167,7 +167,7 @@ test "ecs table batch: empty table rows survive component table migration" {
   defer world.close()
   let migrating = world.spawn_empty()
   let stable = world.spawn_empty()
-  try! world.set_by_key(migrating, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(migrating, table_batch_position_key, { value: 1, })
   debug_inspect(
     try! world.remove_by_key(migrating, table_batch_position_key),
     content="true",
@@ -223,16 +223,16 @@ test "ecs table batch: dense write preserves filters and change detection" {
   let world = World::new()
   defer world.close()
   let changed_entity = try! world.spawn_bundle(
-    (TableBatchPosition::{ value: 1 }, TableBatchVelocity::{ value: 10 }),
+    (TableBatchPosition::{ value: 1, }, TableBatchVelocity::{ value: 10, }),
   )
   let bypassed_entity = try! world.spawn_bundle(
-    (TableBatchPosition::{ value: 2 }, TableBatchVelocity::{ value: 20 }),
+    (TableBatchPosition::{ value: 2, }, TableBatchVelocity::{ value: 20, }),
   )
   let excluded_entity = try! world.spawn_bundle(
     (
-      TableBatchPosition::{ value: 3 },
-      TableBatchVelocity::{ value: 30 },
-      TableBatchExcluded::{  },
+      TableBatchPosition::{ value: 3, },
+      TableBatchVelocity::{ value: 30, },
+      TableBatchExcluded::{ },
     ),
   )
   world.increment_change_tick() |> ignore
@@ -284,8 +284,8 @@ test "ecs table batch: bound change writer marks only selected rows" {
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_position_key, { value: 1 })
-  try! world.set_by_key(second, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(first, table_batch_position_key, { value: 1, })
+  try! world.set_by_key(second, table_batch_position_key, { value: 2, })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
   let write_query : Query[Write[TableBatchPosition], All] = query(world)
@@ -318,7 +318,7 @@ test "panic ecs table batch: escaped change writer is invalid" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_position_key, { value: 1, })
   let query : Query[Write[TableBatchPosition], All] = query(world)
   let mut escaped : TableBatchChangeWriter? = None
 
@@ -337,8 +337,8 @@ test "ecs table batch: read view exposes complete live column" {
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_velocity_key, { value: 10 })
-  try! world.set_by_key(second, table_batch_velocity_key, { value: 20 })
+  try! world.set_by_key(first, table_batch_velocity_key, { value: 10, })
+  try! world.set_by_key(second, table_batch_velocity_key, { value: 20, })
   let query : Query[ReadValue[TableBatchVelocity], All] = query(world)
   let seen : Array[Int] = []
 
@@ -362,8 +362,8 @@ test "ecs table batch: entity view exposes complete live table" {
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_velocity_key, { value: 10 })
-  try! world.set_by_key(second, table_batch_velocity_key, { value: 20 })
+  try! world.set_by_key(first, table_batch_velocity_key, { value: 10, })
+  try! world.set_by_key(second, table_batch_velocity_key, { value: 20, })
   let query : Query[ReadValue[TableBatchVelocity], All] = query(world)
   let seen : Array[Int] = []
 
@@ -384,8 +384,8 @@ test "ecs table batch: update_inplace replaces value components and marks change
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_value_position_key, { value: 1 })
-  try! world.set_by_key(second, table_batch_value_position_key, { value: 2 })
+  try! world.set_by_key(first, table_batch_value_position_key, { value: 1, })
+  try! world.set_by_key(second, table_batch_value_position_key, { value: 2, })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
@@ -394,7 +394,7 @@ test "ecs table batch: update_inplace replaces value components and marks change
     let positions = batch.write(table_batch_value_position_key).unwrap()
     positions.update_inplace(fn(values) {
       for row_index in 0..<values.length() {
-        values[row_index] = { value: values[row_index].value + 10 }
+        values[row_index] = { value: values[row_index].value + 10, }
       }
     })
   })
@@ -423,8 +423,8 @@ test "ecs table batch: update_inplace bypass preserves change ticks" {
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_value_position_key, { value: 1 })
-  try! world.set_by_key(second, table_batch_value_position_key, { value: 2 })
+  try! world.set_by_key(first, table_batch_value_position_key, { value: 1, })
+  try! world.set_by_key(second, table_batch_value_position_key, { value: 2, })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
@@ -433,7 +433,7 @@ test "ecs table batch: update_inplace bypass preserves change ticks" {
     let positions = batch.write(table_batch_value_position_key).unwrap()
     positions.update_inplace_bypass_change_detection(fn(values) {
       for row_index in 0..<values.length() {
-        values[row_index] = { value: values[row_index].value + 10 }
+        values[row_index] = { value: values[row_index].value + 10, }
       }
     })
   })
@@ -461,14 +461,14 @@ test "panic ecs table batch: escaped update view cannot write after callback" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1, })
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
   let mut escaped : TableBatchMutValues[TableBatchValuePosition]? = None
 
   try! query.for_each_table(fn(batch) {
     let positions = batch.write(table_batch_value_position_key).unwrap()
     positions.update_inplace(fn(values) { escaped = Some(values) })
-    escaped.unwrap()[0] = { value: 99 }
+    escaped.unwrap()[0] = { value: 99, }
   })
 }
 
@@ -477,7 +477,7 @@ test "panic ecs table batch: escaped update view cannot write a reused row" {
   let world = World::new()
   defer world.close()
   let original = world.spawn()
-  try! world.set_by_key(original, table_batch_value_position_key, { value: 1 })
+  try! world.set_by_key(original, table_batch_value_position_key, { value: 1, })
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
   let mut escaped : TableBatchMutValues[TableBatchValuePosition]? = None
 
@@ -493,7 +493,7 @@ test "panic ecs table batch: escaped update view cannot write a reused row" {
   try! world.set_by_key(replacement, table_batch_value_position_key, {
     value: 2,
   })
-  escaped.unwrap()[0] = { value: 99 }
+  escaped.unwrap()[0] = { value: 99, }
 }
 
 ///|
@@ -501,7 +501,7 @@ test "panic ecs table batch: escaped update view cannot read after callback" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1, })
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
   let mut escaped : TableBatchMutValues[TableBatchValuePosition]? = None
 
@@ -517,7 +517,7 @@ test "panic ecs table batch: escaped bypass update view is invalid" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1, })
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
   let mut escaped : TableBatchMutValues[TableBatchValuePosition]? = None
 
@@ -527,7 +527,7 @@ test "panic ecs table batch: escaped bypass update view is invalid" {
       escaped = Some(values)
     })
   })
-  escaped.unwrap()[0] = { value: 99 }
+  escaped.unwrap()[0] = { value: 99, }
 }
 
 ///|
@@ -535,13 +535,13 @@ test "panic ecs table batch: mutable values reject rows beyond live column" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_value_position_key, { value: 1, })
   let query : Query[Write[TableBatchValuePosition], All] = query(world)
 
   try! query.for_each_table(fn(batch) {
     let positions = batch.write(table_batch_value_position_key).unwrap()
     positions.update_inplace_bypass_change_detection(fn(values) {
-      values[values.length()] = { value: 99 }
+      values[values.length()] = { value: 99, }
     })
   })
 }
@@ -552,13 +552,13 @@ test "ecs table batch: writes preserve component replacement finalizers" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1 })
+  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1, })
   let query : Query[Write[TableBatchFinalized], All] = query(world)
 
   try! query.for_each_table(fn(batch) {
     let values = batch.write(table_batch_finalized_key).unwrap()
-    values.set(0, { id: 2 })
-    values.bypass_change_detection(0, fn(_value) { { id: 3 } })
+    values.set(0, { id: 2, })
+    values.bypass_change_detection(0, fn(_value) { { id: 3, } })
   })
 
   debug_inspect(
@@ -573,7 +573,7 @@ test "ecs table batch: bypass preserves same-reference ownership" {
   table_batch_finalized_values.clear()
   let world = World::new()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1 })
+  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1, })
   let query : Query[Write[TableBatchFinalized], All] = query(world)
 
   try! query.for_each_table(fn(batch) {
@@ -594,7 +594,7 @@ test "panic ecs table batch: update_inplace rejects custom finalizers" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1 })
+  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1, })
   let query : Query[Write[TableBatchFinalized], All] = query(world)
 
   try! query.for_each_table(fn(batch) {
@@ -608,7 +608,7 @@ test "panic ecs table batch: update_inplace rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_position_key, { value: 1, })
   let query : Query[Write[TableBatchPosition], Changed[TableBatchPosition]] = query_filtered(
     world,
     Changed::new(table_batch_position_key),
@@ -627,7 +627,7 @@ test "panic ecs table batch: read view rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_velocity_key, { value: 10 })
+  try! world.set_by_key(entity, table_batch_velocity_key, { value: 10, })
   let query : Query[ReadValue[TableBatchVelocity], Changed[TableBatchVelocity]] = query_filtered(
     world,
     Changed::new(table_batch_velocity_key),
@@ -648,7 +648,7 @@ test "panic ecs table batch: entity view rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_velocity_key, { value: 10 })
+  try! world.set_by_key(entity, table_batch_velocity_key, { value: 10, })
   let query : Query[ReadValue[TableBatchVelocity], Changed[TableBatchVelocity]] = query_filtered(
     world,
     Changed::new(table_batch_velocity_key),
@@ -666,7 +666,7 @@ test "panic ecs table batch: update_inplace bypass rejects custom finalizers" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1 })
+  try! world.set_by_key(entity, table_batch_finalized_key, { id: 1, })
   let query : Query[Write[TableBatchFinalized], All] = query(world)
 
   try! query.for_each_table(fn(batch) {
@@ -680,7 +680,7 @@ test "panic ecs table batch: update_inplace bypass rejects filtered row batches"
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_position_key, { value: 1, })
   let query : Query[Write[TableBatchPosition], Changed[TableBatchPosition]] = query_filtered(
     world,
     Changed::new(table_batch_position_key),
@@ -700,11 +700,13 @@ test "panic ecs table batch: filtered write rejects an unmatched physical row" {
   defer world.close()
   let changed_entity = world.spawn()
   let unchanged_entity = world.spawn()
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1 })
-  try! world.set_by_key(unchanged_entity, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1, })
+  try! world.set_by_key(unchanged_entity, table_batch_position_key, {
+    value: 2,
+  })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11, })
   let tick_context = @core.SystemTickContext::new()
   tick_context.set(@core.SystemTicks::new(1, 2))
   world.set_tick_context(tick_context)
@@ -717,7 +719,7 @@ test "panic ecs table batch: filtered write rejects an unmatched physical row" {
       let positions = batch.write(table_batch_position_key).unwrap()
       try! rows.for_each(fn(row_index) {
         let unmatched_row = if row_index == 0 { 1 } else { 0 }
-        positions.set(unmatched_row, { value: 99 })
+        positions.set(unmatched_row, { value: 99, })
       })
     }),
   )
@@ -729,11 +731,13 @@ test "ecs table batch: filtered write permits the matching physical row" {
   defer world.close()
   let changed_entity = world.spawn()
   let unchanged_entity = world.spawn()
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1 })
-  try! world.set_by_key(unchanged_entity, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1, })
+  try! world.set_by_key(unchanged_entity, table_batch_position_key, {
+    value: 2,
+  })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11, })
   let tick_context = @core.SystemTickContext::new()
   tick_context.set(@core.SystemTicks::new(1, 2))
   world.set_tick_context(tick_context)
@@ -747,7 +751,7 @@ test "ecs table batch: filtered write permits the matching physical row" {
     let positions = batch.write(table_batch_position_key).unwrap()
     try! rows.for_each(fn(row_index) {
       visited.val = visited.val + 1
-      positions.set(row_index, { value: 21 })
+      positions.set(row_index, { value: 21, })
     })
   })
 
@@ -769,11 +773,13 @@ test "panic ecs table batch: filtered change writer rejects an unmatched row" {
   defer world.close()
   let changed_entity = world.spawn()
   let unchanged_entity = world.spawn()
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1 })
-  try! world.set_by_key(unchanged_entity, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 1, })
+  try! world.set_by_key(unchanged_entity, table_batch_position_key, {
+    value: 2,
+  })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11, })
   let tick_context = @core.SystemTickContext::new()
   tick_context.set(@core.SystemTicks::new(1, 2))
   world.set_tick_context(tick_context)
@@ -801,8 +807,8 @@ test "ecs table batch: filtered row authorization restores after nested exit" {
   defer world.close()
   let first = world.spawn()
   let second = world.spawn()
-  try! world.set_by_key(first, table_batch_position_key, { value: 1 })
-  try! world.set_by_key(second, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(first, table_batch_position_key, { value: 1, })
+  try! world.set_by_key(second, table_batch_position_key, { value: 2, })
   let query : Query[Write[TableBatchPosition], All] = query(world)
   let outer_visits = Ref(0)
   let nested_visits = Ref(0)
@@ -841,17 +847,17 @@ test "ecs table batch: filtered rows preserve Changed Added Or semantics" {
   let world = World::new()
   defer world.close()
   let changed_entity = try! world.spawn_bundle(
-    (TableBatchPosition::{ value: 1 }, TableBatchVelocity::{ value: 10 }),
+    (TableBatchPosition::{ value: 1, }, TableBatchVelocity::{ value: 10, }),
   )
   let added_entity = world.spawn()
-  try! world.set_by_key(added_entity, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(added_entity, table_batch_position_key, { value: 2, })
   let unchanged_entity = try! world.spawn_bundle(
-    (TableBatchPosition::{ value: 3 }, TableBatchVelocity::{ value: 30 }),
+    (TableBatchPosition::{ value: 3, }, TableBatchVelocity::{ value: 30, }),
   )
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
-  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11 })
-  try! world.set_by_key(added_entity, table_batch_velocity_key, { value: 20 })
+  try! world.set_by_key(changed_entity, table_batch_position_key, { value: 11, })
+  try! world.set_by_key(added_entity, table_batch_velocity_key, { value: 20, })
   let tick_context = @core.SystemTickContext::new()
   tick_context.set(@core.SystemTicks::new(1, 2))
   world.set_tick_context(tick_context)
@@ -895,10 +901,10 @@ test "ecs table batch: unavailable dense filter preserves row fallback" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, table_batch_position_key, { value: 1 })
+  try! world.set_by_key(entity, table_batch_position_key, { value: 1, })
   world.increment_change_tick() |> ignore
   world.increment_change_tick() |> ignore
-  try! world.set_by_key(entity, table_batch_position_key, { value: 2 })
+  try! world.set_by_key(entity, table_batch_position_key, { value: 2, })
   let tick_context = @core.SystemTickContext::new()
   tick_context.set(@core.SystemTicks::new(1, 2))
   world.set_tick_context(tick_context)

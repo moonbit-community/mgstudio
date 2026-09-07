@@ -19,9 +19,11 @@ pub fn cas_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn cas_plugin_with(@app.App[@ecs.World], CasPlugin) -> @app.App[@ecs.World]
 
-pub fn[T] cas_register_camera_component_key(@ecs.ComponentKey[T]) -> Unit
+pub fn[T] cas_register_camera_component_key(@ecs.World, @ecs.ComponentKey[T]) -> Unit
 
 pub fn cas_update_runtime_state(@ecs.World) -> Unit
+
+pub fn draw_contrast_adaptive_sharpening(@ecs.World, Int, Float, Bool) -> Bool
 
 pub let ecs_key_cas_runtime_state : @ecs.ResourceKey[CasRuntimeState]
 
@@ -33,6 +35,12 @@ pub fn register_embedded_wgsl_sources() -> Unit
 pub struct CasPlugin {
 }
 pub fn CasPlugin::CasPlugin() -> Self
+pub fn CasPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CasPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CasPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CasPlugin::is_unique(Self) -> Bool
+pub fn CasPlugin::name(Self) -> String
+pub fn CasPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CasPlugin
 
 pub struct CasRuntimeState {
@@ -41,12 +49,20 @@ pub struct CasRuntimeState {
   denoise_camera_count : Int
 } derive(Eq, @debug.Debug)
 pub fn CasRuntimeState::CasRuntimeState() -> Self
+pub fn CasRuntimeState::equal(Self, Self) -> Bool
+pub fn CasRuntimeState::not_equal(Self, Self) -> Bool
+pub fn CasRuntimeState::resource() -> @ecs.ResourceKey[Self]
+pub fn CasRuntimeState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for CasRuntimeState
 
 pub struct CasUniform {
   sharpness : Float
 } derive(Eq, @debug.Debug)
 pub fn CasUniform::CasUniform() -> Self
+pub fn CasUniform::component() -> @ecs.ComponentKey[Self]
+pub fn CasUniform::equal(Self, Self) -> Bool
+pub fn CasUniform::not_equal(Self, Self) -> Bool
+pub fn CasUniform::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for CasUniform
 
 pub struct ContrastAdaptiveSharpening {
@@ -55,6 +71,10 @@ pub struct ContrastAdaptiveSharpening {
   denoise : Bool
 } derive(Eq, @debug.Debug)
 pub fn ContrastAdaptiveSharpening::ContrastAdaptiveSharpening() -> Self
+pub fn ContrastAdaptiveSharpening::component() -> @ecs.ComponentKey[Self]
+pub fn ContrastAdaptiveSharpening::equal(Self, Self) -> Bool
+pub fn ContrastAdaptiveSharpening::not_equal(Self, Self) -> Bool
+pub fn ContrastAdaptiveSharpening::to_repr(Self) -> @debug.Repr
 pub fn ContrastAdaptiveSharpening::with_denoise(Self, Bool) -> Self
 pub fn ContrastAdaptiveSharpening::with_enabled(Self, Bool) -> Self
 pub fn ContrastAdaptiveSharpening::with_sharpening_strength(Self, Float) -> Self
@@ -64,9 +84,12 @@ pub struct DenoiseCas {
   enabled : Bool
 } derive(Eq, @debug.Debug)
 pub fn DenoiseCas::DenoiseCas() -> Self
+pub fn DenoiseCas::component() -> @ecs.ComponentKey[Self]
+pub fn DenoiseCas::equal(Self, Self) -> Bool
+pub fn DenoiseCas::not_equal(Self, Self) -> Bool
+pub fn DenoiseCas::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for DenoiseCas
 
 // Type aliases
 
 // Traits
-

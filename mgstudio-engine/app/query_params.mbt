@@ -187,7 +187,7 @@ priv struct QueryParamState {
 
 ///|
 fn query_param_state_new() -> QueryParamState {
-  { cache: @ecs.QueryCache::new() }
+  { cache: @ecs.QueryCache::new(), }
 }
 
 ///|
@@ -291,7 +291,7 @@ pub impl[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] SystemParam for S
     fn() raise {
       let query : @ecs.Query[D, F] = query_param_query_from_state(state)
       let value = query.require_single()
-      { value, query }
+      { value, query, }
     },
     fn(value : Single[D, F]) {
       query_param_store_query_state(value.query, state)
@@ -387,3 +387,9 @@ pub impl[D : @ecs.QueryData, F : FromWorld + @ecs.QueryFilter] SystemParam for P
   access.add_query_access(data_access, filter_access)
   access
 }
+
+///|
+pub extend Populated with SystemParam::{init_state, get, access, store}
+
+///|
+pub extend Single with SystemParam::{init_state, access, store}

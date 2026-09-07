@@ -35,7 +35,7 @@ fn ui_pipelines_owner(world : @ecs.World) -> UiPipelines {
   match world.get_resource(ui_pipelines_resource_key) {
     Some(owner) => owner
     None => {
-      let owner = UiPipelines::{ specialized_pipelines: [] }
+      let owner = UiPipelines::{ specialized_pipelines: [], }
       world.insert_resource(ui_pipelines_resource_key, owner)
       owner
     }
@@ -58,7 +58,7 @@ fn ui_cached_pipeline_id(
     }
   }
   let id = cache.queue_render_pipeline(descriptor)
-  owner.specialized_pipelines.push({ key, id })
+  owner.specialized_pipelines.push({ key, id, })
   Some(id)
 }
 

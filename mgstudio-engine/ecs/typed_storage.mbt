@@ -79,7 +79,7 @@ fn[T] TypedComponentStorage::ensure_dense_column(
   self : TypedComponentStorage[T],
   table_id : Int,
 ) -> DenseComponentColumn[T] {
-  self.dense_columns_by_table.get_or_init(table_id, fn() { { values: [] } })
+  self.dense_columns_by_table.get_or_init(table_id, fn() { { values: [], } })
 }
 
 ///|

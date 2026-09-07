@@ -129,7 +129,7 @@ test "render3d: Camera3dBundle stores custom projection behavior" {
   defer world.close()
   let bundle = Camera3dBundle::new_with_projection(
     Camera(),
-    Projection::custom(CameraBundleCustomProjection3d::{ marker: 42.0F }),
+    Projection::custom(CameraBundleCustomProjection3d::{ marker: 42.0F, }),
     @transform.Transform::identity(),
   )
   let entity = bundle.spawn(world)

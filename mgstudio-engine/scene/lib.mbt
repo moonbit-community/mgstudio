@@ -541,7 +541,7 @@ let scene_asset_hooks_installed_state_resource_key : @ecs.ResourceKey[
 pub fn scene_install_asset_hooks(world : @ecs.World) -> Unit {
   let key = scene_asset_hooks_installed_state_resource_key
   if world.get_resource(key) is None {
-    world.insert_resource(key, { installed: false })
+    world.insert_resource(key, { installed: false, })
   }
   let state = match world.get_resource_mut(key) {
     Some(state) => state
@@ -560,7 +560,7 @@ pub fn scene_install_asset_hooks(world : @ecs.World) -> Unit {
   ignore(
     state.modify(fn(value) {
       value |> ignore
-      SceneAssetHooksInstalledState::{ installed: true }
+      SceneAssetHooksInstalledState::{ installed: true, }
     }),
   )
 }

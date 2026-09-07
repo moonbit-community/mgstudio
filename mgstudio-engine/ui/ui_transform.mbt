@@ -19,7 +19,7 @@ pub struct IsDefaultUiCamera {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn IsDefaultUiCamera::IsDefaultUiCamera() -> IsDefaultUiCamera {
-  IsDefaultUiCamera::{  }
+  IsDefaultUiCamera::{ }
 }
 
 ///|
@@ -51,7 +51,7 @@ pub fn ComputedUiTargetCamera::new(
 
 ///|
 pub fn ComputedUiTargetCamera::ComputedUiTargetCamera() -> ComputedUiTargetCamera {
-  { camera: @core.Entity::placeholder() }
+  { camera: @core.Entity::placeholder(), }
 }
 
 ///|
@@ -76,12 +76,12 @@ pub fn ComputedUiRenderTargetInfo::new(
   scale_factor : Float,
   physical_size : @math.IVec2,
 ) -> ComputedUiRenderTargetInfo {
-  { scale_factor, physical_size }
+  { scale_factor, physical_size, }
 }
 
 ///|
 pub fn ComputedUiRenderTargetInfo::ComputedUiRenderTargetInfo() -> ComputedUiRenderTargetInfo {
-  { scale_factor: 1.0F, physical_size: @math.IVec2::new(0, 0) }
+  { scale_factor: 1.0F, physical_size: @math.IVec2::new(0, 0), }
 }
 
 ///|
@@ -117,12 +117,12 @@ pub(all) struct Val2 {
 
 ///|
 pub fn Val2::Val2() -> Val2 {
-  { x: Val::zero(), y: Val::zero() }
+  { x: Val::zero(), y: Val::zero(), }
 }
 
 ///|
 pub fn Val2::new(x : Val, y : Val) -> Val2 {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -165,7 +165,7 @@ pub(all) struct UiTransform {
 
 ///|
 pub fn UiTransform::UiTransform() -> UiTransform {
-  { translation: Val2(), scale: @math.Vec2::new(1.0F, 1.0F), rotation: 0.0F }
+  { translation: Val2(), scale: @math.Vec2::new(1.0F, 1.0F), rotation: 0.0F, }
 }
 
 ///|
@@ -414,3 +414,45 @@ pub fn ui_propagate_target_cameras_system(world : @ecs.World) -> Unit {
     )
   }
 }
+
+///|
+pub extend ComputedUiRenderTargetInfo with @json.FromJson::{from_json}
+
+///|
+pub extend ComputedUiRenderTargetInfo with ToJson::{to_json}
+
+///|
+pub extend ComputedUiTargetCamera with @json.FromJson::{from_json}
+
+///|
+pub extend ComputedUiTargetCamera with ToJson::{to_json}
+
+///|
+pub extend IsDefaultUiCamera with @json.FromJson::{from_json}
+
+///|
+pub extend IsDefaultUiCamera with ToJson::{to_json}
+
+///|
+pub extend UiLayout with @json.FromJson::{from_json}
+
+///|
+pub extend UiLayout with ToJson::{to_json}
+
+///|
+pub extend UiTargetCamera with @json.FromJson::{from_json}
+
+///|
+pub extend UiTargetCamera with ToJson::{to_json}
+
+///|
+pub extend UiTransform with @json.FromJson::{from_json}
+
+///|
+pub extend UiTransform with ToJson::{to_json}
+
+///|
+pub extend Val2 with @json.FromJson::{from_json}
+
+///|
+pub extend Val2 with ToJson::{to_json}

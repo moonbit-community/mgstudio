@@ -99,7 +99,7 @@ fn setup(commands : @app.Commands) -> Unit {
   let scroll_area = commands.spawn(
     (
       @ui.UiRoot::UiRoot(),
-      ScrollableNode::{  },
+      ScrollableNode::{ },
       @ui.RelativeCursorPosition::RelativeCursorPosition(),
       @ui.ScrollPosition::new(0.0F, 0.0F),
       @ui.Node::Node()

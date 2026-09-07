@@ -36,7 +36,7 @@ pub(all) struct Args {
 
 ///|
 fn Args::Args() -> Args {
-  { deferred: false, bicubic: false }
+  { deferred: false, bicubic: false, }
 }
 
 ///|

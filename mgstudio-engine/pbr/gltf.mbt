@@ -23,7 +23,7 @@ pub struct GltfExtensionHandlerPbrState {
 
 ///|
 pub fn GltfExtensionHandlerPbrState::GltfExtensionHandlerPbrState() -> GltfExtensionHandlerPbrState {
-  { default_material_label: "DefaultMaterial/std", material_suffix: "/std" }
+  { default_material_label: "DefaultMaterial/std", material_suffix: "/std", }
 }
 
 ///|
@@ -54,3 +54,9 @@ pub fn gltf_pbr_mesh_material(
 ) -> MeshMaterial3dTyped[@material.StandardMaterial] {
   MeshMaterial3dTyped::new(standard_material_handle)
 }
+
+///|
+pub extend GltfExtensionHandlerPbrState with Debug::{to_repr}
+
+///|
+pub extend GltfExtensionHandlerPbrState with Eq::{not_equal, equal}

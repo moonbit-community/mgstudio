@@ -205,7 +205,10 @@ pub fn rapier_vec3_to_mg(@Milky2018/moon_rapier/core.Vec3) -> @math.Vec3
 pub struct ActiveCollisionTypes3d {
   types : @collision.ActiveCollisionTypes
 }
+pub fn ActiveCollisionTypes3d::component() -> @ecs.ComponentKey[Self]
+pub fn ActiveCollisionTypes3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveCollisionTypes3d::new(@collision.ActiveCollisionTypes) -> Self
+pub fn ActiveCollisionTypes3d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveCollisionTypes3d
 pub impl ToJson for ActiveCollisionTypes3d
 pub impl @json.FromJson for ActiveCollisionTypes3d
@@ -214,8 +217,11 @@ pub struct ActiveEvents3d {
   events : @collision.ActiveEvents
 }
 pub fn ActiveEvents3d::collision_events() -> Self
+pub fn ActiveEvents3d::component() -> @ecs.ComponentKey[Self]
 pub fn ActiveEvents3d::empty() -> Self
+pub fn ActiveEvents3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveEvents3d::new(@collision.ActiveEvents) -> Self
+pub fn ActiveEvents3d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveEvents3d
 pub impl ToJson for ActiveEvents3d
 pub impl @json.FromJson for ActiveEvents3d
@@ -223,7 +229,10 @@ pub impl @json.FromJson for ActiveEvents3d
 pub struct ActiveHooks3d {
   hooks : @collision.ActiveHooks
 }
+pub fn ActiveHooks3d::component() -> @ecs.ComponentKey[Self]
+pub fn ActiveHooks3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveHooks3d::new(@collision.ActiveHooks) -> Self
+pub fn ActiveHooks3d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveHooks3d
 pub impl ToJson for ActiveHooks3d
 pub impl @json.FromJson for ActiveHooks3d
@@ -232,6 +241,7 @@ pub enum AdditionalMassProperties3d {
   Mass(Float)
   MassProperties(@Milky2018/moon_rapier/core.MassProperties3)
 }
+pub fn AdditionalMassProperties3d::component() -> @ecs.ComponentKey[Self]
 pub fn AdditionalMassProperties3d::mass(Float) -> Self
 pub fn AdditionalMassProperties3d::mass_properties(@Milky2018/moon_rapier/core.MassProperties3) -> Self
 pub impl @ecs.Component for AdditionalMassProperties3d
@@ -239,6 +249,7 @@ pub impl @ecs.Component for AdditionalMassProperties3d
 pub struct AdditionalSolverIterations3d {
   iterations : Int
 }
+pub fn AdditionalSolverIterations3d::component() -> @ecs.ComponentKey[Self]
 pub fn AdditionalSolverIterations3d::new(Int) -> Self
 pub impl @ecs.Component for AdditionalSolverIterations3d
 
@@ -246,6 +257,7 @@ pub struct Ccd3d {
   enabled : Bool
   soft_prediction : Float
 }
+pub fn Ccd3d::component() -> @ecs.ComponentKey[Self]
 pub fn Ccd3d::enabled() -> Self
 pub fn Ccd3d::new(Bool, Float) -> Self
 pub impl @ecs.Component for Ccd3d
@@ -264,8 +276,11 @@ pub struct Collider3d {
   shape : ColliderShape3d
   sensor : Bool
 }
+pub fn Collider3d::component() -> @ecs.ComponentKey[Self]
+pub fn Collider3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Collider3d::new(ColliderShape3d) -> Self
 pub fn Collider3d::sensor(Self, Bool) -> Self
+pub fn Collider3d::to_json(Self) -> Json
 pub impl @ecs.Component for Collider3d
 pub impl ToJson for Collider3d
 pub impl @json.FromJson for Collider3d
@@ -273,12 +288,14 @@ pub impl @json.FromJson for Collider3d
 pub struct ColliderDensity3d {
   density : Float
 }
+pub fn ColliderDensity3d::component() -> @ecs.ComponentKey[Self]
 pub fn ColliderDensity3d::new(Float) -> Self
 pub impl @ecs.Component for ColliderDensity3d
 
 pub struct ColliderEnabled3d {
   enabled : Bool
 }
+pub fn ColliderEnabled3d::component() -> @ecs.ComponentKey[Self]
 pub fn ColliderEnabled3d::disabled() -> Self
 pub fn ColliderEnabled3d::new(Bool) -> Self
 pub impl @ecs.Component for ColliderEnabled3d
@@ -286,12 +303,14 @@ pub impl @ecs.Component for ColliderEnabled3d
 pub struct ColliderMassProperties3d {
   mass_properties : @Milky2018/moon_rapier/core.MassProperties3
 }
+pub fn ColliderMassProperties3d::component() -> @ecs.ComponentKey[Self]
 pub fn ColliderMassProperties3d::new(@Milky2018/moon_rapier/core.MassProperties3) -> Self
 pub impl @ecs.Component for ColliderMassProperties3d
 
 pub struct ColliderParent3d {
   parent : @Milky2018/mgstudio/core.Entity
 }
+pub fn ColliderParent3d::component() -> @ecs.ComponentKey[Self]
 pub fn ColliderParent3d::new(@Milky2018/mgstudio/core.Entity) -> Self
 pub impl @ecs.Component for ColliderParent3d
 
@@ -320,9 +339,11 @@ pub fn ColliderShape3d::cone(Float, Float) -> Self
 pub fn ColliderShape3d::convex_hull(Array[@math.Vec3]) -> Self
 pub fn ColliderShape3d::cuboid(Float, Float, Float) -> Self
 pub fn ColliderShape3d::cylinder(Float, Float) -> Self
+pub fn ColliderShape3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderShape3d::halfspace(@math.Vec3) -> Self
 pub fn ColliderShape3d::heightfield(Array[Float], Int, Int, @math.Vec3) -> Self
 pub fn ColliderShape3d::raw(@collision.Shape3D) -> Self
+pub fn ColliderShape3d::to_json(Self) -> Json
 pub fn ColliderShape3d::triangle(@math.Vec3, @math.Vec3, @math.Vec3) -> Self
 pub fn ColliderShape3d::trimesh(Array[@math.Vec3], Array[(Int, Int, Int)]) -> Self
 pub impl ToJson for ColliderShape3d
@@ -338,6 +359,7 @@ pub struct CollisionGroups3d {
   filter : Int
   test_mode : @dynamics.InteractionTestMode
 }
+pub fn CollisionGroups3d::component() -> @ecs.ComponentKey[Self]
 pub fn CollisionGroups3d::new(Int, Int, @dynamics.InteractionTestMode) -> Self
 pub impl @ecs.Component for CollisionGroups3d
 
@@ -353,7 +375,10 @@ pub struct ContactForceEvent3d {
 pub struct ContactForceEventThreshold3d {
   threshold : Float
 }
+pub fn ContactForceEventThreshold3d::component() -> @ecs.ComponentKey[Self]
+pub fn ContactForceEventThreshold3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContactForceEventThreshold3d::new(Float) -> Self
+pub fn ContactForceEventThreshold3d::to_json(Self) -> Json
 pub impl @ecs.Component for ContactForceEventThreshold3d
 pub impl ToJson for ContactForceEventThreshold3d
 pub impl @json.FromJson for ContactForceEventThreshold3d
@@ -361,6 +386,7 @@ pub impl @json.FromJson for ContactForceEventThreshold3d
 pub struct ContactSkin3d {
   skin : Float
 }
+pub fn ContactSkin3d::component() -> @ecs.ComponentKey[Self]
 pub fn ContactSkin3d::new(Float) -> Self
 pub impl @ecs.Component for ContactSkin3d
 
@@ -368,12 +394,14 @@ pub struct Damping3d {
   linear : Float
   angular : Float
 }
+pub fn Damping3d::component() -> @ecs.ComponentKey[Self]
 pub fn Damping3d::new(Float, Float) -> Self
 pub impl @ecs.Component for Damping3d
 
 pub struct Dominance3d {
   group : Int
 }
+pub fn Dominance3d::component() -> @ecs.ComponentKey[Self]
 pub fn Dominance3d::new(Int) -> Self
 pub impl @ecs.Component for Dominance3d
 
@@ -381,6 +409,7 @@ pub struct ExternalForce3d {
   force : @math.Vec3
   torque : @math.Vec3
 }
+pub fn ExternalForce3d::component() -> @ecs.ComponentKey[Self]
 pub fn ExternalForce3d::new(@math.Vec3, @math.Vec3) -> Self
 pub fn ExternalForce3d::zero() -> Self
 pub impl @ecs.Component for ExternalForce3d
@@ -389,6 +418,7 @@ pub struct ExternalImpulse3d {
   impulse : @math.Vec3
   torque_impulse : @math.Vec3
 }
+pub fn ExternalImpulse3d::component() -> @ecs.ComponentKey[Self]
 pub fn ExternalImpulse3d::new(@math.Vec3, @math.Vec3) -> Self
 pub fn ExternalImpulse3d::zero() -> Self
 pub impl @ecs.Component for ExternalImpulse3d
@@ -396,18 +426,21 @@ pub impl @ecs.Component for ExternalImpulse3d
 pub struct Friction3d {
   coefficient : Float
 }
+pub fn Friction3d::component() -> @ecs.ComponentKey[Self]
 pub fn Friction3d::new(Float) -> Self
 pub impl @ecs.Component for Friction3d
 
 pub struct FrictionCombineRule3d {
   rule : @dynamics.CoefficientCombineRule
 }
+pub fn FrictionCombineRule3d::component() -> @ecs.ComponentKey[Self]
 pub fn FrictionCombineRule3d::new(@dynamics.CoefficientCombineRule) -> Self
 pub impl @ecs.Component for FrictionCombineRule3d
 
 pub struct GravityScale3d {
   scale : Float
 }
+pub fn GravityScale3d::component() -> @ecs.ComponentKey[Self]
 pub fn GravityScale3d::new(Float) -> Self
 pub impl @ecs.Component for GravityScale3d
 
@@ -416,6 +449,7 @@ pub struct ImpulseJoint3d {
   data : @dynamics.GenericJoint
   wake_up : Bool
 }
+pub fn ImpulseJoint3d::component() -> @ecs.ComponentKey[Self]
 pub fn ImpulseJoint3d::new(@Milky2018/mgstudio/core.Entity, @dynamics.GenericJoint) -> Self
 pub fn ImpulseJoint3d::with_wake_up(Self, Bool) -> Self
 pub impl @ecs.Component for ImpulseJoint3d
@@ -426,6 +460,7 @@ pub struct KinematicCharacterController3d {
 }
 pub fn KinematicCharacterController3d::KinematicCharacterController3d() -> Self
 pub fn KinematicCharacterController3d::add_translation(Self, @math.Vec3) -> Self
+pub fn KinematicCharacterController3d::component() -> @ecs.ComponentKey[Self]
 pub fn KinematicCharacterController3d::reset_translation(Self) -> Self
 pub fn KinematicCharacterController3d::with_autostep(Self, @control.CharacterAutostep?) -> Self
 pub fn KinematicCharacterController3d::with_max_slope_climb_angle(Self, Float) -> Self
@@ -444,6 +479,7 @@ pub struct KinematicCharacterControllerOutput3d {
   sliding_down_slope : Bool
   collisions : Array[CharacterCollision3d]
 }
+pub fn KinematicCharacterControllerOutput3d::component() -> @ecs.ComponentKey[Self]
 pub fn KinematicCharacterControllerOutput3d::new() -> Self
 pub fn KinematicCharacterControllerOutput3d::without_collisions(Self) -> Self
 pub impl @ecs.Component for KinematicCharacterControllerOutput3d
@@ -456,6 +492,7 @@ pub struct LockedAxes3d {
   lock_rotation_y : Bool
   lock_rotation_z : Bool
 }
+pub fn LockedAxes3d::component() -> @ecs.ComponentKey[Self]
 pub fn LockedAxes3d::locked() -> Self
 pub fn LockedAxes3d::new(Bool, Bool, Bool, Bool, Bool, Bool) -> Self
 pub impl @ecs.Component for LockedAxes3d
@@ -466,6 +503,7 @@ pub struct MultibodyJoint3d {
   wake_up : Bool
   kinematic : Bool
 }
+pub fn MultibodyJoint3d::component() -> @ecs.ComponentKey[Self]
 pub fn MultibodyJoint3d::new(@Milky2018/mgstudio/core.Entity, @dynamics.GenericJoint) -> Self
 pub fn MultibodyJoint3d::with_kinematic(Self, Bool) -> Self
 pub fn MultibodyJoint3d::with_wake_up(Self, Bool) -> Self
@@ -477,7 +515,9 @@ pub struct Physics3dConfig {
   integration : @dynamics.IntegrationParameters
 }
 pub fn Physics3dConfig::Physics3dConfig() -> Self
+pub fn Physics3dConfig::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics3dConfig::new(@math.Vec3) -> Self
+pub fn Physics3dConfig::to_json(Self) -> Json
 pub fn Physics3dConfig::with_gravity(Self, @math.Vec3) -> Self
 pub fn Physics3dConfig::with_integration_parameters(Self, @dynamics.IntegrationParameters) -> Self
 pub fn Physics3dConfig::with_physics_pipeline_active(Self, Bool) -> Self
@@ -511,6 +551,7 @@ pub fn Physics3dContext::cast_ray_entity_with_filter(Self, @math.Vec3, @math.Vec
 pub fn Physics3dContext::cast_shape_entity(Self, @transform.Transform, @math.Vec3, @collision.Shape3D, @collision.ShapeCastOptions3) -> ShapeCastHit3d?
 pub fn Physics3dContext::cast_shape_entity_with_filter(Self, @transform.Transform, @math.Vec3, @collision.Shape3D, @collision.ShapeCastOptions3, @collision.QueryFilter3DReal) -> ShapeCastHit3d?
 pub fn Physics3dContext::collider_handle_of(Self, @Milky2018/mgstudio/core.Entity) -> @collision.ColliderHandle3D?
+pub fn Physics3dContext::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics3dContext::intersect_point_entities(Self, @math.Vec3) -> Array[@Milky2018/mgstudio/core.Entity]
 pub fn Physics3dContext::intersect_point_entities_with_filter(Self, @math.Vec3, @collision.QueryFilter3DReal) -> Array[@Milky2018/mgstudio/core.Entity]
 pub fn Physics3dContext::intersect_ray_entities(Self, @math.Vec3, @math.Vec3, Float, Bool) -> Array[RayHitNormal3d]
@@ -523,6 +564,7 @@ pub fn Physics3dContext::project_point_entity_with_filter(Self, @math.Vec3, Floa
 pub fn Physics3dContext::query(Self) -> @collision.QueryPipeline3DReal
 pub fn Physics3dContext::query_filter_exclude_entity(Self, @collision.QueryFilter3DReal, @Milky2018/mgstudio/core.Entity) -> @collision.QueryFilter3DReal
 pub fn Physics3dContext::rigid_body_handle_of(Self, @Milky2018/mgstudio/core.Entity) -> @dynamics.RigidBodyHandle?
+pub fn Physics3dContext::to_json(Self) -> Json
 pub impl ToJson for Physics3dContext
 pub impl @json.FromJson for Physics3dContext
 
@@ -536,7 +578,9 @@ pub struct Physics3dEvents {
   contact_forces : Array[ContactForceEvent3d]
 }
 pub fn Physics3dEvents::clear(Self) -> Unit
+pub fn Physics3dEvents::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics3dEvents::new() -> Self
+pub fn Physics3dEvents::to_json(Self) -> Json
 pub impl ToJson for Physics3dEvents
 pub impl @json.FromJson for Physics3dEvents
 
@@ -550,6 +594,12 @@ pub fn Physics3dHooksConfig::Physics3dHooksConfig() -> Self
 pub struct Physics3dPlugin {
 }
 pub fn Physics3dPlugin::Physics3dPlugin() -> Self
+pub fn Physics3dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics3dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics3dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics3dPlugin::is_unique(Self) -> Bool
+pub fn Physics3dPlugin::name(Self) -> String
+pub fn Physics3dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Physics3dPlugin
 
 pub struct PointProjection3d {
@@ -561,7 +611,10 @@ pub struct PointProjection3d {
 pub struct RapierBodyHandle3d {
   handle : @dynamics.RigidBodyHandle
 }
+pub fn RapierBodyHandle3d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierBodyHandle3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierBodyHandle3d::new(@dynamics.RigidBodyHandle) -> Self
+pub fn RapierBodyHandle3d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierBodyHandle3d
 pub impl ToJson for RapierBodyHandle3d
 pub impl @json.FromJson for RapierBodyHandle3d
@@ -569,7 +622,10 @@ pub impl @json.FromJson for RapierBodyHandle3d
 pub struct RapierColliderHandle3d {
   handle : @collision.ColliderHandle3D
 }
+pub fn RapierColliderHandle3d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierColliderHandle3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierColliderHandle3d::new(@collision.ColliderHandle3D) -> Self
+pub fn RapierColliderHandle3d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierColliderHandle3d
 pub impl ToJson for RapierColliderHandle3d
 pub impl @json.FromJson for RapierColliderHandle3d
@@ -578,6 +634,7 @@ pub struct RapierImpulseJointHandle3d {
   handle : @dynamics.JointHandle3DReal
   other : @Milky2018/mgstudio/core.Entity
 }
+pub fn RapierImpulseJointHandle3d::component() -> @ecs.ComponentKey[Self]
 pub fn RapierImpulseJointHandle3d::new(@dynamics.JointHandle3DReal, @Milky2018/mgstudio/core.Entity) -> Self
 pub impl @ecs.Component for RapierImpulseJointHandle3d
 
@@ -585,6 +642,7 @@ pub struct RapierMultibodyJointHandle3d {
   handle : @dynamics.MultibodyJointHandle
   other : @Milky2018/mgstudio/core.Entity
 }
+pub fn RapierMultibodyJointHandle3d::component() -> @ecs.ComponentKey[Self]
 pub fn RapierMultibodyJointHandle3d::new(@dynamics.MultibodyJointHandle, @Milky2018/mgstudio/core.Entity) -> Self
 pub impl @ecs.Component for RapierMultibodyJointHandle3d
 
@@ -602,22 +660,27 @@ pub struct RayHitNormal3d {
 pub struct Restitution3d {
   coefficient : Float
 }
+pub fn Restitution3d::component() -> @ecs.ComponentKey[Self]
 pub fn Restitution3d::new(Float) -> Self
 pub impl @ecs.Component for Restitution3d
 
 pub struct RestitutionCombineRule3d {
   rule : @dynamics.CoefficientCombineRule
 }
+pub fn RestitutionCombineRule3d::component() -> @ecs.ComponentKey[Self]
 pub fn RestitutionCombineRule3d::new(@dynamics.CoefficientCombineRule) -> Self
 pub impl @ecs.Component for RestitutionCombineRule3d
 
 pub struct RigidBody3d {
   body_type : @dynamics.RigidBodyType
 }
+pub fn RigidBody3d::component() -> @ecs.ComponentKey[Self]
 pub fn RigidBody3d::dynamic() -> Self
 pub fn RigidBody3d::fixed() -> Self
+pub fn RigidBody3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RigidBody3d::kinematic_position_based() -> Self
 pub fn RigidBody3d::kinematic_velocity_based() -> Self
+pub fn RigidBody3d::to_json(Self) -> Json
 pub impl @ecs.Component for RigidBody3d
 pub impl ToJson for RigidBody3d
 pub impl @json.FromJson for RigidBody3d
@@ -625,6 +688,7 @@ pub impl @json.FromJson for RigidBody3d
 pub struct RigidBodyEnabled3d {
   enabled : Bool
 }
+pub fn RigidBodyEnabled3d::component() -> @ecs.ComponentKey[Self]
 pub fn RigidBodyEnabled3d::disabled() -> Self
 pub fn RigidBodyEnabled3d::new(Bool) -> Self
 pub impl @ecs.Component for RigidBodyEnabled3d
@@ -639,6 +703,7 @@ pub struct ShapeCastHit3d {
 pub struct Sleeping3d {
   sleeping : Bool
 }
+pub fn Sleeping3d::component() -> @ecs.ComponentKey[Self]
 pub fn Sleeping3d::new(Bool) -> Self
 pub impl @ecs.Component for Sleeping3d
 
@@ -647,6 +712,7 @@ pub struct SolverGroups3d {
   filter : Int
   test_mode : @dynamics.InteractionTestMode
 }
+pub fn SolverGroups3d::component() -> @ecs.ComponentKey[Self]
 pub fn SolverGroups3d::new(Int, Int, @dynamics.InteractionTestMode) -> Self
 pub impl @ecs.Component for SolverGroups3d
 
@@ -654,7 +720,10 @@ pub struct Velocity3d {
   linvel : @math.Vec3
   angvel : @math.Vec3
 }
+pub fn Velocity3d::component() -> @ecs.ComponentKey[Self]
+pub fn Velocity3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Velocity3d::new(@math.Vec3, @math.Vec3) -> Self
+pub fn Velocity3d::to_json(Self) -> Json
 pub fn Velocity3d::zero() -> Self
 pub impl @ecs.Component for Velocity3d
 pub impl ToJson for Velocity3d
@@ -663,4 +732,3 @@ pub impl @json.FromJson for Velocity3d
 // Type aliases
 
 // Traits
-

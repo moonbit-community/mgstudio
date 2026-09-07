@@ -91,7 +91,7 @@ fn setup(
             @gltf.GltfAssetLabel::Scene(0).from_asset(FLIGHT_HELMET_SCENE_ASSET),
           ),
         ),
-        MovedScene::{  },
+        MovedScene::{ },
       ),
     ),
   )
@@ -157,3 +157,6 @@ fn main {
   .add_systems_world(Update, move_scene_entities)
   .run()
 }
+
+///|
+extend MovedScene with @Milky2018/mgstudio/ecs.Component::{component}

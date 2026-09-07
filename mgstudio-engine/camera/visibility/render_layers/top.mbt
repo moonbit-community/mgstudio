@@ -42,17 +42,17 @@ fn render_layer_bit(index : Int) -> Int {
 
 ///|
 pub fn RenderLayers::RenderLayers() -> RenderLayers {
-  { mask: 1 }
+  { mask: 1, }
 }
 
 ///|
 pub fn RenderLayers::none() -> RenderLayers {
-  { mask: 0 }
+  { mask: 0, }
 }
 
 ///|
 pub fn RenderLayers::layer(index : Layer) -> RenderLayers {
-  { mask: render_layer_bit(index) }
+  { mask: render_layer_bit(index), }
 }
 
 ///|
@@ -82,7 +82,7 @@ pub fn RenderLayers::with_layer(
   self : RenderLayers,
   index : Layer,
 ) -> RenderLayers {
-  { mask: self.mask | render_layer_bit(index) }
+  { mask: self.mask | render_layer_bit(index), }
 }
 
 ///|
@@ -92,7 +92,7 @@ pub fn RenderLayers::without_layer(
 ) -> RenderLayers {
   let bit = render_layer_bit(index)
   if (self.mask & bit) != 0 {
-    { mask: self.mask ^ bit }
+    { mask: self.mask ^ bit, }
   } else {
     self
   }
@@ -123,7 +123,7 @@ pub fn RenderLayers::union(
   self : RenderLayers,
   other : RenderLayers,
 ) -> RenderLayers {
-  { mask: self.mask | other.mask }
+  { mask: self.mask | other.mask, }
 }
 
 ///|
@@ -131,7 +131,7 @@ pub fn RenderLayers::intersection(
   self : RenderLayers,
   other : RenderLayers,
 ) -> RenderLayers {
-  { mask: self.mask & other.mask }
+  { mask: self.mask & other.mask, }
 }
 
 ///|
@@ -172,3 +172,12 @@ pub impl ToJson for RenderLayers with fn to_json(self) {
 pub impl @json.FromJson for RenderLayers with fn from_json(json, _path) {
   decode_render_layers(json)
 }
+
+///|
+pub extend RenderLayers with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RenderLayers with @json.FromJson::{from_json}
+
+///|
+pub extend RenderLayers with ToJson::{to_json}

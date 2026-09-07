@@ -109,7 +109,7 @@ fn setup(commands : @app.Commands) -> Unit {
         @ui.Button::Button(),
         @ui.BackgroundColor::new(@color.Color::black()),
         @ui.BorderColor::new(yellow()),
-        CameraOrderBox::{ camera_entity, label_entity },
+        CameraOrderBox::{ camera_entity, label_entity, },
       ),
     )
 

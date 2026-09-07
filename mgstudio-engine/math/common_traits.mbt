@@ -204,3 +204,24 @@ pub impl StableInterpolate for Vec4 with fn stable_interpolate(self, other, t) {
 pub impl StableInterpolate for Quat with fn stable_interpolate(self, other, t) {
   self.lerp(other, t)
 }
+
+///|
+pub extend Quat with StableInterpolate::{stable_interpolate}
+
+///|
+pub extend Vec2 with StableInterpolate::{stable_interpolate}
+
+///|
+pub extend Vec2 with VectorSpace::{div_scalar, neg}
+
+///|
+pub extend Vec3 with StableInterpolate::{stable_interpolate}
+
+///|
+pub extend Vec3 with VectorSpace::{div_scalar}
+
+///|
+pub extend Vec4 with StableInterpolate::{stable_interpolate}
+
+///|
+pub extend Vec4 with VectorSpace::{div_scalar, neg}

@@ -31,7 +31,7 @@ pub struct ScreenshotToScreenPipeline {
 
 ///|
 pub fn ScreenshotToScreenPipeline::ScreenshotToScreenPipeline() -> ScreenshotToScreenPipeline {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -207,4 +207,9 @@ pub fn screenshot_capture_texture_sync(
 ///|
 pub fn screenshot_parity_capture_completed(world : @ecs.World) -> Bool {
   @renderer.screenshot_parity_capture_completed(world)
+}
+
+///|
+pub extend ScreenshotToScreenPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

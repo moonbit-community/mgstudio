@@ -79,13 +79,13 @@ pub fn physics3d_set_filter_contact_pair(
   ) -> Bool,
 ) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, filter_contact_pair: Some(f) })
+  physics3d_hooks_set_config(world, { ..c, filter_contact_pair: Some(f), })
 }
 
 ///|
 pub fn physics3d_clear_filter_contact_pair(world : @ecs.World) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, filter_contact_pair: None })
+  physics3d_hooks_set_config(world, { ..c, filter_contact_pair: None, })
 }
 
 ///|
@@ -99,13 +99,13 @@ pub fn physics3d_set_filter_intersection_pair(
   ) -> Bool,
 ) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, filter_intersection_pair: Some(f) })
+  physics3d_hooks_set_config(world, { ..c, filter_intersection_pair: Some(f), })
 }
 
 ///|
 pub fn physics3d_clear_filter_intersection_pair(world : @ecs.World) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, filter_intersection_pair: None })
+  physics3d_hooks_set_config(world, { ..c, filter_intersection_pair: None, })
 }
 
 ///|
@@ -120,13 +120,13 @@ pub fn physics3d_set_modify_solver_contacts(
   ) -> (Bool, @rapier_core.Vec3?),
 ) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, modify_solver_contacts: Some(f) })
+  physics3d_hooks_set_config(world, { ..c, modify_solver_contacts: Some(f), })
 }
 
 ///|
 pub fn physics3d_clear_modify_solver_contacts(world : @ecs.World) -> Unit {
   let c = physics3d_hooks_config(world)
-  physics3d_hooks_set_config(world, { ..c, modify_solver_contacts: None })
+  physics3d_hooks_set_config(world, { ..c, modify_solver_contacts: None, })
 }
 
 ///|

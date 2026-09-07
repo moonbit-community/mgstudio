@@ -214,7 +214,7 @@ priv struct TextEcsRuntimeState {
 }
 
 ///|
-let text_ecs_runtime_state : TextEcsRuntimeState = { world_id: None }
+let text_ecs_runtime_state : TextEcsRuntimeState = { world_id: None, }
 
 ///|
 pub let text_ecs_sync_candidate_entity_count : Ref[Int] = Ref(0)
@@ -1002,7 +1002,7 @@ fn ui_text_ecs_respawn_entry(
     handle
   })
   text_set_view_visible(handle, view_visible)
-  { ..entry, handle, bundle, view_visible, span_bundles }
+  { ..entry, handle, bundle, view_visible, span_bundles, }
 }
 
 ///|
@@ -1069,7 +1069,7 @@ fn ui_text_ecs_sync_existing_entry(
     text_set_logical_viewport_size(handle, bundle.logical_viewport_size)
   }
   ignore(needs_layout)
-  { ..entry, bundle, view_visible, span_bundles }
+  { ..entry, bundle, view_visible, span_bundles, }
 }
 
 ///|
@@ -1136,3 +1136,61 @@ pub fn ui_text_sync_ecs_system(world : @ecs.World) -> Unit {
     }
   })
 }
+
+///|
+pub extend FontAtlasSet with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FontCx with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FontHinting with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LineHeight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RemSize with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Strikethrough with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend StrikethroughColor with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Text with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextBackgroundColor with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TextBounds with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextFont with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextLayout with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextShadow with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TextSpan with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Underline with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UnderlineColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend YAxisOrientation with @Milky2018/mgstudio/ecs.Component::{component}

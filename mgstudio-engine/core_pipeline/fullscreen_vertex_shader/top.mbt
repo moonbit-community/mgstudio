@@ -30,7 +30,7 @@ pub struct FullscreenShader {
 
 ///|
 pub fn FullscreenShader::FullscreenShader() -> FullscreenShader {
-  { path: FULLSCREEN_SHADER_PATH, entry_point: FULLSCREEN_SHADER_ENTRY_POINT }
+  { path: FULLSCREEN_SHADER_PATH, entry_point: FULLSCREEN_SHADER_ENTRY_POINT, }
 }
 
 ///|
@@ -38,7 +38,7 @@ pub fn FullscreenShader::new(
   path? : String = FULLSCREEN_SHADER_PATH,
   entry_point? : String = FULLSCREEN_SHADER_ENTRY_POINT,
 ) -> FullscreenShader {
-  { path, entry_point }
+  { path, entry_point, }
 }
 
 ///|
@@ -60,3 +60,6 @@ pub let ecs_key_fullscreen_shader : @ecs.ResourceKey[FullscreenShader] = @ecs.re
 pub impl @app.Resource for FullscreenShader with fn resource() {
   ecs_key_fullscreen_shader
 }
+
+///|
+pub extend FullscreenShader with @Milky2018/mgstudio/app.Resource::{resource}

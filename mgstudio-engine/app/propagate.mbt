@@ -23,7 +23,7 @@ pub struct FixedSchedulePropagationConfig {
 
 ///|
 pub fn FixedSchedulePropagationConfig::FixedSchedulePropagationConfig() -> FixedSchedulePropagationConfig {
-  { run_fixed_update: true, run_fixed_main: true }
+  { run_fixed_update: true, run_fixed_main: true, }
 }
 
 ///|

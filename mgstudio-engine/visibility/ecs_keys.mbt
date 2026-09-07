@@ -91,3 +91,29 @@ pub impl @ecs.Component for NoCpuCulling with fn component() {
 pub impl @ecs.Component for VisibilityRange with fn component() {
   ecs_key_visibility_range
 }
+
+///|
+pub extend InheritedVisibility with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend NoAutoAabb with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoCpuCulling with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoFrustumCulling with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ViewVisibility with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Visibility with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend VisibilityClass with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend VisibilityRange with @Milky2018/mgstudio/ecs.Component::{component}

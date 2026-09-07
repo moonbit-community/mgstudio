@@ -79,7 +79,7 @@ priv struct TaaGpuResources {
 
 ///|
 fn TaaGpuResources::TaaGpuResources() -> TaaGpuResources {
-  { nearest_sampler: None, linear_sampler: None, histories: [], pipelines: [] }
+  { nearest_sampler: None, linear_sampler: None, histories: [], pipelines: [], }
 }
 
 ///|
@@ -111,7 +111,7 @@ pub struct TemporalAntiAliasPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TemporalAntiAliasPlugin::TemporalAntiAliasPlugin() -> TemporalAntiAliasPlugin {
-  TemporalAntiAliasPlugin::{  }
+  TemporalAntiAliasPlugin::{ }
 }
 
 ///|
@@ -122,7 +122,7 @@ pub struct TemporalAntiAliasRuntimeState {
 
 ///|
 pub fn TemporalAntiAliasRuntimeState::TemporalAntiAliasRuntimeState() -> TemporalAntiAliasRuntimeState {
-  { enabled_camera_count: 0, reset_requested_count: 0 }
+  { enabled_camera_count: 0, reset_requested_count: 0, }
 }
 
 ///|
@@ -388,7 +388,7 @@ fn TaaGpuResources::pipeline_id(
   let pipeline_id = pipeline_cache.queue_render_pipeline(
     taa_pipeline_descriptor(format_raw, tonemap, reset),
   )
-  self.pipelines.push({ format_raw, tonemap, reset, pipeline_id })
+  self.pipelines.push({ format_raw, tonemap, reset, pipeline_id, })
   pipeline_id
 }
 
@@ -559,3 +559,24 @@ pub fn draw_temporal_anti_aliasing(
   }
   drew
 }
+
+///|
+pub extend TemporalAntiAliasPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TemporalAntiAliasRuntimeState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend TemporalAntiAliasRuntimeState with Debug::{to_repr}
+
+///|
+pub extend TemporalAntiAliasRuntimeState with Eq::{not_equal, equal}

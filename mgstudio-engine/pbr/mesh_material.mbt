@@ -26,7 +26,7 @@ pub(all) struct MeshRenderPlugin {
 
 ///|
 pub fn MeshRenderPlugin::MeshRenderPlugin() -> MeshRenderPlugin {
-  { use_gpu_instance_buffer_builder: true, debug_flags: RenderDebugFlags() }
+  { use_gpu_instance_buffer_builder: true, debug_flags: RenderDebugFlags(), }
 }
 
 ///|
@@ -359,11 +359,20 @@ pub fn mesh_render_plugin_with(
     next = init_auto_exposure_compensation_curve_asset(next)
     next = next
       .insert_world_resource(ecs_key_mesh_render_plugin_marker, MeshRenderPluginMarker::{
-
       })
       .add_startup_system(init_mesh_render_resources)
     next = configure_mesh_render_sets(next)
     next = @render.with_render_app(next, configure_mesh_render_sub_app)
   }
   next
+}
+
+///|
+pub extend MeshRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

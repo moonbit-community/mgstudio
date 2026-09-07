@@ -159,7 +159,7 @@ pub struct FogPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FogPlugin::FogPlugin() -> FogPlugin {
-  FogPlugin::{  }
+  FogPlugin::{ }
 }
 
 ///|
@@ -194,7 +194,7 @@ pub fn fog_plugin_install_with(
 
 ///|
 pub fn FogMeta::FogMeta() -> FogMeta {
-  { gpu_fogs: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL }
+  { gpu_fogs: [], alignment: 256, gpu_buffer: None, gpu_capacity: 0UL, }
 }
 
 ///|
@@ -417,7 +417,7 @@ pub fn Render3dViewFogData::new(
   directional_light_exponent : Float,
   falloff : Render3dFogFalloff,
 ) -> Render3dViewFogData {
-  { color, directional_light_color, directional_light_exponent, falloff }
+  { color, directional_light_color, directional_light_exponent, falloff, }
 }
 
 ///|
@@ -648,3 +648,45 @@ pub fn render3d_fog_directional_mix(
   let illuminance_mix = clamp01(directional_illuminance / 50_000.0F)
   clamp01(phase * safe_alpha * illuminance_mix * fog_presence)
 }
+
+///|
+pub extend FogMeta with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FogPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend GpuFog with @json.FromJson::{from_json}
+
+///|
+pub extend GpuFog with ToJson::{to_json}
+
+///|
+pub extend Render3dFogFalloff with @json.FromJson::{from_json}
+
+///|
+pub extend Render3dFogFalloff with ToJson::{to_json}
+
+///|
+pub extend Render3dViewFogData with @json.FromJson::{from_json}
+
+///|
+pub extend Render3dViewFogData with ToJson::{to_json}
+
+///|
+pub extend ViewFogUniformOffset with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewFogUniformOffset with @json.FromJson::{from_json}
+
+///|
+pub extend ViewFogUniformOffset with ToJson::{to_json}

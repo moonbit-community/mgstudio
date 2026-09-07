@@ -88,8 +88,8 @@ fn spawn_key_row(
       (
         @hierarchy.Parent::new(row),
         @ui.Button::Button(),
-        KeyCap::{ value: key },
-        WasPressed::{ down: false },
+        KeyCap::{ value: key, },
+        WasPressed::{ down: false, },
         @ui.Node::Node()
         .with_width(Px(48.0F))
         .with_height(Px(34.0F))
@@ -117,7 +117,7 @@ fn setup(
   commands : @app.Commands,
   asset_server : @app.Res[@asset.AssetServer],
 ) -> Unit {
-  commands.insert_resource(KeyboardBuffer::{ value: "" })
+  commands.insert_resource(KeyboardBuffer::{ value: "", })
   commands.spawn(
     (@camera_components2d.Camera2d::Camera2d(), @camera_camera.Camera::Camera()),
   )
@@ -152,7 +152,7 @@ fn setup(
   commands.spawn(
     (
       @hierarchy.Parent::new(panel),
-      KeyboardDisplay::{  },
+      KeyboardDisplay::{ },
       @text.Text::new(""),
       @text.TextFont::TextFont().with_font(font).with_font_size(22.0F),
       @text.TextColor::new(@color.Color::srgb(0.95F, 0.95F, 0.95F)),

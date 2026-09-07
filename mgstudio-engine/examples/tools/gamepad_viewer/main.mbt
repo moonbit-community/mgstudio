@@ -45,7 +45,7 @@ fn setup(commands : @app.Commands) -> Unit {
           @color.Color::srgb(0.9F, 0.3F, 0.25F),
         ),
         @transform.Transform::from_xyz(0.0F, 0.0F, 0.0F),
-        GamepadIndicator::{  },
+        GamepadIndicator::{ },
       ),
     ),
   )

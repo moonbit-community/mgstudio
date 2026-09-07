@@ -70,7 +70,7 @@ fn setup(
           ),
         ),
         @mgs_transform.Transform::from_translation(@math.Vec3::zero()),
-        Center::{ max_size: 1.0F, min_size: 0.1F, scale_factor: 0.05F },
+        Center::{ max_size: 1.0F, min_size: 0.1F, scale_factor: 0.05F, },
       ),
     ),
   )

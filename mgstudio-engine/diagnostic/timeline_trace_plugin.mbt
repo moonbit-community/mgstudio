@@ -95,7 +95,7 @@ pub struct TimelineTracePlugin {
 
 ///|
 pub fn TimelineTracePlugin::TimelineTracePlugin() -> TimelineTracePlugin {
-  { config: TimelineTraceConfig() }
+  { config: TimelineTraceConfig(), }
 }
 
 ///|
@@ -123,7 +123,7 @@ pub struct StressDiagnosticsPlugin {
 
 ///|
 pub fn StressDiagnosticsPlugin::StressDiagnosticsPlugin() -> StressDiagnosticsPlugin {
-  { use_generic_stack: None, log_interval_seconds: 1.0F }
+  { use_generic_stack: None, log_interval_seconds: 1.0F, }
 }
 
 ///|
@@ -131,7 +131,7 @@ pub fn StressDiagnosticsPlugin::with_use_generic_stack(
   self : StressDiagnosticsPlugin,
   use_generic_stack : Bool,
 ) -> StressDiagnosticsPlugin {
-  { ..self, use_generic_stack: Some(use_generic_stack) }
+  { ..self, use_generic_stack: Some(use_generic_stack), }
 }
 
 ///|
@@ -654,4 +654,24 @@ pub fn stress_diagnostics_plugin_with(
     next = next.add_plugins(RenderDiagnosticsPlugin::RenderDiagnosticsPlugin())
   }
   next
+}
+
+///|
+pub extend StressDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TimelineTracePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

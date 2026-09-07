@@ -20,7 +20,7 @@ priv struct AutoInsertApplyDeferredPass {
 
 ///|
 fn AutoInsertApplyDeferredPass::new() -> AutoInsertApplyDeferredPass {
-  { no_sync_edges: [], auto_sync_node_ids: [] }
+  { no_sync_edges: [], auto_sync_node_ids: [], }
 }
 
 ///|

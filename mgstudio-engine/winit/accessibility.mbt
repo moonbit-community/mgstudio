@@ -137,7 +137,7 @@ fn winit_build_accessibility_tree_update(
     @moon_accesskit.TreeId::root(),
     focus_node_id,
   )
-  update.set_tree(Tree(window_node_id))
+  update.set_tree(@moon_accesskit.TreeInfo(window_node_id))
   update.push_node(window_node_id, window_node)
   for pair in node_updates {
     update.push_node(pair.0, pair.1)

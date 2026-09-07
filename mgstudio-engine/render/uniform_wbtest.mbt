@@ -54,8 +54,8 @@ test "render uniform: prepares component uniforms and dynamic indices" {
   let component_key : @ecs.ComponentKey[TestUniformComponent] = TestUniformComponent::component()
   let uniform_key : @ecs.ResourceKey[ComponentUniforms[TestUniformComponent]] = ComponentUniforms::resource()
   let index_key : @ecs.ComponentKey[DynamicUniformIndex[TestUniformComponent]] = DynamicUniformIndex::component()
-  try! world.set_by_key(first, component_key, { value: 7 })
-  try! world.set_by_key(second, component_key, { value: 11 })
+  try! world.set_by_key(first, component_key, { value: 7, })
+  try! world.set_by_key(second, component_key, { value: 11, })
 
   prepare_uniform_components(world, component_key, index_key, uniform_key)
 
@@ -68,3 +68,9 @@ test "render uniform: prepares component uniforms and dynamic indices" {
   debug_inspect(first_index.index(), content="0")
   debug_inspect(second_index.index(), content="1")
 }
+
+///|
+pub extend TestUniformComponent with Debug::{to_repr}
+
+///|
+pub extend TestUniformComponent with Eq::{not_equal, equal}

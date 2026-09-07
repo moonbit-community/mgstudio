@@ -177,7 +177,7 @@ pub fn RenderMesh::new(
   } else {
     NonIndexed
   }
-  { vertex_count, aabb_center, buffer_info, dimension, key_bits, layout }
+  { vertex_count, aabb_center, buffer_info, dimension, key_bits, layout, }
 }
 
 ///|
@@ -403,7 +403,7 @@ pub struct RenderMeshAssets {
 
 ///|
 pub fn RenderMeshAssets::RenderMeshAssets() -> RenderMeshAssets {
-  { assets: Map([]) }
+  { assets: Map([]), }
 }
 
 ///|
@@ -447,7 +447,7 @@ pub fn ExtractedRenderMeshAsset::new(
   mesh_asset_id : Int,
   mesh : @asset_mesh.Mesh,
 ) -> ExtractedRenderMeshAsset {
-  { mesh_asset_id, mesh }
+  { mesh_asset_id, mesh, }
 }
 
 ///|
@@ -469,7 +469,7 @@ pub fn PreparedRenderMeshAsset::new(
   mesh_asset_id : Int,
   render_mesh : RenderMesh,
 ) -> PreparedRenderMeshAsset {
-  { mesh_asset_id, render_mesh }
+  { mesh_asset_id, render_mesh, }
 }
 
 ///|
@@ -557,3 +557,24 @@ pub fn RenderMeshAssets::get(
 pub fn RenderMeshAssets::len(self : RenderMeshAssets) -> Int {
   self.assets.length()
 }
+
+///|
+pub extend RenderMeshAssets with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderMeshBufferInfo with Debug::{to_repr}
+
+///|
+pub extend RenderMeshBufferInfo with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMeshDimension with Debug::{to_repr}
+
+///|
+pub extend RenderMeshDimension with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMeshIndexFormat with Debug::{to_repr}
+
+///|
+pub extend RenderMeshIndexFormat with Eq::{not_equal, equal}

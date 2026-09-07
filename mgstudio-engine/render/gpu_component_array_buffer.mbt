@@ -26,7 +26,7 @@ pub struct GpuComponentArrayBufferPlugin[_] {}
 pub fn[C] GpuComponentArrayBufferPlugin::GpuComponentArrayBufferPlugin() -> GpuComponentArrayBufferPlugin[
   C,
 ] {
-  GpuComponentArrayBufferPlugin::{  }
+  GpuComponentArrayBufferPlugin::{ }
 }
 
 ///|
@@ -57,7 +57,7 @@ pub(open) trait GpuComponentArrayBufferComponent: @ecs.Component {
 
 ///|
 pub fn[C] GpuComponentArrayBufferState::new() -> GpuComponentArrayBufferState[C] {
-  { buffer: @render_resource.GpuArrayBuffer::new(), indices: Map([]) }
+  { buffer: @render_resource.GpuArrayBuffer::new(), indices: Map([]), }
 }
 
 ///|
@@ -136,4 +136,14 @@ pub fn[C] gpu_component_array_buffer_plugin(
   _plugin? : GpuComponentArrayBufferPlugin[C] = GpuComponentArrayBufferPlugin(),
 ) -> @app.App[@ecs.World] {
   app
+}
+
+///|
+pub extend GpuComponentArrayBufferPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

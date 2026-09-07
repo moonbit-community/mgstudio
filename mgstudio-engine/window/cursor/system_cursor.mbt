@@ -141,3 +141,9 @@ pub fn SystemCursorIcon::from_native(
 pub fn cursor_icon_from_system(icon : SystemCursorIcon) -> CursorIcon {
   CursorIcon::from(icon)
 }
+
+///|
+pub extend SystemCursorIcon with Debug::{to_repr}
+
+///|
+pub extend SystemCursorIcon with Eq::{not_equal, equal}

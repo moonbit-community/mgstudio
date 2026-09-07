@@ -36,7 +36,7 @@ priv struct NativeAudioPlaybackConfig {
 
 ///|
 fn NativeAudioPlaybackConfig::NativeAudioPlaybackConfig() -> NativeAudioPlaybackConfig {
-  { looped: false, start_position_seconds: None, duration_seconds: None }
+  { looped: false, start_position_seconds: None, duration_seconds: None, }
 }
 
 ///|
@@ -44,7 +44,7 @@ fn NativeAudioPlaybackConfig::looped(
   self : NativeAudioPlaybackConfig,
   enabled : Bool,
 ) -> NativeAudioPlaybackConfig {
-  { ..self, looped: enabled }
+  { ..self, looped: enabled, }
 }
 
 ///|
@@ -63,7 +63,10 @@ fn NativeAudioPlaybackConfig::with_duration_seconds(
   self : NativeAudioPlaybackConfig,
   seconds : Float,
 ) -> NativeAudioPlaybackConfig {
-  { ..self, duration_seconds: Some(native_audio_non_negative_seconds(seconds)) }
+  {
+    ..self,
+    duration_seconds: Some(native_audio_non_negative_seconds(seconds)),
+  }
 }
 
 ///|
@@ -198,12 +201,12 @@ fn native_audio_append_sine_to_spatial_player(
 
 ///|
 fn open_default_output_stream() -> NativeAudioStream raise @rodio.StreamError {
-  { stream: @rodio.OutputStreamBuilder::open_default_stream() }
+  { stream: @rodio.OutputStreamBuilder::open_default_stream(), }
 }
 
 ///|
 fn NativeAudioStream::new_player(self : NativeAudioStream) -> NativeAudioPlayer {
-  { player: @rodio.Player::connect_new(self.stream.mixer()) }
+  { player: @rodio.Player::connect_new(self.stream.mixer()), }
 }
 
 ///|

@@ -28,7 +28,7 @@ pub struct PostProcessPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PostProcessPlugin::PostProcessPlugin() -> PostProcessPlugin {
-  PostProcessPlugin::{  }
+  PostProcessPlugin::{ }
 }
 
 ///|
@@ -121,4 +121,14 @@ pub fn post_process_effect_count(
     None => ()
   }
   count
+}
+
+///|
+pub extend PostProcessPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

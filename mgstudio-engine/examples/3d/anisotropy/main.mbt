@@ -53,7 +53,7 @@ priv struct CameraStopwatch {
 
 ///|
 fn CameraStopwatch::CameraStopwatch() -> CameraStopwatch {
-  { stopwatch: @time.Stopwatch::new() }
+  { stopwatch: @time.Stopwatch::new(), }
 }
 
 ///|
@@ -73,7 +73,11 @@ impl @app.Resource for AppStatus with fn resource() {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { light_mode: Directional, anisotropy_enabled: true, visible_scene: BarnLamp }
+  {
+    light_mode: Directional,
+    anisotropy_enabled: true,
+    visible_scene: BarnLamp,
+  }
 }
 
 ///|

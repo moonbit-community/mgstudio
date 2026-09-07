@@ -24,7 +24,7 @@ pub struct SliderProps {
 
 ///|
 pub fn SliderProps::SliderProps() -> SliderProps {
-  { value: 0.0, min: 0.0, max: 1.0 }
+  { value: 0.0, min: 0.0, max: 1.0, }
 }
 
 ///|
@@ -43,7 +43,7 @@ pub struct SliderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SliderPlugin::SliderPlugin() -> SliderPlugin {
-  SliderPlugin::{  }
+  SliderPlugin::{ }
 }
 
 ///|

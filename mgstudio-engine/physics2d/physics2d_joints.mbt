@@ -31,7 +31,7 @@ pub fn ImpulseJoint2d::new(
   other : @core.Entity,
   data : @dynamics.GenericJoint,
 ) -> ImpulseJoint2d {
-  { other, data, wake_up: true }
+  { other, data, wake_up: true, }
 }
 
 ///|
@@ -53,7 +53,7 @@ pub fn RapierImpulseJointHandle2d::new(
   handle : @dynamics.ImpulseJointHandle,
   other : @core.Entity,
 ) -> RapierImpulseJointHandle2d {
-  { handle, other }
+  { handle, other, }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn MultibodyJoint2d::new(
   other : @core.Entity,
   data : @dynamics.GenericJoint,
 ) -> MultibodyJoint2d {
-  { other, data, wake_up: true, kinematic: false }
+  { other, data, wake_up: true, kinematic: false, }
 }
 
 ///|
@@ -100,7 +100,7 @@ pub fn RapierMultibodyJointHandle2d::new(
   handle : @dynamics.MultibodyJointHandle,
   other : @core.Entity,
 ) -> RapierMultibodyJointHandle2d {
-  { handle, other }
+  { handle, other, }
 }
 
 ///|

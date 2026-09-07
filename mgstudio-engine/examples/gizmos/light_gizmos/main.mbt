@@ -236,9 +236,9 @@ fn configure_light_gizmos(
     config.val = {
       ..config.val,
       enabled: true,
-      line: { ..config.val.line, width: 2.0F },
+      line: { ..config.val.line, width: 2.0F, },
     }
-    group.val = { ..group.val, draw_all: true, color: MatchLightColor }
+    group.val = { ..group.val, draw_all: true, color: MatchLightColor, }
     update_color_text(group.val)
   })
 }
@@ -312,7 +312,7 @@ fn update_config(
       }
     }
     if @input.key_just_pressed(KeyA) {
-      config.val = { ..config.val, enabled: !config.val.enabled }
+      config.val = { ..config.val, enabled: !config.val.enabled, }
     }
     if @input.key_just_pressed(KeyC) {
       group.val = {

@@ -75,7 +75,7 @@ fn setup(
 
   let root = commands.spawn(
     (
-      AnimationToPlay::{ graph_handle, index },
+      AnimationToPlay::{ graph_handle, index, },
       @scene.SceneRoot::new(
         asset_server
         .get()

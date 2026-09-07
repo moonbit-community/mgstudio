@@ -109,6 +109,7 @@ pub(all) enum AlphaMode3d {
   Add
   Multiply
 }
+pub fn AlphaMode3d::default() -> Self
 pub impl Default for AlphaMode3d
 
 pub struct BindGroupLayoutEntries {
@@ -130,12 +131,16 @@ pub struct DefaultOpaqueRendererMethod {
   renderer_method : OpaqueRendererMethod
 } derive(ToJson, @json.FromJson)
 pub fn DefaultOpaqueRendererMethod::DefaultOpaqueRendererMethod() -> Self
+pub fn DefaultOpaqueRendererMethod::default() -> Self
 pub fn DefaultOpaqueRendererMethod::deferred() -> Self
 pub fn DefaultOpaqueRendererMethod::forward() -> Self
+pub fn DefaultOpaqueRendererMethod::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DefaultOpaqueRendererMethod::new(OpaqueRendererMethod) -> Self
 pub fn DefaultOpaqueRendererMethod::renderer_method(Self) -> OpaqueRendererMethod
+pub fn DefaultOpaqueRendererMethod::resource() -> @ecs.ResourceKey[Self]
 pub fn DefaultOpaqueRendererMethod::set_to_deferred(Self) -> Self
 pub fn DefaultOpaqueRendererMethod::set_to_forward(Self) -> Self
+pub fn DefaultOpaqueRendererMethod::to_json(Self) -> Json
 pub fn DefaultOpaqueRendererMethod::with_method(Self, OpaqueRendererMethod) -> Self
 pub impl @app.Resource for DefaultOpaqueRendererMethod
 pub impl Default for DefaultOpaqueRendererMethod
@@ -143,14 +148,17 @@ pub impl Default for DefaultOpaqueRendererMethod
 pub struct DrawFunctionId {
   id : UInt
 } derive(Eq)
+pub fn DrawFunctionId::equal(Self, Self) -> Bool
 pub fn DrawFunctionId::id(Self) -> UInt
 pub fn DrawFunctionId::new(UInt) -> Self
+pub fn DrawFunctionId::not_equal(Self, Self) -> Bool
 
 pub struct DrawFunctions {
   entries : Array[(String, DrawFunctionId)]
   mut next_id : UInt
 }
 pub fn DrawFunctions::DrawFunctions() -> Self
+pub fn DrawFunctions::default() -> Self
 pub fn DrawFunctions::id(Self, String) -> DrawFunctionId?
 pub fn DrawFunctions::labels(Self) -> Array[String]
 pub fn DrawFunctions::len(Self) -> Int
@@ -174,9 +182,12 @@ pub struct ErasedMaterialKey {
 } derive(Eq, @debug.Debug)
 pub fn ErasedMaterialKey::ErasedMaterialKey() -> Self
 pub fn ErasedMaterialKey::bits(Self) -> UInt64
+pub fn ErasedMaterialKey::equal(Self, Self) -> Bool
 pub fn ErasedMaterialKey::hash(Self) -> UInt64
 pub fn ErasedMaterialKey::new(UInt64, String) -> Self
 pub fn ErasedMaterialKey::new_untyped(UInt64) -> Self
+pub fn ErasedMaterialKey::not_equal(Self, Self) -> Bool
+pub fn ErasedMaterialKey::to_repr(Self) -> @debug.Repr
 pub fn ErasedMaterialKey::type_tag(Self) -> String
 
 pub struct ErasedMaterialPipelineKey {
@@ -184,10 +195,13 @@ pub struct ErasedMaterialPipelineKey {
   material_key : ErasedMaterialKey
   type_tag : String
 } derive(Eq, @debug.Debug)
+pub fn ErasedMaterialPipelineKey::equal(Self, Self) -> Bool
 pub fn ErasedMaterialPipelineKey::material_key(Self) -> ErasedMaterialKey
 pub fn ErasedMaterialPipelineKey::mesh_key(Self) -> ErasedMeshPipelineKey
 pub fn ErasedMaterialPipelineKey::new(ErasedMeshPipelineKey, ErasedMaterialKey, String) -> Self
 pub fn ErasedMaterialPipelineKey::new_untyped(ErasedMeshPipelineKey, ErasedMaterialKey) -> Self
+pub fn ErasedMaterialPipelineKey::not_equal(Self, Self) -> Bool
+pub fn ErasedMaterialPipelineKey::to_repr(Self) -> @debug.Repr
 pub fn ErasedMaterialPipelineKey::type_tag(Self) -> String
 
 pub struct ErasedMeshPipelineKey {
@@ -197,8 +211,11 @@ pub struct ErasedMeshPipelineKey {
 pub fn ErasedMeshPipelineKey::ErasedMeshPipelineKey() -> Self
 pub fn ErasedMeshPipelineKey::bits(Self) -> UInt64
 pub fn ErasedMeshPipelineKey::downcast_u64(Self, String) -> UInt64
+pub fn ErasedMeshPipelineKey::equal(Self, Self) -> Bool
 pub fn ErasedMeshPipelineKey::new(UInt64, String) -> Self
 pub fn ErasedMeshPipelineKey::new_untyped(UInt64) -> Self
+pub fn ErasedMeshPipelineKey::not_equal(Self, Self) -> Bool
+pub fn ErasedMeshPipelineKey::to_repr(Self) -> @debug.Repr
 pub fn ErasedMeshPipelineKey::type_tag(Self) -> String
 
 pub struct ExtendedMaterialMetadata3d {
@@ -256,7 +273,10 @@ pub struct ForwardDecalMaterialExt {
   depth_fade_factor : Float
 } derive(ToJson, @json.FromJson)
 pub fn ForwardDecalMaterialExt::ForwardDecalMaterialExt() -> Self
+pub fn ForwardDecalMaterialExt::component() -> @ecs.ComponentKey[Self]
+pub fn ForwardDecalMaterialExt::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ForwardDecalMaterialExt::new(Float) -> Self
+pub fn ForwardDecalMaterialExt::to_json(Self) -> Json
 pub fn ForwardDecalMaterialExt::with_depth_fade_factor(Self, Float) -> Self
 pub impl @ecs.Component for ForwardDecalMaterialExt
 
@@ -265,6 +285,9 @@ pub(all) enum Material3dFamily {
   ForwardDecal
   MeshletDebug
 } derive(Eq, @debug.Debug)
+pub fn Material3dFamily::equal(Self, Self) -> Bool
+pub fn Material3dFamily::not_equal(Self, Self) -> Bool
+pub fn Material3dFamily::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialExtensionBinding3d {
   binding : Int
@@ -303,6 +326,7 @@ pub struct MaterialProperties {
 pub fn MaterialProperties::MaterialProperties() -> Self
 pub fn MaterialProperties::add_draw_function(Self, String, DrawFunctionId) -> Self
 pub fn MaterialProperties::add_shader(Self, String, String) -> Self
+pub fn MaterialProperties::default() -> Self
 pub fn MaterialProperties::get_draw_function(Self, String) -> DrawFunctionId?
 pub fn MaterialProperties::get_shader(Self, String) -> String?
 pub fn MaterialProperties::with_alpha_mode(Self, AlphaMode3d) -> Self
@@ -327,10 +351,13 @@ pub struct MeshMaterial3d {
   material_family : Material3dFamily
   extended_material : ExtendedMaterialMetadata3d?
 }
+pub fn MeshMaterial3d::component() -> @ecs.ComponentKey[Self]
 pub fn MeshMaterial3d::from_erased_material_id(Material3dFamily, Int) -> Self
+pub fn MeshMaterial3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MeshMaterial3d::is_standard_material(Self) -> Bool
 pub fn MeshMaterial3d::material_asset_id(Self) -> Int
 pub fn MeshMaterial3d::new(@asset.Handle[StandardMaterial]) -> Self
+pub fn MeshMaterial3d::to_json(Self) -> Json
 pub fn MeshMaterial3d::with_extended_material(Self, ExtendedMaterialMetadata3d?) -> Self
 pub fn MeshMaterial3d::with_extension_alpha_mode(Self, AlphaMode3d?) -> Self
 pub fn MeshMaterial3d::with_extension_disable_shadows(Self, Bool) -> Self
@@ -353,7 +380,13 @@ pub(all) enum OpaqueRendererMethod {
   Deferred
   Auto
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn OpaqueRendererMethod::default() -> Self
+pub fn OpaqueRendererMethod::equal(Self, Self) -> Bool
+pub fn OpaqueRendererMethod::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OpaqueRendererMethod::not_equal(Self, Self) -> Bool
 pub fn OpaqueRendererMethod::resolve_runtime(Self, Self) -> Self
+pub fn OpaqueRendererMethod::to_json(Self) -> Json
+pub fn OpaqueRendererMethod::to_repr(Self) -> @debug.Repr
 pub impl Default for OpaqueRendererMethod
 
 pub(all) enum ParallaxMappingMethod {
@@ -361,8 +394,11 @@ pub(all) enum ParallaxMappingMethod {
   Relief(Int)
 } derive(Eq, @debug.Debug)
 pub fn ParallaxMappingMethod::default() -> Self
+pub fn ParallaxMappingMethod::equal(Self, Self) -> Bool
 pub fn ParallaxMappingMethod::max_steps(Self) -> Int
+pub fn ParallaxMappingMethod::not_equal(Self, Self) -> Bool
 pub fn ParallaxMappingMethod::relief_default() -> Self
+pub fn ParallaxMappingMethod::to_repr(Self) -> @debug.Repr
 
 pub struct RenderMaterialEntitySlots[S] {
   slots : @hashmap.HashMap[(Int, Int), S]
@@ -381,6 +417,7 @@ pub(all) enum RenderPhaseType {
   Transmissive
   Transparent
 }
+pub fn RenderPhaseType::default() -> Self
 pub impl Default for RenderPhaseType
 
 type SpecializedMeshPipelineMeshLayoutCacheEntry
@@ -392,6 +429,7 @@ pub struct SpecializedMeshPipelines {
   vertex_layout_cache : Array[SpecializedMeshPipelineVertexLayoutCacheEntry]
 }
 pub fn SpecializedMeshPipelines::SpecializedMeshPipelines() -> Self
+pub fn SpecializedMeshPipelines::default() -> Self
 pub fn SpecializedMeshPipelines::mesh_layout_cache_len(Self) -> Int
 pub fn SpecializedMeshPipelines::new() -> Self
 pub fn SpecializedMeshPipelines::specialize(Self, @render_resource.PipelineCache, (ErasedMaterialPipelineKey, @mesh.MeshVertexBufferLayoutRef) -> @render_resource.RenderPipelineDescriptor raise SpecializedMeshPipelineError, ErasedMaterialPipelineKey, @mesh.MeshVertexBufferLayoutRef) -> @render_resource.CachedRenderPipelineId raise SpecializedMeshPipelineError
@@ -446,6 +484,9 @@ pub struct StandardMaterial {
   cull_mode : Face3d?
 }
 pub fn StandardMaterial::StandardMaterial() -> Self
+pub fn StandardMaterial::asset_as_image(Self) -> @image.Image?
+pub fn StandardMaterial::asset_debug_name() -> String
+pub fn StandardMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn StandardMaterial::flip(Self, Bool, Bool) -> Self
 pub fn StandardMaterial::flipped(Self, Bool, Bool) -> Self
 pub fn StandardMaterial::from_color(@color.Color) -> Self

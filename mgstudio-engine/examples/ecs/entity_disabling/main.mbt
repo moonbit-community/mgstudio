@@ -98,7 +98,7 @@ fn setup_scene(
       commands.spawn(
         (
           name,
-          DisableOnClick::{  },
+          DisableOnClick::{ },
           @mesh.Mesh2d::new(mesh),
           @sprite_render_mesh2d_material.MeshMaterial2d::new(
             materials.modify(fn(material_assets) {
@@ -122,7 +122,7 @@ fn setup_scene(
   ignore(
     commands.spawn(
       (
-        EntityNameText::{  },
+        EntityNameText::{ },
         @text.Text::new("Named entities found:\n"),
         @ui.Node::{
           ..Node(),

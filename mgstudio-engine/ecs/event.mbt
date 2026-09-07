@@ -52,7 +52,7 @@ fn[T] event_access_ops_new(event_id : Int) -> EventAccessOps[T] {
     match slots_by_world.get(world.world_id()) {
       Some(slot) => slot
       None => {
-        let slot : EventQueueSlot[T] = { previous: [], current: [] }
+        let slot : EventQueueSlot[T] = { previous: [], current: [], }
         ensure_cleanup(world)
         slots_by_world.set(world.world_id(), slot)
         slot
@@ -101,7 +101,7 @@ fn[T] register_event_ops(id : Int, key : EventKey[T]) -> Unit {
   if event_ops_registry.contains(id) {
     return
   }
-  event_ops_registry.set(id, { advance: key.access.advance })
+  event_ops_registry.set(id, { advance: key.access.advance, })
 }
 
 ///|

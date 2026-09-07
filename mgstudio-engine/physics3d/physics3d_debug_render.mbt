@@ -28,7 +28,7 @@ pub struct Physics3dDebugRenderContext {
 
 ///|
 pub fn Physics3dDebugRenderContext::Physics3dDebugRenderContext() -> Physics3dDebugRenderContext {
-  { enabled: true }
+  { enabled: true, }
 }
 
 ///|
@@ -220,7 +220,7 @@ fn physics3d_debug_add_line(
   if end.sub(start).length() <= 0.0001F {
     return
   }
-  lines.push({ start, end, material })
+  lines.push({ start, end, material, })
 }
 
 ///|

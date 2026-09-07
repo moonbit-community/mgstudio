@@ -11,4 +11,3 @@ pub fn register_embedded_wgsl_sources() -> Unit
 // Type aliases
 
 // Traits
-

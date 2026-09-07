@@ -425,9 +425,7 @@ fn material_test_specialized_mesh_instancing_pipeline(
   key : @material.ErasedMaterialPipelineKey,
   layout : @material.MaterialMeshVertexLayout,
 ) -> @material.RenderPipelineDescriptor raise @material.SpecializedMeshPipelineError {
-  let mesh_descriptor = material_test_specialized_mesh_pipeline(key, layout) catch {
-    error => raise error
-  }
+  let mesh_descriptor = material_test_specialized_mesh_pipeline(key, layout)
   let mesh_vertex_layout = mesh_descriptor.vertex.buffers[0]
   let instance_vertex_layout = @mesh.VertexBufferLayout::new(
     array_stride=32,

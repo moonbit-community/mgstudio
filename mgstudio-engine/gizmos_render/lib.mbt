@@ -34,7 +34,7 @@ pub struct GizmoRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GizmoRenderPlugin::GizmoRenderPlugin() -> GizmoRenderPlugin {
-  GizmoRenderPlugin::{  }
+  GizmoRenderPlugin::{ }
 }
 
 ///|
@@ -73,7 +73,6 @@ pub fn gizmo_render_plugin_with(
   // alongside the 3d line gizmo pipeline.
   let next = transform_gizmo_render_plugin(
     app.insert_world_resource(ecs_res_key_gizmo_render_plugin_marker, GizmoRenderPluginMarker::{
-
     }),
   )
   @render.try_with_render_app(next, fn(sub_app) {
@@ -118,3 +117,19 @@ pub fn gizmo_render_system_set(system : GizmoRenderSystems) -> @app.SystemSet {
     QueueLineGizmos3d => @pbr.render3d_set_queue
   }
 }
+
+///|
+pub extend GizmoRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend GizmoRenderSystems with Debug::{to_repr}
+
+///|
+pub extend GizmoRenderSystems with Eq::{not_equal, equal}

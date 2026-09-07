@@ -16,9 +16,14 @@ pub let ecs_key_hdr : @ecs.ComponentKey[Hdr]
 pub struct Hdr {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn Hdr::Hdr() -> Self
+pub fn Hdr::component() -> @ecs.ComponentKey[Self]
+pub fn Hdr::equal(Self, Self) -> Bool
+pub fn Hdr::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Hdr::not_equal(Self, Self) -> Bool
+pub fn Hdr::to_json(Self) -> Json
+pub fn Hdr::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for Hdr
 
 // Type aliases
 
 // Traits
-

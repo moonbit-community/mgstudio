@@ -56,7 +56,7 @@ pub fn ShaderCompileRequest::for_path(
   defines : @hashmap.HashMap[String, Bool],
   value_defines : @hashmap.HashMap[String, @wgsl_common.ShaderDefValue],
 ) -> ShaderCompileRequest {
-  { assets_base, target: Path(rel), defines, value_defines }
+  { assets_base, target: Path(rel), defines, value_defines, }
 }
 
 ///|
@@ -66,7 +66,7 @@ pub fn ShaderCompileRequest::for_source(
   defines : @hashmap.HashMap[String, Bool],
   value_defines : @hashmap.HashMap[String, @wgsl_common.ShaderDefValue],
 ) -> ShaderCompileRequest {
-  { assets_base, target: Source(source), defines, value_defines }
+  { assets_base, target: Source(source), defines, value_defines, }
 }
 
 ///|
@@ -223,7 +223,7 @@ fn shader_compile_cache_get(key : String) -> String? {
 
 ///|
 fn shader_compile_cache_insert(key : String, source : String) -> Unit {
-  shader_compile_runtime_state.composed_cache.push({ key, source })
+  shader_compile_runtime_state.composed_cache.push({ key, source, })
 }
 
 ///|

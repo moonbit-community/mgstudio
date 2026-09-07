@@ -21,7 +21,7 @@ pub struct Wireframe3dRenderNode {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Wireframe3dRenderNode::Wireframe3dRenderNode() -> Wireframe3dRenderNode {
-  Wireframe3dRenderNode::{  }
+  Wireframe3dRenderNode::{ }
 }
 
 ///|
@@ -181,3 +181,9 @@ pub fn wireframe_3d_render_node_command_plan(
     command_failure_count~,
   )
 }
+
+///|
+pub extend Wireframe3dRenderNodePlan with Debug::{to_repr}
+
+///|
+pub extend Wireframe3dRenderNodePlan with Eq::{not_equal, equal}

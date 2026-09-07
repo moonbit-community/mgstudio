@@ -224,7 +224,7 @@ fn spawn_beam_pool(
       @transform.Transform::identity(),
     ).spawn(world)
     set_visibility(world, segment_entity, false)
-    segments.push({ entity: segment_entity, material: segment_material })
+    segments.push({ entity: segment_entity, material: segment_material, })
 
     let marker_material = @pbr.standard_material_add(
       @pbr.StandardMaterial::from_color(base_color).with_unlit(true),
@@ -235,10 +235,10 @@ fn spawn_beam_pool(
       @transform.Transform::identity(),
     ).spawn(world)
     set_visibility(world, marker_entity, false)
-    markers.push({ entity: marker_entity, material: marker_material })
+    markers.push({ entity: marker_entity, material: marker_material, })
   }
 
-  { segments, markers }
+  { segments, markers, }
 }
 
 ///|

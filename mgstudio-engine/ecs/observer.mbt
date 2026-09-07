@@ -278,7 +278,7 @@ pub fn[E : TriggerEvent] World::current_observer(self : World) -> On[E] {
       "Current \{E::debug_name()} observer context does not match event `\{event_key.debug_name()}`",
     )
   }
-  { world: self, event_key, entity: context.entity, caller: context.caller }
+  { world: self, event_key, entity: context.entity, caller: context.caller, }
 }
 
 ///|
@@ -318,8 +318,8 @@ fn World::register_insert_component_observer(
   let observers = registry.insert_observers.get_or_init(local_component_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -336,8 +336,8 @@ fn World::register_add_component_observer(
   let observers = registry.add_observers.get_or_init(local_component_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -354,8 +354,8 @@ fn World::register_replace_component_observer(
   let observers = registry.replace_observers.get_or_init(local_component_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -372,8 +372,8 @@ fn World::register_remove_component_observer(
   let observers = registry.remove_observers.get_or_init(local_component_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -390,8 +390,8 @@ fn World::register_despawn_component_observer(
   let observers = registry.despawn_observers.get_or_init(local_component_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -407,8 +407,8 @@ fn World::register_trigger_observer(
   let observers = registry.trigger_observers.get_or_init(event_key_id, fn() {
     []
   })
-  observers.push({ entity, run: observer })
-  { id: observer_id, world_id: self.world_id() }
+  observers.push({ entity, run: observer, })
+  { id: observer_id, world_id: self.world_id(), }
 }
 
 ///|
@@ -434,7 +434,7 @@ pub impl ComponentObserverEvent for Add with fn register_component_observer(
 ///|
 #warnings("-unnecessary_annotation")
 pub impl ComponentObserverEvent for Add with fn marker() {
-  Add::{  }
+  Add::{ }
 }
 
 ///|
@@ -445,7 +445,7 @@ pub impl ComponentObserverEvent for Add with fn debug_name() {
 ///|
 #warnings("-unnecessary_annotation")
 pub impl ComponentObserverEvent for Insert with fn marker() {
-  Insert::{  }
+  Insert::{ }
 }
 
 ///|
@@ -466,7 +466,7 @@ pub impl ComponentObserverEvent for Replace with fn register_component_observer(
 ///|
 #warnings("-unnecessary_annotation")
 pub impl ComponentObserverEvent for Replace with fn marker() {
-  Replace::{  }
+  Replace::{ }
 }
 
 ///|
@@ -487,7 +487,7 @@ pub impl ComponentObserverEvent for Remove with fn register_component_observer(
 ///|
 #warnings("-unnecessary_annotation")
 pub impl ComponentObserverEvent for Remove with fn marker() {
-  Remove::{  }
+  Remove::{ }
 }
 
 ///|
@@ -508,7 +508,7 @@ pub impl ComponentObserverEvent for Despawn with fn register_component_observer(
 ///|
 #warnings("-unnecessary_annotation")
 pub impl ComponentObserverEvent for Despawn with fn marker() {
-  Despawn::{  }
+  Despawn::{ }
 }
 
 ///|
@@ -753,7 +753,7 @@ fn World::refresh_observer_parent_lookup_accessors(
       0 {
       continue
     }
-    accessors.push({ local_component_id, target_entity: source.target_entity })
+    accessors.push({ local_component_id, target_entity: source.target_entity, })
   }
   registry.observer_parent_lookup_accessors = accessors
   registry.observer_parent_lookup_component_registration_generation = component_registration_generation
@@ -998,4 +998,39 @@ fn World::run_trigger_observers(self : World, event_key_id : Int) -> Unit {
     let observer = pending[count - 1 - i]
     (observer.run)(self)
   }
+}
+
+///|
+pub extend Add with ComponentObserverEvent::{
+  debug_name,
+  register_component_observer,
+  marker,
+}
+
+///|
+pub extend Despawn with ComponentObserverEvent::{
+  debug_name,
+  register_component_observer,
+  marker,
+}
+
+///|
+pub extend Insert with ComponentObserverEvent::{
+  debug_name,
+  register_component_observer,
+  marker,
+}
+
+///|
+pub extend Remove with ComponentObserverEvent::{
+  debug_name,
+  register_component_observer,
+  marker,
+}
+
+///|
+pub extend Replace with ComponentObserverEvent::{
+  debug_name,
+  register_component_observer,
+  marker,
 }

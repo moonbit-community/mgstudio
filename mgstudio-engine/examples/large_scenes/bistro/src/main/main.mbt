@@ -62,7 +62,7 @@ fn setup(commands : @app.Commands) -> Unit {
         .with_intensity(2_200_000.0F)
         .with_range(200.0F),
         @transform.Transform::from_xyz(0.0F, 38.0F, 0.0F),
-        Spin::{ speed: 0.35F },
+        Spin::{ speed: 0.35F, },
       ),
     ),
   )

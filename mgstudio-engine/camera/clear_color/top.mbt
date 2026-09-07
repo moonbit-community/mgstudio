@@ -50,7 +50,7 @@ pub fn ClearColor::new(color : @color.Color) -> ClearColor {
 
 ///|
 pub fn ClearColor::ClearColor() -> ClearColor {
-  { color: @color.Color::srgb(43.0F / 255.0F, 44.0F / 255.0F, 47.0F / 255.0F) }
+  { color: @color.Color::srgb(43.0F / 255.0F, 44.0F / 255.0F, 47.0F / 255.0F), }
 }
 
 ///|
@@ -128,3 +128,18 @@ pub impl @json.FromJson for ClearColorConfig with fn from_json(json, _path) {
 }
 
 ///|
+
+///|
+pub extend ClearColor with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend ClearColor with Default::{default}
+
+///|
+pub extend ClearColorConfig with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ClearColorConfig with @json.FromJson::{from_json}
+
+///|
+pub extend ClearColorConfig with ToJson::{to_json}

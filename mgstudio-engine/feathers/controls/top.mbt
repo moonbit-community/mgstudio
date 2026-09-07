@@ -24,7 +24,7 @@ pub struct ControlsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ControlsPlugin::ControlsPlugin() -> ControlsPlugin {
-  ControlsPlugin::{  }
+  ControlsPlugin::{ }
 }
 
 ///|
@@ -52,4 +52,14 @@ pub fn controls_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   let app = radio_plugin(app)
   let app = slider_plugin(app)
   toggle_switch_plugin(app)
+}
+
+///|
+pub extend ControlsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

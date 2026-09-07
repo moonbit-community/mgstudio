@@ -25,7 +25,7 @@ pub struct OrderIndependentTransparencyPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn OrderIndependentTransparencyPlugin::OrderIndependentTransparencyPlugin() -> OrderIndependentTransparencyPlugin {
-  OrderIndependentTransparencyPlugin::{  }
+  OrderIndependentTransparencyPlugin::{ }
 }
 
 ///|
@@ -92,3 +92,24 @@ fn oit_plugin_install_with(
 ) -> @app.App[@ecs.World] {
   app.add_plugins(@resolve.OitResolvePlugin::OitResolvePlugin())
 }
+
+///|
+pub extend OrderIndependentTransparencyPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend OrderIndependentTransparencySettings with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend OrderIndependentTransparencySettings with @json.FromJson::{from_json}
+
+///|
+pub extend OrderIndependentTransparencySettings with ToJson::{to_json}

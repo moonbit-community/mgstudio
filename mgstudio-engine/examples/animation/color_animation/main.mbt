@@ -462,10 +462,10 @@ fn animate_mixed_oklcha(
 ///|
 fn default_linear_control_points() -> Array[LinearRgba] {
   [
-    { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F },
-    { r: 1.0F, g: 1.0F, b: 0.0F, a: 1.0F },
-    { r: 1.0F, g: 0.0F, b: 0.0F, a: 1.0F },
-    { r: 0.0F, g: 0.0F, b: 0.0F, a: 1.0F },
+    { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F, },
+    { r: 1.0F, g: 1.0F, b: 0.0F, a: 1.0F, },
+    { r: 1.0F, g: 0.0F, b: 0.0F, a: 1.0F, },
+    { r: 0.0F, g: 0.0F, b: 0.0F, a: 1.0F, },
   ]
 }
 
@@ -548,7 +548,7 @@ fn cubic_bezier_scalar(
 ///|
 fn bezier_linear(points : Array[LinearRgba], t : Float) -> LinearRgba {
   if points.length() < 4 {
-    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F }
+    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F, }
   }
   let p0 = points[0]
   let p1 = points[1]
@@ -565,7 +565,7 @@ fn bezier_linear(points : Array[LinearRgba], t : Float) -> LinearRgba {
 ///|
 fn bezier_xyza(points : Array[Xyza], t : Float) -> Xyza {
   if points.length() < 4 {
-    return { x: 0.0F, y: 0.0F, z: 0.0F, a: 1.0F }
+    return { x: 0.0F, y: 0.0F, z: 0.0F, a: 1.0F, }
   }
   let p0 = points[0]
   let p1 = points[1]
@@ -582,7 +582,7 @@ fn bezier_xyza(points : Array[Xyza], t : Float) -> Xyza {
 ///|
 fn bezier_oklaba(points : Array[Oklaba], t : Float) -> Oklaba {
   if points.length() < 4 {
-    return { l: 1.0F, a_channel: 0.0F, b_channel: 0.0F, alpha: 1.0F }
+    return { l: 1.0F, a_channel: 0.0F, b_channel: 0.0F, alpha: 1.0F, }
   }
   let p0 = points[0]
   let p1 = points[1]
@@ -623,7 +623,7 @@ fn mixed_interval(t : Float) -> (Int, Float) {
 ///|
 fn mix_hsla_points(points : Array[Hsla], t : Float) -> LinearRgba {
   if points.length() < 4 {
-    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F }
+    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F, }
   }
   let (start_i, local_t) = mixed_interval(t)
   let start_color = points[start_i]
@@ -639,7 +639,7 @@ fn mix_hsla_points(points : Array[Hsla], t : Float) -> LinearRgba {
 ///|
 fn mix_srgba_points(points : Array[Srgba], t : Float) -> LinearRgba {
   if points.length() < 4 {
-    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F }
+    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F, }
   }
   let (start_i, local_t) = mixed_interval(t)
   let start_color = points[start_i]
@@ -655,7 +655,7 @@ fn mix_srgba_points(points : Array[Srgba], t : Float) -> LinearRgba {
 ///|
 fn mix_oklcha_points(points : Array[Oklcha], t : Float) -> LinearRgba {
   if points.length() < 4 {
-    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F }
+    return { r: 1.0F, g: 1.0F, b: 1.0F, a: 1.0F, }
   }
   let (start_i, local_t) = mixed_interval(t)
   let start_color = points[start_i]
@@ -823,7 +823,7 @@ fn linear_to_hsla(color : LinearRgba) -> Hsla {
   let lightness = (max_v + min_v) / 2.0F
 
   if delta == 0.0F {
-    return { h: 0.0F, s: 0.0F, l: lightness, a: color.a }
+    return { h: 0.0F, s: 0.0F, l: lightness, a: color.a, }
   }
 
   let saturation = delta / (1.0F - absf(2.0F * lightness - 1.0F))
@@ -836,13 +836,18 @@ fn linear_to_hsla(color : LinearRgba) -> Hsla {
     hue = 60.0F * ((r - g) / delta + 4.0F)
   }
 
-  { h: wrap_degrees(hue), s: saturation, l: lightness, a: color.a }
+  { h: wrap_degrees(hue), s: saturation, l: lightness, a: color.a, }
 }
 
 ///|
 fn hsla_to_linear(color : Hsla) -> LinearRgba {
   let linear_color = @color.Color::hsla(color.h, color.s, color.l, color.a)
-  { r: linear_color.r, g: linear_color.g, b: linear_color.b, a: linear_color.a }
+  {
+    r: linear_color.r,
+    g: linear_color.g,
+    b: linear_color.b,
+    a: linear_color.a,
+  }
 }
 
 ///|
@@ -876,7 +881,7 @@ fn linear_to_oklcha(color : LinearRgba) -> Oklcha {
   } else {
     wrap_degrees(@math.atan2(oklab.b_channel, oklab.a_channel) * RAD_TO_DEG)
   }
-  { l: oklab.l, c: chroma, h: hue, alpha: color.a }
+  { l: oklab.l, c: chroma, h: hue, alpha: color.a, }
 }
 
 ///|

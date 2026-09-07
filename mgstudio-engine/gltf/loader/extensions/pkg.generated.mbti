@@ -80,9 +80,9 @@ pub struct GltfExtensionRuntimeState {
   handlers : Array[GltfExtensionHandler]
   mut pbr_material_handler_enabled : Bool
 }
+pub fn GltfExtensionRuntimeState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for GltfExtensionRuntimeState
 
 // Type aliases
 
 // Traits
-

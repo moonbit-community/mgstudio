@@ -143,7 +143,7 @@ fn open_context_menu(
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(ContextMenuState::{ menu: None })
+  commands.insert_resource(ContextMenuState::{ menu: None, })
   commands.spawn(
     (@camera_components2d.Camera2d::Camera2d(), @camera_camera.Camera::Camera()),
   )

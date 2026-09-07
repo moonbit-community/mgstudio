@@ -34,7 +34,7 @@ pub struct PrepassPlugin {
 
 ///|
 pub fn PrepassPlugin::PrepassPlugin() -> PrepassPlugin {
-  { debug_flags: RenderDebugFlags() }
+  { debug_flags: RenderDebugFlags(), }
 }
 
 ///|
@@ -67,7 +67,7 @@ pub struct PrepassPipelinePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PrepassPipelinePlugin::PrepassPipelinePlugin() -> PrepassPipelinePlugin {
-  PrepassPipelinePlugin::{  }
+  PrepassPipelinePlugin::{ }
 }
 
 ///|
@@ -103,7 +103,7 @@ pub struct AnyPrepassPluginLoaded {
 
 ///|
 pub fn AnyPrepassPluginLoaded::AnyPrepassPluginLoaded() -> AnyPrepassPluginLoaded {
-  { debug_flags: RenderDebugFlags() }
+  { debug_flags: RenderDebugFlags(), }
 }
 
 ///|
@@ -121,7 +121,7 @@ pub struct PrepassPipelineState {
 
 ///|
 pub fn PrepassPipelineState::PrepassPipelineState() -> PrepassPipelineState {
-  { pipeline_ready: false, view_bind_group_ready: false }
+  { pipeline_ready: false, view_bind_group_ready: false, }
 }
 
 ///|
@@ -151,7 +151,7 @@ pub struct PreviousGlobalTransform {
 pub fn PreviousGlobalTransform::new(
   transform : @transform.Transform,
 ) -> PreviousGlobalTransform {
-  { affine: @transform.GlobalTransform::from_transform(transform).affine() }
+  { affine: @transform.GlobalTransform::from_transform(transform).affine(), }
 }
 
 ///|
@@ -192,14 +192,14 @@ fn previous_global_transform_snapshot(affine : @math.Affine3) -> @math.Affine3 {
 pub fn PreviousGlobalTransform::from_affine(
   affine : @math.Affine3,
 ) -> PreviousGlobalTransform {
-  { affine: previous_global_transform_snapshot(affine) }
+  { affine: previous_global_transform_snapshot(affine), }
 }
 
 ///|
 pub fn PreviousGlobalTransform::from_global_transform(
   transform : @transform.GlobalTransform,
 ) -> PreviousGlobalTransform {
-  { affine: previous_global_transform_snapshot(transform.affine()) }
+  { affine: previous_global_transform_snapshot(transform.affine()), }
 }
 
 ///|
@@ -222,7 +222,7 @@ pub fn PreviousViewData::new(
   transform : @transform.Transform,
   clip_from_world : @pbr_render.ProjectionMatrix3d,
 ) -> PreviousViewData {
-  { transform, clip_from_world }
+  { transform, clip_from_world, }
 }
 
 ///|
@@ -467,7 +467,7 @@ pub fn prepass_update_pipeline_state(world : @ecs.World) -> Unit {
     None => false
   }
   let pipeline_ready = has_prepass_components || view_bind_group_ready
-  let next = PrepassPipelineState::{ pipeline_ready, view_bind_group_ready }
+  let next = PrepassPipelineState::{ pipeline_ready, view_bind_group_ready, }
   let current : PrepassPipelineState? = world.get_resource(
     ecs_key_prepass_pipeline_state,
   )
@@ -479,3 +479,47 @@ pub fn prepass_update_pipeline_state(world : @ecs.World) -> Unit {
     None => world.insert_resource(ecs_key_prepass_pipeline_state, next)
   }
 }
+
+///|
+pub extend AnyPrepassPluginLoaded with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend PrepassPipelinePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PrepassPipelineState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend PrepassPipelineState with Debug::{to_repr}
+
+///|
+pub extend PrepassPipelineState with Eq::{not_equal, equal}
+
+///|
+pub extend PrepassPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PreviousGlobalTransform with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend PreviousViewData with @Milky2018/mgstudio/ecs.Component::{component}

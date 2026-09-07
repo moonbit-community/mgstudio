@@ -64,7 +64,7 @@ fn setup(
     let (config, _group) = store.config_mut(
       @gizmos.DefaultGizmoConfigGroup::DefaultGizmoConfigGroup(),
     )
-    config.val = { ..config.val, line: { ..config.val.line, width: 1.0F } }
+    config.val = { ..config.val, line: { ..config.val.line, width: 1.0F, }, }
   })
 }
 

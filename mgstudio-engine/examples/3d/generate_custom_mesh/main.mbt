@@ -192,7 +192,7 @@ fn setup(
       (
         @mesh.Mesh3d::new(cube_mesh_handle),
         @pbr.MeshMaterial3dTyped::new(material),
-        CustomUV::{  },
+        CustomUV::{ },
       ),
     ),
   )

@@ -18,7 +18,7 @@ priv struct DespawnResource {
 }
 
 ///|
-let despawn_state : Ref[DespawnResource] = Ref({ timer: 5.0F })
+let despawn_state : Ref[DespawnResource] = Ref({ timer: 5.0F, })
 
 ///|
 pub struct DespawnMarker {
@@ -27,7 +27,7 @@ pub struct DespawnMarker {
 
 ///|
 pub fn DespawnMarker::new() -> DespawnMarker {
-  { value: true }
+  { value: true, }
 }
 
 ///|
@@ -120,3 +120,6 @@ fn despawn(world : @ecs.World) -> Unit {
   }
   despawn_state.val.timer = 5.0F
 }
+
+///|
+extend DespawnMarker with @Milky2018/mgstudio/ecs.Component::{component}

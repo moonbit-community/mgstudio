@@ -15,4 +15,3 @@ type PlayerCounter[P0, P1]
 // Type aliases
 
 // Traits
-

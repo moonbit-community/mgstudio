@@ -44,9 +44,9 @@ pub impl @app.Resource for NameIndex with fn resource() {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(NameIndex::{ entries: Map([]) })
-  commands.spawn_component(Name::{ value: "Alyssa" }) |> ignore
-  commands.spawn_component(Name::{ value: "Javier" }) |> ignore
+  commands.insert_resource(NameIndex::{ entries: Map([]), })
+  commands.spawn_component(Name::{ value: "Alyssa", }) |> ignore
+  commands.spawn_component(Name::{ value: "Javier", }) |> ignore
 }
 
 ///|
@@ -54,7 +54,7 @@ fn rebuild_name_index(
   names : @ecs.Query[(@core.Entity, @ecs.Read[Name]), @ecs.All],
   index : @app.ResMut[NameIndex],
 ) -> Unit {
-  index.set({ entries: Map([]) })
+  index.set({ entries: Map([]), })
   try! names.view(fn(_query_entity, data) {
     let (entity, name) = data
     index.modify(fn(value) { value.entries[name.value().value] = entity })
@@ -76,7 +76,7 @@ fn rename_one_entity(world : @ecs.World) -> Unit {
       let entity_mut = try! world.entity_mut(entity)
       let removed : Name? = try! entity_mut.remove_component()
       ignore(removed)
-      try! (entity_mut.insert_component(Name::{ value: "Steven" }) |> ignore)
+      try! (entity_mut.insert_component(Name::{ value: "Steven", }) |> ignore)
       renamed.val = true
     }
   })

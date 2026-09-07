@@ -122,11 +122,11 @@ pub fn Capsule3d::sample_interior(self : Capsule3d, rng : @random.Rand) -> Vec3 
     return Vec3::zero()
   }
   if rng.float() < cylinder_volume / capsule_volume {
-    Cylinder::{ radius: safe_radius, half_height: safe_half_length }.sample_interior(
+    Cylinder::{ radius: safe_radius, half_height: safe_half_length, }.sample_interior(
       rng,
     )
   } else {
-    let sphere_point = Sphere::{ radius: safe_radius }.sample_interior(rng)
+    let sphere_point = Sphere::{ radius: safe_radius, }.sample_interior(rng)
     if sphere_point.y > 0.0F {
       sphere_point.add(Vec3::new(0.0F, safe_half_length, 0.0F))
     } else {
@@ -149,7 +149,7 @@ pub fn Capsule3d::sample_boundary(self : Capsule3d, rng : @random.Rand) -> Vec3 
     let (x, z) = sampling_sample_disk_boundary(rng, safe_radius)
     Vec3::new(x, shape_sample_axis(rng, safe_half_length), z)
   } else {
-    let sphere_point = Sphere::{ radius: safe_radius }.sample_boundary(rng)
+    let sphere_point = Sphere::{ radius: safe_radius, }.sample_boundary(rng)
     if sphere_point.y > 0.0F {
       sphere_point.add(Vec3::new(0.0F, safe_half_length, 0.0F))
     } else {

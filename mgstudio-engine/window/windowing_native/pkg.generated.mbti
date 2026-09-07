@@ -316,14 +316,17 @@ pub(all) enum RawWinitWindowEventData {
   ThemeChanged(@core.Theme)
   TouchpadPressure(@core.DeviceId?, Double, Int)
 } derive(Eq)
+pub fn RawWinitWindowEventData::equal(Self, Self) -> Bool
+pub fn RawWinitWindowEventData::not_equal(Self, Self) -> Bool
 
 pub(all) struct RawWinitWindowEventSnapshot {
   window_id : Int
   event : RawWinitWindowEventData
 } derive(Eq)
+pub fn RawWinitWindowEventSnapshot::equal(Self, Self) -> Bool
+pub fn RawWinitWindowEventSnapshot::not_equal(Self, Self) -> Bool
 
 // Type aliases
 pub type NativeWindowHandle = Int
 
 // Traits
-

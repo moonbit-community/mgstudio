@@ -30,7 +30,7 @@ pub struct ScreenSpaceAmbientOcclusionPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ScreenSpaceAmbientOcclusionPlugin::ScreenSpaceAmbientOcclusionPlugin() -> ScreenSpaceAmbientOcclusionPlugin {
-  ScreenSpaceAmbientOcclusionPlugin::{  }
+  ScreenSpaceAmbientOcclusionPlugin::{ }
 }
 
 ///|
@@ -54,7 +54,7 @@ pub struct SsaoPipelineId {
 
 ///|
 pub fn SsaoPipelineId::SsaoPipelineId() -> SsaoPipelineId {
-  { id: -1 }
+  { id: -1, }
 }
 
 ///|
@@ -98,7 +98,7 @@ pub struct ScreenSpaceAmbientOcclusionPluginState {
 
 ///|
 pub fn ScreenSpaceAmbientOcclusionPluginState::ScreenSpaceAmbientOcclusionPluginState() -> ScreenSpaceAmbientOcclusionPluginState {
-  { supported: true, pipelines: SsaoPipelines() }
+  { supported: true, pipelines: SsaoPipelines(), }
 }
 
 ///|
@@ -193,7 +193,7 @@ pub fn ssao_pipeline_key(
   quality_level : ScreenSpaceAmbientOcclusionQualityLevel,
   temporal_jitter : Bool,
 ) -> SsaoPipelineKey {
-  { quality_level, temporal_jitter }
+  { quality_level, temporal_jitter, }
 }
 
 ///|
@@ -306,3 +306,30 @@ pub fn ssao_plugin_install_with(
     )
   }
 }
+
+///|
+pub extend ScreenSpaceAmbientOcclusionPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionPluginState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionResources with Debug::{to_repr}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionResources with Eq::{not_equal, equal}
+
+///|
+pub extend SsaoBindGroups with Debug::{to_repr}
+
+///|
+pub extend SsaoBindGroups with Eq::{not_equal, equal}

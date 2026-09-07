@@ -21,7 +21,7 @@ pub struct AlphaPatternMaterial {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AlphaPatternMaterial::AlphaPatternMaterial() -> AlphaPatternMaterial {
-  AlphaPatternMaterial::{  }
+  AlphaPatternMaterial::{ }
 }
 
 ///|
@@ -39,7 +39,7 @@ pub struct AlphaPattern {} derive(Default, Debug)
 
 ///|
 pub fn AlphaPatternResource::AlphaPatternResource() -> AlphaPatternResource {
-  { material_id: -1 }
+  { material_id: -1, }
 }
 
 ///|
@@ -61,7 +61,7 @@ let alpha_pattern_plugin_marker_key : @ecs.ResourceKey[AlphaPatternPluginMarker]
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AlphaPatternPlugin::AlphaPatternPlugin() -> AlphaPatternPlugin {
-  AlphaPatternPlugin::{  }
+  AlphaPatternPlugin::{ }
 }
 
 ///|
@@ -73,8 +73,18 @@ pub fn alpha_pattern_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] 
     app
     .world()
     .insert_resource(alpha_pattern_plugin_marker_key, AlphaPatternPluginMarker::{
-
     })
     app.init_resource(fn() { AlphaPatternResource::AlphaPatternResource() })
   }
+}
+
+///|
+pub extend AlphaPattern with Debug::{to_repr}
+
+///|
+pub extend AlphaPattern with Default::{default}
+
+///|
+pub extend AlphaPatternResource with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

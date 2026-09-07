@@ -11,4 +11,3 @@ pub fn downsample_specialized_wgsl_source(String) -> String
 // Type aliases
 
 // Traits
-

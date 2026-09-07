@@ -24,9 +24,11 @@ pub(all) enum RoundedCorners {
   Left
 } derive(Eq, @debug.Debug)
 pub fn RoundedCorners::default() -> Self
+pub fn RoundedCorners::equal(Self, Self) -> Bool
+pub fn RoundedCorners::not_equal(Self, Self) -> Bool
 pub fn RoundedCorners::to_border_radius(Self, Float) -> @ui.BorderRadius
+pub fn RoundedCorners::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

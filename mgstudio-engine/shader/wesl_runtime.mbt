@@ -527,3 +527,6 @@ pub fn shader_runtime_compile_handle(
     err => raise err
   }
 }
+
+///|
+pub extend ShaderRuntimeCache with @Milky2018/mgstudio/app.Resource::{resource}

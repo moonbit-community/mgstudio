@@ -92,3 +92,13 @@ fn entity_count_diagnostic_system(world : @ecs.World) -> Unit {
     None => ()
   }
 }
+
+///|
+pub extend EntityCountDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}

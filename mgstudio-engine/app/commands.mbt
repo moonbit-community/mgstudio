@@ -77,7 +77,7 @@ let deferred_command_runtime_state_resource_key : @ecs.ResourceKey[
 
 ///|
 fn deferred_command_runtime_state_new() -> DeferredCommandRuntimeState {
-  { batch_queue: None }
+  { batch_queue: None, }
 }
 
 ///|
@@ -219,7 +219,7 @@ pub fn Commands::entity(
   self : Commands,
   entity : @core.Entity,
 ) -> EntityCommands {
-  { commands: self, entity }
+  { commands: self, entity, }
 }
 
 ///|
@@ -733,3 +733,6 @@ pub fn[S : States] set_state_if_neq(state : S) -> Unit {
   }
   world.insert_resource(next_key, current.set_if_neq(state))
 }
+
+///|
+pub extend Commands with SystemParam::{init_state, get, access, store}

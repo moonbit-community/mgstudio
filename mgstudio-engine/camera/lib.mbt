@@ -115,7 +115,7 @@ pub struct CameraProjectionPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CameraProjectionPlugin::CameraProjectionPlugin() -> CameraProjectionPlugin {
-  CameraProjectionPlugin::{  }
+  CameraProjectionPlugin::{ }
 }
 
 ///|
@@ -134,7 +134,7 @@ pub struct CameraPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CameraPlugin::CameraPlugin() -> CameraPlugin {
-  CameraPlugin::{  }
+  CameraPlugin::{ }
 }
 
 ///|
@@ -245,4 +245,24 @@ pub fn camera_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   .add_plugins(
     @camera_visibility.VisibilityRangePlugin::VisibilityRangePlugin(),
   )
+}
+
+///|
+pub extend CameraPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend CameraProjectionPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

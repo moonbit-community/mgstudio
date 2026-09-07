@@ -610,13 +610,11 @@ fn atmosphere_create_render_sky_pipeline(
   let vertex_sm = create_postprocess_shader_module(
     backend, vertex_source, "mgstudio_atmosphere_render_sky vertex",
   )
-  let fragment_sm = create_postprocess_shader_module(
-    backend, fragment_source, "mgstudio_atmosphere_render_sky fragment",
-  ) catch {
-    err => {
-      vertex_sm.release()
-      raise err
-    }
+  let fragment_sm = {
+    errdefer vertex_sm.release()
+    create_postprocess_shader_module(
+      backend, fragment_source, "mgstudio_atmosphere_render_sky fragment",
+    )
   }
   let builder = @wgpu.RenderPipelineDescBuilder::new(vertex_sm, layout~) catch {
     err => {

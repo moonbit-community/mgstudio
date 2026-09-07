@@ -94,7 +94,7 @@ fn read_and_write_different_message_types(
   for _ in b.read() {
 
   }
-  ignore(a.write(A::{  }))
+  ignore(a.write(A::{ }))
 }
 
 ///|
@@ -203,7 +203,7 @@ fn send_and_receive_manual_message_reader(
 
 ///|
 fn main {
-  B::{  } |> ignore
+  B::{ } |> ignore
   let mut app = @app.App::new(@ecs.World::new())
     .add_plugins(@mgstudio.MinimalPlugins::MinimalPlugins())
     .add_message(debug_message_key)

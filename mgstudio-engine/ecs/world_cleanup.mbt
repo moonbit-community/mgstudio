@@ -26,7 +26,7 @@ priv struct WorldCleanupRegistry {
 
 ///|
 fn world_cleanup_registry_new() -> WorldCleanupRegistry {
-  { registered: @utils.IntBitSet::new(), entries: [] }
+  { registered: @utils.IntBitSet::new(), entries: [], }
 }
 
 ///|
@@ -52,7 +52,7 @@ fn WorldCleanupRegistry::register_once(
 ) -> Unit {
   guard !self.registered.contains(key) else { return }
   self.registered.insert(key)
-  self.entries.push({ key, cleanup })
+  self.entries.push({ key, cleanup, })
 }
 
 ///|

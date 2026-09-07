@@ -134,7 +134,7 @@ fn spawn_converted_mesh(
       ),
     ),
   )
-  state.set({ source_handle: state_value.source_handle, spawned: true })
+  state.set({ source_handle: state_value.source_handle, spawned: true, })
 }
 
 ///|

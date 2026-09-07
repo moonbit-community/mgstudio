@@ -120,7 +120,7 @@ fn spawn_shape(
       @transform.Transform::from_xyz(position.x, position.y, position.z).with_rotation(
         @math.Quat::from_rotation_x(-@math.pi() / 4.0F),
       ),
-      Shape::{  },
+      Shape::{ },
     ),
   )
   let over_observer : (@app.OnPointer[@app.PointerOver], MaterialQuery) -> Unit = update_material_on(

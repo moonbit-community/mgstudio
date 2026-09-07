@@ -17,4 +17,3 @@ pub impl @ecs.Component for MyComponent
 // Type aliases
 
 // Traits
-

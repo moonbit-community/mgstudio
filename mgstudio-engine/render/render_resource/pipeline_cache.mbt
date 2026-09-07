@@ -91,7 +91,7 @@ pub struct PipelineCache {
 
 ///|
 pub fn PipelineCache::new() -> PipelineCache {
-  { pipelines: [], waiting_pipelines: [], new_pipelines: [], released: false }
+  { pipelines: [], waiting_pipelines: [], new_pipelines: [], released: false, }
 }
 
 ///|

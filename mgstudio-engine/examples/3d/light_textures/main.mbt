@@ -83,7 +83,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { selection: Camera, drag_mode: Move }
+  { selection: Camera, drag_mode: Move, }
 }
 
 ///|
@@ -221,7 +221,7 @@ fn spawn_cubes(
         ),
         @pbr.MeshMaterial3dTyped::new(material_handle),
         transform,
-        Rotate::{  },
+        Rotate::{ },
       ),
     ),
   )
@@ -454,7 +454,7 @@ fn spawn_help_text(commands : @app.Commands, app_status : AppStatus) -> Unit {
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
         .with_left(Px(12.0F)),
-        HelpText::{  },
+        HelpText::{ },
       ),
     ),
   )

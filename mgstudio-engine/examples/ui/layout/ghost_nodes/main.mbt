@@ -106,7 +106,7 @@ fn spawn_button(
     (
       @hierarchy.Parent::new(parent),
       @ui.Button::Button(),
-      ButtonPressState::{ pressed: false },
+      ButtonPressState::{ pressed: false, },
       @ui.Node::Node()
       .with_width(Px(150.0F))
       .with_height(Px(65.0F))
@@ -195,7 +195,7 @@ fn setup(
   let button_row = commands.spawn(
     (
       @hierarchy.Parent::new(panel),
-      Counter::{ value: 0 },
+      Counter::{ value: 0, },
       @ui.Node::Node()
       .with_column_gap(Px(16.0F))
       .with_align_items(Center)
@@ -206,7 +206,7 @@ fn setup(
     (
       @hierarchy.Parent::new(button_row),
       @ui.GhostNode::GhostNode(),
-      Counter::{ value: 0 },
+      Counter::{ value: 0, },
     ),
   )
   spawn_button(commands, ghost_parent, font)

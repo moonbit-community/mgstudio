@@ -28,7 +28,7 @@ pub struct LogDiagnosticsPlugin {
 
 ///|
 pub fn LogDiagnosticsPlugin::LogDiagnosticsPlugin() -> LogDiagnosticsPlugin {
-  { debug: false, wait_duration_seconds: 1.0F, filter: None }
+  { debug: false, wait_duration_seconds: 1.0F, filter: None, }
 }
 
 ///|
@@ -39,7 +39,7 @@ pub fn LogDiagnosticsPlugin::filtered(
   for path in filter {
     filter_map.set(path.as_str(), true)
   }
-  { ..LogDiagnosticsPlugin(), filter: Some(filter_map) }
+  { ..LogDiagnosticsPlugin(), filter: Some(filter_map), }
 }
 
 ///|
@@ -134,7 +134,7 @@ pub fn LogDiagnosticsState::disable_filtering(
 
 ///|
 pub fn LogDiagnosticsState::LogDiagnosticsState() -> LogDiagnosticsState {
-  { timer: @time.Timer::from_seconds(1.0F, Repeating), filter: None }
+  { timer: @time.Timer::from_seconds(1.0F, Repeating), filter: None, }
 }
 
 ///|
@@ -266,3 +266,16 @@ fn log_diagnostics_debug_system(
     }
   })
 }
+
+///|
+pub extend LogDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend LogDiagnosticsState with @Milky2018/mgstudio/app.Resource::{resource}

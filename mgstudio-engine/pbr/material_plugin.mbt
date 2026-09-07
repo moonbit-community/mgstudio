@@ -169,7 +169,7 @@ pub fn MaterialBinding::uniform(
   binding : Int,
   bytes : Bytes,
 ) -> MaterialBinding {
-  { binding, value: Uniform(bytes) }
+  { binding, value: Uniform(bytes), }
 }
 
 ///|
@@ -177,7 +177,7 @@ pub fn MaterialBinding::texture(
   binding : Int,
   texture : @asset.Handle[@asset.Image]?,
 ) -> MaterialBinding {
-  { binding, value: Texture(texture, Float, D2) }
+  { binding, value: Texture(texture, Float, D2), }
 }
 
 ///|
@@ -187,7 +187,7 @@ pub fn MaterialBinding::texture_with_layout(
   sample_type : MaterialTextureSampleType,
   view_dimension : MaterialTextureViewDimension,
 ) -> MaterialBinding {
-  { binding, value: Texture(texture, sample_type, view_dimension) }
+  { binding, value: Texture(texture, sample_type, view_dimension), }
 }
 
 ///|
@@ -195,7 +195,7 @@ pub fn MaterialBinding::sampler(
   binding : Int,
   texture : @asset.Handle[@asset.Image]?,
 ) -> MaterialBinding {
-  { binding, value: Sampler(texture) }
+  { binding, value: Sampler(texture), }
 }
 
 ///|
@@ -253,14 +253,14 @@ fn material_bind_group_key_copy_bytes(bytes : Bytes) -> Bytes {
 
 ///|
 pub fn MaterialBindGroupKey::from_bytes(bytes : Bytes) -> MaterialBindGroupKey {
-  { bytes: material_bind_group_key_copy_bytes(bytes) }
+  { bytes: material_bind_group_key_copy_bytes(bytes), }
 }
 
 ///|
 pub fn MaterialBindGroupKey::from_u64_bits(
   bits : UInt64,
 ) -> MaterialBindGroupKey {
-  { bytes: bits.to_le_bytes() }
+  { bytes: bits.to_le_bytes(), }
 }
 
 ///|
@@ -364,7 +364,7 @@ pub fn MaterialBindGroup::new(
       )
     }
   }
-  { bindings: normalized }
+  { bindings: normalized, }
 }
 
 ///|
@@ -454,7 +454,7 @@ pub fn[M] MaterialPipelineKey::new(
     "MaterialKey",
   ),
 ) -> MaterialPipelineKey[M] {
-  { mesh_key, bind_group_layout_key, bind_group_data, material_key }
+  { mesh_key, bind_group_layout_key, bind_group_data, material_key, }
 }
 
 ///|
@@ -550,7 +550,7 @@ pub struct MeshMaterial3dTyped[M] {
 pub fn[M] MeshMaterial3dTyped::new(
   material : @asset.Handle[M],
 ) -> MeshMaterial3dTyped[M] {
-  { handle: material }
+  { handle: material, }
 }
 
 ///|
@@ -596,7 +596,7 @@ pub struct RenderMaterial3dInstances[M] {
 
 ///|
 pub fn[M] RenderMaterial3dInstances::new() -> RenderMaterial3dInstances[M] {
-  { instances: HashMap([]) }
+  { instances: HashMap([]), }
 }
 
 ///|
@@ -770,7 +770,7 @@ pub struct MaterialAssetEventCursor[M] {
 pub fn[M] MaterialAssetEventCursor::MaterialAssetEventCursor() -> MaterialAssetEventCursor[
   M,
 ] {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -957,7 +957,7 @@ pub struct EntitiesNeedingSpecialization[M] {
 pub fn[M] EntitiesNeedingSpecialization::EntitiesNeedingSpecialization() -> EntitiesNeedingSpecialization[
   M,
 ] {
-  { changed: [], removed: [], marker: None }
+  { changed: [], removed: [], marker: None, }
 }
 
 ///|
@@ -1312,7 +1312,7 @@ pub struct MaterialPlugin[M] {
 
 ///|
 pub fn[M] MaterialPlugin::MaterialPlugin() -> MaterialPlugin[M] {
-  { debug_flags: RenderDebugFlags(), asset_init: None }
+  { debug_flags: RenderDebugFlags(), asset_init: None, }
 }
 
 ///|
@@ -1320,7 +1320,7 @@ pub fn[M] MaterialPlugin::with_asset_init(
   self : MaterialPlugin[M],
   init : () -> M,
 ) -> MaterialPlugin[M] {
-  { ..self, asset_init: Some(init) }
+  { ..self, asset_init: Some(init), }
 }
 
 ///|
@@ -2285,4 +2285,61 @@ fn[M : Material + @asset.Asset] prepare_material_assets_system(
       )
     }
   }
+}
+
+///|
+pub extend EntitiesNeedingSpecialization with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend MaterialPipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MaterialTextureSampleType with Debug::{to_repr}
+
+///|
+pub extend MaterialTextureSampleType with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialTextureViewDimension with Debug::{to_repr}
+
+///|
+pub extend MaterialTextureViewDimension with Eq::{not_equal, equal}
+
+///|
+pub extend MeshMaterial3dTyped with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend MeshMaterial3dTyped with @json.FromJson::{from_json}
+
+///|
+pub extend MeshMaterial3dTyped with ToJson::{to_json}
+
+///|
+pub extend PreparedMaterial with @Milky2018/mgstudio/render.RenderAssetResource::{
+  render_asset_resource_debug_name,
+  render_asset_resource_keys,
+}
+
+///|
+pub extend RenderMaterial3dInstances with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderMaterial3dResolvedSlots with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

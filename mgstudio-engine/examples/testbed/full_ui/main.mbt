@@ -97,7 +97,7 @@ fn setup(
         (
           @hierarchy.Parent::new(grid),
           @ui.Button::Button(),
-          IdleColor::{ color: idle },
+          IdleColor::{ color: idle, },
           @ui.Node::Node()
           .with_width(Percent(100.0F))
           .with_height(Percent(100.0F))

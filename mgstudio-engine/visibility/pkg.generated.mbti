@@ -43,10 +43,16 @@ pub let visibility_set_visibility_propagate : String
 pub struct InheritedVisibility {
   visible : Bool
 } derive(Eq, @debug.Debug)
+pub fn InheritedVisibility::component() -> @ecs.ComponentKey[Self]
+pub fn InheritedVisibility::equal(Self, Self) -> Bool
+pub fn InheritedVisibility::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn InheritedVisibility::get(Self) -> Bool
 pub fn InheritedVisibility::hidden() -> Self
 pub fn InheritedVisibility::is_visible(Self) -> Bool
 pub fn InheritedVisibility::new(Bool) -> Self
+pub fn InheritedVisibility::not_equal(Self, Self) -> Bool
+pub fn InheritedVisibility::to_json(Self) -> Json
+pub fn InheritedVisibility::to_repr(Self) -> @debug.Repr
 pub fn InheritedVisibility::visible() -> Self
 pub impl @ecs.Component for InheritedVisibility
 pub impl ToJson for InheritedVisibility
@@ -55,26 +61,44 @@ pub impl @json.FromJson for InheritedVisibility
 pub struct NoAutoAabb {
 } derive(Eq, @debug.Debug)
 pub fn NoAutoAabb::NoAutoAabb() -> Self
+pub fn NoAutoAabb::component() -> @ecs.ComponentKey[Self]
+pub fn NoAutoAabb::equal(Self, Self) -> Bool
+pub fn NoAutoAabb::not_equal(Self, Self) -> Bool
+pub fn NoAutoAabb::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for NoAutoAabb
 
 pub struct NoCpuCulling {
 } derive(Eq, @debug.Debug)
 pub fn NoCpuCulling::NoCpuCulling() -> Self
+pub fn NoCpuCulling::component() -> @ecs.ComponentKey[Self]
+pub fn NoCpuCulling::equal(Self, Self) -> Bool
+pub fn NoCpuCulling::not_equal(Self, Self) -> Bool
+pub fn NoCpuCulling::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for NoCpuCulling
 
 pub struct NoFrustumCulling {
 } derive(Eq, @debug.Debug)
 pub fn NoFrustumCulling::NoFrustumCulling() -> Self
+pub fn NoFrustumCulling::component() -> @ecs.ComponentKey[Self]
+pub fn NoFrustumCulling::equal(Self, Self) -> Bool
+pub fn NoFrustumCulling::not_equal(Self, Self) -> Bool
+pub fn NoFrustumCulling::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for NoFrustumCulling
 
 pub struct ViewVisibility {
   bits : Int
 } derive(Eq, @debug.Debug)
 pub fn ViewVisibility::advance_frame(Self) -> Self
+pub fn ViewVisibility::component() -> @ecs.ComponentKey[Self]
+pub fn ViewVisibility::equal(Self, Self) -> Bool
+pub fn ViewVisibility::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewVisibility::get(Self) -> Bool
 pub fn ViewVisibility::hidden() -> Self
 pub fn ViewVisibility::is_visible(Self) -> Bool
 pub fn ViewVisibility::new(Bool) -> Self
+pub fn ViewVisibility::not_equal(Self, Self) -> Bool
+pub fn ViewVisibility::to_json(Self) -> Json
+pub fn ViewVisibility::to_repr(Self) -> @debug.Repr
 pub fn ViewVisibility::visible() -> Self
 pub fn ViewVisibility::was_visible_now_hidden(Self) -> Bool
 pub fn ViewVisibility::with_visible(Self) -> Self
@@ -87,7 +111,13 @@ pub(all) enum Visibility {
   Hidden
   Visible
 } derive(Eq, @debug.Debug)
+pub fn Visibility::component() -> @ecs.ComponentKey[Self]
+pub fn Visibility::equal(Self, Self) -> Bool
+pub fn Visibility::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Visibility::is_visible(Self) -> Bool
+pub fn Visibility::not_equal(Self, Self) -> Bool
+pub fn Visibility::to_json(Self) -> Json
+pub fn Visibility::to_repr(Self) -> @debug.Repr
 pub fn Visibility::toggle_inherited_hidden(Self) -> Self
 pub fn Visibility::toggle_inherited_visible(Self) -> Self
 pub fn Visibility::toggle_visible_hidden(Self) -> Self
@@ -100,14 +130,24 @@ pub struct VisibilityClass {
 } derive(Eq, @debug.Debug)
 pub fn VisibilityClass::VisibilityClass(classes? : Array[Int]) -> Self
 pub fn VisibilityClass::add(Self, Int) -> Unit
+pub fn VisibilityClass::component() -> @ecs.ComponentKey[Self]
+pub fn VisibilityClass::equal(Self, Self) -> Bool
 pub fn VisibilityClass::is_empty(Self) -> Bool
 pub fn VisibilityClass::iter(Self) -> Array[Int]
+pub fn VisibilityClass::not_equal(Self, Self) -> Bool
 pub fn VisibilityClass::single(Int) -> Self
+pub fn VisibilityClass::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for VisibilityClass
 
 pub struct VisibilityPlugin {
 }
 pub fn VisibilityPlugin::VisibilityPlugin() -> Self
+pub fn VisibilityPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VisibilityPlugin::is_unique(Self) -> Bool
+pub fn VisibilityPlugin::name(Self) -> String
+pub fn VisibilityPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for VisibilityPlugin
 
 pub struct VisibilityRange {
@@ -119,8 +159,10 @@ pub struct VisibilityRange {
 }
 pub fn VisibilityRange::abrupt(Float, Float) -> Self
 pub fn VisibilityRange::always_visible() -> Self
+pub fn VisibilityRange::component() -> @ecs.ComponentKey[Self]
 pub fn VisibilityRange::end_margin_max(Self) -> Float
 pub fn VisibilityRange::end_margin_min(Self) -> Float
+pub fn VisibilityRange::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn VisibilityRange::invisible() -> Self
 pub fn VisibilityRange::is_abrupt(Self) -> Bool
 pub fn VisibilityRange::is_culled(Self, Float) -> Bool
@@ -128,6 +170,7 @@ pub fn VisibilityRange::is_visible_at_all(Self, Float) -> Bool
 pub fn VisibilityRange::new(Float, Float, Float, Float, Bool) -> Self
 pub fn VisibilityRange::start_margin_max(Self) -> Float
 pub fn VisibilityRange::start_margin_min(Self) -> Float
+pub fn VisibilityRange::to_json(Self) -> Json
 pub fn VisibilityRange::use_aabb(Self) -> Bool
 pub impl @ecs.Component for VisibilityRange
 pub impl ToJson for VisibilityRange
@@ -140,4 +183,3 @@ pub(open) trait SetViewVisibility {
   fn set_visible(Self) -> Unit
 }
 pub impl SetViewVisibility for @ecs.Write[ViewVisibility]
-

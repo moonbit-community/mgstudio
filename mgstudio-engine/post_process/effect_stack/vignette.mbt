@@ -62,12 +62,12 @@ pub fn Vignette::new(
 
 ///|
 pub fn Vignette::with_intensity(self : Vignette, intensity : Float) -> Vignette {
-  { ..self, intensity: if intensity < 0.0F { 0.0F } else { intensity } }
+  { ..self, intensity: if intensity < 0.0F { 0.0F } else { intensity }, }
 }
 
 ///|
 pub fn Vignette::with_radius(self : Vignette, radius : Float) -> Vignette {
-  { ..self, radius: if radius < 0.0F { 0.0F } else { radius } }
+  { ..self, radius: if radius < 0.0F { 0.0F } else { radius }, }
 }
 
 ///|
@@ -75,12 +75,12 @@ pub fn Vignette::with_smoothness(
   self : Vignette,
   smoothness : Float,
 ) -> Vignette {
-  { ..self, smoothness: if smoothness <= 0.01F { 0.01F } else { smoothness } }
+  { ..self, smoothness: if smoothness <= 0.01F { 0.01F } else { smoothness }, }
 }
 
 ///|
 pub fn Vignette::with_roundness(self : Vignette, roundness : Float) -> Vignette {
-  { ..self, roundness: if roundness <= 0.01F { 0.01F } else { roundness } }
+  { ..self, roundness: if roundness <= 0.01F { 0.01F } else { roundness }, }
 }
 
 ///|
@@ -100,7 +100,7 @@ pub fn Vignette::with_edge_compensation(
   } else {
     edge_compensation
   }
-  { ..self, edge_compensation: safe }
+  { ..self, edge_compensation: safe, }
 }
 
 ///|
@@ -147,3 +147,18 @@ pub fn vignette_screen_centered(settings : Vignette) -> Bool {
   (settings.center.x - 0.5F).abs() <= 0.000001F &&
   (settings.center.y - 0.5F).abs() <= 0.000001F
 }
+
+///|
+pub extend Vignette with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Vignette with @json.FromJson::{from_json}
+
+///|
+pub extend Vignette with ToJson::{to_json}
+
+///|
+pub extend VignetteUniform with @json.FromJson::{from_json}
+
+///|
+pub extend VignetteUniform with ToJson::{to_json}

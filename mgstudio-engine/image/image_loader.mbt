@@ -424,3 +424,21 @@ pub fn image_array_layout_layers(
       }
   }
 }
+
+///|
+pub extend FileTextureError with Debug::{to_repr}
+
+///|
+pub extend FileTextureError with Eq::{not_equal, equal}
+
+///|
+pub extend ImageContainerFormat with Eq::{not_equal, equal}
+
+///|
+pub extend ImageFormatSetting with Eq::{not_equal, equal}
+
+///|
+pub extend ImageLoader with Debug::{to_repr}
+
+///|
+pub extend ImageLoader with Eq::{not_equal, equal}

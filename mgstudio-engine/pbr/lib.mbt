@@ -615,7 +615,7 @@ fn pbr_plugin_install_with(
     ] = SyncComponentPlugin()
     next = @render.sync_component_plugin_with(next, ambient_light_sync)
     next = next
-      .insert_world_resource(ecs_key_pbr_plugin_marker, PbrPluginMarker::{  })
+      .insert_world_resource(ecs_key_pbr_plugin_marker, PbrPluginMarker::{ })
       .insert_world_resource(ecs_key_pbr_plugin_runtime_config, runtime_config)
   } else {
     next = next.insert_world_resource(
@@ -654,4 +654,23 @@ fn pbr_plugin_finish_with(
 ///|
 pub fn render3d_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   app.add_plugins(PbrPlugin::PbrPlugin())
+}
+
+///|
+pub extend AreaLightLuts with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Bluenoise with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend DfgLut with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PbrPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

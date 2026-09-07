@@ -76,7 +76,7 @@ fn gamepad_system(
         rumble_requests.write(
           Add(
             gamepad=entity,
-            intensity={ strong_motor: 0.5F, weak_motor: 0.25F },
+            intensity={ strong_motor: 0.5F, weak_motor: 0.25F, },
             duration=@core.Duration::from_secs(5L),
           ),
         ),

@@ -33,7 +33,7 @@ pub fn ErrorContext::new(
   source : String,
   stage? : ScheduleStage? = None,
 ) -> ErrorContext {
-  { kind, source, stage }
+  { kind, source, stage, }
 }
 
 ///|
@@ -119,7 +119,7 @@ pub fn ErrorHandlers::ignore(_error : Error, _context : ErrorContext) -> Unit {
 
 ///|
 fn default_error_handler_impl(error : Error, context : ErrorContext) -> Unit {
-  ignore(ErrorHandlers::{  })
+  ignore(ErrorHandlers::{ })
   ErrorHandlers::panic(error, context)
 }
 
@@ -241,3 +241,9 @@ fn system_context(
 ) -> ErrorContext {
   ErrorContext::new(kind, system_source_label(config), stage~)
 }
+
+///|
+pub extend ErrorContextKind with Debug::{to_repr}
+
+///|
+pub extend ErrorContextKind with Eq::{not_equal, equal}

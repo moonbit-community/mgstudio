@@ -28,7 +28,7 @@ struct PrintHelloPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 fn PrintHelloPlugin::PrintHelloPlugin() -> PrintHelloPlugin {
-  PrintHelloPlugin::{  }
+  PrintHelloPlugin::{ }
 }
 
 ///|
@@ -47,7 +47,7 @@ struct PrintWorldPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 fn PrintWorldPlugin::PrintWorldPlugin() -> PrintWorldPlugin {
-  PrintWorldPlugin::{  }
+  PrintWorldPlugin::{ }
 }
 
 ///|
@@ -66,7 +66,7 @@ struct HelloWorldPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 fn HelloWorldPlugins::HelloWorldPlugins() -> HelloWorldPlugins {
-  HelloWorldPlugins::{  }
+  HelloWorldPlugins::{ }
 }
 
 ///|

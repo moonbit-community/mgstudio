@@ -31,7 +31,7 @@ pub fn BoxShadow::new(
   spread_radius : Val,
   blur_radius : Val,
 ) -> BoxShadow {
-  { color, x_offset, y_offset, spread_radius, blur_radius }
+  { color, x_offset, y_offset, spread_radius, blur_radius, }
 }
 
 ///|
@@ -56,3 +56,15 @@ pub fn BackgroundColor::new(color : @color.Color) -> BackgroundColor {
 }
 
 ///|
+
+///|
+pub extend BackgroundColor with @json.FromJson::{from_json}
+
+///|
+pub extend BackgroundColor with ToJson::{to_json}
+
+///|
+pub extend BoxShadow with @json.FromJson::{from_json}
+
+///|
+pub extend BoxShadow with ToJson::{to_json}

@@ -144,12 +144,12 @@ pub impl @app.Resource for PressedControls with fn resource() {
 
 ///|
 fn AnimationMaskState::AnimationMaskState() -> AnimationMaskState {
-  { group_clips: [0, 0, 0, 0, 0, 0] }
+  { group_clips: [0, 0, 0, 0, 0, 0], }
 }
 
 ///|
 fn PressedControls::PressedControls() -> PressedControls {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|
@@ -352,7 +352,7 @@ fn spawn_animation_button(
   ignore(
     try! world
     .entity_mut(button)
-    .insert_component(AnimationControl::{ group_id, label, text_entity }),
+    .insert_component(AnimationControl::{ group_id, label, text_entity, }),
   )
   button
 }

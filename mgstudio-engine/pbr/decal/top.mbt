@@ -23,7 +23,7 @@ pub struct DecalPluginState {
 
 ///|
 pub fn DecalPluginState::DecalPluginState() -> DecalPluginState {
-  { forward_enabled: true, clustered_enabled: true }
+  { forward_enabled: true, clustered_enabled: true, }
 }
 
 ///|

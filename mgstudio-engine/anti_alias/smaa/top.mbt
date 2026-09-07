@@ -27,7 +27,7 @@ pub struct SmaaPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SmaaPlugin::SmaaPlugin() -> SmaaPlugin {
-  SmaaPlugin::{  }
+  SmaaPlugin::{ }
 }
 
 ///|
@@ -60,7 +60,7 @@ pub struct Smaa {
 
 ///|
 pub fn Smaa::Smaa() -> Smaa {
-  { preset: SmaaPreset::default() }
+  { preset: SmaaPreset::default(), }
 }
 
 ///|
@@ -127,7 +127,7 @@ pub fn SmaaInfoUniform::from_viewport_size(
   width : Float,
   height : Float,
 ) -> SmaaInfoUniform {
-  { rt_metrics: @math.Vec4::new(1.0F / width, 1.0F / height, width, height) }
+  { rt_metrics: @math.Vec4::new(1.0F / width, 1.0F / height, width, height), }
 }
 
 ///|
@@ -185,7 +185,7 @@ pub fn SmaaNeighborhoodBlendingPipelineKey::new(
   texture_format : UInt,
   preset : SmaaPreset,
 ) -> SmaaNeighborhoodBlendingPipelineKey {
-  { texture_format, preset }
+  { texture_format, preset, }
 }
 
 ///|
@@ -210,7 +210,7 @@ pub fn ViewSmaaPipelines::new(
 
 ///|
 pub fn SmaaRuntimeState::SmaaRuntimeState() -> SmaaRuntimeState {
-  { enabled_camera_count: 0, runtime_supported: SMAA_RUNTIME_SUPPORTED }
+  { enabled_camera_count: 0, runtime_supported: SMAA_RUNTIME_SUPPORTED, }
 }
 
 ///|
@@ -510,3 +510,55 @@ pub fn smaa_update_runtime_state(world : @ecs.World) -> Unit {
     None => world.insert_resource(ecs_key_smaa_runtime_state, next)
   }
 }
+
+///|
+pub extend Smaa with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Smaa with Debug::{to_repr}
+
+///|
+pub extend Smaa with Eq::{not_equal, equal}
+
+///|
+pub extend SmaaInfoUniform with ToJson::{to_json}
+
+///|
+pub extend SmaaInfoUniformOffset with Debug::{to_repr}
+
+///|
+pub extend SmaaInfoUniformOffset with Eq::{not_equal, equal}
+
+///|
+pub extend SmaaLuts with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend SmaaNeighborhoodBlendingPipelineKey with Debug::{to_repr}
+
+///|
+pub extend SmaaNeighborhoodBlendingPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend SmaaPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend SmaaPreset with Debug::{to_repr}
+
+///|
+pub extend SmaaPreset with Eq::{not_equal, equal}
+
+///|
+pub extend SmaaRuntimeState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend SmaaRuntimeState with Debug::{to_repr}
+
+///|
+pub extend SmaaRuntimeState with Eq::{not_equal, equal}

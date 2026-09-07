@@ -20,9 +20,14 @@ pub struct SteppingPlugin {
 pub fn SteppingPlugin::SteppingPlugin() -> Self
 pub fn SteppingPlugin::add_schedule(Self, @app.ScheduleStage) -> Self
 pub fn SteppingPlugin::at(Self, @ui.Val, @ui.Val) -> Self
+pub fn SteppingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SteppingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SteppingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SteppingPlugin::is_unique(Self) -> Bool
+pub fn SteppingPlugin::name(Self) -> String
+pub fn SteppingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SteppingPlugin
 
 // Type aliases
 
 // Traits
-

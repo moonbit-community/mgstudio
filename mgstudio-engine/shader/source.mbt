@@ -84,3 +84,21 @@ pub fn Source::shader_type(self : Source) -> ShaderType {
     SpirV(_) => abort("spirv source does not have a composable shader type")
   }
 }
+
+///|
+pub extend ComposableModuleDescriptor with Eq::{not_equal, equal}
+
+///|
+pub extend NagaModuleDescriptor with Eq::{not_equal, equal}
+
+///|
+pub extend ShaderLanguage with Debug::{to_repr}
+
+///|
+pub extend ShaderLanguage with Eq::{not_equal, equal}
+
+///|
+pub extend ShaderType with Debug::{to_repr}
+
+///|
+pub extend ShaderType with Eq::{not_equal, equal}

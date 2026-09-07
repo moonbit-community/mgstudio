@@ -168,6 +168,8 @@ pub fn feathers_plugins() -> FeathersPlugins
 // Types and methods
 pub struct AlphaPattern {
 } derive(Default, @debug.Debug)
+pub fn AlphaPattern::default() -> Self
+pub fn AlphaPattern::to_repr(Self) -> @debug.Repr
 
 pub struct AlphaPatternMaterial {
 }
@@ -184,6 +186,7 @@ pub struct AlphaPatternResource {
   material_id : Int
 }
 pub fn AlphaPatternResource::AlphaPatternResource() -> Self
+pub fn AlphaPatternResource::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AlphaPatternResource
 
 pub struct CursorIconPlugin {
@@ -197,16 +200,26 @@ pub struct DefaultCursor {
   cursor : EntityCursor
 }
 pub fn DefaultCursor::DefaultCursor() -> Self
+pub fn DefaultCursor::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DefaultCursor
 
 pub(all) enum EntityCursor {
   System(String)
   Hidden
 } derive(Eq, @debug.Debug)
+pub fn EntityCursor::equal(Self, Self) -> Bool
+pub fn EntityCursor::not_equal(Self, Self) -> Bool
+pub fn EntityCursor::to_repr(Self) -> @debug.Repr
 
 pub struct FeathersPlugin {
 }
 pub fn FeathersPlugin::FeathersPlugin() -> Self
+pub fn FeathersPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FeathersPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FeathersPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FeathersPlugin::is_unique(Self) -> Bool
+pub fn FeathersPlugin::name(Self) -> String
+pub fn FeathersPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FeathersPlugin
 
 pub(all) struct FeathersPluginMarker {
@@ -216,6 +229,11 @@ pub struct FeathersPlugins {
 }
 pub fn FeathersPlugins::FeathersPlugins() -> Self
 pub fn FeathersPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn FeathersPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FeathersPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FeathersPlugins::is_unique(Self) -> Bool
+pub fn FeathersPlugins::name(Self) -> String
+pub fn FeathersPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FeathersPlugins
 
 pub(all) enum HandleOrPath[T] {
@@ -230,6 +248,7 @@ pub struct InheritableFont {
   font_size_px : Float
 }
 pub fn InheritableFont::InheritableFont() -> Self
+pub fn InheritableFont::component() -> @ecs.ComponentKey[Self]
 pub fn InheritableFont::from_handle(String) -> Self
 pub fn InheritableFont::from_path(String) -> Self
 pub impl @ecs.Component for InheritableFont
@@ -242,21 +261,27 @@ pub fn OverrideCursor::OverrideCursor() -> Self
 pub struct ThemeBackgroundColor {
   token : ThemeToken
 } derive(@debug.Debug)
+pub fn ThemeBackgroundColor::component() -> @ecs.ComponentKey[Self]
 pub fn ThemeBackgroundColor::new(ThemeToken) -> Self
+pub fn ThemeBackgroundColor::to_repr(Self) -> @debug.Repr
 pub fn ThemeBackgroundColor::token(Self) -> ThemeToken
 pub impl @ecs.Component for ThemeBackgroundColor
 
 pub struct ThemeBorderColor {
   token : ThemeToken
 } derive(@debug.Debug)
+pub fn ThemeBorderColor::component() -> @ecs.ComponentKey[Self]
 pub fn ThemeBorderColor::new(ThemeToken) -> Self
+pub fn ThemeBorderColor::to_repr(Self) -> @debug.Repr
 pub fn ThemeBorderColor::token(Self) -> ThemeToken
 pub impl @ecs.Component for ThemeBorderColor
 
 pub struct ThemeFontColor {
   token : ThemeToken
 } derive(@debug.Debug)
+pub fn ThemeFontColor::component() -> @ecs.ComponentKey[Self]
 pub fn ThemeFontColor::new(ThemeToken) -> Self
+pub fn ThemeFontColor::to_repr(Self) -> @debug.Repr
 pub fn ThemeFontColor::token(Self) -> ThemeToken
 pub impl @ecs.Component for ThemeFontColor
 
@@ -270,12 +295,18 @@ pub fn ThemeProps::set_color(Self, ThemeToken, String) -> Unit
 pub struct ThemeToken {
   name : String
 } derive(Eq, @debug.Debug)
+pub fn ThemeToken::equal(Self, Self) -> Bool
 pub fn ThemeToken::name(Self) -> String
 pub fn ThemeToken::new(String) -> Self
 pub fn ThemeToken::new_static(String) -> Self
+pub fn ThemeToken::not_equal(Self, Self) -> Bool
+pub fn ThemeToken::to_repr(Self) -> @debug.Repr
 
 pub struct ThemedText {
 } derive(Default, @debug.Debug)
+pub fn ThemedText::component() -> @ecs.ComponentKey[Self]
+pub fn ThemedText::default() -> Self
+pub fn ThemedText::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ThemedText
 
 pub struct UiTheme {
@@ -283,6 +314,7 @@ pub struct UiTheme {
 }
 pub fn UiTheme::UiTheme() -> Self
 pub fn UiTheme::color(Self, ThemeToken) -> String
+pub fn UiTheme::resource() -> @ecs.ResourceKey[Self]
 pub fn UiTheme::set_color(Self, String, String) -> Unit
 pub impl @app.Resource for UiTheme
 
@@ -290,4 +322,3 @@ pub impl @app.Resource for UiTheme
 pub using @rounded_corners {type RoundedCorners}
 
 // Traits
-

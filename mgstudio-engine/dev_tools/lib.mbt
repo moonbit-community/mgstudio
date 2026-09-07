@@ -46,7 +46,7 @@ pub struct DevToolsDiagnosticsOverlayPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DevToolsDiagnosticsOverlayPlugin::DevToolsDiagnosticsOverlayPlugin() -> DevToolsDiagnosticsOverlayPlugin {
-  DevToolsDiagnosticsOverlayPlugin::{  }
+  DevToolsDiagnosticsOverlayPlugin::{ }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub struct DevToolsFpsOverlayPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DevToolsFpsOverlayPlugin::DevToolsFpsOverlayPlugin() -> DevToolsFpsOverlayPlugin {
-  DevToolsFpsOverlayPlugin::{  }
+  DevToolsFpsOverlayPlugin::{ }
 }
 
 ///|
@@ -87,7 +87,7 @@ pub struct DevToolsPickingDebugPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DevToolsPickingDebugPlugin::DevToolsPickingDebugPlugin() -> DevToolsPickingDebugPlugin {
-  DevToolsPickingDebugPlugin::{  }
+  DevToolsPickingDebugPlugin::{ }
 }
 
 ///|
@@ -106,7 +106,7 @@ pub struct DevToolsEasyScreenshotPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DevToolsEasyScreenshotPlugin::DevToolsEasyScreenshotPlugin() -> DevToolsEasyScreenshotPlugin {
-  DevToolsEasyScreenshotPlugin::{  }
+  DevToolsEasyScreenshotPlugin::{ }
 }
 
 ///|
@@ -125,7 +125,7 @@ pub struct DevToolsPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DevToolsPlugins::DevToolsPlugins() -> DevToolsPlugins {
-  DevToolsPlugins::{  }
+  DevToolsPlugins::{ }
 }
 
 ///|
@@ -151,4 +151,53 @@ pub impl @app.Plugin for DevToolsPlugins with fn build(_self, app) {
 ///|
 pub fn dev_tools_plugins() -> DevToolsPlugins {
   DevToolsPlugins()
+}
+
+///|
+pub extend DevToolsDiagnosticsOverlayPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DevToolsEasyScreenshotPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DevToolsFpsOverlayPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DevToolsPickingDebugPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DevToolsPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
 }

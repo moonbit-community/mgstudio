@@ -43,6 +43,8 @@ pub struct Dlss {
   reset : Bool
 }
 pub fn Dlss::Dlss() -> Self
+pub fn Dlss::component() -> @ecs.ComponentKey[Self]
+pub fn Dlss::default() -> Self
 pub fn Dlss::new(perf_quality_mode? : DlssPerfQualityMode, reset? : Bool) -> Self
 pub fn Dlss::with_perf_quality_mode(Self, DlssPerfQualityMode) -> Self
 pub fn Dlss::with_reset(Self, Bool) -> Self
@@ -52,6 +54,12 @@ pub impl Default for Dlss
 pub struct DlssInitPlugin {
 }
 pub fn DlssInitPlugin::DlssInitPlugin() -> Self
+pub fn DlssInitPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssInitPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssInitPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssInitPlugin::is_unique(Self) -> Bool
+pub fn DlssInitPlugin::name(Self) -> String
+pub fn DlssInitPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DlssInitPlugin
 
 pub(all) enum DlssPerfQualityMode {
@@ -62,22 +70,38 @@ pub(all) enum DlssPerfQualityMode {
   Performance
   UltraPerformance
 } derive(Eq, @debug.Debug)
+pub fn DlssPerfQualityMode::default() -> Self
+pub fn DlssPerfQualityMode::equal(Self, Self) -> Bool
+pub fn DlssPerfQualityMode::not_equal(Self, Self) -> Bool
+pub fn DlssPerfQualityMode::to_repr(Self) -> @debug.Repr
 pub impl Default for DlssPerfQualityMode
 
 pub struct DlssPlugin {
 }
 pub fn DlssPlugin::DlssPlugin() -> Self
+pub fn DlssPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DlssPlugin::is_unique(Self) -> Bool
+pub fn DlssPlugin::name(Self) -> String
+pub fn DlssPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DlssPlugin
 
 pub struct DlssProjectId {
   value : String
 }
 pub fn DlssProjectId::new(String) -> Self
+pub fn DlssProjectId::resource() -> @ecs.ResourceKey[Self]
 pub fn DlssProjectId::value(Self) -> String
 pub impl @app.Resource for DlssProjectId
 
 pub struct DlssRayReconstructionSupported {
 } derive(Default, Eq, @debug.Debug)
+pub fn DlssRayReconstructionSupported::default() -> Self
+pub fn DlssRayReconstructionSupported::equal(Self, Self) -> Bool
+pub fn DlssRayReconstructionSupported::not_equal(Self, Self) -> Bool
+pub fn DlssRayReconstructionSupported::resource() -> @ecs.ResourceKey[Self]
+pub fn DlssRayReconstructionSupported::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for DlssRayReconstructionSupported
 
 pub struct DlssRuntimeState {
@@ -86,13 +110,21 @@ pub struct DlssRuntimeState {
   runtime_supported : Bool
 } derive(Eq, @debug.Debug)
 pub fn DlssRuntimeState::DlssRuntimeState() -> Self
+pub fn DlssRuntimeState::equal(Self, Self) -> Bool
+pub fn DlssRuntimeState::not_equal(Self, Self) -> Bool
+pub fn DlssRuntimeState::resource() -> @ecs.ResourceKey[Self]
+pub fn DlssRuntimeState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for DlssRuntimeState
 
 pub struct DlssSuperResolutionSupported {
 } derive(Default, Eq, @debug.Debug)
+pub fn DlssSuperResolutionSupported::default() -> Self
+pub fn DlssSuperResolutionSupported::equal(Self, Self) -> Bool
+pub fn DlssSuperResolutionSupported::not_equal(Self, Self) -> Bool
+pub fn DlssSuperResolutionSupported::resource() -> @ecs.ResourceKey[Self]
+pub fn DlssSuperResolutionSupported::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for DlssSuperResolutionSupported
 
 // Type aliases
 
 // Traits
-

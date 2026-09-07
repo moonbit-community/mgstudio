@@ -28,7 +28,7 @@ struct GameState {
 
 ///|
 fn GameState::GameState() -> GameState {
-  { paused: false }
+  { paused: false, }
 }
 
 ///|
@@ -97,7 +97,7 @@ struct Water {
 
 ///|
 fn Water::Water() -> Water {
-  { normals: @asset.Handle::new(0), settings: WaterSettings() }
+  { normals: @asset.Handle::new(0), settings: WaterSettings(), }
 }
 
 ///|
@@ -420,7 +420,7 @@ fn setup_terrain_scene(
   ignore(
     commands.spawn(
       (
-        Terrain::{  },
+        Terrain::{ },
         @scene.WorldAssetRoot::new(
           @scene.scene_load_gltf_scene(
             asset_server,

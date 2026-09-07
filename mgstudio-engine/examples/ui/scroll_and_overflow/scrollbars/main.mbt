@@ -75,7 +75,7 @@ fn setup(
   let scroll_area = commands.spawn(
     (
       @hierarchy.Parent::new(content_row),
-      AutoScrollArea::{  },
+      AutoScrollArea::{ },
       @ui.ScrollPosition::new(0.0F, 0.0F),
       @ui.Node::Node()
       .with_width(Px(320.0F))

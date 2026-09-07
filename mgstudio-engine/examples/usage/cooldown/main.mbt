@@ -84,10 +84,10 @@ pub impl @ecs.Component for StatusLabel with fn component() {
 ///|
 fn food_items() -> Array[FoodItem] {
   [
-    { name: "an apple", cooldown_seconds: 2.0F, index: 2 },
-    { name: "a burger", cooldown_seconds: 1.0F, index: 23 },
-    { name: "chocolate", cooldown_seconds: 10.0F, index: 32 },
-    { name: "cherries", cooldown_seconds: 4.0F, index: 41 },
+    { name: "an apple", cooldown_seconds: 2.0F, index: 2, },
+    { name: "a burger", cooldown_seconds: 1.0F, index: 23, },
+    { name: "chocolate", cooldown_seconds: 10.0F, index: 32, },
+    { name: "cherries", cooldown_seconds: 4.0F, index: 41, },
   ]
 }
 
@@ -145,7 +145,7 @@ fn build_ability(
   .entity(button)
   .insert(
     (
-      AbilityName::{ value: food.name },
+      AbilityName::{ value: food.name, },
       Cooldown::{
         timer: @time.Timer::from_seconds(food.cooldown_seconds, Once),
         previous_interaction: None,
@@ -190,7 +190,7 @@ fn setup(
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
         .with_left(Px(12.0F)),
-        StatusLabel::{  },
+        StatusLabel::{ },
       ),
     ),
   )
@@ -229,7 +229,7 @@ fn activate_ability(
     }
 
     cooldown.modify(fn(value) { value.timer = value.timer.reset() })
-    commands.entity(entity).insert_component(ActiveCooldown::{  })
+    commands.entity(entity).insert_component(ActiveCooldown::{ })
     update_status_text(status_labels, "You ate \{ability_name.value}")
   })
 }
@@ -280,3 +280,6 @@ fn main {
   )
   .run()
 }
+
+///|
+extend ActiveCooldown with @Milky2018/mgstudio/ecs.Component::{component}

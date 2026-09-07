@@ -57,7 +57,7 @@ fn setup(
       @gltf.GltfAssetLabel::Scene(0).from_asset("models/GolfBall/GolfBall.glb"),
     ),
   ]
-  commands.insert_resource(ViewerScenes::{ handles, index: 0 })
+  commands.insert_resource(ViewerScenes::{ handles, index: 0, })
   ignore(
     commands.spawn(
       (
@@ -80,7 +80,7 @@ fn setup(
       ),
     ),
   )
-  ignore(commands.spawn((ViewerRoot::{  }, @scene.SceneRoot::new(handles[0]))))
+  ignore(commands.spawn((ViewerRoot::{ }, @scene.SceneRoot::new(handles[0]))))
 }
 
 ///|

@@ -26,4 +26,3 @@ pub impl @ecs.Component for WasPressed
 // Type aliases
 
 // Traits
-

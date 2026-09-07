@@ -46,7 +46,7 @@ struct InstanceMaterialData {
 fn InstanceMaterialData::clone(
   self : InstanceMaterialData,
 ) -> InstanceMaterialData {
-  { instances: self.instances.copy() }
+  { instances: self.instances.copy(), }
 }
 
 ///|
@@ -57,7 +57,7 @@ struct InstanceBuffer {
 
 ///|
 fn InstanceBuffer::new(buffer_id : Int, length : Int) -> InstanceBuffer {
-  { buffer_id, length }
+  { buffer_id, length, }
 }
 
 ///|
@@ -83,13 +83,13 @@ struct CustomSpecializedMeshPipelines {
 
 ///|
 fn CustomSpecializedMeshPipelines::CustomSpecializedMeshPipelines() -> CustomSpecializedMeshPipelines {
-  { pipelines: @material.SpecializedMeshPipelines::new() }
+  { pipelines: @material.SpecializedMeshPipelines::new(), }
 }
 
 ///|
 #warnings("-unnecessary_annotation")
 fn CustomMaterialPlugin::CustomMaterialPlugin() -> CustomMaterialPlugin {
-  CustomMaterialPlugin::{  }
+  CustomMaterialPlugin::{ }
 }
 
 ///|
@@ -290,7 +290,9 @@ fn draw_mesh_instanced(
     is Some(mesh_runtime_state) else {
     return Skip
   }
-  guard @pbr_render.render3d_uploaded_mesh_id(mesh_runtime_state, mesh_asset_id)
+  guard @pbr_render.render3d_uploaded_mesh_id(
+      world, mesh_runtime_state, mesh_asset_id,
+    )
     is Some(mesh_id) else {
     return Skip
   }
@@ -473,7 +475,7 @@ fn init_custom_pipeline(world : @ecs.World) -> Unit {
     Some(mesh_pipeline) => mesh_pipeline
     None => abort("custom_shader_instancing: expected MeshPipeline resource")
   }
-  world.insert_resource(CustomPipeline::resource(), { shader, mesh_pipeline })
+  world.insert_resource(CustomPipeline::resource(), { shader, mesh_pipeline, })
 }
 
 ///|

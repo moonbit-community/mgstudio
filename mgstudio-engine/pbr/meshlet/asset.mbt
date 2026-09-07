@@ -88,7 +88,7 @@ pub struct MeshletDebugMaterial {
 
 ///|
 pub fn MeshletDebugMaterial::MeshletDebugMaterial() -> MeshletDebugMaterial {
-  { dummy: () }
+  { dummy: (), }
 }
 
 ///|
@@ -232,7 +232,7 @@ pub fn MeshletMesh::with_bvh_depth(
   self : MeshletMesh,
   bvh_depth : Int,
 ) -> MeshletMesh {
-  { ..self, bvh_depth: meshlet_non_negative(bvh_depth) }
+  { ..self, bvh_depth: meshlet_non_negative(bvh_depth), }
 }
 
 ///|
@@ -630,7 +630,7 @@ pub fn BvhNode::BvhNode() -> BvhNode {
     lod_bounds.push(MeshletBoundingSphere())
     child_counts.push(0)
   }
-  { aabbs, lod_bounds, child_counts, padding: [0, 0] }
+  { aabbs, lod_bounds, child_counts, padding: [0, 0], }
 }
 
 ///|
@@ -737,12 +737,12 @@ pub struct MeshletVertexUv {
 
 ///|
 pub fn MeshletVertexUv::new(x : Float, y : Float) -> MeshletVertexUv {
-  { x, y }
+  { x, y, }
 }
 
 ///|
 pub fn MeshletVertexUv::MeshletVertexUv() -> MeshletVertexUv {
-  { x: 0.0, y: 0.0 }
+  { x: 0.0, y: 0.0, }
 }
 
 ///|
@@ -753,7 +753,7 @@ pub struct MeshletCullData {
 
 ///|
 pub fn MeshletCullData::MeshletCullData() -> MeshletCullData {
-  { aabb: MeshletAabbErrorOffset(), lod_group_sphere: MeshletBoundingSphere() }
+  { aabb: MeshletAabbErrorOffset(), lod_group_sphere: MeshletBoundingSphere(), }
 }
 
 ///|
@@ -775,7 +775,7 @@ pub fn MeshletAabb::new(
   half_extent_y~ : Float,
   half_extent_z~ : Float,
 ) -> MeshletAabb {
-  { center_x, center_y, center_z, half_extent_x, half_extent_y, half_extent_z }
+  { center_x, center_y, center_z, half_extent_x, half_extent_y, half_extent_z, }
 }
 
 ///|
@@ -826,7 +826,7 @@ pub struct MeshletBoundingSphere {
 
 ///|
 pub fn MeshletBoundingSphere::MeshletBoundingSphere() -> MeshletBoundingSphere {
-  { center_x: 0.0, center_y: 0.0, center_z: 0.0, radius: 0.0 }
+  { center_x: 0.0, center_y: 0.0, center_z: 0.0, radius: 0.0, }
 }
 
 ///|
@@ -835,7 +835,7 @@ pub struct MeshletMeshSaver {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn meshlet_mesh_saver() -> MeshletMeshSaver {
-  MeshletMeshSaver::{  }
+  MeshletMeshSaver::{ }
 }
 
 ///|
@@ -844,7 +844,7 @@ pub struct MeshletMeshLoader {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn meshlet_mesh_loader() -> MeshletMeshLoader {
-  MeshletMeshLoader::{  }
+  MeshletMeshLoader::{ }
 }
 
 ///|
@@ -1339,7 +1339,7 @@ fn MeshletByteReader::read_bounding_sphere(
   guard self.read_f32_le() is Some(center_y) else { return None }
   guard self.read_f32_le() is Some(center_z) else { return None }
   guard self.read_f32_le() is Some(radius) else { return None }
-  Some({ center_x, center_y, center_z, radius })
+  Some({ center_x, center_y, center_z, radius, })
 }
 
 ///|
@@ -1427,7 +1427,7 @@ fn MeshletByteReader::read_cull_data(
   guard self.read_bounding_sphere() is Some(lod_group_sphere) else {
     return None
   }
-  Some({ aabb, lod_group_sphere })
+  Some({ aabb, lod_group_sphere, })
 }
 
 ///|
@@ -1630,7 +1630,7 @@ fn meshlet_lz4_decode_len_extension(
 
 ///|
 fn meshlet_lz4_block_decompress(block : Bytes) -> MeshletLz4FrameResult {
-  let reader = MeshletByteReader::{ bytes: block, offset: 0 }
+  let reader = MeshletByteReader::{ bytes: block, offset: 0, }
   let out : Array[Byte] = []
   while reader.remaining() > 0 {
     guard reader.read_u8() is Some(token) else {
@@ -1672,7 +1672,7 @@ fn meshlet_lz4_block_decompress(block : Bytes) -> MeshletLz4FrameResult {
 
 ///|
 fn meshlet_lz4_frame_decode(frame : Bytes) -> MeshletLz4FrameResult {
-  let reader = MeshletByteReader::{ bytes: frame, offset: 0 }
+  let reader = MeshletByteReader::{ bytes: frame, offset: 0, }
   guard reader.read_u32_le() is Some(magic) else {
     return MeshletLz4FrameErr("truncated LZ4 frame magic")
   }
@@ -1761,7 +1761,7 @@ fn meshlet_mesh_decode_uncompressed_payload(
   aabb : MeshletAabb,
   bvh_depth : Int,
 ) -> MeshletMeshLoadResult {
-  let reader = MeshletByteReader::{ bytes: payload, offset: 0 }
+  let reader = MeshletByteReader::{ bytes: payload, offset: 0, }
   guard reader.read_u32_slice() is Some(vertex_positions) else {
     return MeshletMeshLoadErr(IoError("truncated vertex_positions slice"))
   }
@@ -1803,7 +1803,7 @@ fn meshlet_mesh_decode_uncompressed_payload(
 
 ///|
 pub fn meshlet_mesh_decode_bevy_bytes(bytes : Bytes) -> MeshletMeshLoadResult {
-  let reader = MeshletByteReader::{ bytes, offset: 0 }
+  let reader = MeshletByteReader::{ bytes, offset: 0, }
   guard reader.read_u64_le() is Some(magic) else {
     return MeshletMeshLoadErr(IoError("truncated meshlet header"))
   }
@@ -1836,4 +1836,18 @@ pub fn meshlet_mesh_decode_bevy_bytes(bytes : Bytes) -> MeshletMeshLoadResult {
     MeshletLz4FrameErr(reason) =>
       MeshletMeshLoadErr(CompressionOrDecompression(reason))
   }
+}
+
+///|
+pub extend MeshletDebugMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend MeshletMesh with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

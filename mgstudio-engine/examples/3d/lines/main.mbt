@@ -25,7 +25,7 @@ priv struct LineMaterial {
 
 ///|
 fn LineMaterial::LineMaterial() -> LineMaterial {
-  { color: @color.Color::white() }
+  { color: @color.Color::white(), }
 }
 
 ///|
@@ -286,10 +286,10 @@ fn setup(
   materials : @app.ResMut[@asset.Assets[LineMaterial]],
 ) -> Unit {
   let line_list_material = materials.modify(fn(material_assets) {
-    material_assets.add({ color: color_green() })
+    material_assets.add({ color: color_green(), })
   })
   let line_strip_material = materials.modify(fn(material_assets) {
-    material_assets.add({ color: color_blue() })
+    material_assets.add({ color: color_blue(), })
   })
 
   ignore(

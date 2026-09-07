@@ -23,7 +23,7 @@ pub struct CompressedImageSaveOptions {
 
 ///|
 pub fn CompressedImageSaveOptions::CompressedImageSaveOptions() -> CompressedImageSaveOptions {
-  { format_hint: "", quality: 90 }
+  { format_hint: "", quality: 90, }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn CompressedImageSaveOptions::with_quality(
   } else {
     quality
   }
-  { ..self, quality: clamped }
+  { ..self, quality: clamped, }
 }
 
 ///|

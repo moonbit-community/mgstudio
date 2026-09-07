@@ -11,17 +11,9 @@ import {
 // Values
 pub let ecs_key_occlusion_culling : @ecs.ComponentKey[OcclusionCulling]
 
-pub fn occlusion_culling_mesh3d_gpu_culling_supported() -> Bool
-
-pub fn occlusion_culling_mesh3d_indirect_first_instance_supported() -> Bool
-
-pub fn occlusion_culling_mesh3d_preprocess_disabled() -> Bool
-
 pub fn occlusion_culling_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn occlusion_culling_plugin_with(@app.App[@ecs.World], OcclusionCullingPlugin) -> @app.App[@ecs.World]
-
-pub fn occlusion_culling_set_mesh3d_gpu_instance_builder_enabled(Bool) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -31,11 +23,23 @@ pub fn register_embedded_wgsl_sources() -> Unit
 pub struct OcclusionCulling {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn OcclusionCulling::OcclusionCulling() -> Self
+pub fn OcclusionCulling::component() -> @ecs.ComponentKey[Self]
+pub fn OcclusionCulling::equal(Self, Self) -> Bool
+pub fn OcclusionCulling::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OcclusionCulling::not_equal(Self, Self) -> Bool
+pub fn OcclusionCulling::to_json(Self) -> Json
+pub fn OcclusionCulling::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for OcclusionCulling
 
 pub struct OcclusionCullingPlugin {
 }
 pub fn OcclusionCullingPlugin::OcclusionCullingPlugin() -> Self
+pub fn OcclusionCullingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OcclusionCullingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OcclusionCullingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OcclusionCullingPlugin::is_unique(Self) -> Bool
+pub fn OcclusionCullingPlugin::name(Self) -> String
+pub fn OcclusionCullingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for OcclusionCullingPlugin
 
 pub struct OcclusionCullingSubview {
@@ -44,16 +48,21 @@ pub struct OcclusionCullingSubview {
 } derive(Eq, @debug.Debug)
 pub fn OcclusionCullingSubview::depth_texture_size(Self) -> Int
 pub fn OcclusionCullingSubview::depth_texture_view_id(Self) -> Int
+pub fn OcclusionCullingSubview::equal(Self, Self) -> Bool
 pub fn OcclusionCullingSubview::new(depth_texture_view_id~ : Int, depth_texture_size~ : Int) -> Self
+pub fn OcclusionCullingSubview::not_equal(Self, Self) -> Bool
+pub fn OcclusionCullingSubview::to_repr(Self) -> @debug.Repr
 
 pub struct OcclusionCullingSubviewEntities {
   entity_ids : Array[Int]
 } derive(Eq, @debug.Debug)
+pub fn OcclusionCullingSubviewEntities::equal(Self, Self) -> Bool
 pub fn OcclusionCullingSubviewEntities::is_empty(Self) -> Bool
 pub fn OcclusionCullingSubviewEntities::iter(Self) -> Iter[Int]
 pub fn OcclusionCullingSubviewEntities::new(Array[Int]) -> Self
+pub fn OcclusionCullingSubviewEntities::not_equal(Self, Self) -> Bool
+pub fn OcclusionCullingSubviewEntities::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

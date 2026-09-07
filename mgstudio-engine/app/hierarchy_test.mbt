@@ -56,7 +56,6 @@ test "app hierarchy: validate-parent plugin queues a check when parent lacks com
     @hierarchy.Parent::new(parent),
   )
   try! world.set_by_key(child, hierarchy_validation_marker_key, HierarchyValidationMarker::{
-
   })
 
   let reader = world.message_reader(
@@ -83,7 +82,6 @@ test "app hierarchy: validate-parent plugin skips checks when parent already has
   let child = world.spawn_empty()
 
   try! world.set_by_key(parent, hierarchy_validation_marker_key, HierarchyValidationMarker::{
-
   })
   try! world.set_by_key(
     child,
@@ -91,7 +89,6 @@ test "app hierarchy: validate-parent plugin skips checks when parent already has
     @hierarchy.Parent::new(parent),
   )
   try! world.set_by_key(child, hierarchy_validation_marker_key, HierarchyValidationMarker::{
-
   })
 
   let reader = world.message_reader(
@@ -120,10 +117,8 @@ test "app hierarchy: validate-parent plugin rechecks on component replace" {
     @hierarchy.Parent::new(parent),
   )
   try! world.set_by_key(child, hierarchy_validation_marker_key, HierarchyValidationMarker::{
-
   })
   try! world.set_by_key(child, hierarchy_validation_marker_key, HierarchyValidationMarker::{
-
   })
 
   let reader = world.message_reader(

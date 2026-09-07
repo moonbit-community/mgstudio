@@ -35,7 +35,7 @@ pub fn BindlessDescriptor::new(
   max_textures : Int,
   max_samplers : Int,
 ) -> BindlessDescriptor {
-  { max_storage_buffers, max_textures, max_samplers }
+  { max_storage_buffers, max_textures, max_samplers, }
 }
 
 ///|
@@ -44,7 +44,7 @@ pub fn BindlessSlabResourceLimit::new(
   textures : Int,
   samplers : Int,
 ) -> BindlessSlabResourceLimit {
-  { storage_buffers, textures, samplers }
+  { storage_buffers, textures, samplers, }
 }
 
 ///|

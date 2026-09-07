@@ -550,6 +550,7 @@ test "volumetric_fog: camera skybox texture reaches render texture storage" {
           skybox_image_id.val = image.id()
           skybox_asset_loaded.val = @asset.asset_is_texture_loaded(image)
           skybox_render_texture_loaded.val = @render.asset_is_texture_loaded(
+            world,
             texture_id=image.id(),
           )
         }
@@ -957,7 +958,7 @@ test "volumetric_fog: runtime pass-local evidence reaches Bevy fog pass" {
         )) {
         Some(pipelines) =>
           view_pipeline_ids_valid.val = view_pipeline_ids_valid.val ||
-            (pipelines.textureless > 0 && pipelines.textured > 0)
+            (pipelines.textureless.id() > 0UL && pipelines.textured.id() > 0UL)
         None => ()
       }
     },
@@ -2029,6 +2030,7 @@ test "volumetric_fog: GLB scene contributor is the inherited-visible Cube mesh" 
               Some(texture) => {
                 cube_material_normal_texture_id.val = texture.id()
                 cube_material_normal_texture_loaded.val = @render.asset_is_texture_loaded(
+                  world,
                   texture_id=texture.id(),
                 )
               }

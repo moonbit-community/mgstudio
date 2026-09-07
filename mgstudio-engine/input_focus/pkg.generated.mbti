@@ -52,6 +52,9 @@ pub(all) suberror DirectionalNavigationError {
 // Types and methods
 pub struct AutoFocus {
 } derive(Default, @debug.Debug)
+pub fn AutoFocus::component() -> @ecs.ComponentKey[Self]
+pub fn AutoFocus::default() -> Self
+pub fn AutoFocus::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for AutoFocus
 
 pub struct AutoNavigationConfig {
@@ -64,13 +67,18 @@ pub fn AutoNavigationConfig::max_search_distance(Self) -> Float?
 pub fn AutoNavigationConfig::min_alignment_factor(Self) -> Float
 pub fn AutoNavigationConfig::new(Float, Float?, Bool) -> Self
 pub fn AutoNavigationConfig::prefer_aligned(Self) -> Bool
+pub fn AutoNavigationConfig::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AutoNavigationConfig
 
 pub struct DirectionalNavigation {
   world : @ecs.World
 }
+pub fn DirectionalNavigation::access(@ecs.World) -> @app.SystemAccess
+pub fn DirectionalNavigation::get(@app.SystemParamState[Self]) -> Self raise
+pub fn DirectionalNavigation::init_state(@ecs.World) -> @app.SystemParamState[Self]
 pub fn DirectionalNavigation::input_focus(Self) -> @core.Entity?
 pub fn DirectionalNavigation::navigate(Self, @math.CompassOctant) -> @core.Entity raise DirectionalNavigationError
+pub fn DirectionalNavigation::store(Self, @app.SystemParamState[Self]) -> Unit
 pub impl @app.SystemParam for DirectionalNavigation
 
 pub struct DirectionalNavigationMap {
@@ -85,11 +93,18 @@ pub fn DirectionalNavigationMap::clear(Self) -> Unit
 pub fn DirectionalNavigationMap::get_neighbor(Self, @core.Entity, @math.CompassOctant) -> @core.Entity?
 pub fn DirectionalNavigationMap::get_neighbors(Self, @core.Entity) -> NavNeighbors?
 pub fn DirectionalNavigationMap::remove(Self, @core.Entity) -> Unit
+pub fn DirectionalNavigationMap::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DirectionalNavigationMap
 
 pub struct DirectionalNavigationPlugin {
 }
 pub fn DirectionalNavigationPlugin::DirectionalNavigationPlugin() -> Self
+pub fn DirectionalNavigationPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DirectionalNavigationPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DirectionalNavigationPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DirectionalNavigationPlugin::is_unique(Self) -> Bool
+pub fn DirectionalNavigationPlugin::name(Self) -> String
+pub fn DirectionalNavigationPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DirectionalNavigationPlugin
 
 pub struct FocusableArea {
@@ -107,12 +122,19 @@ pub struct FocusedInput[M] {
   input : M
   window : @core.Entity
 }
+pub fn[M : FocusedInputSourceMessage] FocusedInput::message() -> @ecs.MessageKey[Self[M]]
 pub fn[M] FocusedInput::new(@core.Entity, M, @core.Entity) -> Self[M]
 pub impl[M : FocusedInputSourceMessage] @ecs.Message for FocusedInput[M]
 
 pub struct InputDispatchPlugin {
 }
 pub fn InputDispatchPlugin::InputDispatchPlugin() -> Self
+pub fn InputDispatchPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputDispatchPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputDispatchPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputDispatchPlugin::is_unique(Self) -> Bool
+pub fn InputDispatchPlugin::name(Self) -> String
+pub fn InputDispatchPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for InputDispatchPlugin
 
 pub struct InputFocus {
@@ -122,18 +144,23 @@ pub fn InputFocus::InputFocus() -> Self
 pub fn InputFocus::clear(Self) -> Unit
 pub fn InputFocus::from_entity(@core.Entity) -> Self
 pub fn InputFocus::get(Self) -> @core.Entity?
+pub fn InputFocus::resource() -> @ecs.ResourceKey[Self]
 pub fn InputFocus::set(Self, @core.Entity) -> Unit
 pub impl @app.Resource for InputFocus
 
 pub(all) enum InputFocusSystems {
   Dispatch
 } derive(Eq, @debug.Debug)
+pub fn InputFocusSystems::equal(Self, Self) -> Bool
+pub fn InputFocusSystems::not_equal(Self, Self) -> Bool
+pub fn InputFocusSystems::to_repr(Self) -> @debug.Repr
 
 pub struct InputFocusVisible {
   mut visible : Bool
 }
 pub fn InputFocusVisible::InputFocusVisible() -> Self
 pub fn InputFocusVisible::new(Bool) -> Self
+pub fn InputFocusVisible::resource() -> @ecs.ResourceKey[Self]
 pub fn InputFocusVisible::set_visible(Self, Bool) -> Unit
 pub fn InputFocusVisible::visible(Self) -> Bool
 pub impl @app.Resource for InputFocusVisible
@@ -141,6 +168,14 @@ pub impl @app.Resource for InputFocusVisible
 pub struct IsFocusedHelper {
   world : @ecs.World
 }
+pub fn IsFocusedHelper::access(@ecs.World) -> @app.SystemAccess
+pub fn IsFocusedHelper::get(@app.SystemParamState[Self]) -> Self raise
+pub fn IsFocusedHelper::init_state(@ecs.World) -> @app.SystemParamState[Self]
+pub fn IsFocusedHelper::is_focus_visible(Self, @core.Entity) -> Bool
+pub fn IsFocusedHelper::is_focus_within(Self, @core.Entity) -> Bool
+pub fn IsFocusedHelper::is_focus_within_visible(Self, @core.Entity) -> Bool
+pub fn IsFocusedHelper::is_focused(Self, @core.Entity) -> Bool
+pub fn IsFocusedHelper::store(Self, @app.SystemParamState[Self]) -> Unit
 pub impl @app.SystemParam for IsFocusedHelper
 pub impl IsFocused for IsFocusedHelper
 
@@ -162,6 +197,7 @@ pub struct TabGroup {
   modal : Bool
   order : Int
 }
+pub fn TabGroup::component() -> @ecs.ComponentKey[Self]
 pub fn TabGroup::is_modal(Self) -> Bool
 pub fn TabGroup::modal() -> Self
 pub fn TabGroup::new(Int) -> Self
@@ -171,6 +207,7 @@ pub impl @ecs.Component for TabGroup
 pub struct TabIndex {
   value : Int
 }
+pub fn TabIndex::component() -> @ecs.ComponentKey[Self]
 pub fn TabIndex::new(Int) -> Self
 pub fn TabIndex::value(Self) -> Int
 pub impl @ecs.Component for TabIndex
@@ -178,6 +215,12 @@ pub impl @ecs.Component for TabIndex
 pub struct TabNavigationPlugin {
 }
 pub fn TabNavigationPlugin::TabNavigationPlugin() -> Self
+pub fn TabNavigationPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TabNavigationPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TabNavigationPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TabNavigationPlugin::is_unique(Self) -> Bool
+pub fn TabNavigationPlugin::name(Self) -> String
+pub fn TabNavigationPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TabNavigationPlugin
 
 // Type aliases
@@ -201,4 +244,3 @@ pub impl IsFocused for @ecs.World
 pub(open) trait Navigable {
   fn get_bounds(Self) -> (@math.Vec2, @math.Vec2)
 }
-

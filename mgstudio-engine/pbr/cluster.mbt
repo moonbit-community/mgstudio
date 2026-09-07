@@ -79,9 +79,9 @@ pub fn GpuClusteredLights::from_binding_type(
   binding_type : UInt,
 ) -> GpuClusteredLights {
   if binding_type == @wgpu.BUFFER_BINDING_TYPE_READ_ONLY_STORAGE {
-    { data: [], is_storage_buffer: true }
+    { data: [], is_storage_buffer: true, }
   } else {
-    { data: [], is_storage_buffer: false }
+    { data: [], is_storage_buffer: false, }
   }
 }
 
@@ -208,7 +208,7 @@ pub fn GlobalClusterableObjectMeta::new(
 ) -> GlobalClusterableObjectMeta {
   {
     gpu_clustered_lights: GpuClusteredLights::from_binding_type(binding_type),
-    gpu_state: Ref({ buffer: None, capacity: 0UL }),
+    gpu_state: Ref({ buffer: None, capacity: 0UL, }),
     entity_to_index: Map([]),
   }
 }
@@ -314,7 +314,7 @@ pub fn GlobalClusterableObjectMeta::write_gpu_clustered_lights_buffer(
     "clustered lights buffer",
     usage_bits=usage,
   )
-  self.gpu_state.val = { buffer: Some(buffer), capacity }
+  self.gpu_state.val = { buffer: Some(buffer), capacity, }
 }
 
 ///|
@@ -383,7 +383,7 @@ pub fn ClusterableObjectCounts3d::new(
   irradiance_volumes : UInt,
   decals : UInt,
 ) -> ClusterableObjectCounts3d {
-  { point_lights, spot_lights, reflection_probes, irradiance_volumes, decals }
+  { point_lights, spot_lights, reflection_probes, irradiance_volumes, decals, }
 }
 
 ///|
@@ -502,7 +502,7 @@ pub fn ExtractedClusterConfig::new(
   dimensions_y : Int,
   dimensions_z : Int,
 ) -> ExtractedClusterConfig {
-  { near, far, dimensions_x, dimensions_y, dimensions_z }
+  { near, far, dimensions_x, dimensions_y, dimensions_z, }
 }
 
 ///|
@@ -1424,4 +1424,78 @@ pub fn prepare_clusters_for_cpu_clustering(world : @ecs.World) -> Unit {
         abort("prepare_clusters_for_cpu_clustering: failed to insert bindings")
     }
   })
+}
+
+///|
+pub extend ClusterConfig3d with @json.FromJson::{from_json}
+
+///|
+pub extend ClusterConfig3d with Debug::{to_repr}
+
+///|
+pub extend ClusterConfig3d with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterConfig3d with ToJson::{to_json}
+
+///|
+pub extend ClusterOffsetAndCountsPacked3d with @json.FromJson::{from_json}
+
+///|
+pub extend ClusterOffsetAndCountsPacked3d with Debug::{to_repr}
+
+///|
+pub extend ClusterOffsetAndCountsPacked3d with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterOffsetAndCountsPacked3d with ToJson::{to_json}
+
+///|
+pub extend ClusterableObjectCounts3d with @json.FromJson::{from_json}
+
+///|
+pub extend ClusterableObjectCounts3d with Debug::{to_repr}
+
+///|
+pub extend ClusterableObjectCounts3d with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterableObjectCounts3d with ToJson::{to_json}
+
+///|
+pub extend ExtractedClusterConfig with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ExtractedClusterConfig with Debug::{to_repr}
+
+///|
+pub extend ExtractedClusterConfig with Eq::{not_equal, equal}
+
+///|
+pub extend ExtractedClusterableObjectElement with Debug::{to_repr}
+
+///|
+pub extend ExtractedClusterableObjectElement with Eq::{not_equal, equal}
+
+///|
+pub extend ExtractedClusterableObjects with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ExtractedClusterableObjects with Debug::{to_repr}
+
+///|
+pub extend ExtractedClusterableObjects with Eq::{not_equal, equal}
+
+///|
+pub extend GlobalClusterableObjectMeta with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ViewClusterBindings with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

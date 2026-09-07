@@ -51,7 +51,7 @@ pub fn[C] ValidateParentHasComponentPlugin::ValidateParentHasComponentPlugin() -
 pub fn[C] ValidateParentHasComponentPlugin::in_schedule(
   label : ScheduleStage,
 ) -> ValidateParentHasComponentPlugin[C] {
-  { schedule: label }
+  { schedule: label, }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn[C] CheckParentHasComponent::new(
   entity : @core.Entity,
   caller? : String? = None,
 ) -> CheckParentHasComponent[C] {
-  { entity, caller }
+  { entity, caller, }
 }
 
 ///|
@@ -257,4 +257,19 @@ pub fn[C] validate_parent_has_component_plugin(
   plugin : ValidateParentHasComponentPlugin[C],
 ) -> ValidateParentHasComponentPlugin[C] {
   plugin
+}
+
+///|
+pub extend CheckParentHasComponent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend ValidateParentHasComponentPlugin with Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

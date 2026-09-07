@@ -77,7 +77,7 @@ fn setup(
               0.45F,
               float_from_int(z) * GRID_SPACING,
             ),
-            SpinCube::{  },
+            SpinCube::{ },
           ),
         ),
       )

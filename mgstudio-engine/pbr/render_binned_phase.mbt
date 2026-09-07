@@ -97,7 +97,7 @@ priv struct MeshGpuBinnedRenderPhase3d {
 
 ///|
 fn render3d_mesh_gpu_binned_phase_new() -> MeshGpuBinnedRenderPhase3d {
-  { payloads: [], entries: [], batches: [] }
+  { payloads: [], entries: [], batches: [], }
 }
 
 ///|
@@ -172,7 +172,7 @@ fn render3d_mesh_gpu_batch_set_key(
 fn render3d_mesh_gpu_bin_key(
   payload : @pbr_render.MeshGpuDrawPayload3d,
 ) -> MeshGpuBinKey3d {
-  { mesh_id: payload.mesh_id }
+  { mesh_id: payload.mesh_id, }
 }
 
 ///|

@@ -102,7 +102,7 @@ fn attach_extension_animation_graph(
   ignore(
     try! world
     .entity_mut(root_entity)
-    .insert_component(AnimationToPlay::{ graph_handle, index }),
+    .insert_component(AnimationToPlay::{ graph_handle, index, }),
   )
 }
 

@@ -17,11 +17,17 @@ import {
 // Values
 pub const DEFAULT_DESIRED_MAXIMUM_FRAME_LATENCY : UInt = 2
 
+pub fn begin_frame_for_world(@ecs.World, Int) -> Bool
+
 pub fn composite_alpha_mode_raw(@Milky2018/mgstudio/window.CompositeAlphaMode) -> UInt
+
+pub fn configure_surface_for_world(@ecs.World, surface~ : Int, width~ : Int, height~ : Int, present_mode? : @Milky2018/mgstudio/window.PresentMode, composite_alpha_mode? : @Milky2018/mgstudio/window.CompositeAlphaMode, desired_maximum_frame_latency? : Int) -> Unit
 
 pub fn create_surface_for_window(ExtractedWindow, @renderer.RenderInstance) -> @wgpu_mbt.Surface raise WindowSurfaceCreateError
 
-pub fn create_surfaces(ExtractedWindows, WindowSurfaces, @renderer.RenderInstance, @renderer.RenderAdapter, @renderer.RenderDevice) -> Unit raise WindowSurfaceCreateError
+pub fn create_surface_for_world(@ecs.World, @Milky2018/mgstudio/window.RawHandleWrapper) -> Int
+
+pub fn create_surfaces(@ecs.World, ExtractedWindows, WindowSurfaces) -> Unit
 
 pub fn extract_windows(@ecs.World, @ecs.World) -> Unit
 
@@ -31,13 +37,19 @@ pub let extracted_windows_resource_key : @ecs.ResourceKey[ExtractedWindows]
 
 pub fn init_extracted_windows(@ecs.World) -> Unit
 
+pub fn init_screenshot_to_screen_pipeline(@ecs.World) -> Unit
+
 pub fn init_window_surfaces(@ecs.World) -> Unit
 
 pub fn need_surface_configuration(ExtractedWindows, WindowSurfaces) -> Bool
 
 pub fn preferred_surface_format(Array[@wgpu_mbt.TextureFormat]) -> @wgpu_mbt.TextureFormat
 
-pub fn prepare_windows(ExtractedWindows, WindowSurfaces, @renderer.RenderAdapter, @renderer.RenderDevice, @camera_sort.SortedCameras) -> Unit raise WindowSurfaceCreateError
+pub fn prepare_screenshot_to_screen_pipelines(@ecs.World, @render_resource.PipelineCache, Array[UInt]) -> Unit
+
+pub fn prepare_windows(@ecs.World, ExtractedWindows, WindowSurfaces, @camera_sort.SortedCameras) -> Unit
+
+pub fn prepared_screenshot_to_screen_pipelines(@ecs.World, @render_resource.PipelineCache) -> Array[@renderer.PreparedScreenshotToScreenPipeline]
 
 pub fn present_mode_fallbacks_raw(@Milky2018/mgstudio/window.PresentMode) -> Array[UInt]
 
@@ -45,21 +57,31 @@ pub fn present_mode_raw(ExtractedWindow, Array[UInt]) -> UInt
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
-pub fn screenshot_capture_surface_request() -> Int
+pub fn release_surface_for_world(@ecs.World, Int) -> Unit
 
-pub fn screenshot_capture_surface_target_request(target_id~ : Int) -> Int
+pub fn screenshot_capture_surface_request(@ecs.World) -> Int
 
-pub fn screenshot_capture_texture_request(texture_id~ : Int) -> Int
+pub fn screenshot_capture_surface_target_request(@ecs.World, target_id~ : Int) -> Int
 
-pub fn screenshot_capture_texture_sync(texture_id~ : Int) -> @renderer.ScreenshotCaptureResult?
+pub fn screenshot_capture_texture_request(@ecs.World, texture_id~ : Int) -> Int
 
-pub fn screenshot_parity_capture_completed() -> Bool
+pub fn screenshot_capture_texture_sync(@ecs.World, texture_id~ : Int) -> @renderer.ScreenshotCaptureResult?
 
-pub fn screenshot_take_capture_result(Int) -> @renderer.ScreenshotCaptureResult?
+pub fn screenshot_parity_capture_completed(@ecs.World) -> Bool
+
+pub fn screenshot_take_capture_result(@ecs.World, Int) -> @renderer.ScreenshotCaptureResult?
+
+pub let screenshot_to_screen_pipeline_resource_key : @ecs.ResourceKey[ScreenshotToScreenPipeline]
+
+pub fn set_active_surface_target(@ecs.World, Int) -> Unit
 
 pub fn sorted_camera_targets_window(ExtractedWindows, @camera_sort.SortedCamera, ExtractedWindow) -> Bool
 
 pub fn surface_configuration_for_window(ExtractedWindow, Array[UInt], Array[@wgpu_mbt.TextureFormat]) -> @wgpu_mbt.SurfaceConfiguration
+
+pub fn surface_target_id_for_window(@ecs.World, Int) -> Int
+
+pub fn surface_target_id_for_world(@ecs.World, Int) -> Int
 
 pub fn surface_texture_format_add_srgb_suffix(@wgpu_mbt.TextureFormat) -> @wgpu_mbt.TextureFormat
 
@@ -69,24 +91,23 @@ pub fn surface_texture_view_format(@wgpu_mbt.TextureFormat) -> @wgpu_mbt.Texture
 
 pub fn window_manual_texture_view_handle(texture_id~ : Int, mip_level~ : Int) -> @render_target.ManualTextureViewHandle
 
-pub fn window_screenshot_capture_surface_request() -> Int
+pub fn window_screenshot_capture_surface_request(@ecs.World) -> Int
 
-pub fn window_screenshot_capture_surface_target_request(target_id~ : Int) -> Int
+pub fn window_screenshot_capture_surface_target_request(@ecs.World, target_id~ : Int) -> Int
 
-pub fn window_screenshot_capture_texture_request(texture_id~ : Int) -> Int
+pub fn window_screenshot_capture_texture_request(@ecs.World, texture_id~ : Int) -> Int
 
-pub fn window_screenshot_capture_texture_sync(texture_id~ : Int) -> @renderer.ScreenshotCaptureResult?
+pub fn window_screenshot_capture_texture_sync(@ecs.World, texture_id~ : Int) -> @renderer.ScreenshotCaptureResult?
 
-pub fn window_screenshot_parity_capture_completed() -> Bool
+pub fn window_screenshot_parity_capture_completed(@ecs.World) -> Bool
 
-pub fn window_screenshot_take_capture_result(Int) -> @renderer.ScreenshotCaptureResult?
+pub fn window_screenshot_take_capture_result(@ecs.World, Int) -> @renderer.ScreenshotCaptureResult?
 
 pub let window_surfaces_resource_key : @ecs.ResourceKey[WindowSurfaces]
 
 // Errors
 pub suberror WindowSurfaceCreateError {
   NativeSurfaceCreateFailed(@core.Entity, String)
-  NativeSurfaceConfigureFailed(@core.Entity, String)
 }
 pub fn WindowSurfaceCreateError::message(Self) -> String
 
@@ -98,19 +119,12 @@ pub struct ExtractedWindow {
   mut physical_height : Int
   mut present_mode : @Milky2018/mgstudio/window.PresentMode
   desired_maximum_frame_latency : Int?
-  mut swap_chain_texture_view : @render_resource.TextureView?
-  mut swap_chain_texture : @render_resource.SurfaceTexture?
-  mut swap_chain_texture_format : @wgpu_mbt.TextureFormat?
-  mut swap_chain_texture_view_format : @wgpu_mbt.TextureFormat?
   mut size_changed : Bool
   mut present_mode_changed : Bool
   alpha_mode : @Milky2018/mgstudio/window.CompositeAlphaMode
   needs_initial_present : Bool
 }
-pub fn ExtractedWindow::has_swapchain_texture(Self) -> Bool
 pub fn ExtractedWindow::new(@core.Entity, @Milky2018/mgstudio/window.RawHandleWrapper, Int, Int, @Milky2018/mgstudio/window.PresentMode, Int?, @Milky2018/mgstudio/window.CompositeAlphaMode) -> Self
-pub fn ExtractedWindow::present(Self) -> Unit
-pub fn ExtractedWindow::set_swapchain_texture(Self, @wgpu_mbt.Surface, @wgpu_mbt.SurfaceTexture) -> Unit
 
 pub struct ExtractedWindows {
   mut primary : @core.Entity?
@@ -123,17 +137,37 @@ pub fn ExtractedWindows::insert(Self, @core.Entity, ExtractedWindow) -> Unit
 pub fn ExtractedWindows::is_empty(Self) -> Bool
 pub fn ExtractedWindows::len(Self) -> Int
 pub fn ExtractedWindows::remove(Self, @core.Entity) -> Unit
+pub fn ExtractedWindows::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ExtractedWindows
 
+pub struct ScreenshotToScreenPipeline {
+  entries : Array[ScreenshotToScreenPipelineEntry]
+}
+pub fn ScreenshotToScreenPipeline::ScreenshotToScreenPipeline() -> Self
+pub fn ScreenshotToScreenPipeline::resource() -> @ecs.ResourceKey[Self]
+pub impl @app.Resource for ScreenshotToScreenPipeline
+
+type ScreenshotToScreenPipelineEntry
+
 pub(all) struct SurfaceData {
-  surface : @wgpu_mbt.Surface
-  configuration : @wgpu_mbt.SurfaceConfiguration
-  texture_view_format : @wgpu_mbt.TextureFormat?
+  surface : Int
+  target_id : Int
+  mut width : Int
+  mut height : Int
+  mut present_mode : @Milky2018/mgstudio/window.PresentMode
+  mut alpha_mode : @Milky2018/mgstudio/window.CompositeAlphaMode
+  mut desired_maximum_frame_latency : Int
 }
 
 pub struct WindowRenderPlugin {
 }
 pub fn WindowRenderPlugin::WindowRenderPlugin() -> Self
+pub fn WindowRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowRenderPlugin::is_unique(Self) -> Bool
+pub fn WindowRenderPlugin::name(Self) -> String
+pub fn WindowRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for WindowRenderPlugin
 
 pub struct WindowSurfaces {
@@ -144,12 +178,14 @@ pub fn WindowSurfaces::WindowSurfaces() -> Self
 pub fn WindowSurfaces::is_configured(Self, @core.Entity) -> Bool
 pub fn WindowSurfaces::is_empty(Self) -> Bool
 pub fn WindowSurfaces::len(Self) -> Int
-pub fn WindowSurfaces::remove(Self, @core.Entity) -> Unit
+pub fn WindowSurfaces::remove(Self, @ecs.World, @core.Entity) -> Unit
+pub fn WindowSurfaces::resource() -> @ecs.ResourceKey[Self]
 pub fn WindowSurfaces::surface_data(Self, @core.Entity) -> SurfaceData?
 pub impl @app.Resource for WindowSurfaces
 
 // Type aliases
 pub using @render_target {type ManualTextureViewHandle}
 
-// Traits
+pub type NativeSurface = Int
 
+// Traits

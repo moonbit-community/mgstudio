@@ -54,7 +54,7 @@ impl @app.Resource for PrintTimer with fn resource() {
 
 ///|
 fn PrintTimer::PrintTimer() -> PrintTimer {
-  { seconds: 0.0F }
+  { seconds: 0.0F, }
 }
 
 ///|
@@ -102,7 +102,7 @@ fn setup(
               float_from_int(y) * TILE_SIZE,
               float_from_int(idx % 100) / 100.0F,
             ).with_rotation(rotation),
-            SpriteMeshTag::{  },
+            SpriteMeshTag::{ },
           ),
         ),
       )
@@ -137,10 +137,10 @@ fn print_count(
 ) -> Unit {
   let next_seconds = timer.get().seconds + time.get().delta_secs()
   if next_seconds < 1.0F {
-    timer.set({ seconds: next_seconds })
+    timer.set({ seconds: next_seconds, })
     return
   }
-  timer.set({ seconds: next_seconds - 1.0F })
+  timer.set({ seconds: next_seconds - 1.0F, })
   println("Sprite meshes: \{sprites.count()}")
 }
 

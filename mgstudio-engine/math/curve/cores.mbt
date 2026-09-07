@@ -66,7 +66,7 @@ pub fn[T] EvenCore::new(
   if !domain.is_bounded() {
     raise UnboundedDomain
   }
-  { domain_: domain, samples }
+  { domain_: domain, samples, }
 }
 
 ///|

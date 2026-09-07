@@ -23,12 +23,12 @@ pub fn LevelIndices::in_world(
   world_index : Int,
   level_index : Int,
 ) -> LevelIndices {
-  { world: Some(world_index), level: level_index }
+  { world: Some(world_index), level: level_index, }
 }
 
 ///|
 pub fn LevelIndices::in_root(index : Int) -> LevelIndices {
-  { world: None, level: index }
+  { world: None, level: index, }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn LevelMetadata::new(
   bg_image : @asset.Handle[@asset.Image]?,
   indices : LevelIndices,
 ) -> LevelMetadata {
-  { bg_image, indices }
+  { bg_image, indices, }
 }
 
 ///|
@@ -56,7 +56,7 @@ pub fn ExternalLevelMetadata::new(
   metadata : LevelMetadata,
   external_handle : @asset.Handle[@asset.Blob],
 ) -> ExternalLevelMetadata {
-  { metadata, external_handle }
+  { metadata, external_handle, }
 }
 
 ///|
@@ -420,7 +420,7 @@ fn ldtk_project_asset_default() -> LdtkProject {
       world_grid_height: None,
       levels: [],
       worlds: [],
-      defs: { entities: [], layers: [], tilesets: [] },
+      defs: { entities: [], layers: [], tilesets: [], },
     },
     HashMap([]),
     HashMap([]),
@@ -472,4 +472,11 @@ pub fn ldtk_init_assets(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     @asset.init_asset(app, ldtk_project_asset_default),
     @asset.AssetLoader::new_with_context(["ldtk"], ldtk_load_project_asset),
   )
+}
+
+///|
+pub extend LdtkProject with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

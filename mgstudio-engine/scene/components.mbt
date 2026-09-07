@@ -67,7 +67,7 @@ pub fn SceneInstanceReady::new(
   entity : @core.Entity?,
   instance_id : Int,
 ) -> SceneInstanceReady {
-  { entity, instance_id }
+  { entity, instance_id, }
 }
 
 ///|

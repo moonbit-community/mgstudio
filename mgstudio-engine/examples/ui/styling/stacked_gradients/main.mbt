@@ -46,7 +46,7 @@ fn setup(commands : @app.Commands) -> Unit {
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        Layer::{ index: i },
+        Layer::{ index: i, },
         @ui.Node::Node()
         .with_width(Percent(100.0F))
         .with_height(Percent(100.0F))

@@ -107,6 +107,12 @@ pub struct CopyDeferredLightingIdPipelinePlan {
 pub struct CopyDeferredLightingIdPlugin {
 }
 pub fn CopyDeferredLightingIdPlugin::CopyDeferredLightingIdPlugin() -> Self
+pub fn CopyDeferredLightingIdPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CopyDeferredLightingIdPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CopyDeferredLightingIdPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CopyDeferredLightingIdPlugin::is_unique(Self) -> Bool
+pub fn CopyDeferredLightingIdPlugin::name(Self) -> String
+pub fn CopyDeferredLightingIdPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CopyDeferredLightingIdPlugin
 
 pub struct CopyDeferredLightingIdState {
@@ -116,6 +122,7 @@ pub struct CopyDeferredLightingIdState {
 }
 pub fn CopyDeferredLightingIdState::CopyDeferredLightingIdState() -> Self
 pub fn CopyDeferredLightingIdState::new(has_copy_pipeline? : Bool, has_deferred_lighting_pass_id_texture? : Bool, has_deferred_lighting_id_depth_texture? : Bool) -> Self
+pub fn CopyDeferredLightingIdState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for CopyDeferredLightingIdState
 
 pub struct DeferredLightingIdDepthTexture {
@@ -140,11 +147,20 @@ pub struct DeferredLightingIdDepthTextureDescriptorPlan {
 pub struct DeferredPlugin {
 }
 pub fn DeferredPlugin::DeferredPlugin() -> Self
+pub fn DeferredPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DeferredPlugin::is_unique(Self) -> Bool
+pub fn DeferredPlugin::name(Self) -> String
+pub fn DeferredPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DeferredPlugin
 
 pub struct DeferredPrepass {
 } derive(ToJson, @json.FromJson)
 pub fn DeferredPrepass::DeferredPrepass() -> Self
+pub fn DeferredPrepass::component() -> @ecs.ComponentKey[Self]
+pub fn DeferredPrepass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DeferredPrepass::to_json(Self) -> Json
 pub impl @ecs.Component for DeferredPrepass
 
 pub struct DeferredPrepassColorAttachmentPlan {
@@ -196,4 +212,3 @@ pub fn DeferredPrepassViewState::new(has_opaque_deferred_phase? : Bool, has_alph
 // Type aliases
 
 // Traits
-

@@ -67,7 +67,7 @@ pub fn GpuSparseBufferUpdateMetadata::new(
   if page_size_log2 < 0 {
     abort("sparse buffer page_size_log2 must be non-negative")
   }
-  { element_size, updated_page_count, page_size_log2 }
+  { element_size, updated_page_count, page_size_log2, }
 }
 
 ///|
@@ -106,7 +106,7 @@ pub fn SparseBufferUpdateJob::new(
   element_word_size~ : Int,
   label~ : String,
 ) -> SparseBufferUpdateJob {
-  { updated_page_count, page_size_log2, element_word_size, label }
+  { updated_page_count, page_size_log2, element_word_size, label, }
 }
 
 ///|
@@ -398,7 +398,7 @@ pub fn AtomicSparseBufferVecState::upload_plan(
     page_size_log2=self.page_size_log2,
   )
   if self.should_perform_full_reupload(max_storage_buffers_per_shader_stage~) {
-    { kind: FullReupload, pages, metadata, workgroup_count: 0 }
+    { kind: FullReupload, pages, metadata, workgroup_count: 0, }
   } else {
     let job = SparseBufferUpdateJob::new(
       updated_page_count=pages.length(),
@@ -507,3 +507,36 @@ fn sparse_buffer_bit(bit_index : Int) -> UInt {
   }
   bit
 }
+
+///|
+pub extend AtomicSparseBufferVecState with Debug::{to_repr}
+
+///|
+pub extend GpuSparseBufferUpdateMetadata with Debug::{to_repr}
+
+///|
+pub extend GpuSparseBufferUpdateMetadata with Eq::{not_equal, equal}
+
+///|
+pub extend SparseBufferId with Debug::{to_repr}
+
+///|
+pub extend SparseBufferId with Eq::{not_equal, equal}
+
+///|
+pub extend SparseBufferUpdateJob with Debug::{to_repr}
+
+///|
+pub extend SparseBufferUpdateJob with Eq::{not_equal, equal}
+
+///|
+pub extend SparseBufferUploadKind with Debug::{to_repr}
+
+///|
+pub extend SparseBufferUploadKind with Eq::{not_equal, equal}
+
+///|
+pub extend SparseBufferUploadPlan with Debug::{to_repr}
+
+///|
+pub extend SparseBufferUploadPlan with Eq::{not_equal, equal}

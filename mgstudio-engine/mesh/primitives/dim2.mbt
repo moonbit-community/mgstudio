@@ -86,7 +86,7 @@ pub(all) struct CircleMeshBuilder {
 
 ///|
 pub fn CircleMeshBuilder::CircleMeshBuilder() -> CircleMeshBuilder {
-  { circle: Circle(), resolution: 32 }
+  { circle: Circle(), resolution: 32, }
 }
 
 ///|
@@ -94,14 +94,14 @@ pub fn CircleMeshBuilder::new(
   radius : Float,
   resolution : Int,
 ) -> CircleMeshBuilder {
-  { circle: @math.Circle::new(radius), resolution }
+  { circle: @math.Circle::new(radius), resolution, }
 }
 
 ///|
 pub fn CircleMeshBuilder::from_circle(
   circle : @math.Circle,
 ) -> CircleMeshBuilder {
-  { circle, resolution: 32 }
+  { circle, resolution: 32, }
 }
 
 ///|
@@ -109,7 +109,7 @@ pub fn CircleMeshBuilder::resolution(
   self : CircleMeshBuilder,
   resolution : Int,
 ) -> CircleMeshBuilder {
-  { circle: self.circle, resolution }
+  { circle: self.circle, resolution, }
 }
 
 ///|
@@ -209,7 +209,7 @@ pub struct RectangleMeshBuilder {
 
 ///|
 pub fn RectangleMeshBuilder::RectangleMeshBuilder() -> RectangleMeshBuilder {
-  { half_size: @math.Vec2::new(0.5F, 0.5F) }
+  { half_size: @math.Vec2::new(0.5F, 0.5F), }
 }
 
 ///|
@@ -217,14 +217,14 @@ pub fn RectangleMeshBuilder::new(
   width : Float,
   height : Float,
 ) -> RectangleMeshBuilder {
-  { half_size: @math.Vec2::new(width * 0.5F, height * 0.5F) }
+  { half_size: @math.Vec2::new(width * 0.5F, height * 0.5F), }
 }
 
 ///|
 pub fn RectangleMeshBuilder::from_rectangle(
   rectangle : @math.Rectangle,
 ) -> RectangleMeshBuilder {
-  { half_size: rectangle.half_size }
+  { half_size: rectangle.half_size, }
 }
 
 ///|
@@ -289,14 +289,14 @@ pub(all) struct CircularSectorMeshBuilder {
 
 ///|
 pub fn CircularSectorMeshBuilder::CircularSectorMeshBuilder() -> CircularSectorMeshBuilder {
-  { sector: CircularSector(), resolution: 32, uv_mode: Mask(0.0F) }
+  { sector: CircularSector(), resolution: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
 pub fn CircularSectorMeshBuilder::new(
   sector : @math.CircularSector,
 ) -> CircularSectorMeshBuilder {
-  { sector, resolution: 32, uv_mode: Mask(0.0F) }
+  { sector, resolution: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
@@ -304,7 +304,7 @@ pub fn CircularSectorMeshBuilder::resolution(
   self : CircularSectorMeshBuilder,
   resolution : Int,
 ) -> CircularSectorMeshBuilder {
-  { sector: self.sector, resolution, uv_mode: self.uv_mode }
+  { sector: self.sector, resolution, uv_mode: self.uv_mode, }
 }
 
 ///|
@@ -312,7 +312,7 @@ pub fn CircularSectorMeshBuilder::uv_mode(
   self : CircularSectorMeshBuilder,
   uv_mode : @math.CircularMeshUvMode,
 ) -> CircularSectorMeshBuilder {
-  { sector: self.sector, resolution: self.resolution, uv_mode }
+  { sector: self.sector, resolution: self.resolution, uv_mode, }
 }
 
 ///|
@@ -400,14 +400,14 @@ pub(all) struct CircularSegmentMeshBuilder {
 
 ///|
 pub fn CircularSegmentMeshBuilder::CircularSegmentMeshBuilder() -> CircularSegmentMeshBuilder {
-  { segment: CircularSegment(), resolution: 32, uv_mode: Mask(0.0F) }
+  { segment: CircularSegment(), resolution: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
 pub fn CircularSegmentMeshBuilder::new(
   segment : @math.CircularSegment,
 ) -> CircularSegmentMeshBuilder {
-  { segment, resolution: 32, uv_mode: Mask(0.0F) }
+  { segment, resolution: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
@@ -415,7 +415,7 @@ pub fn CircularSegmentMeshBuilder::resolution(
   self : CircularSegmentMeshBuilder,
   resolution : Int,
 ) -> CircularSegmentMeshBuilder {
-  { segment: self.segment, resolution, uv_mode: self.uv_mode }
+  { segment: self.segment, resolution, uv_mode: self.uv_mode, }
 }
 
 ///|
@@ -423,7 +423,7 @@ pub fn CircularSegmentMeshBuilder::uv_mode(
   self : CircularSegmentMeshBuilder,
   uv_mode : @math.CircularMeshUvMode,
 ) -> CircularSegmentMeshBuilder {
-  { segment: self.segment, resolution: self.resolution, uv_mode }
+  { segment: self.segment, resolution: self.resolution, uv_mode, }
 }
 
 ///|
@@ -577,7 +577,7 @@ pub fn ConvexPolygonMeshBuilder::new(
 pub fn ConvexPolygonMeshBuilder::from_polygon(
   polygon : @math.ConvexPolygon,
 ) -> ConvexPolygonMeshBuilder {
-  { vertices: polygon.vertices }
+  { vertices: polygon.vertices, }
 }
 
 ///|
@@ -617,7 +617,7 @@ pub(all) struct EllipseMeshBuilder {
 
 ///|
 pub fn EllipseMeshBuilder::EllipseMeshBuilder() -> EllipseMeshBuilder {
-  { ellipse: Ellipse(), resolution: 32 }
+  { ellipse: Ellipse(), resolution: 32, }
 }
 
 ///|
@@ -626,14 +626,14 @@ pub fn EllipseMeshBuilder::new(
   half_height : Float,
   resolution : Int,
 ) -> EllipseMeshBuilder {
-  { ellipse: @math.Ellipse::new(half_width, half_height), resolution }
+  { ellipse: @math.Ellipse::new(half_width, half_height), resolution, }
 }
 
 ///|
 pub fn EllipseMeshBuilder::from_ellipse(
   ellipse : @math.Ellipse,
 ) -> EllipseMeshBuilder {
-  { ellipse, resolution: 32 }
+  { ellipse, resolution: 32, }
 }
 
 ///|
@@ -641,7 +641,7 @@ pub fn EllipseMeshBuilder::resolution(
   self : EllipseMeshBuilder,
   resolution : Int,
 ) -> EllipseMeshBuilder {
-  { ellipse: self.ellipse, resolution }
+  { ellipse: self.ellipse, resolution, }
 }
 
 ///|
@@ -771,7 +771,7 @@ pub struct Polyline2dMeshBuilder {
 
 ///|
 pub fn Polyline2dMeshBuilder::Polyline2dMeshBuilder() -> Polyline2dMeshBuilder {
-  { polyline: @math.Polyline2d::new([]) }
+  { polyline: @math.Polyline2d::new([]), }
 }
 
 ///|
@@ -872,7 +872,7 @@ pub(all) struct AnnulusMeshBuilder {
 
 ///|
 pub fn AnnulusMeshBuilder::AnnulusMeshBuilder() -> AnnulusMeshBuilder {
-  { annulus: Annulus(), resolution: 32 }
+  { annulus: Annulus(), resolution: 32, }
 }
 
 ///|
@@ -881,14 +881,14 @@ pub fn AnnulusMeshBuilder::new(
   outer_radius : Float,
   resolution : Int,
 ) -> AnnulusMeshBuilder {
-  { annulus: @math.Annulus::new(inner_radius, outer_radius), resolution }
+  { annulus: @math.Annulus::new(inner_radius, outer_radius), resolution, }
 }
 
 ///|
 pub fn AnnulusMeshBuilder::from_annulus(
   annulus : @math.Annulus,
 ) -> AnnulusMeshBuilder {
-  { annulus, resolution: 32 }
+  { annulus, resolution: 32, }
 }
 
 ///|
@@ -896,7 +896,7 @@ pub fn AnnulusMeshBuilder::resolution(
   self : AnnulusMeshBuilder,
   resolution : Int,
 ) -> AnnulusMeshBuilder {
-  { annulus: self.annulus, resolution }
+  { annulus: self.annulus, resolution, }
 }
 
 ///|
@@ -957,7 +957,7 @@ pub struct RhombusMeshBuilder {
 
 ///|
 pub fn RhombusMeshBuilder::RhombusMeshBuilder() -> RhombusMeshBuilder {
-  { half_diagonals: @math.Vec2::new(0.5F, 0.5F) }
+  { half_diagonals: @math.Vec2::new(0.5F, 0.5F), }
 }
 
 ///|
@@ -977,7 +977,7 @@ pub fn RhombusMeshBuilder::new(
 pub fn RhombusMeshBuilder::from_rhombus(
   rhombus : @math.Rhombus,
 ) -> RhombusMeshBuilder {
-  { half_diagonals: rhombus.half_diagonal }
+  { half_diagonals: rhombus.half_diagonal, }
 }
 
 ///|
@@ -1034,7 +1034,7 @@ pub struct RegularPolygonMeshBuilder {
 
 ///|
 pub fn RegularPolygonMeshBuilder::RegularPolygonMeshBuilder() -> RegularPolygonMeshBuilder {
-  { circumradius: 0.5F, sides: 6 }
+  { circumradius: 0.5F, sides: 6, }
 }
 
 ///|
@@ -1042,14 +1042,14 @@ pub fn RegularPolygonMeshBuilder::new(
   circumradius : Float,
   sides : Int,
 ) -> RegularPolygonMeshBuilder {
-  { circumradius, sides }
+  { circumradius, sides, }
 }
 
 ///|
 pub fn RegularPolygonMeshBuilder::from_regular_polygon(
   polygon : @math.RegularPolygon,
 ) -> RegularPolygonMeshBuilder {
-  { circumradius: polygon.radius, sides: polygon.sides }
+  { circumradius: polygon.radius, sides: polygon.sides, }
 }
 
 ///|
@@ -1116,7 +1116,7 @@ pub struct Triangle2dMeshBuilder {
 
 ///|
 pub fn Triangle2dMeshBuilder::Triangle2dMeshBuilder() -> Triangle2dMeshBuilder {
-  { triangle: Triangle2d() }
+  { triangle: Triangle2d(), }
 }
 
 ///|
@@ -1125,7 +1125,7 @@ pub fn Triangle2dMeshBuilder::new(
   b : @math.Vec2,
   c : @math.Vec2,
 ) -> Triangle2dMeshBuilder {
-  { triangle: @math.Triangle2d::new(a, b, c) }
+  { triangle: @math.Triangle2d::new(a, b, c), }
 }
 
 ///|
@@ -1287,7 +1287,7 @@ pub(all) struct Capsule2dMeshBuilder {
 
 ///|
 pub fn Capsule2dMeshBuilder::Capsule2dMeshBuilder() -> Capsule2dMeshBuilder {
-  { capsule: Capsule2d(), resolution: 16 }
+  { capsule: Capsule2d(), resolution: 16, }
 }
 
 ///|
@@ -1296,14 +1296,14 @@ pub fn Capsule2dMeshBuilder::new(
   length : Float,
   resolution : Int,
 ) -> Capsule2dMeshBuilder {
-  { capsule: @math.Capsule2d::new(radius, length), resolution }
+  { capsule: @math.Capsule2d::new(radius, length), resolution, }
 }
 
 ///|
 pub fn Capsule2dMeshBuilder::from_capsule(
   capsule : @math.Capsule2d,
 ) -> Capsule2dMeshBuilder {
-  { capsule, resolution: 16 }
+  { capsule, resolution: 16, }
 }
 
 ///|
@@ -1311,7 +1311,7 @@ pub fn Capsule2dMeshBuilder::resolution(
   self : Capsule2dMeshBuilder,
   resolution : Int,
 ) -> Capsule2dMeshBuilder {
-  { capsule: self.capsule, resolution }
+  { capsule: self.capsule, resolution, }
 }
 
 ///|
@@ -1358,7 +1358,12 @@ pub fn RingMeshBuilder::new(
   outer_perimeter : Array[PerimeterSegment],
   inner_perimeter : Array[PerimeterSegment],
 ) -> RingMeshBuilder {
-  { outer_shape_builder, inner_shape_builder, outer_perimeter, inner_perimeter }
+  {
+    outer_shape_builder,
+    inner_shape_builder,
+    outer_perimeter,
+    inner_perimeter,
+  }
 }
 
 ///|
@@ -1511,3 +1516,39 @@ pub impl IntoMeshPrimitiveAsset for Rectangle with fn into_mesh_primitive_asset(
 ) {
   meshable_into_mesh_asset(self)
 }
+
+///|
+pub extend AnnulusMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend Capsule2dMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend CircleMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend CircularSectorMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend CircularSegmentMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend ConvexPolygonMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend EllipseMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend RectangleMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend RegularPolygonMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend RhombusMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend RingMeshBuilder with Extrudable::{perimeter}
+
+///|
+pub extend Triangle2dMeshBuilder with Extrudable::{perimeter}

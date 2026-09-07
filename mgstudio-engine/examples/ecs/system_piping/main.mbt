@@ -145,8 +145,8 @@ fn main {
 
   @app.App::new(@ecs.World::new())
   .add_plugins(@app.ScheduleRunnerPlugin::run_once())
-  .insert_resource(Message::{ value: "42" })
-  .insert_resource(OptionalWarning::{ value: Some("Got to rusty?") })
+  .insert_resource(Message::{ value: "42", })
+  .insert_resource(OptionalWarning::{ value: Some("Got to rusty?"), })
   .add_systems(Update, update_chain)
   .run()
 }

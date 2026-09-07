@@ -30,3 +30,9 @@ pub let ui_set_a11y : @app.SystemSet = ui_set_post_layout
 
 ///|
 pub let ui_set_a11y_apply : @app.SystemSet = ui_set_post_layout
+
+///|
+pub extend AccessibilityLabel with @json.FromJson::{from_json}
+
+///|
+pub extend AccessibilityLabel with ToJson::{to_json}

@@ -91,3 +91,9 @@ pub fn hierarchy_install_component_metadata() -> Unit {
   )
   hierarchy_ecs_runtime_state.component_metadata_installed = true
 }
+
+///|
+pub extend Children with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Parent with @Milky2018/mgstudio/ecs.Component::{component}

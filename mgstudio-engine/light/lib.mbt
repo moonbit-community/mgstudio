@@ -65,7 +65,7 @@ pub struct ClusterVisibilityClass {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ClusterVisibilityClass::ClusterVisibilityClass() -> ClusterVisibilityClass {
-  ClusterVisibilityClass::{  }
+  ClusterVisibilityClass::{ }
 }
 
 ///|
@@ -133,7 +133,7 @@ pub struct NotShadowCaster {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NotShadowCaster::NotShadowCaster() -> NotShadowCaster {
-  NotShadowCaster::{  }
+  NotShadowCaster::{ }
 }
 
 ///|
@@ -143,7 +143,7 @@ pub struct NotShadowReceiver {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NotShadowReceiver::NotShadowReceiver() -> NotShadowReceiver {
-  NotShadowReceiver::{  }
+  NotShadowReceiver::{ }
 }
 
 ///|
@@ -153,7 +153,7 @@ pub struct TransmittedShadowReceiver {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransmittedShadowReceiver::TransmittedShadowReceiver() -> TransmittedShadowReceiver {
-  TransmittedShadowReceiver::{  }
+  TransmittedShadowReceiver::{ }
 }
 
 ///|
@@ -176,7 +176,7 @@ pub struct VolumetricLight {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn VolumetricLight::VolumetricLight() -> VolumetricLight {
-  VolumetricLight::{  }
+  VolumetricLight::{ }
 }
 
 ///|
@@ -531,7 +531,7 @@ pub fn SampledFloatCurve::new(
   domain_end : Float,
   samples : Array[Float],
 ) -> SampledFloatCurve {
-  { domain_start, domain_end, samples }
+  { domain_start, domain_end, samples, }
 }
 
 ///|
@@ -540,7 +540,7 @@ pub fn SampledVec3Curve::new(
   domain_end : Float,
   samples : Array[@math.Vec3],
 ) -> SampledVec3Curve {
-  { domain_start, domain_end, samples }
+  { domain_start, domain_end, samples, }
 }
 
 ///|
@@ -715,7 +715,7 @@ pub fn ScatteringTerm::new(
   falloff : Falloff,
   phase : PhaseFunction,
 ) -> ScatteringTerm {
-  { absorption, scattering, falloff, phase }
+  { absorption, scattering, falloff, phase, }
 }
 
 ///|
@@ -734,7 +734,7 @@ pub fn ScatteringMedium::new(
   phase_resolution : Int,
   terms : Array[ScatteringTerm],
 ) -> ScatteringMedium {
-  { label: None, falloff_resolution, phase_resolution, terms }
+  { label: None, falloff_resolution, phase_resolution, terms, }
 }
 
 ///|
@@ -742,7 +742,7 @@ pub fn ScatteringMedium::with_label(
   self : ScatteringMedium,
   label : String,
 ) -> ScatteringMedium {
-  { ..self, label: Some(label) }
+  { ..self, label: Some(label), }
 }
 
 ///|
@@ -950,7 +950,7 @@ pub fn Atmosphere::with_radii(
   inner_radius : Float,
   outer_radius : Float,
 ) -> Atmosphere {
-  { ..self, inner_radius, outer_radius }
+  { ..self, inner_radius, outer_radius, }
 }
 
 ///|
@@ -992,7 +992,7 @@ pub fn AtmosphereEnvironmentMapLight::new(
   affects_lightmapped_mesh_diffuse : Bool,
   size : @math.UVec2,
 ) -> AtmosphereEnvironmentMapLight {
-  { intensity, affects_lightmapped_mesh_diffuse, size }
+  { intensity, affects_lightmapped_mesh_diffuse, size, }
 }
 
 ///|
@@ -1190,7 +1190,7 @@ pub struct PointLightShadowMap {
 
 ///|
 pub fn PointLightShadowMap::PointLightShadowMap() -> PointLightShadowMap {
-  { size: 1024 }
+  { size: 1024, }
 }
 
 ///|
@@ -1216,7 +1216,7 @@ pub struct DirectionalLightShadowMap {
 
 ///|
 pub fn DirectionalLightShadowMap::DirectionalLightShadowMap() -> DirectionalLightShadowMap {
-  { size: 2048 }
+  { size: 2048, }
 }
 
 ///|
@@ -1395,7 +1395,7 @@ pub fn Cascade::new(
   clip_from_world : @math.Mat4,
   texel_size : Float,
 ) -> Cascade {
-  { world_from_cascade, clip_from_cascade, clip_from_world, texel_size }
+  { world_from_cascade, clip_from_cascade, clip_from_world, texel_size, }
 }
 
 ///|
@@ -1489,7 +1489,7 @@ pub struct Cascades {
 
 ///|
 pub fn Cascades::Cascades() -> Cascades {
-  { cascades: HashMap([]) }
+  { cascades: HashMap([]), }
 }
 
 ///|
@@ -1647,12 +1647,12 @@ pub fn SunDisk::earth() -> SunDisk {
 
 ///|
 pub fn SunDisk::off() -> SunDisk {
-  { angular_size: 0.0F, intensity: 0.0F }
+  { angular_size: 0.0F, intensity: 0.0F, }
 }
 
 ///|
 pub fn SunDisk::new(angular_size : Float, intensity : Float) -> SunDisk {
-  { angular_size, intensity }
+  { angular_size, intensity, }
 }
 
 ///|
@@ -1838,7 +1838,7 @@ pub struct DirectionalLightTexture {
 
 ///|
 pub fn DirectionalLightTexture::DirectionalLightTexture() -> DirectionalLightTexture {
-  { image: None, tiled: false }
+  { image: None, tiled: false, }
 }
 
 ///|
@@ -1846,7 +1846,7 @@ pub fn DirectionalLightTexture::new(
   image : @asset.Handle[@asset.Image]?,
   tiled : Bool,
 ) -> DirectionalLightTexture {
-  { image, tiled }
+  { image, tiled, }
 }
 
 ///|
@@ -1872,7 +1872,7 @@ pub struct SpotLightTexture {
 
 ///|
 pub fn SpotLightTexture::SpotLightTexture() -> SpotLightTexture {
-  { image: None }
+  { image: None, }
 }
 
 ///|
@@ -1899,7 +1899,7 @@ pub struct PointLightTexture {
 
 ///|
 pub fn PointLightTexture::PointLightTexture() -> PointLightTexture {
-  { image: None, cubemap_layout: CrossVertical }
+  { image: None, cubemap_layout: CrossVertical, }
 }
 
 ///|
@@ -1907,7 +1907,7 @@ pub fn PointLightTexture::new(
   image : @asset.Handle[@asset.Image]?,
   cubemap_layout : CubemapLayout3d,
 ) -> PointLightTexture {
-  { image, cubemap_layout }
+  { image, cubemap_layout, }
 }
 
 ///|
@@ -1933,7 +1933,7 @@ pub struct LightProbe {
 
 ///|
 pub fn LightProbe::LightProbe() -> LightProbe {
-  { falloff: @math.Vec3::zero() }
+  { falloff: @math.Vec3::zero(), }
 }
 
 ///|
@@ -2103,7 +2103,7 @@ pub struct IrradianceVolume {
 
 ///|
 pub fn IrradianceVolume::IrradianceVolume() -> IrradianceVolume {
-  { voxels: None, intensity: 0.0F, affects_lightmapped_meshes: true }
+  { voxels: None, intensity: 0.0F, affects_lightmapped_meshes: true, }
 }
 
 ///|
@@ -2111,7 +2111,7 @@ pub fn IrradianceVolume::new(
   voxels : @asset.Handle[@asset.Image]?,
   intensity : Float,
 ) -> IrradianceVolume {
-  { voxels, intensity, affects_lightmapped_meshes: true }
+  { voxels, intensity, affects_lightmapped_meshes: true, }
 }
 
 ///|
@@ -2247,7 +2247,7 @@ pub fn AmbientLight::new(
   color : @color.Color,
   brightness : Float,
 ) -> AmbientLight {
-  { color, brightness, affects_lightmapped_meshes: true }
+  { color, brightness, affects_lightmapped_meshes: true, }
 }
 
 ///|
@@ -2288,7 +2288,7 @@ pub fn GlobalAmbientLight::new(
   color : @color.Color,
   brightness : Float,
 ) -> GlobalAmbientLight {
-  { color, brightness, affects_lightmapped_meshes: true }
+  { color, brightness, affects_lightmapped_meshes: true, }
 }
 
 ///|
@@ -2613,3 +2613,350 @@ pub fn get_directional_light_shadow_map_resource(
 ) -> @ecs.ResourceAccess[DirectionalLightShadowMap] {
   world.resource(ecs_key_directional_light_shadow_map)
 }
+
+///|
+pub extend AmbientLight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AmbientLight with @json.FromJson::{from_json}
+
+///|
+pub extend AmbientLight with ToJson::{to_json}
+
+///|
+pub extend Atmosphere with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Atmosphere with @json.FromJson::{from_json}
+
+///|
+pub extend Atmosphere with ToJson::{to_json}
+
+///|
+pub extend AtmosphereEnvironmentMapLight with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AtmosphereEnvironmentMapLight with @json.FromJson::{from_json}
+
+///|
+pub extend AtmosphereEnvironmentMapLight with ToJson::{to_json}
+
+///|
+pub extend AtmosphereMode with @json.FromJson::{from_json}
+
+///|
+pub extend AtmosphereMode with ToJson::{to_json}
+
+///|
+pub extend AtmosphereSettings with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AtmosphereSettings with @json.FromJson::{from_json}
+
+///|
+pub extend AtmosphereSettings with ToJson::{to_json}
+
+///|
+pub extend CascadeShadowConfig with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CascadeShadowConfig with @json.FromJson::{from_json}
+
+///|
+pub extend CascadeShadowConfig with ToJson::{to_json}
+
+///|
+pub extend Cascades with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ClusterVisibilityClass with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ClusterVisibilityClass with Debug::{to_repr}
+
+///|
+pub extend ClusterVisibilityClass with Eq::{not_equal, equal}
+
+///|
+pub extend ClusteredDecal with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ClusteredDecal with @json.FromJson::{from_json}
+
+///|
+pub extend ClusteredDecal with ToJson::{to_json}
+
+///|
+pub extend CubemapLayout3d with @json.FromJson::{from_json}
+
+///|
+pub extend CubemapLayout3d with Debug::{to_repr}
+
+///|
+pub extend CubemapLayout3d with Eq::{not_equal, equal}
+
+///|
+pub extend CubemapLayout3d with ToJson::{to_json}
+
+///|
+pub extend DirectionalLight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DirectionalLight with @json.FromJson::{from_json}
+
+///|
+pub extend DirectionalLight with ToJson::{to_json}
+
+///|
+pub extend DirectionalLightShadowMap with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DirectionalLightShadowMap with @json.FromJson::{from_json}
+
+///|
+pub extend DirectionalLightShadowMap with ToJson::{to_json}
+
+///|
+pub extend DirectionalLightTexture with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend DirectionalLightTexture with @json.FromJson::{from_json}
+
+///|
+pub extend DirectionalLightTexture with ToJson::{to_json}
+
+///|
+pub extend EnvironmentMapLight with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend EnvironmentMapLight with @json.FromJson::{from_json}
+
+///|
+pub extend EnvironmentMapLight with ToJson::{to_json}
+
+///|
+pub extend Falloff with @json.FromJson::{from_json}
+
+///|
+pub extend Falloff with ToJson::{to_json}
+
+///|
+pub extend FogVolume with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend FogVolume with @json.FromJson::{from_json}
+
+///|
+pub extend FogVolume with ToJson::{to_json}
+
+///|
+pub extend GeneratedEnvironmentMapLight with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend GeneratedEnvironmentMapLight with @json.FromJson::{from_json}
+
+///|
+pub extend GeneratedEnvironmentMapLight with ToJson::{to_json}
+
+///|
+pub extend GlobalAmbientLight with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GlobalAmbientLight with @json.FromJson::{from_json}
+
+///|
+pub extend GlobalAmbientLight with ToJson::{to_json}
+
+///|
+pub extend IrradianceVolume with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend IrradianceVolume with @json.FromJson::{from_json}
+
+///|
+pub extend IrradianceVolume with ToJson::{to_json}
+
+///|
+pub extend LightProbe with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LightProbe with @json.FromJson::{from_json}
+
+///|
+pub extend LightProbe with ToJson::{to_json}
+
+///|
+pub extend NotShadowCaster with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NotShadowCaster with @json.FromJson::{from_json}
+
+///|
+pub extend NotShadowCaster with ToJson::{to_json}
+
+///|
+pub extend NotShadowReceiver with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NotShadowReceiver with @json.FromJson::{from_json}
+
+///|
+pub extend NotShadowReceiver with ToJson::{to_json}
+
+///|
+pub extend ParallaxCorrection with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ParallaxCorrection with @json.FromJson::{from_json}
+
+///|
+pub extend ParallaxCorrection with ToJson::{to_json}
+
+///|
+pub extend PhaseFunction with @json.FromJson::{from_json}
+
+///|
+pub extend PhaseFunction with ToJson::{to_json}
+
+///|
+pub extend PointLight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PointLight with @json.FromJson::{from_json}
+
+///|
+pub extend PointLight with ToJson::{to_json}
+
+///|
+pub extend PointLightShadowMap with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PointLightShadowMap with @json.FromJson::{from_json}
+
+///|
+pub extend PointLightShadowMap with ToJson::{to_json}
+
+///|
+pub extend PointLightTexture with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PointLightTexture with @json.FromJson::{from_json}
+
+///|
+pub extend PointLightTexture with ToJson::{to_json}
+
+///|
+pub extend SampledFloatCurve with @json.FromJson::{from_json}
+
+///|
+pub extend SampledFloatCurve with ToJson::{to_json}
+
+///|
+pub extend SampledVec3Curve with @json.FromJson::{from_json}
+
+///|
+pub extend SampledVec3Curve with ToJson::{to_json}
+
+///|
+pub extend ScatteringMedium with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend ScatteringMedium with @json.FromJson::{from_json}
+
+///|
+pub extend ScatteringMedium with ToJson::{to_json}
+
+///|
+pub extend ScatteringTerm with @json.FromJson::{from_json}
+
+///|
+pub extend ScatteringTerm with ToJson::{to_json}
+
+///|
+pub extend ShadowFilteringMethod with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ShadowFilteringMethod with @json.FromJson::{from_json}
+
+///|
+pub extend ShadowFilteringMethod with Debug::{to_repr}
+
+///|
+pub extend ShadowFilteringMethod with Eq::{not_equal, equal}
+
+///|
+pub extend ShadowFilteringMethod with ToJson::{to_json}
+
+///|
+pub extend SpotLight with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SpotLight with @json.FromJson::{from_json}
+
+///|
+pub extend SpotLight with ToJson::{to_json}
+
+///|
+pub extend SpotLightTexture with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SpotLightTexture with @json.FromJson::{from_json}
+
+///|
+pub extend SpotLightTexture with ToJson::{to_json}
+
+///|
+pub extend SunDisk with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SunDisk with @json.FromJson::{from_json}
+
+///|
+pub extend SunDisk with ToJson::{to_json}
+
+///|
+pub extend TransmittedShadowReceiver with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransmittedShadowReceiver with @json.FromJson::{from_json}
+
+///|
+pub extend TransmittedShadowReceiver with ToJson::{to_json}
+
+///|
+pub extend VolumetricFog with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend VolumetricFog with @json.FromJson::{from_json}
+
+///|
+pub extend VolumetricFog with ToJson::{to_json}
+
+///|
+pub extend VolumetricLight with @Milky2018/mgstudio/ecs.Component::{component}

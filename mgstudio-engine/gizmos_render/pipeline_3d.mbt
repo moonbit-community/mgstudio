@@ -24,7 +24,7 @@ const LINE_GIZMO_3D_PLUGIN_NAME : String = "mgstudio.gizmos_render.LineGizmo3dPl
 ///|
 #warnings("-unnecessary_annotation")
 pub fn LineGizmo3dPlugin::LineGizmo3dPlugin() -> LineGizmo3dPlugin {
-  LineGizmo3dPlugin::{  }
+  LineGizmo3dPlugin::{ }
 }
 
 ///|
@@ -44,7 +44,7 @@ pub fn LineGizmo3dPipelineKey::new(
   perspective~ : Bool,
   line_style~ : @gizmos.GizmoLineStyle,
 ) -> LineGizmo3dPipelineKey {
-  { msaa_samples, target_format, strip, perspective, line_style }
+  { msaa_samples, target_format, strip, perspective, line_style, }
 }
 
 ///|
@@ -69,7 +69,7 @@ pub fn LineJointGizmo3dPipelineKey::new(
   perspective~ : Bool,
   joints~ : @gizmos.GizmoLineJoint,
 ) -> LineJointGizmo3dPipelineKey {
-  { msaa_samples, target_format, perspective, joints }
+  { msaa_samples, target_format, perspective, joints, }
 }
 
 ///|
@@ -143,4 +143,14 @@ pub impl @app.Plugin for LineGizmo3dPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for LineGizmo3dPlugin with fn build(self, app) {
   line_gizmo_3d_plugin_with(app, self)
+}
+
+///|
+pub extend LineGizmo3dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

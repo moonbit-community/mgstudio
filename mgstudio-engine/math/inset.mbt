@@ -67,7 +67,7 @@ pub impl ToRing for RegularPolygon with fn to_ring(self, thickness) {
 
 ///|
 pub impl Inset for Circle with fn inset(self, distance) {
-  { ..self, radius: self.radius - distance }
+  { ..self, radius: self.radius - distance, }
 }
 
 ///|
@@ -98,17 +98,17 @@ pub impl Inset for Rhombus with fn inset(self, distance) {
   )
   let x_offset = distance / sin(angle)
   let y_offset = distance / cos(angle)
-  { half_diagonal: self.half_diagonal.sub(Vec2::new(x_offset, y_offset)) }
+  { half_diagonal: self.half_diagonal.sub(Vec2::new(x_offset, y_offset)), }
 }
 
 ///|
 pub impl Inset for Capsule2d with fn inset(self, distance) {
-  { ..self, radius: self.radius - distance }
+  { ..self, radius: self.radius - distance, }
 }
 
 ///|
 pub impl Inset for Rectangle with fn inset(self, distance) {
-  { half_size: self.half_size.sub(Vec2::splat(distance)) }
+  { half_size: self.half_size.sub(Vec2::splat(distance)), }
 }
 
 ///|
@@ -116,7 +116,7 @@ pub impl Inset for CircularSegment with fn inset(self, distance) {
   let radius = self.radius - distance
   let apothem = self.radius * cos(self.half_angle) + distance
   let half_angle = acos(apothem / radius)
-  { ..self, radius, half_angle }
+  { ..self, radius, half_angle, }
 }
 
 ///|
@@ -127,5 +127,47 @@ pub impl Inset for RegularPolygon with fn inset(self, distance) {
     Float::from_double(safe_sides.to_double())
   let half_angle = internal_angle / 2.0F
   let offset = distance / sin(half_angle)
-  { ..self, radius: self.radius - offset }
+  { ..self, radius: self.radius - offset, }
 }
+
+///|
+pub extend Capsule2d with Inset::{inset}
+
+///|
+pub extend Capsule2d with ToRing::{to_ring}
+
+///|
+pub extend Circle with Inset::{inset}
+
+///|
+pub extend Circle with ToRing::{to_ring}
+
+///|
+pub extend CircularSegment with Inset::{inset}
+
+///|
+pub extend CircularSegment with ToRing::{to_ring}
+
+///|
+pub extend Rectangle with Inset::{inset}
+
+///|
+pub extend Rectangle with ToRing::{to_ring}
+
+///|
+pub extend RegularPolygon with Inset::{inset}
+
+///|
+pub extend RegularPolygon with ToRing::{to_ring}
+
+///|
+pub extend Rhombus with Inset::{inset}
+
+///|
+pub extend Rhombus with ToRing::{to_ring}
+
+///|
+pub extend Triangle2d with Inset::{inset}
+
+///|
+pub extend Triangle2d with ToRing::{to_ring}

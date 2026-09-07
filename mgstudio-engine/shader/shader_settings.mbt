@@ -19,5 +19,11 @@ pub(all) struct ShaderSettings {
 
 ///|
 pub fn ShaderSettings::ShaderSettings() -> ShaderSettings {
-  { shader_defs: [] }
+  { shader_defs: [], }
 }
+
+///|
+pub extend ShaderSettings with Debug::{to_repr}
+
+///|
+pub extend ShaderSettings with Eq::{not_equal, equal}

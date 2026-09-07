@@ -62,12 +62,12 @@ pub fn LevelSet::new(iids : Array[LevelIid]) -> LevelSet {
       deduped.push(iid)
     }
   }
-  { iids: deduped }
+  { iids: deduped, }
 }
 
 ///|
 pub fn LevelSet::LevelSet() -> LevelSet {
-  { iids: [] }
+  { iids: [], }
 }
 
 ///|
@@ -116,7 +116,7 @@ pub fn Worldly::new(entity_iid : String) -> Worldly {
 
 ///|
 pub fn Worldly::from_entity_info(entity_instance : EntityInstance) -> Worldly {
-  { entity_iid: entity_instance.iid }
+  { entity_iid: entity_instance.iid, }
 }
 
 ///|
@@ -127,7 +127,7 @@ pub struct GridCoords {
 
 ///|
 pub fn GridCoords::new(x : Int, y : Int) -> GridCoords {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -144,17 +144,17 @@ pub fn GridCoords::from_entity_info(
 
 ///|
 pub fn GridCoords::add(self : GridCoords, rhs : GridCoords) -> GridCoords {
-  { x: self.x + rhs.x, y: self.y + rhs.y }
+  { x: self.x + rhs.x, y: self.y + rhs.y, }
 }
 
 ///|
 pub fn GridCoords::sub(self : GridCoords, rhs : GridCoords) -> GridCoords {
-  { x: self.x - rhs.x, y: self.y - rhs.y }
+  { x: self.x - rhs.x, y: self.y - rhs.y, }
 }
 
 ///|
 pub fn GridCoords::mul(self : GridCoords, rhs : GridCoords) -> GridCoords {
-  { x: self.x * rhs.x, y: self.y * rhs.y }
+  { x: self.x * rhs.x, y: self.y * rhs.y, }
 }
 
 ///|
@@ -178,7 +178,7 @@ pub fn TileEnumTags::new(
   tags : Array[String],
   source_enum_uid : Int?,
 ) -> TileEnumTags {
-  { tags, source_enum_uid }
+  { tags, source_enum_uid, }
 }
 
 ///|
@@ -345,3 +345,6 @@ pub impl @ecs.Bundle for LdtkWorldBundle with fn insert_into(
 ) {
   ldtk_world_bundle_insert(self, world, entity, loc~)
 }
+
+///|
+pub extend LdtkWorldBundle with @Milky2018/mgstudio/ecs.Bundle::{insert_into}

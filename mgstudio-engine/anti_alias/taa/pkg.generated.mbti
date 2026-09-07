@@ -11,6 +11,8 @@ import {
 }
 
 // Values
+pub fn draw_temporal_anti_aliasing(@ecs.World, Int, Int, Int, Int, Int, Bool, Bool, Int, Int) -> Bool
+
 pub let ecs_key_mip_bias : @ecs.ComponentKey[@post_process.MipBias]
 
 pub let ecs_key_temporal_anti_alias_runtime_state : @ecs.ResourceKey[TemporalAntiAliasRuntimeState]
@@ -39,6 +41,12 @@ pub fn temporal_anti_alias_update_runtime_state(@ecs.World) -> Unit
 pub struct TemporalAntiAliasPlugin {
 }
 pub fn TemporalAntiAliasPlugin::TemporalAntiAliasPlugin() -> Self
+pub fn TemporalAntiAliasPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TemporalAntiAliasPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TemporalAntiAliasPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TemporalAntiAliasPlugin::is_unique(Self) -> Bool
+pub fn TemporalAntiAliasPlugin::name(Self) -> String
+pub fn TemporalAntiAliasPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TemporalAntiAliasPlugin
 
 pub struct TemporalAntiAliasRuntimeState {
@@ -46,6 +54,10 @@ pub struct TemporalAntiAliasRuntimeState {
   reset_requested_count : Int
 } derive(Eq, @debug.Debug)
 pub fn TemporalAntiAliasRuntimeState::TemporalAntiAliasRuntimeState() -> Self
+pub fn TemporalAntiAliasRuntimeState::equal(Self, Self) -> Bool
+pub fn TemporalAntiAliasRuntimeState::not_equal(Self, Self) -> Bool
+pub fn TemporalAntiAliasRuntimeState::resource() -> @ecs.ResourceKey[Self]
+pub fn TemporalAntiAliasRuntimeState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for TemporalAntiAliasRuntimeState
 
 // Type aliases

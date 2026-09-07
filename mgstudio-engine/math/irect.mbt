@@ -20,7 +20,7 @@ pub struct IRect {
 
 ///|
 pub fn IRect::new(min : IVec2, max : IVec2) -> IRect {
-  { min, max }
+  { min, max, }
 }
 
 ///|
@@ -43,3 +43,9 @@ pub impl @json.FromJson for IRect with fn from_json(json, path) {
   let (min, max) : (IVec2, IVec2) = @json.from_json(json, path~)
   IRect::new(min, max)
 }
+
+///|
+pub extend IRect with @json.FromJson::{from_json}
+
+///|
+pub extend IRect with ToJson::{to_json}

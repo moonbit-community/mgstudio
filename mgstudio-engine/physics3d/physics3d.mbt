@@ -27,22 +27,22 @@ pub struct RigidBody3d {
 
 ///|
 pub fn RigidBody3d::dynamic() -> RigidBody3d {
-  { body_type: Dynamic }
+  { body_type: Dynamic, }
 }
 
 ///|
 pub fn RigidBody3d::fixed() -> RigidBody3d {
-  { body_type: Fixed }
+  { body_type: Fixed, }
 }
 
 ///|
 pub fn RigidBody3d::kinematic_position_based() -> RigidBody3d {
-  { body_type: KinematicPositionBased }
+  { body_type: KinematicPositionBased, }
 }
 
 ///|
 pub fn RigidBody3d::kinematic_velocity_based() -> RigidBody3d {
-  { body_type: KinematicVelocityBased }
+  { body_type: KinematicVelocityBased, }
 }
 
 ///|
@@ -180,7 +180,7 @@ pub struct Collider3d {
 
 ///|
 pub fn Collider3d::new(shape : ColliderShape3d) -> Collider3d {
-  { shape, sensor: false }
+  { shape, sensor: false, }
 }
 
 ///|
@@ -211,12 +211,12 @@ pub fn ActiveEvents3d::new(events : @collision.ActiveEvents) -> ActiveEvents3d {
 
 ///|
 pub fn ActiveEvents3d::empty() -> ActiveEvents3d {
-  { events: @collision.ActiveEvents::empty() }
+  { events: @collision.ActiveEvents::empty(), }
 }
 
 ///|
 pub fn ActiveEvents3d::collision_events() -> ActiveEvents3d {
-  { events: @collision.ActiveEvents::collision_events() }
+  { events: @collision.ActiveEvents::collision_events(), }
 }
 
 ///|
@@ -264,7 +264,7 @@ pub struct Damping3d {
 
 ///|
 pub fn Damping3d::new(linear : Float, angular : Float) -> Damping3d {
-  { linear, angular }
+  { linear, angular, }
 }
 
 ///|
@@ -326,12 +326,12 @@ pub struct Ccd3d {
 
 ///|
 pub fn Ccd3d::enabled() -> Ccd3d {
-  { enabled: true, soft_prediction: 0.0F }
+  { enabled: true, soft_prediction: 0.0F, }
 }
 
 ///|
 pub fn Ccd3d::new(enabled : Bool, soft_prediction : Float) -> Ccd3d {
-  { enabled, soft_prediction }
+  { enabled, soft_prediction, }
 }
 
 ///|
@@ -362,7 +362,7 @@ pub struct ExternalForce3d {
 
 ///|
 pub fn ExternalForce3d::zero() -> ExternalForce3d {
-  { force: @math.Vec3::zero(), torque: @math.Vec3::zero() }
+  { force: @math.Vec3::zero(), torque: @math.Vec3::zero(), }
 }
 
 ///|
@@ -370,7 +370,7 @@ pub fn ExternalForce3d::new(
   force : @math.Vec3,
   torque : @math.Vec3,
 ) -> ExternalForce3d {
-  { force, torque }
+  { force, torque, }
 }
 
 ///|
@@ -381,7 +381,7 @@ pub struct ExternalImpulse3d {
 
 ///|
 pub fn ExternalImpulse3d::zero() -> ExternalImpulse3d {
-  { impulse: @math.Vec3::zero(), torque_impulse: @math.Vec3::zero() }
+  { impulse: @math.Vec3::zero(), torque_impulse: @math.Vec3::zero(), }
 }
 
 ///|
@@ -389,7 +389,7 @@ pub fn ExternalImpulse3d::new(
   impulse : @math.Vec3,
   torque_impulse : @math.Vec3,
 ) -> ExternalImpulse3d {
-  { impulse, torque_impulse }
+  { impulse, torque_impulse, }
 }
 
 ///|
@@ -459,7 +459,7 @@ pub fn CollisionGroups3d::new(
   filter : Int,
   test_mode : @dynamics.InteractionTestMode,
 ) -> CollisionGroups3d {
-  { memberships, filter, test_mode }
+  { memberships, filter, test_mode, }
 }
 
 ///|
@@ -475,7 +475,7 @@ pub fn SolverGroups3d::new(
   filter : Int,
   test_mode : @dynamics.InteractionTestMode,
 ) -> SolverGroups3d {
-  { memberships, filter, test_mode }
+  { memberships, filter, test_mode, }
 }
 
 ///|
@@ -490,7 +490,7 @@ pub fn ColliderEnabled3d::new(enabled : Bool) -> ColliderEnabled3d {
 
 ///|
 pub fn ColliderEnabled3d::disabled() -> ColliderEnabled3d {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -527,7 +527,7 @@ pub fn RigidBodyEnabled3d::new(enabled : Bool) -> RigidBodyEnabled3d {
 
 ///|
 pub fn RigidBodyEnabled3d::disabled() -> RigidBodyEnabled3d {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -570,12 +570,12 @@ pub struct Velocity3d {
 
 ///|
 pub fn Velocity3d::new(linvel : @math.Vec3, angvel : @math.Vec3) -> Velocity3d {
-  { linvel, angvel }
+  { linvel, angvel, }
 }
 
 ///|
 pub fn Velocity3d::zero() -> Velocity3d {
-  { linvel: @math.Vec3::zero(), angvel: @math.Vec3::zero() }
+  { linvel: @math.Vec3::zero(), angvel: @math.Vec3::zero(), }
 }
 
 ///|
@@ -636,7 +636,7 @@ pub fn Physics3dConfig::with_physics_pipeline_active(
   self : Physics3dConfig,
   active : Bool,
 ) -> Physics3dConfig {
-  { ..self, physics_pipeline_active: active }
+  { ..self, physics_pipeline_active: active, }
 }
 
 ///|

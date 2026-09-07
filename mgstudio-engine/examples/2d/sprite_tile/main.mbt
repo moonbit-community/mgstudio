@@ -73,7 +73,7 @@ fn animate(
   let mut animation_state = state.get()
   if animation_state.current >= animation_state.max ||
     animation_state.current <= animation_state.min {
-    animation_state = { ..animation_state, speed: -animation_state.speed }
+    animation_state = { ..animation_state, speed: -animation_state.speed, }
   }
   animation_state = {
     ..animation_state,

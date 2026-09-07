@@ -80,7 +80,7 @@ fn spawn_window_for_monitor(
         mode: Fullscreen(Entity(monitor_entity), Current),
         position: Centered(Entity(monitor_entity)),
       },
-      MonitorRef::{ monitor: monitor_entity },
+      MonitorRef::{ monitor: monitor_entity, },
     ),
   )
 

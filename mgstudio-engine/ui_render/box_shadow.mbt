@@ -21,7 +21,7 @@ pub struct BoxShadowSamples {
 ///|
 pub fn BoxShadowSamples::new(samples : Int) -> BoxShadowSamples {
   let safe = if samples < 0 { 0 } else { samples }
-  { samples: safe }
+  { samples: safe, }
 }
 
 ///|
@@ -38,3 +38,12 @@ pub let ecs_key_ui_box_shadow_samples : @ecs.ComponentKey[BoxShadowSamples] = @e
 pub impl @ecs.Component for BoxShadowSamples with fn component() {
   ecs_key_ui_box_shadow_samples
 }
+
+///|
+pub extend BoxShadowSamples with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend BoxShadowSamples with @json.FromJson::{from_json}
+
+///|
+pub extend BoxShadowSamples with ToJson::{to_json}

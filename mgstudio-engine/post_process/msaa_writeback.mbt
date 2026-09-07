@@ -70,3 +70,18 @@ pub let ecs_key_msaa_writeback : @ecs.ComponentKey[MsaaWriteback] = @ecs.registe
 pub impl @ecs.Component for MsaaWriteback with fn component() {
   ecs_key_msaa_writeback
 }
+
+///|
+pub extend MsaaWriteback with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MsaaWriteback with @json.FromJson::{from_json}
+
+///|
+pub extend MsaaWriteback with Debug::{to_repr}
+
+///|
+pub extend MsaaWriteback with Eq::{not_equal, equal}
+
+///|
+pub extend MsaaWriteback with ToJson::{to_json}

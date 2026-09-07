@@ -183,7 +183,7 @@ fn load_custom_asset(
   _path : @asset.AssetPath,
   bytes : Bytes,
 ) -> CustomAsset {
-  { value: parse_int_after_label(bytes_to_text(bytes), "value:") }
+  { value: parse_int_after_label(bytes_to_text(bytes), "value:"), }
 }
 
 ///|
@@ -200,8 +200,8 @@ fn custom_asset_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   @asset.init_asset_loader(
     @asset.init_asset_loader(
       @asset.init_asset(
-        @asset.init_asset(app, fn() { Blob::{ bytes: Bytes::from_array([]) } }),
-        fn() { CustomAsset::{ value: 0 } },
+        @asset.init_asset(app, fn() { Blob::{ bytes: Bytes::from_array([]), } }),
+        fn() { CustomAsset::{ value: 0, } },
       ),
       @asset.AssetLoader::new(["custom"], load_custom_asset),
     ),

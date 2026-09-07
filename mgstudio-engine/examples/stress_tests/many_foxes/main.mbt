@@ -72,7 +72,7 @@ let scene_ready_counter_ref : Ref[Int] = Ref(0)
 
 ///|
 fn Foxes::Foxes() -> Foxes {
-  { count: DEFAULT_FOX_COUNT, speed: 2.0F, moving: true, sync: false }
+  { count: DEFAULT_FOX_COUNT, speed: 2.0F, moving: true, sync: false, }
 }
 
 ///|
@@ -282,7 +282,7 @@ fn setup(
       (
         @transform.Transform::Transform(),
         @visibility.Visibility::Inherited,
-        RotationDirection::{ sign: direction_sign },
+        RotationDirection::{ sign: direction_sign, },
         Ring::{ radius, },
       ),
     )
@@ -557,7 +557,7 @@ fn main {
     update_fox_rings,
   ).named("examples.stress_tests.many_foxes.update_fox_rings")
   let app = @app.App::new(@ecs.World::new())
-    .insert_resource(Foxes::{ ..Foxes(), count: args.count, sync: args.sync })
+    .insert_resource(Foxes::{ ..Foxes(), count: args.count, sync: args.sync, })
     .insert_resource(stress_metrics_state_default())
     .insert_resource(@transform.StaticTransformOptimizations::disabled())
     .insert_resource(@winit.WinitSettings::continuous())

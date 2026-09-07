@@ -90,7 +90,7 @@ fn setup(
           top: Px(12.0F),
           left: Px(12.0F),
         },
-        ExampleDisplay::{  },
+        ExampleDisplay::{ },
       ),
     ),
   )

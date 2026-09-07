@@ -202,3 +202,10 @@ fn scene_load_gltf_root_asset(
     source~,
   )
 }
+
+///|
+pub extend Gltf with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}

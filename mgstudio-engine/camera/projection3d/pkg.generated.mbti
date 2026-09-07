@@ -105,15 +105,18 @@ pub(all) struct OrthographicProjection3d {
 } derive(ToJson, @json.FromJson)
 pub fn OrthographicProjection3d::OrthographicProjection3d() -> Self
 pub fn OrthographicProjection3d::area(Self) -> @math.Rect
+pub fn OrthographicProjection3d::compute_frustum(Self, @transform.Transform) -> @primitives.Frustum
 pub fn OrthographicProjection3d::default_2d() -> Self
 pub fn OrthographicProjection3d::default_3d() -> Self
 pub fn OrthographicProjection3d::far(Self) -> Float
+pub fn OrthographicProjection3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn OrthographicProjection3d::get_clip_from_view(Self) -> ProjectionMatrix3d
 pub fn OrthographicProjection3d::get_clip_from_view_for_sub(Self, @primitives.SubCameraView3d) -> ProjectionMatrix3d
 pub fn OrthographicProjection3d::get_frustum_corners(Self, Float, Float) -> Array[@math.Vec3]
 pub fn OrthographicProjection3d::near(Self) -> Float
 pub fn OrthographicProjection3d::scale(Self) -> Float
 pub fn OrthographicProjection3d::scaling_mode(Self) -> OrthographicScalingMode3d
+pub fn OrthographicProjection3d::to_json(Self) -> Json
 pub fn OrthographicProjection3d::update(Self, Float, Float) -> Self
 pub fn OrthographicProjection3d::viewport_origin(Self) -> @math.Vec2
 pub fn OrthographicProjection3d::with_area(Self, @math.Rect) -> Self
@@ -132,6 +135,11 @@ pub(all) enum OrthographicScalingMode3d {
   FixedVertical(Float)
   FixedHorizontal(Float)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn OrthographicScalingMode3d::equal(Self, Self) -> Bool
+pub fn OrthographicScalingMode3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OrthographicScalingMode3d::not_equal(Self, Self) -> Bool
+pub fn OrthographicScalingMode3d::to_json(Self) -> Json
+pub fn OrthographicScalingMode3d::to_repr(Self) -> @debug.Repr
 
 pub(all) struct PerspectiveProjection3d {
   mut fov : Float
@@ -142,13 +150,16 @@ pub(all) struct PerspectiveProjection3d {
 } derive(ToJson, @json.FromJson)
 pub fn PerspectiveProjection3d::PerspectiveProjection3d() -> Self
 pub fn PerspectiveProjection3d::aspect_ratio(Self) -> Float
+pub fn PerspectiveProjection3d::compute_frustum(Self, @transform.Transform) -> @primitives.Frustum
 pub fn PerspectiveProjection3d::far(Self) -> Float
 pub fn PerspectiveProjection3d::fov(Self) -> Float
+pub fn PerspectiveProjection3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PerspectiveProjection3d::get_clip_from_view(Self) -> ProjectionMatrix3d
 pub fn PerspectiveProjection3d::get_clip_from_view_for_sub(Self, @primitives.SubCameraView3d) -> ProjectionMatrix3d
 pub fn PerspectiveProjection3d::get_frustum_corners(Self, Float, Float) -> Array[@math.Vec3]
 pub fn PerspectiveProjection3d::near(Self) -> Float
 pub fn PerspectiveProjection3d::near_clip_plane(Self) -> @math.Vec4
+pub fn PerspectiveProjection3d::to_json(Self) -> Json
 pub fn PerspectiveProjection3d::update(Self, Float, Float) -> Self
 pub fn PerspectiveProjection3d::with_aspect_ratio(Self, Float) -> Self
 pub fn PerspectiveProjection3d::with_far(Self, Float) -> Self
@@ -162,6 +173,7 @@ pub(all) enum Projection {
   Orthographic(OrthographicProjection3d)
   Custom(CustomProjection3d)
 }
+pub fn Projection::component() -> @ecs.ComponentKey[Self]
 pub fn Projection::compute_frustum(Self, @transform.Transform) -> @primitives.Frustum
 pub fn[T : CameraProjection3d] Projection::custom(T) -> Self
 pub fn Projection::default() -> Self
@@ -195,6 +207,7 @@ pub(all) struct ProjectionRuntime3d {
   is_orthographic : Bool
   orthographic_first_slice_depth : Float
 }
+pub fn ProjectionRuntime3d::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ProjectionRuntime3d
 
 pub(all) struct Render3dPassProjection {
@@ -208,10 +221,14 @@ pub struct ViewFrustum {
   inner : @primitives.ViewFrustum
 } derive(Eq, ToJson, @json.FromJson)
 pub fn ViewFrustum::corners(Self) -> Array[@math.Vec3]?
+pub fn ViewFrustum::equal(Self, Self) -> Bool
 pub fn ViewFrustum::from_clip_from_world(ProjectionMatrix3d) -> Self
 pub fn ViewFrustum::from_clip_from_world_custom_far(ProjectionMatrix3d, @math.Vec3, @math.Vec3, Float) -> Self
+pub fn ViewFrustum::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewFrustum::half_spaces(Self) -> Array[@math.HalfSpace]
 pub fn ViewFrustum::new(Array[@math.HalfSpace]) -> Self
+pub fn ViewFrustum::not_equal(Self, Self) -> Bool
+pub fn ViewFrustum::to_json(Self) -> Json
 
 // Type aliases
 pub using @primitives {type Frustum}

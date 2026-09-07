@@ -62,7 +62,7 @@ pub impl @ecs.TriggerEvent for SceneInstanceReady with fn set_observer_entity(
   self,
   entity,
 ) {
-  { ..self, entity: Some(entity) }
+  { ..self, entity: Some(entity), }
 }
 
 ///|
@@ -117,3 +117,21 @@ pub fn scene_install_component_metadata() -> Unit {
   )
   scene_ecs_runtime_state.component_metadata_installed = true
 }
+
+///|
+pub extend SceneInstance with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SceneInstanceReady with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend SceneRoot with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend WorldAssetRoot with @Milky2018/mgstudio/ecs.Component::{component}

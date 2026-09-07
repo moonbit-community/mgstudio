@@ -168,20 +168,20 @@ fn gizmo_mode_keys(world : @ecs.World) -> Unit {
   }
   let mut next = settings
   if @input.key_just_pressed(Digit1) {
-    next = { ..next, mode: Translate }
+    next = { ..next, mode: Translate, }
   }
   if @input.key_just_pressed(Digit2) {
-    next = { ..next, mode: Rotate }
+    next = { ..next, mode: Rotate, }
   }
   if @input.key_just_pressed(Digit3) {
-    next = { ..next, mode: Scale }
+    next = { ..next, mode: Scale, }
   }
   if @input.key_just_pressed(KeyX) {
     let flipped : @gizmos.TransformGizmoSpace = match next.space {
       World => Local
       Local => World
     }
-    next = { ..next, space: flipped }
+    next = { ..next, space: flipped, }
   }
   world.insert_resource(@gizmos.ecs_res_key_transform_gizmo_settings, next)
 }

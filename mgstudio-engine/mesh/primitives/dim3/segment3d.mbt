@@ -24,7 +24,7 @@ pub struct Segment3dMeshBuilder {
 
 ///|
 pub fn Segment3dMeshBuilder::Segment3dMeshBuilder() -> Segment3dMeshBuilder {
-  { segment: Segment3d() }
+  { segment: Segment3d(), }
 }
 
 ///|

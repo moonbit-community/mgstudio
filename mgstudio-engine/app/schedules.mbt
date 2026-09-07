@@ -491,7 +491,7 @@ fn[W] schedule_entry_for_stage(
 
 ///|
 fn[W] ScheduleRegistry::new() -> ScheduleRegistry[W] {
-  let schedule = ScheduleRegistry::{ entries: HashMap([]) }
+  let schedule = ScheduleRegistry::{ entries: HashMap([]), }
   for stage in default_schedule_labels() {
     ignore(schedule_entry_for_stage(schedule, stage))
   }
@@ -1693,7 +1693,7 @@ fn[W] schedule_system_run_conditions_from_config(
   for tick in config.run_if_last_run_ticks {
     run_if_last_run_ticks.push(tick)
   }
-  { run_ifs, run_if_last_run_ticks }
+  { run_ifs, run_if_last_run_ticks, }
 }
 
 ///|
@@ -3091,3 +3091,15 @@ pub fn[W] App::configure_sets(
     in_sets~,
   )
 }
+
+///|
+pub extend ScheduleBuildLogLevel with Debug::{to_repr}
+
+///|
+pub extend ScheduleBuildLogLevel with Eq::{not_equal, equal}
+
+///|
+pub extend ScheduleBuildSettings with Debug::{to_repr}
+
+///|
+pub extend ScheduleBuildSettings with Eq::{not_equal, equal}

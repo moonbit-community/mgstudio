@@ -20,4 +20,3 @@ pub impl @ecs.Component for CubeVelocity
 // Type aliases
 
 // Traits
-

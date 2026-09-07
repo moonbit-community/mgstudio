@@ -134,4 +134,3 @@ pub using @math {trait Inset}
 pub using @math {trait ToRing}
 
 // Traits
-

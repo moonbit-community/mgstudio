@@ -381,3 +381,24 @@ pub fn get_wireframe2d_config_resource(
 ) -> @ecs.ResourceAccess[@sprite_render_mesh2d_wireframe2d.Wireframe2dConfig] {
   @sprite_render_mesh2d_wireframe2d.get_wireframe2d_config_resource(world)
 }
+
+///|
+pub extend Anchor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Anchor with @json.FromJson::{from_json}
+
+///|
+pub extend Anchor with ToJson::{to_json}
+
+///|
+pub extend Sprite with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Sprite with @json.FromJson::{from_json}
+
+///|
+pub extend Sprite with ToJson::{to_json}
+
+///|
+pub extend SpriteMesh with @Milky2018/mgstudio/ecs.Component::{component}

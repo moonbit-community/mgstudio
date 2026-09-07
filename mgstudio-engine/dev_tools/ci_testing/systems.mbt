@@ -35,7 +35,7 @@ pub(all) struct CiTestingRuntimeState {
 
 ///|
 pub fn CiTestingRuntimeState::CiTestingRuntimeState() -> CiTestingRuntimeState {
-  { current_frame: 0 }
+  { current_frame: 0, }
 }
 
 ///|
@@ -163,4 +163,9 @@ pub fn ci_testing_send_events_system(world : @ecs.World) -> Unit {
     }
     state.current_frame = frame + 1
   })
+}
+
+///|
+pub extend CiTestingRuntimeState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

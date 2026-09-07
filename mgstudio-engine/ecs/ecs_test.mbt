@@ -166,7 +166,7 @@ fn ensure_queued_require_metadata_registered() -> Unit {
   ignore(
     component_metadata_builder(queued_require_a_key).require_with(
       queued_require_b_key,
-      fn() { { value: 42 } },
+      fn() { { value: 42, } },
     ),
   )
   queued_require_metadata_initialized.val = true
@@ -366,7 +366,7 @@ test "ecs: fetched mutable component retains the explicit typed key" {
     debug_name="tests.ecs.explicit_typed_counter",
   )
   let entity = world.spawn()
-  try! world.set_by_key(entity, explicit_key, { value: 7 })
+  try! world.set_by_key(entity, explicit_key, { value: 7, })
 
   let item = match (try! world.get_mut(entity, key=explicit_key)) {
     Some(item) => item
@@ -385,7 +385,7 @@ test "ecs: spawn set get update and despawn cleanup" {
   )
   let entity = world.spawn()
 
-  try! world.set_by_key(entity, comp_counter, { value: 3 })
+  try! world.set_by_key(entity, comp_counter, { value: 3, })
   debug_inspect(
     try! world.get_by_key(entity, comp_counter),
     content="Some({ value: 3 })",
@@ -393,7 +393,7 @@ test "ecs: spawn set get update and despawn cleanup" {
 
   debug_inspect(
     try! world.update_by_key(entity, comp_counter, fn(counter) {
-      { value: counter.value + 9 }
+      { value: counter.value + 9, }
     }),
     content="true",
   )
@@ -417,7 +417,7 @@ test "ecs: dead entity fails fast" {
   try! world.despawn(entity)
 
   let mut entity_not_alive = false
-  world.set_by_key(entity, comp_counter, { value: 1 }) catch {
+  world.set_by_key(entity, comp_counter, { value: 1, }) catch {
     EntityNotAlive(_) => entity_not_alive = true
     _ => fail("expected EntityNotAlive for set")
   }
@@ -436,18 +436,18 @@ test "ecs: typed component api uses component ownership" {
   debug_inspect(counter_key.id() == typed_counter_key.id(), content="true")
   debug_inspect(marker_key.id() == typed_marker_key.id(), content="true")
 
-  try! (world.entity_mut(e0).insert_component(TypedCounter::{ value: 10 })
+  try! (world.entity_mut(e0).insert_component(TypedCounter::{ value: 10, })
   |> ignore)
-  try! (world.entity_mut(e1).insert_component(TypedCounter::{ value: 20 })
+  try! (world.entity_mut(e1).insert_component(TypedCounter::{ value: 20, })
   |> ignore)
-  try! (world.entity_mut(e1).insert_component(TypedMarker::{ enabled: true })
+  try! (world.entity_mut(e1).insert_component(TypedMarker::{ enabled: true, })
   |> ignore)
 
   let initial_counter : TypedCounter? = try! World::get(world, e0)
   debug_inspect(initial_counter, content="Some({ value: 10 })")
   debug_inspect(
     try! World::update(world, e0, fn(counter : TypedCounter) {
-      { value: counter.value + 5 }
+      { value: counter.value + 5, }
     }),
     content="true",
   )
@@ -494,9 +494,9 @@ test "ecs: spawn_bundle supports flat bundles and empty bundles" {
   let empty = try! world.spawn_bundle(())
   let nested = try! world.spawn_bundle(
     (
-      TypedCounter::{ value: 9 },
-      TypedMarker::{ enabled: true },
-      SparseStorageCounter::{ value: 12 },
+      TypedCounter::{ value: 9, },
+      TypedMarker::{ enabled: true, },
+      SparseStorageCounter::{ value: 12, },
     ),
   )
 
@@ -528,12 +528,12 @@ test "ecs: for_each_component tolerates structural changes during iteration" {
 
   for i in 0..<32 {
     let entity = world.spawn()
-    try! world.set_by_key(entity, typed_counter_key, { value: i })
+    try! world.set_by_key(entity, typed_counter_key, { value: i, })
   }
 
   world.for_each_component(typed_counter_key, fn(entity, _counter) {
     visited.push(entity.id)
-    try! world.set_by_key(entity, typed_marker_key, { enabled: true })
+    try! world.set_by_key(entity, typed_marker_key, { enabled: true, })
   })
 
   visited.sort()
@@ -553,7 +553,7 @@ test "ecs: bundle migration paths follow archetype/table topology" {
   let empty_archetype_id = world.entity_archetype_id(entity).unwrap_or(-1)
   debug_inspect(world.archetype_table_id(empty_archetype_id), content="Some(0)")
 
-  try! world.set(entity, TypedCounter::{ value: 1 })
+  try! world.set(entity, TypedCounter::{ value: 1, })
   let counter_archetype_id = world.entity_archetype_id(entity).unwrap_or(-1)
   debug_inspect(
     world.bundle_migration_path_label_for_archetypes(
@@ -568,7 +568,7 @@ test "ecs: bundle migration paths follow archetype/table topology" {
     .unwrap_or(-1)
   debug_inspect(counter_table_id >= 0, content="true")
 
-  try! world.set_by_key(entity, sparse_storage_counter_key, { value: 7 })
+  try! world.set_by_key(entity, sparse_storage_counter_key, { value: 7, })
   let counter_sparse_archetype_id = world
     .entity_archetype_id(entity)
     .unwrap_or(-1)
@@ -610,8 +610,8 @@ test "ecs: bundle migration execution keeps path boundaries and row consistency"
   let e0 = world.spawn()
   let e1 = world.spawn()
 
-  try! world.set(e0, TypedCounter::{ value: 10 })
-  try! world.set(e1, TypedCounter::{ value: 20 })
+  try! world.set(e0, TypedCounter::{ value: 10, })
+  try! world.set(e1, TypedCounter::{ value: 20, })
 
   let counter_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(
@@ -640,7 +640,7 @@ test "ecs: bundle migration execution keeps path boundaries and row consistency"
   )
   debug_inspect(
     try! world.update_by_key(e0, typed_counter_key, fn(counter) {
-      { value: counter.value }
+      { value: counter.value, }
     }),
     content="true",
   )
@@ -672,7 +672,7 @@ test "ecs: bundle migration execution keeps path boundaries and row consistency"
     content="true",
   )
 
-  try! world.set_by_key(e0, sparse_storage_counter_key, { value: 7 })
+  try! world.set_by_key(e0, sparse_storage_counter_key, { value: 7, })
   let counter_sparse_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(
     world.bundle_migration_path_label_for_archetypes(
@@ -701,7 +701,7 @@ test "ecs: bundle migration execution keeps path boundaries and row consistency"
   debug_inspect(e0_counter_row_after_same_table == 0, content="true")
   debug_inspect(e1_counter_row_after_same_table == 0, content="true")
 
-  try! world.set(e0, TypedMarker::{ enabled: true })
+  try! world.set(e0, TypedMarker::{ enabled: true, })
   let counter_sparse_marker_archetype_id = world
     .entity_archetype_id(e0)
     .unwrap_or(-1)
@@ -780,7 +780,7 @@ test "ecs: structural mutations keep archetype membership deterministic" {
     content="true",
   )
 
-  try! world.set(e0, TypedCounter::{ value: 1 })
+  try! world.set(e0, TypedCounter::{ value: 1, })
   let counter_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   let counter_local_id = world
     .component_id_by_key(typed_counter_key)
@@ -820,13 +820,13 @@ test "ecs: structural mutations keep archetype membership deterministic" {
     content="true",
   )
 
-  try! world.set(e1, TypedCounter::{ value: 2 })
+  try! world.set(e1, TypedCounter::{ value: 2, })
   debug_inspect(
     world.archetype_entity_count(counter_archetype_id) == 2,
     content="true",
   )
 
-  try! world.set(e0, TypedMarker::{ enabled: true })
+  try! world.set(e0, TypedMarker::{ enabled: true, })
   let counter_marker_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(
     world.archetype_entity_count(counter_archetype_id) == 1,
@@ -844,7 +844,7 @@ test "ecs: structural mutations keep archetype membership deterministic" {
     content="true",
   )
 
-  try! world.set_by_key(e0, sparse_storage_counter_key, { value: 9 })
+  try! world.set_by_key(e0, sparse_storage_counter_key, { value: 9, })
   let counter_marker_sparse_archetype_id = world
     .entity_archetype_id(e0)
     .unwrap_or(-1)
@@ -936,7 +936,7 @@ test "ecs: archetype tracking follows structural mutations" {
     content="true",
   )
 
-  try! world.set(e0, TypedCounter::{ value: 1 })
+  try! world.set(e0, TypedCounter::{ value: 1, })
   let counter_only_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(counter_only_archetype_id != empty_archetype_id, content="true")
   debug_inspect(
@@ -944,15 +944,15 @@ test "ecs: archetype tracking follows structural mutations" {
     content="true",
   )
 
-  try! world.set(e0, TypedMarker::{ enabled: true })
+  try! world.set(e0, TypedMarker::{ enabled: true, })
   let counter_marker_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(
     counter_marker_archetype_id != counter_only_archetype_id,
     content="true",
   )
 
-  try! world.set(e1, TypedCounter::{ value: 2 })
-  try! world.set(e1, TypedMarker::{ enabled: true })
+  try! world.set(e1, TypedCounter::{ value: 2, })
+  try! world.set(e1, TypedMarker::{ enabled: true, })
   debug_inspect(
     world.entity_archetype_id(e1).unwrap_or(-1) == counter_marker_archetype_id,
     content="true",
@@ -992,9 +992,9 @@ test "ecs: archetype swap-remove keeps row tracking consistent" {
   let e1 = world.spawn()
   let e2 = world.spawn()
 
-  try! world.set(e0, TypedCounter::{ value: 0 })
-  try! world.set(e1, TypedCounter::{ value: 1 })
-  try! world.set(e2, TypedCounter::{ value: 2 })
+  try! world.set(e0, TypedCounter::{ value: 0, })
+  try! world.set(e1, TypedCounter::{ value: 1, })
+  try! world.set(e2, TypedCounter::{ value: 2, })
 
   let counter_archetype_id = world.entity_archetype_id(e0).unwrap_or(-1)
   debug_inspect(
@@ -1042,9 +1042,9 @@ test "ecs: component runtime ids are world-local and isolated" {
   let e1 = world1.spawn()
 
   // Force different local registration order between worlds.
-  try! world0.set_by_key(e0, world_local_probe_key, { value: 1 })
-  try! world0.set_by_key(e0, world_local_component_key, { value: 2 })
-  try! world1.set_by_key(e1, world_local_component_key, { value: 3 })
+  try! world0.set_by_key(e0, world_local_probe_key, { value: 1, })
+  try! world0.set_by_key(e0, world_local_component_key, { value: 2, })
+  try! world1.set_by_key(e1, world_local_component_key, { value: 3, })
 
   let world0_id = world0
     .component_id_by_key(world_local_component_key)
@@ -1146,7 +1146,7 @@ test "ecs: queued component registration preserves local ids and required-compon
 
   // Trigger registration through normal component insertion, which must consume
   // pending queue entries without re-allocating local ids.
-  try! world.set_by_key(entity, queued_require_a_key, QueuedRequireA::{  })
+  try! world.set_by_key(entity, queued_require_a_key, QueuedRequireA::{ })
 
   debug_inspect(
     world.component_id_by_key(queued_require_a_key).unwrap_or(-1) == queued_a_id,
@@ -1213,7 +1213,7 @@ test "ecs: sparse-set storage metadata routes through world storage split" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, sparse_storage_counter_key, { value: 7 })
+  try! world.set_by_key(entity, sparse_storage_counter_key, { value: 7, })
   debug_inspect(
     try! world.get_by_key(entity, sparse_storage_counter_key),
     content="Some({ value: 7 })",
@@ -1235,7 +1235,7 @@ test "ecs: world-local storage type remains stable after metadata mutation" {
   let world0 = World::new()
   defer world0.close()
   let entity0 = world0.spawn()
-  try! world0.set_by_key(entity0, storage_mode_probe_key, { value: 10 })
+  try! world0.set_by_key(entity0, storage_mode_probe_key, { value: 10, })
 
   // Mutate global metadata after world0 registration.
   ignore(
@@ -1245,7 +1245,7 @@ test "ecs: world-local storage type remains stable after metadata mutation" {
   let world1 = World::new()
   defer world1.close()
   let entity1 = world1.spawn()
-  try! world1.set_by_key(entity1, storage_mode_probe_key, { value: 20 })
+  try! world1.set_by_key(entity1, storage_mode_probe_key, { value: 20, })
 
   debug_inspect(
     try! world0.get_by_key(entity0, storage_mode_probe_key),
@@ -1298,7 +1298,6 @@ test "ecs parity wave2: late hook registration after archetype use fails" {
   defer world.close()
   let entity = world.spawn()
   try! world.set_by_key(entity, parity_hook_registration_probe_key, ParityHookRegistrationProbe::{
-
   })
 
   let late_component_id = try {
@@ -1327,12 +1326,12 @@ test "ecs parity wave2: required_by tracks transitive closure and cycle registra
   try! world.register_required_components_with(
     parity_required_a_key,
     parity_required_b_key,
-    fn() { ParityRequiredB::{  } },
+    fn() { ParityRequiredB::{ } },
   )
   try! world.register_required_components_with(
     parity_required_b_key,
     parity_required_c_key,
-    fn() { ParityRequiredC::{  } },
+    fn() { ParityRequiredC::{ } },
   )
 
   let required_by_c = world
@@ -1352,7 +1351,7 @@ test "ecs parity wave2: required_by tracks transitive closure and cycle registra
   world.register_required_components_with(
     parity_required_c_key,
     parity_required_a_key,
-    fn() { ParityRequiredA::{  } },
+    fn() { ParityRequiredA::{ } },
   ) catch {
     CyclicRequirement(requiree_id, required_id) =>
       cycle_pair = Some((requiree_id, required_id))

@@ -20,4 +20,3 @@ pub fn shader_register_wgsl_runtime_source(@ecs.World, String) -> Unit
 // Type aliases
 
 // Traits
-

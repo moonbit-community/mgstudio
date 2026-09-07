@@ -323,11 +323,19 @@ pub(all) enum AppLifecycle {
   Suspended
   WillResume
 } derive(Eq, @debug.Debug)
+pub fn AppLifecycle::equal(Self, Self) -> Bool
 pub fn AppLifecycle::is_active(Self) -> Bool
+pub fn AppLifecycle::message() -> @ecs.MessageKey[Self]
+pub fn AppLifecycle::not_equal(Self, Self) -> Bool
+pub fn AppLifecycle::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Message for AppLifecycle
 
 pub(all) struct ClosingWindow {
 } derive(Eq, @debug.Debug)
+pub fn ClosingWindow::component() -> @ecs.ComponentKey[Self]
+pub fn ClosingWindow::equal(Self, Self) -> Bool
+pub fn ClosingWindow::not_equal(Self, Self) -> Bool
+pub fn ClosingWindow::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ClosingWindow
 
 pub(all) enum CompositeAlphaMode {
@@ -338,10 +346,16 @@ pub(all) enum CompositeAlphaMode {
   Inherit
 } derive(Eq, @debug.Debug)
 pub fn CompositeAlphaMode::default() -> Self
+pub fn CompositeAlphaMode::equal(Self, Self) -> Bool
+pub fn CompositeAlphaMode::not_equal(Self, Self) -> Bool
+pub fn CompositeAlphaMode::to_repr(Self) -> @debug.Repr
 
 pub(all) struct CursorEntered {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn CursorEntered::equal(Self, Self) -> Bool
+pub fn CursorEntered::message() -> @ecs.MessageKey[Self]
+pub fn CursorEntered::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for CursorEntered
 
 pub(all) enum CursorGrabMode {
@@ -349,12 +363,17 @@ pub(all) enum CursorGrabMode {
   GrabConfined
   GrabLocked
 } derive(Eq, @debug.Debug)
+pub fn CursorGrabMode::equal(Self, Self) -> Bool
+pub fn CursorGrabMode::not_equal(Self, Self) -> Bool
+pub fn CursorGrabMode::to_repr(Self) -> @debug.Repr
 
 pub(all) enum CursorIcon {
   System(SystemCursorIcon)
   Custom(CustomCursor)
 }
 pub fn CursorIcon::as_system(Self) -> SystemCursorIcon?
+pub fn CursorIcon::component() -> @ecs.ComponentKey[Self]
+pub fn CursorIcon::default() -> Self
 pub fn CursorIcon::from(SystemCursorIcon) -> Self
 pub fn CursorIcon::from_custom(CustomCursor) -> Self
 pub impl @ecs.Component for CursorIcon
@@ -363,6 +382,9 @@ pub impl Default for CursorIcon
 pub(all) struct CursorLeft {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn CursorLeft::equal(Self, Self) -> Bool
+pub fn CursorLeft::message() -> @ecs.MessageKey[Self]
+pub fn CursorLeft::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for CursorLeft
 
 pub(all) struct CursorMoved {
@@ -370,6 +392,7 @@ pub(all) struct CursorMoved {
   position : @math.Vec2
   delta : @math.Vec2?
 }
+pub fn CursorMoved::message() -> @ecs.MessageKey[Self]
 pub impl @ecs.Message for CursorMoved
 
 pub(all) struct CursorOptions {
@@ -378,6 +401,10 @@ pub(all) struct CursorOptions {
   hit_test : Bool
 } derive(Eq, @debug.Debug)
 pub fn CursorOptions::CursorOptions() -> Self
+pub fn CursorOptions::component() -> @ecs.ComponentKey[Self]
+pub fn CursorOptions::equal(Self, Self) -> Bool
+pub fn CursorOptions::not_equal(Self, Self) -> Bool
+pub fn CursorOptions::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for CursorOptions
 
 pub(all) enum CustomCursor {
@@ -407,18 +434,27 @@ pub(all) struct EnabledButtons {
   mut close : Bool
 } derive(Eq, @debug.Debug)
 pub fn EnabledButtons::EnabledButtons() -> Self
+pub fn EnabledButtons::equal(Self, Self) -> Bool
+pub fn EnabledButtons::not_equal(Self, Self) -> Bool
+pub fn EnabledButtons::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ExitCondition {
   OnPrimaryClosed
   OnAllClosed
   DontExit
 } derive(Eq, @debug.Debug)
+pub fn ExitCondition::equal(Self, Self) -> Bool
+pub fn ExitCondition::not_equal(Self, Self) -> Bool
+pub fn ExitCondition::to_repr(Self) -> @debug.Repr
 
 pub(all) enum FileDragAndDrop {
   DroppedFile(@Milky2018/mgstudio/core.Entity, String)
   HoveredFile(@Milky2018/mgstudio/core.Entity, String)
   HoveredFileCanceled(@Milky2018/mgstudio/core.Entity)
 } derive(Eq)
+pub fn FileDragAndDrop::equal(Self, Self) -> Bool
+pub fn FileDragAndDrop::message() -> @ecs.MessageKey[Self]
+pub fn FileDragAndDrop::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for FileDragAndDrop
 
 pub(all) enum HostEvent {
@@ -439,13 +475,19 @@ pub(all) enum Ime {
   Disabled(@Milky2018/mgstudio/core.Entity)
   DeleteSurrounding(@Milky2018/mgstudio/core.Entity, Int, Int)
 } derive(Eq)
+pub fn Ime::equal(Self, Self) -> Bool
+pub fn Ime::message() -> @ecs.MessageKey[Self]
+pub fn Ime::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for Ime
 
 pub(all) struct ImeCursorRange {
   start : Int
   end : Int
 } derive(Eq, @debug.Debug)
+pub fn ImeCursorRange::equal(Self, Self) -> Bool
 pub fn ImeCursorRange::new(Int, Int) -> Self
+pub fn ImeCursorRange::not_equal(Self, Self) -> Bool
+pub fn ImeCursorRange::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Monitor {
   name : String?
@@ -456,6 +498,7 @@ pub(all) struct Monitor {
   scale_factor : Double
   video_modes : Array[VideoMode]
 }
+pub fn Monitor::component() -> @ecs.ComponentKey[Self]
 pub fn Monitor::physical_size(Self) -> @math.UVec2
 pub impl @ecs.Component for Monitor
 
@@ -465,6 +508,8 @@ pub(all) enum MonitorSelection {
   Index(Int)
   Entity(@Milky2018/mgstudio/core.Entity)
 } derive(Eq)
+pub fn MonitorSelection::equal(Self, Self) -> Bool
+pub fn MonitorSelection::not_equal(Self, Self) -> Bool
 
 pub(all) enum PresentMode {
   AutoVsync
@@ -474,13 +519,24 @@ pub(all) enum PresentMode {
   Immediate
   Mailbox
 } derive(Eq, @debug.Debug)
+pub fn PresentMode::equal(Self, Self) -> Bool
+pub fn PresentMode::not_equal(Self, Self) -> Bool
+pub fn PresentMode::to_repr(Self) -> @debug.Repr
 
 pub(all) struct PrimaryMonitor {
 } derive(Eq, @debug.Debug)
+pub fn PrimaryMonitor::component() -> @ecs.ComponentKey[Self]
+pub fn PrimaryMonitor::equal(Self, Self) -> Bool
+pub fn PrimaryMonitor::not_equal(Self, Self) -> Bool
+pub fn PrimaryMonitor::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for PrimaryMonitor
 
 pub(all) struct PrimaryWindow {
 } derive(Eq, @debug.Debug)
+pub fn PrimaryWindow::component() -> @ecs.ComponentKey[Self]
+pub fn PrimaryWindow::equal(Self, Self) -> Bool
+pub fn PrimaryWindow::not_equal(Self, Self) -> Bool
+pub fn PrimaryWindow::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for PrimaryWindow
 
 pub struct RawHandleWrapper {
@@ -488,8 +544,10 @@ pub struct RawHandleWrapper {
   window_handle_ : @windowing.WindowHandle
   display_handle_ : @windowing.DisplayHandle
 } derive(@debug.Debug)
+pub fn RawHandleWrapper::component() -> @ecs.ComponentKey[Self]
 pub fn RawHandleWrapper::display_handle(Self) -> @windowing.DisplayHandle
 pub fn RawHandleWrapper::new(Int, @windowing.WindowHandle, @windowing.DisplayHandle) -> Self
+pub fn RawHandleWrapper::to_repr(Self) -> @debug.Repr
 pub fn RawHandleWrapper::window(Self) -> Int
 pub fn RawHandleWrapper::window_handle(Self) -> @windowing.WindowHandle
 pub impl @ecs.Component for RawHandleWrapper
@@ -499,11 +557,15 @@ pub impl @windowing.HasWindowHandle for RawHandleWrapper
 pub(all) struct RawHandleWrapperHolder {
   handle : @ref.Ref[RawHandleWrapper?]
 }
+pub fn RawHandleWrapperHolder::component() -> @ecs.ComponentKey[Self]
 pub fn RawHandleWrapperHolder::new() -> Self
 pub impl @ecs.Component for RawHandleWrapperHolder
 
 pub(all) struct RequestRedraw {
 } derive(Eq)
+pub fn RequestRedraw::equal(Self, Self) -> Bool
+pub fn RequestRedraw::message() -> @ecs.MessageKey[Self]
+pub fn RequestRedraw::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for RequestRedraw
 
 pub(all) enum ScreenEdge {
@@ -515,6 +577,9 @@ pub(all) enum ScreenEdge {
   All
 } derive(Eq, @debug.Debug)
 pub fn ScreenEdge::default() -> Self
+pub fn ScreenEdge::equal(Self, Self) -> Bool
+pub fn ScreenEdge::not_equal(Self, Self) -> Bool
+pub fn ScreenEdge::to_repr(Self) -> @debug.Repr
 
 pub(all) enum SystemCursorIcon {
   Default
@@ -552,8 +617,11 @@ pub(all) enum SystemCursorIcon {
   ZoomIn
   ZoomOut
 } derive(Eq, @debug.Debug)
+pub fn SystemCursorIcon::equal(Self, Self) -> Bool
 pub fn SystemCursorIcon::from_native(@Milky2018/window/core.CursorIcon) -> Self
+pub fn SystemCursorIcon::not_equal(Self, Self) -> Bool
 pub fn SystemCursorIcon::to_native(Self) -> @Milky2018/window/core.CursorIcon
+pub fn SystemCursorIcon::to_repr(Self) -> @debug.Repr
 
 pub(all) struct VideoMode {
   physical_size : @math.UVec2
@@ -566,6 +634,8 @@ pub(all) enum VideoModeSelection {
   Current
   Specific(@Milky2018/window/core.VideoMode)
 } derive(Eq)
+pub fn VideoModeSelection::equal(Self, Self) -> Bool
+pub fn VideoModeSelection::not_equal(Self, Self) -> Bool
 
 pub(all) struct Window {
   mut title : String
@@ -614,6 +684,7 @@ pub(all) struct Window {
   mut physical_cursor_position : @math.Vec2?
 }
 pub fn Window::Window() -> Self
+pub fn Window::component() -> @ecs.ComponentKey[Self]
 pub fn Window::cursor_position(Self) -> @math.Vec2?
 pub fn Window::height(Self) -> Float
 pub fn Window::physical_cursor_position(Self) -> @math.Vec2?
@@ -635,31 +706,49 @@ pub(all) struct WindowBackendScaleFactorChanged {
   window : @Milky2018/mgstudio/core.Entity
   scale_factor : Float
 } derive(Eq)
+pub fn WindowBackendScaleFactorChanged::equal(Self, Self) -> Bool
+pub fn WindowBackendScaleFactorChanged::message() -> @ecs.MessageKey[Self]
+pub fn WindowBackendScaleFactorChanged::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowBackendScaleFactorChanged
 
 pub(all) struct WindowCloseRequested {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WindowCloseRequested::equal(Self, Self) -> Bool
+pub fn WindowCloseRequested::message() -> @ecs.MessageKey[Self]
+pub fn WindowCloseRequested::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowCloseRequested
 
 pub(all) struct WindowClosed {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WindowClosed::equal(Self, Self) -> Bool
+pub fn WindowClosed::message() -> @ecs.MessageKey[Self]
+pub fn WindowClosed::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowClosed
 
 pub(all) struct WindowClosing {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WindowClosing::equal(Self, Self) -> Bool
+pub fn WindowClosing::message() -> @ecs.MessageKey[Self]
+pub fn WindowClosing::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowClosing
 
 pub(all) struct WindowCreated {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WindowCreated::equal(Self, Self) -> Bool
+pub fn WindowCreated::message() -> @ecs.MessageKey[Self]
+pub fn WindowCreated::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowCreated
 
 pub(all) struct WindowDestroyed {
   window : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WindowDestroyed::equal(Self, Self) -> Bool
+pub fn WindowDestroyed::message() -> @ecs.MessageKey[Self]
+pub fn WindowDestroyed::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowDestroyed
 
 pub(all) enum WindowEvent {
@@ -691,12 +780,16 @@ pub(all) enum WindowEvent {
   KeyboardInput(@events.KeyboardInput)
   KeyboardFocusLost(@events.KeyboardFocusLost)
 }
+pub fn WindowEvent::message() -> @ecs.MessageKey[Self]
 pub impl @ecs.Message for WindowEvent
 
 pub(all) struct WindowFocused {
   window : @Milky2018/mgstudio/core.Entity
   focused : Bool
 } derive(Eq)
+pub fn WindowFocused::equal(Self, Self) -> Bool
+pub fn WindowFocused::message() -> @ecs.MessageKey[Self]
+pub fn WindowFocused::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowFocused
 
 pub struct WindowHostEntry {
@@ -710,6 +803,8 @@ pub(all) enum WindowMode {
   BorderlessFullscreen(MonitorSelection)
   Fullscreen(MonitorSelection, VideoModeSelection)
 } derive(Eq)
+pub fn WindowMode::equal(Self, Self) -> Bool
+pub fn WindowMode::not_equal(Self, Self) -> Bool
 
 pub struct WindowModeChangeRequest {
   entity : @Milky2018/mgstudio/core.Entity
@@ -723,12 +818,18 @@ pub(all) struct WindowMoved {
   x : Int
   y : Int
 } derive(Eq)
+pub fn WindowMoved::equal(Self, Self) -> Bool
+pub fn WindowMoved::message() -> @ecs.MessageKey[Self]
+pub fn WindowMoved::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowMoved
 
 pub(all) struct WindowOccluded {
   window : @Milky2018/mgstudio/core.Entity
   occluded : Bool
 } derive(Eq)
+pub fn WindowOccluded::equal(Self, Self) -> Bool
+pub fn WindowOccluded::message() -> @ecs.MessageKey[Self]
+pub fn WindowOccluded::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowOccluded
 
 pub(all) struct WindowPlugin {
@@ -738,6 +839,12 @@ pub(all) struct WindowPlugin {
   close_when_requested : Bool
 }
 pub fn WindowPlugin::WindowPlugin() -> Self
+pub fn WindowPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WindowPlugin::is_unique(Self) -> Bool
+pub fn WindowPlugin::name(Self) -> String
+pub fn WindowPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for WindowPlugin
 
 pub(all) enum WindowPosition {
@@ -746,13 +853,22 @@ pub(all) enum WindowPosition {
   At(Int, Int)
 } derive(Eq)
 pub fn WindowPosition::center(Self, MonitorSelection) -> Self
+pub fn WindowPosition::equal(Self, Self) -> Bool
 pub fn WindowPosition::new(Int, Int) -> Self
+pub fn WindowPosition::not_equal(Self, Self) -> Bool
 pub fn WindowPosition::set(Self, Int, Int) -> Self
 
 pub(all) enum WindowRef {
   Primary
   Entity(@Milky2018/mgstudio/core.Entity)
 } derive(Eq, Hash, ToJson, @debug.Debug, @json.FromJson)
+pub fn WindowRef::equal(Self, Self) -> Bool
+pub fn WindowRef::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn WindowRef::hash(Self) -> Int
+pub fn WindowRef::hash_combine(Self, Hasher) -> Unit
+pub fn WindowRef::not_equal(Self, Self) -> Bool
+pub fn WindowRef::to_json(Self) -> Json
+pub fn WindowRef::to_repr(Self) -> @debug.Repr
 
 pub(all) struct WindowResizeConstraints {
   min_width : Float
@@ -762,12 +878,18 @@ pub(all) struct WindowResizeConstraints {
 } derive(Eq, @debug.Debug)
 pub fn WindowResizeConstraints::WindowResizeConstraints() -> Self
 pub fn WindowResizeConstraints::check_constraints(Self) -> Self
+pub fn WindowResizeConstraints::equal(Self, Self) -> Bool
+pub fn WindowResizeConstraints::not_equal(Self, Self) -> Bool
+pub fn WindowResizeConstraints::to_repr(Self) -> @debug.Repr
 
 pub(all) struct WindowResized {
   window : @Milky2018/mgstudio/core.Entity
   width : Float
   height : Float
 } derive(Eq)
+pub fn WindowResized::equal(Self, Self) -> Bool
+pub fn WindowResized::message() -> @ecs.MessageKey[Self]
+pub fn WindowResized::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowResized
 
 pub(all) struct WindowResolution {
@@ -778,8 +900,10 @@ pub(all) struct WindowResolution {
 } derive(Eq, @debug.Debug)
 pub fn WindowResolution::WindowResolution() -> Self
 pub fn WindowResolution::base_scale_factor(Self) -> Float
+pub fn WindowResolution::equal(Self, Self) -> Bool
 pub fn WindowResolution::height(Self) -> Float
 pub fn WindowResolution::new(Int, Int) -> Self
+pub fn WindowResolution::not_equal(Self, Self) -> Bool
 pub fn WindowResolution::physical_height(Self) -> Int
 pub fn WindowResolution::physical_size(Self) -> @math.UVec2
 pub fn WindowResolution::physical_width(Self) -> Int
@@ -791,6 +915,7 @@ pub fn WindowResolution::set_scale_factor(Self, Float) -> Unit
 pub fn WindowResolution::set_scale_factor_and_apply_to_physical_size(Self, Float) -> Unit
 pub fn WindowResolution::set_scale_factor_override(Self, Float?) -> Unit
 pub fn WindowResolution::size(Self) -> @math.Vec2
+pub fn WindowResolution::to_repr(Self) -> @debug.Repr
 pub fn WindowResolution::width(Self) -> Float
 pub fn WindowResolution::with_scale_factor_override(Self, Float) -> Self
 
@@ -798,12 +923,18 @@ pub(all) struct WindowScaleFactorChanged {
   window : @Milky2018/mgstudio/core.Entity
   scale_factor : Float
 } derive(Eq)
+pub fn WindowScaleFactorChanged::equal(Self, Self) -> Bool
+pub fn WindowScaleFactorChanged::message() -> @ecs.MessageKey[Self]
+pub fn WindowScaleFactorChanged::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowScaleFactorChanged
 
 pub(all) struct WindowThemeChanged {
   window : @Milky2018/mgstudio/core.Entity
   theme : @Milky2018/window/core.Theme
 } derive(Eq)
+pub fn WindowThemeChanged::equal(Self, Self) -> Bool
+pub fn WindowThemeChanged::message() -> @ecs.MessageKey[Self]
+pub fn WindowThemeChanged::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for WindowThemeChanged
 
 // Type aliases
@@ -846,4 +977,3 @@ pub using @Milky2018/window/core {type WindowLevel}
 pub using @Milky2018/window/core {type Theme as WindowTheme}
 
 // Traits
-

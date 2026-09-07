@@ -1749,7 +1749,6 @@ pub fn meshlet_plugin_with(
   )
   if !next.contains_resource(ecs_key_meshlet_plugin_marker) {
     next = next.insert_world_resource(ecs_key_meshlet_plugin_marker, MeshletPluginMarker::{
-
     })
     try! register_meshlet_mesh3d_required_components(next.world())
     next = @render.with_render_app(next, fn(sub_app : @app.SubApp[@ecs.World]) {
@@ -1823,4 +1822,17 @@ pub fn MeshletMesh3d::id(self : MeshletMesh3d) -> Int {
 ///|
 pub impl @ecs.Component for MeshletMesh3d with fn component() {
   ecs_key_meshlet_mesh3d
+}
+
+///|
+pub extend MeshletMesh3d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MeshletPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

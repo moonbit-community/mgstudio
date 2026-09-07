@@ -86,7 +86,10 @@ pub struct AlphaMask3d {
 } derive(Eq, @debug.Debug)
 pub fn AlphaMask3d::cached_pipeline_id(Self) -> Int
 pub fn AlphaMask3d::draw_function_id(Self) -> Int
+pub fn AlphaMask3d::equal(Self, Self) -> Bool
 pub fn AlphaMask3d::new(OpaqueNoLightmap3dBatchSetKey, OpaqueNoLightmap3dBinKey, representative_entity_id~ : Int, main_entity_id~ : Int, batch_range_start? : Int, batch_range_end? : Int, extra_index? : Int) -> Self
+pub fn AlphaMask3d::not_equal(Self, Self) -> Bool
+pub fn AlphaMask3d::to_repr(Self) -> @debug.Repr
 
 pub struct AlphaMask3dPhase {
   items : Array[AlphaMask3d]
@@ -95,11 +98,18 @@ pub fn AlphaMask3dPhase::AlphaMask3dPhase() -> Self
 pub fn AlphaMask3dPhase::clear(Self) -> Unit
 pub fn AlphaMask3dPhase::is_empty(Self) -> Bool
 pub fn AlphaMask3dPhase::push(Self, AlphaMask3d) -> Unit
+pub fn AlphaMask3dPhase::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AlphaMask3dPhase
 
 pub struct Core3dPlugin {
 }
 pub fn Core3dPlugin::Core3dPlugin() -> Self
+pub fn Core3dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core3dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core3dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core3dPlugin::is_unique(Self) -> Bool
+pub fn Core3dPlugin::name(Self) -> String
+pub fn Core3dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Core3dPlugin
 
 pub struct MainOpaquePass3dNode {
@@ -142,7 +152,10 @@ pub struct Opaque3d {
 } derive(Eq, @debug.Debug)
 pub fn Opaque3d::cached_pipeline_id(Self) -> Int
 pub fn Opaque3d::draw_function_id(Self) -> Int
+pub fn Opaque3d::equal(Self, Self) -> Bool
 pub fn Opaque3d::new(Opaque3dBatchSetKey, Opaque3dBinKey, representative_entity_id~ : Int, main_entity_id~ : Int, batch_range_start? : Int, batch_range_end? : Int, extra_index? : Int) -> Self
+pub fn Opaque3d::not_equal(Self, Self) -> Bool
+pub fn Opaque3d::to_repr(Self) -> @debug.Repr
 
 pub struct Opaque3dBatchSetKey {
   pipeline_id : Int
@@ -152,13 +165,19 @@ pub struct Opaque3dBatchSetKey {
   index_slab_id : Int?
   lightmap_slab_id : Int?
 } derive(Eq, @debug.Debug)
+pub fn Opaque3dBatchSetKey::equal(Self, Self) -> Bool
 pub fn Opaque3dBatchSetKey::indexed(Self) -> Bool
 pub fn Opaque3dBatchSetKey::new(pipeline_id~ : Int, draw_function_id~ : Int, material_bind_group_index? : Int?, vertex_slab_id? : Int, index_slab_id? : Int?, lightmap_slab_id? : Int?) -> Self
+pub fn Opaque3dBatchSetKey::not_equal(Self, Self) -> Bool
+pub fn Opaque3dBatchSetKey::to_repr(Self) -> @debug.Repr
 
 pub struct Opaque3dBinKey {
   asset_id : Int
 } derive(Eq, @debug.Debug)
+pub fn Opaque3dBinKey::equal(Self, Self) -> Bool
 pub fn Opaque3dBinKey::new(asset_id~ : Int) -> Self
+pub fn Opaque3dBinKey::not_equal(Self, Self) -> Bool
+pub fn Opaque3dBinKey::to_repr(Self) -> @debug.Repr
 
 pub struct Opaque3dPhase {
   items : Array[Opaque3d]
@@ -167,6 +186,7 @@ pub fn Opaque3dPhase::Opaque3dPhase() -> Self
 pub fn Opaque3dPhase::clear(Self) -> Unit
 pub fn Opaque3dPhase::is_empty(Self) -> Bool
 pub fn Opaque3dPhase::push(Self, Opaque3d) -> Unit
+pub fn Opaque3dPhase::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Opaque3dPhase
 
 pub struct OpaqueNoLightmap3dBatchSetKey {
@@ -176,13 +196,19 @@ pub struct OpaqueNoLightmap3dBatchSetKey {
   vertex_slab_id : Int
   index_slab_id : Int?
 } derive(Eq, @debug.Debug)
+pub fn OpaqueNoLightmap3dBatchSetKey::equal(Self, Self) -> Bool
 pub fn OpaqueNoLightmap3dBatchSetKey::indexed(Self) -> Bool
 pub fn OpaqueNoLightmap3dBatchSetKey::new(pipeline_id~ : Int, draw_function_id~ : Int, material_bind_group_index? : Int?, vertex_slab_id? : Int, index_slab_id? : Int?) -> Self
+pub fn OpaqueNoLightmap3dBatchSetKey::not_equal(Self, Self) -> Bool
+pub fn OpaqueNoLightmap3dBatchSetKey::to_repr(Self) -> @debug.Repr
 
 pub struct OpaqueNoLightmap3dBinKey {
   asset_id : Int
 } derive(Eq, @debug.Debug)
+pub fn OpaqueNoLightmap3dBinKey::equal(Self, Self) -> Bool
 pub fn OpaqueNoLightmap3dBinKey::new(asset_id~ : Int) -> Self
+pub fn OpaqueNoLightmap3dBinKey::not_equal(Self, Self) -> Bool
+pub fn OpaqueNoLightmap3dBinKey::to_repr(Self) -> @debug.Repr
 
 pub struct Transparent3d {
   sorting_info : TransparentSortingInfo3d
@@ -216,6 +242,7 @@ pub fn Transparent3dDrawFunctions::id(Self, String) -> @material.DrawFunctionId?
 pub fn Transparent3dDrawFunctions::len(Self) -> Int
 pub fn Transparent3dDrawFunctions::register(Self, String, (@ecs.World, Transparent3d) -> Transparent3dRenderCommandResult) -> @material.DrawFunctionId
 pub fn Transparent3dDrawFunctions::render(Self, @ecs.World, Transparent3d) -> Transparent3dRenderCommandResult
+pub fn Transparent3dDrawFunctions::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Transparent3dDrawFunctions
 
 pub struct Transparent3dPhase {
@@ -227,6 +254,7 @@ pub fn Transparent3dPhase::add_transient(Self, @view.RetainedViewEntity, Transpa
 pub fn Transparent3dPhase::clear(Self) -> Unit
 pub fn Transparent3dPhase::is_empty(Self) -> Bool
 pub fn Transparent3dPhase::prepare_for_new_frame(Self, @view.RetainedViewEntity) -> Unit
+pub fn Transparent3dPhase::resource() -> @ecs.ResourceKey[Self]
 pub fn Transparent3dPhase::retain_views(Self, Array[@view.RetainedViewEntity]) -> Unit
 pub fn Transparent3dPhase::view(Self, @view.RetainedViewEntity) -> Transparent3dViewPhase?
 pub fn Transparent3dPhase::view_count(Self) -> Int
@@ -236,6 +264,9 @@ pub(all) enum Transparent3dRenderCommandResult {
   Success
   Skip
 } derive(Eq, @debug.Debug)
+pub fn Transparent3dRenderCommandResult::equal(Self, Self) -> Bool
+pub fn Transparent3dRenderCommandResult::not_equal(Self, Self) -> Bool
+pub fn Transparent3dRenderCommandResult::to_repr(Self) -> @debug.Repr
 
 pub struct Transparent3dViewPhase {
   mut items : Array[Transparent3d]
@@ -264,4 +295,3 @@ pub using @view {type Msaa}
 pub type Transparent3dRenderCommand = (@ecs.World, Transparent3d) -> Transparent3dRenderCommandResult
 
 // Traits
-

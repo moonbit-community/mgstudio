@@ -169,7 +169,7 @@ test "input_focus runtime dispatches and clears stale focus" {
   let primary = world.spawn()
   try! (world.entity_mut(primary).insert_component(@window.Window::Window())
   |> ignore)
-  try! (world.entity_mut(primary).insert_component(@window.PrimaryWindow::{  })
+  try! (world.entity_mut(primary).insert_component(@window.PrimaryWindow::{ })
   |> ignore)
   world.init_message(@input.KeyboardInput::message())
   world.init_message(@input.GamepadButtonChangedEvent::message())
@@ -191,7 +191,7 @@ test "input_focus runtime dispatches and clears stale focus" {
   app.world().init_message(focused_key)
   let focus_ref = input_focus_resource_ref_mut(app.world())
   focus_ref.modify(fn(value) { value.set(focused) })
-  ignore(app.world().send_message(MockInput::message(), { id: 7 }))
+  ignore(app.world().send_message(MockInput::message(), { id: 7, }))
 
   let app = app.update()
   let focused_messages = read_focused_mock_inputs(app.world())
@@ -202,7 +202,7 @@ test "input_focus runtime dispatches and clears stale focus" {
 
   app.world().clear_messages(focused_key)
   app.world().despawn(focused)
-  ignore(app.world().send_message(MockInput::message(), { id: 11 }))
+  ignore(app.world().send_message(MockInput::message(), { id: 11, }))
 
   let app = app.update()
   let focused_messages = read_focused_mock_inputs(app.world())
@@ -220,7 +220,7 @@ test "input_focus runtime IsFocusedHelper follows hierarchy and visibility" {
   let primary = world.spawn()
   try! (world.entity_mut(primary).insert_component(@window.Window::Window())
   |> ignore)
-  try! (world.entity_mut(primary).insert_component(@window.PrimaryWindow::{  })
+  try! (world.entity_mut(primary).insert_component(@window.PrimaryWindow::{ })
   |> ignore)
   world.init_message(@input.KeyboardInput::message())
   world.init_message(@input.GamepadButtonChangedEvent::message())
@@ -270,3 +270,6 @@ test "input_focus runtime IsFocusedHelper follows hierarchy and visibility" {
   debug_inspect(helper_focus_visible_parent.val, content="true")
   debug_inspect(helper_focus_visible_child.val, content="true")
 }
+
+///|
+extend MockInput with @ecs.Message::{message}

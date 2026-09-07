@@ -124,12 +124,12 @@ fn setup(commands : @app.Commands) -> Unit {
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
 
   for i in 0..<ENTITY_COUNT {
-    let a = CompA::{ value: float_from_int(i % 97) * 0.01F }
-    let b = CompB::{ value: float_from_int(i % 89) * 0.01F }
-    let c = CompC::{ value: float_from_int(i % 83) * 0.01F }
-    let d = CompD::{ value: float_from_int(i % 79) * 0.01F }
-    let e = CompE::{ value: float_from_int(i % 73) * 0.01F }
-    let f = CompF::{ value: float_from_int(i % 71) * 0.01F }
+    let a = CompA::{ value: float_from_int(i % 97) * 0.01F, }
+    let b = CompB::{ value: float_from_int(i % 89) * 0.01F, }
+    let c = CompC::{ value: float_from_int(i % 83) * 0.01F, }
+    let d = CompD::{ value: float_from_int(i % 79) * 0.01F, }
+    let e = CompE::{ value: float_from_int(i % 73) * 0.01F, }
+    let f = CompF::{ value: float_from_int(i % 71) * 0.01F, }
     if i < VISIBLE_COUNT {
       let col = i % GRID_COLS
       let row = i / GRID_COLS

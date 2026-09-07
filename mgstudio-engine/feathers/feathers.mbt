@@ -38,13 +38,13 @@ let feathers_plugin_marker_key : @ecs.ResourceKey[FeathersPluginMarker] = @ecs.r
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FeathersPlugin::FeathersPlugin() -> FeathersPlugin {
-  FeathersPlugin::{  }
+  FeathersPlugin::{ }
 }
 
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FeathersPlugins::FeathersPlugins() -> FeathersPlugins {
-  FeathersPlugins::{  }
+  FeathersPlugins::{ }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub fn feathers_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   } else {
     app
     .world()
-    .insert_resource(feathers_plugin_marker_key, FeathersPluginMarker::{  })
+    .insert_resource(feathers_plugin_marker_key, FeathersPluginMarker::{ })
     let app = app.init_resource(fn() { UiTheme::UiTheme() })
     let app = alpha_pattern_plugin(app)
     let app = app.add_plugins(@controls.ControlsPlugin::ControlsPlugin())
@@ -95,4 +95,23 @@ pub fn feathers_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
 ///|
 pub fn feathers_plugins() -> FeathersPlugins {
   FeathersPlugins()
+}
+
+///|
+pub extend FeathersPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend FeathersPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
 }

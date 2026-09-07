@@ -27,7 +27,7 @@ pub struct AssetExtractionSystems {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AssetExtractionSystems::new() -> AssetExtractionSystems {
-  AssetExtractionSystems::{  }
+  AssetExtractionSystems::{ }
 }
 
 ///|
@@ -93,7 +93,7 @@ pub impl[A : RenderAssetResource] @app.Resource for RenderAssets[A] with fn reso
 
 ///|
 pub fn[A] RenderAssets::new() -> RenderAssets[A] {
-  { items: HashMap([]) }
+  { items: HashMap([]), }
 }
 
 ///|
@@ -166,7 +166,7 @@ pub let render_asset_bytes_per_frame_resource_key : @ecs.ResourceKey[
 
 ///|
 pub fn RenderAssetBytesPerFrame::RenderAssetBytesPerFrame() -> RenderAssetBytesPerFrame {
-  { max_bytes: None }
+  { max_bytes: None, }
 }
 
 ///|
@@ -183,7 +183,7 @@ pub impl @app.Resource for RenderAssetBytesPerFrame with fn resource() {
 pub fn RenderAssetBytesPerFrame::new(
   max_bytes : Int,
 ) -> RenderAssetBytesPerFrame {
-  { max_bytes: Some(max_bytes) }
+  { max_bytes: Some(max_bytes), }
 }
 
 ///|
@@ -208,7 +208,7 @@ pub let render_asset_bytes_per_frame_limiter_resource_key : @ecs.ResourceKey[
 
 ///|
 pub fn RenderAssetBytesPerFrameLimiter::RenderAssetBytesPerFrameLimiter() -> RenderAssetBytesPerFrameLimiter {
-  { max_bytes: None, bytes_written: 0 }
+  { max_bytes: None, bytes_written: 0, }
 }
 
 ///|
@@ -225,7 +225,7 @@ pub impl @app.Resource for RenderAssetBytesPerFrameLimiter with fn resource() {
 pub fn RenderAssetBytesPerFrameLimiter::new(
   max_bytes : Int,
 ) -> RenderAssetBytesPerFrameLimiter {
-  { max_bytes: Some(max_bytes), bytes_written: 0 }
+  { max_bytes: Some(max_bytes), bytes_written: 0, }
 }
 
 ///|
@@ -345,7 +345,7 @@ pub impl[A] @app.Resource for PrepareNextFrameAssets[A] with fn resource() {
 
 ///|
 pub fn[A] PrepareNextFrameAssets::new() -> PrepareNextFrameAssets[A] {
-  { values: [] }
+  { values: [], }
 }
 
 ///|
@@ -456,3 +456,19 @@ pub fn[A, B] prepare_render_assets_with(
   extracted_assets.modified.clear()
   extracted_assets.added.clear()
 }
+
+///|
+pub extend RenderAssetBytesPerFrame with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderAssetBytesPerFrame with Default::{default}
+
+///|
+pub extend RenderAssetBytesPerFrameLimiter with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderAssetBytesPerFrameLimiter with Default::{default}

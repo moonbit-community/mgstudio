@@ -30,7 +30,7 @@ pub struct ForwardDecalMaterial {
 
 ///|
 pub fn ForwardDecalMaterial::ForwardDecalMaterial() -> ForwardDecalMaterial {
-  { base: StandardMaterial(), extension: ForwardDecalMaterialExt() }
+  { base: StandardMaterial(), extension: ForwardDecalMaterialExt(), }
 }
 
 ///|
@@ -38,7 +38,7 @@ pub fn ForwardDecalMaterial::new(
   base : @material.StandardMaterial,
   extension : ForwardDecalMaterialExt,
 ) -> ForwardDecalMaterial {
-  { base, extension }
+  { base, extension, }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub struct ForwardDecalPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ForwardDecalPlugin::ForwardDecalPlugin() -> ForwardDecalPlugin {
-  ForwardDecalPlugin::{  }
+  ForwardDecalPlugin::{ }
 }
 
 ///|
@@ -301,7 +301,7 @@ pub struct ForwardDecalMaterialExtUniform {
 
 ///|
 pub fn ForwardDecalMaterialExtUniform::ForwardDecalMaterialExtUniform() -> ForwardDecalMaterialExtUniform {
-  { inv_depth_fade_factor: 1.0F / 8.0F }
+  { inv_depth_fade_factor: 1.0F / 8.0F, }
 }
 
 ///|
@@ -309,7 +309,7 @@ pub fn pbr_forward_decal_material_ext_uniform(
   depth_fade_factor : Float,
 ) -> ForwardDecalMaterialExtUniform {
   let safe = if depth_fade_factor < 0.001F { 0.001F } else { depth_fade_factor }
-  { inv_depth_fade_factor: 1.0F / safe }
+  { inv_depth_fade_factor: 1.0F / safe, }
 }
 
 ///|
@@ -320,7 +320,7 @@ pub struct ForwardDecalPipelineKey {
 
 ///|
 pub fn ForwardDecalPipelineKey::ForwardDecalPipelineKey() -> ForwardDecalPipelineKey {
-  { alpha_blend: true, depth_compare_always: true }
+  { alpha_blend: true, depth_compare_always: true, }
 }
 
 ///|
@@ -338,7 +338,7 @@ pub fn pbr_forward_decal_specialized_label(base : String) -> String {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ForwardDecal::ForwardDecal() -> ForwardDecal {
-  ForwardDecal::{  }
+  ForwardDecal::{ }
 }
 
 ///|
@@ -390,4 +390,30 @@ test "pbr decal forward: component hook assigns plugin decal mesh" {
     abort("ForwardDecal on_add hook must insert Mesh3d")
   }
   debug_inspect(mesh3d.mesh().id(), content=decal_mesh.mesh.id().to_string())
+}
+
+///|
+pub extend ForwardDecal with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ForwardDecal with @json.FromJson::{from_json}
+
+///|
+pub extend ForwardDecal with ToJson::{to_json}
+
+///|
+pub extend ForwardDecalMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend ForwardDecalPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

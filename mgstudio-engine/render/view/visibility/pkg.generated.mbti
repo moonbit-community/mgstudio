@@ -6,10 +6,13 @@ import {
   "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render/renderer",
   "Milky2018/mgstudio/render/sync_world",
   "Milky2018/mgstudio/render/view",
+  "Milky2018/wgpu_mbt",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/hashset",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -71,6 +74,7 @@ pub fn DirtySpecializations::iter_to_specialize(Self, @view.RetainedViewEntity, 
 pub fn DirtySpecializations::must_wipe_specializations_for_view(Self, @view.RetainedViewEntity) -> Bool
 pub fn DirtySpecializations::removed_contains(Self, @sync_world.MainEntity) -> Bool
 pub fn DirtySpecializations::removed_len(Self) -> Int
+pub fn DirtySpecializations::resource() -> @ecs.ResourceKey[Self]
 pub fn DirtySpecializations::views_len(Self) -> Int
 pub impl @app.Resource for DirtySpecializations
 
@@ -78,6 +82,7 @@ pub struct RenderExtractedShadowMapVisibleEntities {
   subviews : @hashmap.HashMap[@view.RetainedViewEntity, RenderExtractedVisibleEntities]
 }
 pub fn RenderExtractedShadowMapVisibleEntities::RenderExtractedShadowMapVisibleEntities() -> Self
+pub fn RenderExtractedShadowMapVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn RenderExtractedShadowMapVisibleEntities::len(Self) -> Int
 pub impl @ecs.Component for RenderExtractedShadowMapVisibleEntities
 
@@ -85,6 +90,7 @@ pub struct RenderExtractedVisibleEntities {
   classes : @hashmap.HashMap[String, RenderExtractedVisibleEntitiesClass]
 }
 pub fn RenderExtractedVisibleEntities::RenderExtractedVisibleEntities() -> Self
+pub fn RenderExtractedVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for RenderExtractedVisibleEntities
 
 pub struct RenderExtractedVisibleEntitiesClass {
@@ -97,6 +103,7 @@ pub struct RenderShadowMapVisibleEntities {
   subviews : @hashmap.HashMap[@view.RetainedViewEntity, RenderVisibleEntities]
 }
 pub fn RenderShadowMapVisibleEntities::RenderShadowMapVisibleEntities() -> Self
+pub fn RenderShadowMapVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn RenderShadowMapVisibleEntities::for_each_subview(Self, (@view.RetainedViewEntity, RenderVisibleEntities) -> Unit) -> Unit
 pub fn RenderShadowMapVisibleEntities::len(Self) -> Int
 pub fn RenderShadowMapVisibleEntities::subview(Self, @view.RetainedViewEntity) -> RenderVisibleEntities?
@@ -111,15 +118,19 @@ pub(all) struct RenderVisibilityEntityInfo {
 pub struct RenderVisibilityRangePlugin {
 }
 pub fn RenderVisibilityRangePlugin::RenderVisibilityRangePlugin() -> Self
+pub fn RenderVisibilityRangePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderVisibilityRangePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderVisibilityRangePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderVisibilityRangePlugin::is_unique(Self) -> Bool
+pub fn RenderVisibilityRangePlugin::name(Self) -> String
+pub fn RenderVisibilityRangePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for RenderVisibilityRangePlugin
 
 pub struct RenderVisibilityRanges {
   entities : @hashmap.HashMap[Int, RenderVisibilityEntityInfo]
   range_to_index : @hashmap.HashMap[String, Int]
   buffer : Array[@math.Vec4]
-  mut entity_count : Int
-  mut range_count : Int
-  mut buffer_dirty : Bool
+  state : @ref.Ref[RenderVisibilityRangesState]
 }
 pub fn RenderVisibilityRanges::RenderVisibilityRanges() -> Self
 pub fn RenderVisibilityRanges::buffer(Self) -> Array[@math.Vec4]
@@ -127,11 +138,22 @@ pub fn RenderVisibilityRanges::buffer_dirty(Self) -> Bool
 pub fn RenderVisibilityRanges::clear(Self) -> Unit
 pub fn RenderVisibilityRanges::entity_count(Self) -> Int
 pub fn RenderVisibilityRanges::entity_has_crossfading_visibility_ranges(Self, Int) -> Bool
+pub fn RenderVisibilityRanges::gpu_binding(Self) -> @renderer.GpuVisibilityRangesBinding?
 pub fn RenderVisibilityRanges::insert(Self, Int, @Milky2018/mgstudio/visibility.VisibilityRange) -> Unit
 pub fn RenderVisibilityRanges::lod_index_for_entity(Self, Int) -> Int?
 pub fn RenderVisibilityRanges::mark_flushed(Self) -> Unit
 pub fn RenderVisibilityRanges::range_count(Self) -> Int
+pub fn RenderVisibilityRanges::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderVisibilityRanges
+
+pub struct RenderVisibilityRangesState {
+  entity_count : Int
+  range_count : Int
+  buffer_dirty : Bool
+  gpu_buffer : @wgpu_mbt.Buffer?
+  gpu_capacity : UInt64
+  gpu_binding_size : UInt64
+}
 
 pub struct RenderVisibleEntities {
   classes : @hashmap.HashMap[String, RenderVisibleEntitiesClass]
@@ -139,6 +161,7 @@ pub struct RenderVisibleEntities {
 pub fn RenderVisibleEntities::RenderVisibleEntities() -> Self
 pub fn RenderVisibleEntities::class_or_insert(Self, String) -> RenderVisibleEntitiesClass
 pub fn RenderVisibleEntities::clear(Self) -> Unit
+pub fn RenderVisibleEntities::component() -> @ecs.ComponentKey[Self]
 pub fn RenderVisibleEntities::get(Self, String) -> RenderVisibleEntitiesClass?
 pub fn RenderVisibleEntities::insert(Self, String, RenderVisibleEntitiesClass) -> Unit
 pub fn RenderVisibleEntities::is_empty(Self, String) -> Bool
@@ -179,4 +202,3 @@ pub using @Milky2018/mgstudio/visibility {type Visibility}
 pub using @Milky2018/mgstudio/visibility {type VisibilityRange}
 
 // Traits
-

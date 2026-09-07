@@ -4,6 +4,7 @@ package "Milky2018/mgstudio/diagnostic"
 import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/core",
+  "Milky2018/mgstudio/diagnostic/frame_count",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/time",
   "moonbitlang/core/debug",
@@ -25,7 +26,7 @@ pub fn entity_count_diagnostics_plugin_with(@app.App[@ecs.World], EntityCountDia
 
 pub fn frame_count_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
-pub fn frame_count_plugin_with(@app.App[@ecs.World], FrameCountPlugin) -> @app.App[@ecs.World]
+pub fn frame_count_plugin_with(@app.App[@ecs.World], @frame_count.FrameCountPlugin) -> @app.App[@ecs.World]
 
 pub let frame_time_diagnostic_fps : DiagnosticPath
 
@@ -113,7 +114,7 @@ pub fn timeline_trace_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn timeline_trace_plugin_with(@app.App[@ecs.World], TimelineTracePlugin) -> @app.App[@ecs.World]
 
-pub fn update_frame_count(@app.ResMut[FrameCount]) -> Unit
+pub fn update_frame_count(@app.ResMut[@frame_count.FrameCount]) -> Unit
 
 // Errors
 
@@ -141,6 +142,7 @@ pub fn Diagnostic::new(DiagnosticPath) -> Self
 pub fn Diagnostic::path(Self) -> DiagnosticPath
 pub fn Diagnostic::set_enabled(Self, Bool) -> Unit
 pub fn Diagnostic::smoothed(Self) -> Float?
+pub fn Diagnostic::to_repr(Self) -> @debug.Repr
 pub fn Diagnostic::value(Self) -> Float?
 pub fn Diagnostic::values(Self) -> Array[Float]
 pub fn Diagnostic::with_max_history_length(Self, Int) -> Self
@@ -151,7 +153,12 @@ pub struct DiagnosticMeasurement {
   time : @core.Instant
   value : Float
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn DiagnosticMeasurement::equal(Self, Self) -> Bool
+pub fn DiagnosticMeasurement::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DiagnosticMeasurement::new(@core.Instant, Float) -> Self
+pub fn DiagnosticMeasurement::not_equal(Self, Self) -> Bool
+pub fn DiagnosticMeasurement::to_json(Self) -> Json
+pub fn DiagnosticMeasurement::to_repr(Self) -> @debug.Repr
 
 pub struct DiagnosticPath {
   path : String
@@ -159,19 +166,34 @@ pub struct DiagnosticPath {
 pub fn DiagnosticPath::as_str(Self) -> String
 pub fn DiagnosticPath::components(Self) -> Array[String]
 pub fn DiagnosticPath::const_new(String) -> Self
+pub fn DiagnosticPath::equal(Self, Self) -> Bool
 pub fn DiagnosticPath::from_components(Array[String]) -> Self
+pub fn DiagnosticPath::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DiagnosticPath::new(String) -> Self
+pub fn DiagnosticPath::not_equal(Self, Self) -> Bool
+pub fn DiagnosticPath::to_json(Self) -> Json
+pub fn DiagnosticPath::to_repr(Self) -> @debug.Repr
 
 pub struct Diagnostics {
   store : DiagnosticsStore
   buffer : @hashmap.HashMap[String, DiagnosticMeasurement]
 }
+pub fn Diagnostics::access(@ecs.World) -> @app.SystemAccess
 pub fn Diagnostics::add_measurement(Self, DiagnosticPath, () -> Float) -> Unit
+pub fn Diagnostics::get(@app.SystemParamState[Self]) -> Self raise
+pub fn Diagnostics::init_state(@ecs.World) -> @app.SystemParamState[Self]
+pub fn Diagnostics::store(Self, @app.SystemParamState[Self]) -> Unit
 pub impl @app.SystemParam for Diagnostics
 
 pub struct DiagnosticsPlugin {
 }
 pub fn DiagnosticsPlugin::DiagnosticsPlugin() -> Self
+pub fn DiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn DiagnosticsPlugin::name(Self) -> String
+pub fn DiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DiagnosticsPlugin
 
 pub struct DiagnosticsStore {
@@ -183,32 +205,34 @@ pub fn DiagnosticsStore::get(Self, DiagnosticPath) -> Diagnostic?
 pub fn DiagnosticsStore::get_measurement(Self, DiagnosticPath) -> DiagnosticMeasurement?
 pub fn DiagnosticsStore::iter(Self) -> Array[Diagnostic]
 pub fn DiagnosticsStore::iter_mut(Self) -> Array[Diagnostic]
+pub fn DiagnosticsStore::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DiagnosticsStore
 
 pub struct EntityCountDiagnosticsPlugin {
   max_history_length : Int
 }
 pub fn EntityCountDiagnosticsPlugin::EntityCountDiagnosticsPlugin() -> Self
+pub fn EntityCountDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EntityCountDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EntityCountDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EntityCountDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn EntityCountDiagnosticsPlugin::name(Self) -> String
 pub fn EntityCountDiagnosticsPlugin::new(Int) -> Self
+pub fn EntityCountDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for EntityCountDiagnosticsPlugin
-
-pub struct FrameCount {
-  value : Int
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
-pub fn FrameCount::FrameCount() -> Self
-pub impl @app.Resource for FrameCount
-
-pub struct FrameCountPlugin {
-}
-pub fn FrameCountPlugin::FrameCountPlugin() -> Self
-pub impl @app.Plugin for FrameCountPlugin
 
 pub struct FrameTimeDiagnosticsPlugin {
   max_history_length : Int
   smoothing_factor : Float
 }
 pub fn FrameTimeDiagnosticsPlugin::FrameTimeDiagnosticsPlugin() -> Self
+pub fn FrameTimeDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn FrameTimeDiagnosticsPlugin::name(Self) -> String
 pub fn FrameTimeDiagnosticsPlugin::new(Int) -> Self
+pub fn FrameTimeDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FrameTimeDiagnosticsPlugin
 
 pub struct LogDiagnosticsPlugin {
@@ -217,7 +241,13 @@ pub struct LogDiagnosticsPlugin {
   filter : @hashmap.HashMap[String, Bool]?
 }
 pub fn LogDiagnosticsPlugin::LogDiagnosticsPlugin() -> Self
+pub fn LogDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LogDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn LogDiagnosticsPlugin::filtered(Array[DiagnosticPath]) -> Self
+pub fn LogDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LogDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn LogDiagnosticsPlugin::name(Self) -> String
+pub fn LogDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for LogDiagnosticsPlugin
 
 pub struct LogDiagnosticsState {
@@ -231,6 +261,7 @@ pub fn LogDiagnosticsState::disable_filtering(Self) -> Unit
 pub fn LogDiagnosticsState::enable_filtering(Self) -> Unit
 pub fn LogDiagnosticsState::extend_filter(Self, Array[DiagnosticPath]) -> Unit
 pub fn LogDiagnosticsState::remove_filter(Self, DiagnosticPath) -> Bool
+pub fn LogDiagnosticsState::resource() -> @ecs.ResourceKey[Self]
 pub fn LogDiagnosticsState::set_timer_duration(Self, Float) -> Unit
 pub impl @app.Resource for LogDiagnosticsState
 
@@ -238,7 +269,13 @@ pub struct RenderDiagnosticsPlugin {
   max_history_length : Int
 }
 pub fn RenderDiagnosticsPlugin::RenderDiagnosticsPlugin() -> Self
+pub fn RenderDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn RenderDiagnosticsPlugin::name(Self) -> String
 pub fn RenderDiagnosticsPlugin::new(Int) -> Self
+pub fn RenderDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for RenderDiagnosticsPlugin
 
 pub struct StressDiagnosticsPlugin {
@@ -246,6 +283,12 @@ pub struct StressDiagnosticsPlugin {
   log_interval_seconds : Float
 }
 pub fn StressDiagnosticsPlugin::StressDiagnosticsPlugin() -> Self
+pub fn StressDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn StressDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn StressDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn StressDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn StressDiagnosticsPlugin::name(Self) -> String
+pub fn StressDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn StressDiagnosticsPlugin::with_log_interval_seconds(Self, Float) -> Self
 pub fn StressDiagnosticsPlugin::with_use_generic_stack(Self, Bool) -> Self
 pub impl @app.Plugin for StressDiagnosticsPlugin
@@ -258,11 +301,19 @@ pub struct SystemInfo {
   memory : String
 } derive(@debug.Debug)
 pub fn SystemInfo::SystemInfo() -> Self
+pub fn SystemInfo::resource() -> @ecs.ResourceKey[Self]
+pub fn SystemInfo::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for SystemInfo
 
 pub struct SystemInformationDiagnosticsPlugin {
 }
 pub fn SystemInformationDiagnosticsPlugin::SystemInformationDiagnosticsPlugin() -> Self
+pub fn SystemInformationDiagnosticsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SystemInformationDiagnosticsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SystemInformationDiagnosticsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SystemInformationDiagnosticsPlugin::is_unique(Self) -> Bool
+pub fn SystemInformationDiagnosticsPlugin::name(Self) -> String
+pub fn SystemInformationDiagnosticsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SystemInformationDiagnosticsPlugin
 
 pub struct TimelineTraceConfig {
@@ -281,9 +332,18 @@ pub struct TimelineTracePlugin {
   config : TimelineTraceConfig
 }
 pub fn TimelineTracePlugin::TimelineTracePlugin() -> Self
+pub fn TimelineTracePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimelineTracePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimelineTracePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimelineTracePlugin::is_unique(Self) -> Bool
+pub fn TimelineTracePlugin::name(Self) -> String
+pub fn TimelineTracePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn TimelineTracePlugin::with_config(TimelineTraceConfig) -> Self
 pub impl @app.Plugin for TimelineTracePlugin
 
 // Type aliases
+pub using @frame_count {type FrameCount}
+
+pub using @frame_count {type FrameCountPlugin}
 
 // Traits

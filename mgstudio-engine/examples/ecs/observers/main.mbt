@@ -49,7 +49,7 @@ pub impl @app.Resource for MineWorldState with fn resource() {
 
 ///|
 pub fn MineWorldState::MineWorldState() -> MineWorldState {
-  { explosions_enabled: true, map: HashMap([]) }
+  { explosions_enabled: true, map: HashMap([]), }
 }
 
 ///|
@@ -221,7 +221,7 @@ fn spawn_mine(
   pos : @math.Vec2,
   size : Float,
 ) -> @core.Entity {
-  let entity = commands.spawn_component(Mine::{ pos, size })
+  let entity = commands.spawn_component(Mine::{ pos, size, })
   ignore(commands.entity(entity).observe3_fallible(explode_mine))
   entity
 }
@@ -299,7 +299,7 @@ fn explode_mine(
   guard mines.get(entity) is Some(mine_comp) else { return }
   let mine = mine_comp.value()
   commands.entity(entity).despawn()
-  commands.trigger(ExplodeMines::{ pos: mine.pos, radius: mine.size + 8.0F })
+  commands.trigger(ExplodeMines::{ pos: mine.pos, radius: mine.size + 8.0F, })
 }
 
 ///|
@@ -325,7 +325,7 @@ fn handle_click(
 ) -> Unit {
   let pos = pointer_world_position(pointer, windows) catch { _ => None }
   guard pos is Some(pos) else { return }
-  commands.trigger(ExplodeMines::{ pos, radius: 1.0F })
+  commands.trigger(ExplodeMines::{ pos, radius: 1.0F, })
 }
 
 ///|

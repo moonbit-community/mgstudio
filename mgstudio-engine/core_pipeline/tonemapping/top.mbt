@@ -25,7 +25,7 @@ pub struct TonemappingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TonemappingPlugin::TonemappingPlugin() -> TonemappingPlugin {
-  TonemappingPlugin::{  }
+  TonemappingPlugin::{ }
 }
 
 ///|
@@ -170,7 +170,7 @@ pub struct TonemappingPipelineKeyFlags {
 
 ///|
 pub fn TonemappingPipelineKeyFlags::TonemappingPipelineKeyFlags() -> TonemappingPipelineKeyFlags {
-  { hue_rotate: false, white_balance: false, sectional_color_grading: false }
+  { hue_rotate: false, white_balance: false, sectional_color_grading: false, }
 }
 
 ///|
@@ -179,7 +179,7 @@ pub fn TonemappingPipelineKeyFlags::new(
   white_balance? : Bool = false,
   sectional_color_grading? : Bool = false,
 ) -> TonemappingPipelineKeyFlags {
-  { hue_rotate, white_balance, sectional_color_grading }
+  { hue_rotate, white_balance, sectional_color_grading, }
 }
 
 ///|
@@ -197,7 +197,7 @@ pub fn TonemappingPipelineKey::new(
   tonemapping? : Tonemapping = Tonemapping::default(),
   flags? : TonemappingPipelineKeyFlags = TonemappingPipelineKeyFlags(),
 ) -> TonemappingPipelineKey {
-  { target_format, deband_dither, tonemapping, flags }
+  { target_format, deband_dither, tonemapping, flags, }
 }
 
 ///|
@@ -637,4 +637,42 @@ pub let ecs_key_tonemapping_pipeline_key : @ecs.ResourceKey[
 ///|
 pub impl @app.Resource for TonemappingPipelineKey with fn resource() {
   ecs_key_tonemapping_pipeline_key
+}
+
+///|
+pub extend TonemappingLuts with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TonemappingPipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TonemappingPipelineKey with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend TonemappingPipelineKey with Debug::{to_repr}
+
+///|
+pub extend TonemappingPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend TonemappingPipelineKeyFlags with Debug::{to_repr}
+
+///|
+pub extend TonemappingPipelineKeyFlags with Eq::{not_equal, equal}
+
+///|
+pub extend TonemappingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ViewTonemappingPipeline with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

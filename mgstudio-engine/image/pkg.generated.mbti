@@ -85,6 +85,8 @@ pub(all) enum BasisContainer {
   Basis
   Ktx2Basis
 } derive(Eq)
+pub fn BasisContainer::equal(Self, Self) -> Bool
+pub fn BasisContainer::not_equal(Self, Self) -> Bool
 
 pub struct CompressedImageSaveOptions {
   format_hint : String
@@ -104,6 +106,8 @@ pub(all) enum DdsCompression {
   Bc7
   Unknown
 } derive(Eq)
+pub fn DdsCompression::equal(Self, Self) -> Bool
+pub fn DdsCompression::not_equal(Self, Self) -> Bool
 
 pub struct DynamicTextureAtlasBuilder {
   max_width : Int
@@ -120,16 +124,23 @@ pub(all) struct FileTextureError {
   error : String
   path : String
 } derive(Eq, @debug.Debug)
+pub fn FileTextureError::equal(Self, Self) -> Bool
+pub fn FileTextureError::not_equal(Self, Self) -> Bool
+pub fn FileTextureError::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Image {
   width : Int
   height : Int
   mut pixels : Bytes
   format : TextureFormat
+  texture_format_raw : UInt?
   view_format : TextureFormat?
-  sampler : ImageSampler
+  mut sampler : ImageSampler
   kind : ImageKind
   mip_level_count : Int
+  texture_dimension_raw : UInt
+  depth_or_array_layers : Int
+  mut mip_data : Array[Bytes]?
   usage_bits : Int
   mut texture_descriptor_label : String?
   mut array_layout : ImageArrayLayout?
@@ -137,17 +148,22 @@ pub(all) struct Image {
 }
 pub fn Image::array_layout(Self) -> ImageArrayLayout?
 pub fn Image::data(Self) -> Bytes
+pub fn Image::depth_or_array_layers(Self) -> Int
 pub fn Image::format(Self) -> TextureFormat
 pub fn Image::height(Self) -> Int
 pub fn Image::is_target_texture(Self) -> Bool
+pub fn Image::mip_data(Self) -> Array[Bytes]?
 pub fn Image::mip_level_count(Self) -> Int
 pub fn Image::new(Int, Int, Bytes) -> Self
 pub fn Image::new_target_texture(Int, Int, TextureFormat, TextureFormat?) -> Self
 pub fn Image::pixel_byte_len(Self) -> Int
 pub fn Image::reinterpret_stacked_2d_as_array(Self, Int) -> Bool
+pub fn Image::set_sampler(Self, ImageSampler) -> Unit
 pub fn Image::set_texture_descriptor_label(Self, String?) -> Unit
 pub fn Image::set_texture_view_dimension(Self, ImageTextureViewDimension?) -> Unit
 pub fn Image::texture_descriptor_label(Self) -> String?
+pub fn Image::texture_dimension_raw(Self) -> UInt
+pub fn Image::texture_format_raw(Self) -> UInt
 pub fn Image::texture_usage_bits(Self) -> Int
 pub fn Image::texture_view_dimension(Self) -> ImageTextureViewDimension?
 pub fn Image::view_format(Self) -> TextureFormat?
@@ -155,6 +171,7 @@ pub fn Image::width(Self) -> Int
 pub fn Image::with_added_texture_usage(Self, Int) -> Self
 pub fn Image::with_array_layout(Self, ImageArrayLayout?) -> Self
 pub fn Image::with_format(Self, TextureFormat) -> Self
+pub fn Image::with_gpu_texture_data(Self, UInt, UInt, Int, Array[Bytes]) -> Self
 pub fn Image::with_mip_level_count(Self, Int) -> Self
 pub fn Image::with_sampler(Self, ImageSampler) -> Self
 pub fn Image::with_texture_descriptor_label(Self, String?) -> Self
@@ -168,11 +185,17 @@ pub(all) enum ImageAddressMode {
   ClampToBorder
 } derive(Eq, @debug.Debug)
 pub fn ImageAddressMode::default() -> Self
+pub fn ImageAddressMode::equal(Self, Self) -> Bool
+pub fn ImageAddressMode::not_equal(Self, Self) -> Bool
+pub fn ImageAddressMode::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ImageArrayLayout {
   RowCount(Int)
   RowHeight(Int)
 } derive(Eq, @debug.Debug)
+pub fn ImageArrayLayout::equal(Self, Self) -> Bool
+pub fn ImageArrayLayout::not_equal(Self, Self) -> Bool
+pub fn ImageArrayLayout::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ImageCompareFunction {
   Never
@@ -184,6 +207,9 @@ pub(all) enum ImageCompareFunction {
   GreaterEqual
   Always
 } derive(Eq, @debug.Debug)
+pub fn ImageCompareFunction::equal(Self, Self) -> Bool
+pub fn ImageCompareFunction::not_equal(Self, Self) -> Bool
+pub fn ImageCompareFunction::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ImageContainerFormat {
   Basis
@@ -204,12 +230,17 @@ pub(all) enum ImageContainerFormat {
   Webp
   Unknown(String)
 } derive(Eq)
+pub fn ImageContainerFormat::equal(Self, Self) -> Bool
+pub fn ImageContainerFormat::not_equal(Self, Self) -> Bool
 
 pub(all) enum ImageFilterMode {
   Nearest
   Linear
 } derive(Eq, @debug.Debug)
 pub fn ImageFilterMode::default() -> Self
+pub fn ImageFilterMode::equal(Self, Self) -> Bool
+pub fn ImageFilterMode::not_equal(Self, Self) -> Bool
+pub fn ImageFilterMode::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ImageFormatSetting {
   FromExtension
@@ -217,20 +248,28 @@ pub(all) enum ImageFormatSetting {
   Guess
 } derive(Eq)
 pub fn ImageFormatSetting::default() -> Self
+pub fn ImageFormatSetting::equal(Self, Self) -> Bool
+pub fn ImageFormatSetting::not_equal(Self, Self) -> Bool
 
 pub(all) enum ImageKind {
   Data
   TargetTexture
 } derive(Eq, @debug.Debug)
+pub fn ImageKind::equal(Self, Self) -> Bool
+pub fn ImageKind::not_equal(Self, Self) -> Bool
+pub fn ImageKind::to_repr(Self) -> @debug.Repr
 
 pub struct ImageLoader {
   supported_compressed_formats : Int
 } derive(Eq, @debug.Debug)
 pub fn ImageLoader::ImageLoader() -> Self
+pub fn ImageLoader::equal(Self, Self) -> Bool
 pub fn ImageLoader::extensions(Self) -> Array[String]
 pub fn ImageLoader::new(Int) -> Self
+pub fn ImageLoader::not_equal(Self, Self) -> Bool
 pub fn ImageLoader::supported_compressed_formats(Self) -> Int
 pub fn ImageLoader::supported_formats(Self) -> Array[ImageContainerFormat]
+pub fn ImageLoader::to_repr(Self) -> @debug.Repr
 
 pub(all) struct ImageLoaderSettings {
   format : ImageFormatSetting
@@ -256,6 +295,9 @@ pub(all) enum ImageSamplerBorderColor {
   OpaqueWhite
   Zero
 } derive(Eq, @debug.Debug)
+pub fn ImageSamplerBorderColor::equal(Self, Self) -> Bool
+pub fn ImageSamplerBorderColor::not_equal(Self, Self) -> Bool
+pub fn ImageSamplerBorderColor::to_repr(Self) -> @debug.Repr
 
 pub(all) struct ImageSamplerDescriptor {
   mut label : String?
@@ -286,16 +328,23 @@ pub(all) enum ImageTextureViewDimension {
   CubeArray
   D3
 } derive(Eq, @debug.Debug)
+pub fn ImageTextureViewDimension::equal(Self, Self) -> Bool
+pub fn ImageTextureViewDimension::not_equal(Self, Self) -> Bool
+pub fn ImageTextureViewDimension::to_repr(Self) -> @debug.Repr
 
 pub struct SerializedImage {
   width : Int
   height : Int
   pixels : Bytes
   format : TextureFormat
+  texture_format_raw : UInt?
   view_format : TextureFormat?
   sampler : ImageSampler
   kind : ImageKind
   mip_level_count : Int
+  texture_dimension_raw : UInt
+  depth_or_array_layers : Int
+  mip_data : Array[Bytes]?
   usage_bits : Int
   array_layout : ImageArrayLayout?
   texture_view_dimension : ImageTextureViewDimension?
@@ -339,8 +388,10 @@ pub(all) enum TextureFormat {
   Rg16Float
 } derive(Eq, @debug.Debug)
 pub fn TextureFormat::default() -> Self
+pub fn TextureFormat::equal(Self, Self) -> Bool
+pub fn TextureFormat::not_equal(Self, Self) -> Bool
+pub fn TextureFormat::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

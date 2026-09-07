@@ -69,7 +69,7 @@ pub struct Skybox {
 
 ///|
 pub fn Skybox::Skybox() -> Skybox {
-  { image: None, brightness: 0.0F, rotation: @math.Quat::identity() }
+  { image: None, brightness: 0.0F, rotation: @math.Quat::identity(), }
 }
 
 ///|
@@ -77,7 +77,7 @@ pub fn Skybox::new(
   image : @asset.Handle[@asset.Image],
   brightness : Float,
 ) -> Skybox {
-  { ..Skybox(), image: Some(image), brightness }
+  { ..Skybox(), image: Some(image), brightness, }
 }
 
 ///|
@@ -125,3 +125,12 @@ pub fn automatically_add_parallax_correction_components(
     commands.entity(entity).insert_component(ParallaxCorrection::default())
   })
 }
+
+///|
+pub extend Skybox with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Skybox with @json.FromJson::{from_json}
+
+///|
+pub extend Skybox with ToJson::{to_json}

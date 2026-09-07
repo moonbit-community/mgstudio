@@ -27,4 +27,3 @@ pub impl @ecs.Component for StatusLabel
 // Type aliases
 
 // Traits
-

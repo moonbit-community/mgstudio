@@ -90,7 +90,7 @@ fn setup(
               0.0F,
               float_from_int(z),
             ),
-            MaterialSlot::{ index: idx },
+            MaterialSlot::{ index: idx, },
           ),
         ),
       )

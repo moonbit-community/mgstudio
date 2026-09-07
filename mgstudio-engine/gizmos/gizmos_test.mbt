@@ -34,7 +34,7 @@ struct TestRoundGizmos {}
 ///|
 #warnings("-unnecessary_annotation")
 fn TestRoundGizmos::TestRoundGizmos() -> TestRoundGizmos {
-  TestRoundGizmos::{  }
+  TestRoundGizmos::{ }
 }
 
 ///|
@@ -108,7 +108,7 @@ test "custom gizmo groups expose config through store and system param" {
           TestRoundGizmos::TestRoundGizmos(),
         )
         let current = config_ref.val
-        config_ref.val = { ..current, line: { ..current.line, width: 7.0F } }
+        config_ref.val = { ..current, line: { ..current.line, width: 7.0F, }, }
       })
     None => abort("Missing GizmoConfigStore resource in test")
   }

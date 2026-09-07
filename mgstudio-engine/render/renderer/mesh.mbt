@@ -298,3 +298,9 @@ pub fn update_mesh3d_xyznuvrgba(
 }
 
 ///|
+
+///|
+pub extend HostGpuMeshInfo with Debug::{to_repr}
+
+///|
+pub extend HostGpuMeshInfo with Eq::{not_equal, equal}

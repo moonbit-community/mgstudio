@@ -37,4 +37,3 @@ pub struct WithTwoDerivatives[T] {
 // Type aliases
 
 // Traits
-

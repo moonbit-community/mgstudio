@@ -23,7 +23,7 @@ pub struct URect {
 
 ///|
 pub fn URect::new(min : @math.UVec2, max : @math.UVec2) -> URect {
-  { min, max }
+  { min, max, }
 }
 
 ///|
@@ -46,3 +46,9 @@ pub impl @json.FromJson for URect with fn from_json(json, path) {
   let (min, max) : (@math.UVec2, @math.UVec2) = @json.from_json(json, path~)
   URect::new(min, max)
 }
+
+///|
+pub extend URect with @json.FromJson::{from_json}
+
+///|
+pub extend URect with ToJson::{to_json}

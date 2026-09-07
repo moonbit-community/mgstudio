@@ -54,7 +54,7 @@ pub fn PreparedScreenshotToScreenPipeline::new(
   format_raw : UInt,
   pipeline : @render_resource.RenderPipeline,
 ) -> PreparedScreenshotToScreenPipeline {
-  { format_raw, pipeline }
+  { format_raw, pipeline, }
 }
 
 ///|
@@ -640,7 +640,7 @@ fn screenshot_read_texture_sync(
   buffer.release()
   cmd.release()
   encoder.release()
-  Some({ id: 0, width, height, pixels })
+  Some({ id: 0, width, height, pixels, })
 }
 
 ///|
@@ -879,7 +879,7 @@ pub fn screenshot_capture_surface_target_request(
   guard screenshot_surface_target_id_is_valid(target_id) else { return 0 }
   guard render_context_for_world(world) is Some(_) else { return 0 }
   let capture_id = next_screenshot_capture_id(state)
-  state.pending_surface_screenshot_captures.push({ id: capture_id, target_id })
+  state.pending_surface_screenshot_captures.push({ id: capture_id, target_id, })
   screenshot_debug_log(
     "request surface capture id=\{capture_id}, target=\{target_id}",
   )
@@ -964,7 +964,7 @@ pub fn screenshot_texture_refs(
   guard render_context_for_world(world) is Some(backend) else { return [] }
   let refs : Array[ScreenshotTextureRef] = []
   for texture in backend.texture_resources.state.val.textures {
-    refs.push({ id: texture.id, width: texture.width, height: texture.height })
+    refs.push({ id: texture.id, width: texture.width, height: texture.height, })
   }
   refs
 }

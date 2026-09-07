@@ -62,7 +62,7 @@ fn[T] message_queue_resource_key(
   id : Int,
   debug_name : String,
 ) -> ResourceKey[Messages[T]] {
-  { id, debug_name, access: resource_access_ops_new(id) }
+  { id, debug_name, access: resource_access_ops_new(id), }
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn[T] MessageQueueState::clear(self : MessageQueueState[T]) -> Unit {
 
 ///|
 pub fn[T] Messages::new() -> Messages[T] {
-  { state: MessageQueueState::new() }
+  { state: MessageQueueState::new(), }
 }
 
 ///|
@@ -213,7 +213,7 @@ pub fn[T] Messages::clear(self : Messages[T]) -> Unit {
 
 ///|
 pub fn[T] MessageCursor::MessageCursor() -> MessageCursor[T] {
-  { last_message_count: 0 }
+  { last_message_count: 0, }
 }
 
 ///|
@@ -312,7 +312,7 @@ let message_registry_resource_key : ResourceKey[MessageRegistryState] = register
 fn world_message_registry(world : World) -> MessageRegistryState {
   match world.resource(message_registry_resource_key).get() {
     Some(registry) => registry
-    None => { ids: [] }
+    None => { ids: [], }
   }
 }
 
@@ -433,7 +433,7 @@ pub fn[T] Messages::get_cursor(self : Messages[T]) -> MessageCursor[T] {
 
 ///|
 pub fn[T] Messages::get_cursor_current(self : Messages[T]) -> MessageCursor[T] {
-  { last_message_count: self.state.message_count }
+  { last_message_count: self.state.message_count, }
 }
 
 ///|
@@ -544,7 +544,7 @@ pub fn[T] World::message_reader(
   if !self.contains_message(key) {
     queue_missing_abort(key)
   }
-  { world: self, key, cursor }
+  { world: self, key, cursor, }
 }
 
 ///|
@@ -556,7 +556,7 @@ pub fn[T] World::message_mutator(
   if !self.contains_message(key) {
     queue_missing_abort(key)
   }
-  { world: self, key, cursor }
+  { world: self, key, cursor, }
 }
 
 ///|
@@ -567,7 +567,7 @@ pub fn[T] World::message_writer(
   if !self.contains_message(key) {
     queue_missing_abort(key)
   }
-  { world: self, key }
+  { world: self, key, }
 }
 
 ///|
@@ -659,3 +659,6 @@ pub fn[T : Default] MessageWriter::write_default(
 ) -> Int {
   self.write(T::default())
 }
+
+///|
+pub extend MessageCursor with Default::{default}

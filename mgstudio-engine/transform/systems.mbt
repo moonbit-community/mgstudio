@@ -102,7 +102,7 @@ priv struct TransformPropagationScratch {
 
 ///|
 fn transform_propagation_scratch_default() -> TransformPropagationScratch {
-  { dense_stack: [], table_columns: [] }
+  { dense_stack: [], table_columns: [], }
 }
 
 ///|

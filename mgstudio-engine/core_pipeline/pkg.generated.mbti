@@ -106,6 +106,9 @@ pub(all) enum Core2dSystems {
   EarlyPostProcess
   PostProcess
 } derive(Eq, @debug.Debug)
+pub fn Core2dSystems::equal(Self, Self) -> Bool
+pub fn Core2dSystems::not_equal(Self, Self) -> Bool
+pub fn Core2dSystems::to_repr(Self) -> @debug.Repr
 
 pub struct Core3d {
 }
@@ -118,10 +121,19 @@ pub(all) enum Core3dSystems {
   EarlyPostProcess
   PostProcess
 } derive(Eq, @debug.Debug)
+pub fn Core3dSystems::equal(Self, Self) -> Bool
+pub fn Core3dSystems::not_equal(Self, Self) -> Bool
+pub fn Core3dSystems::to_repr(Self) -> @debug.Repr
 
 pub struct CorePipelinePlugin {
 }
 pub fn CorePipelinePlugin::CorePipelinePlugin() -> Self
+pub fn CorePipelinePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CorePipelinePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CorePipelinePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CorePipelinePlugin::is_unique(Self) -> Bool
+pub fn CorePipelinePlugin::name(Self) -> String
+pub fn CorePipelinePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CorePipelinePlugin
 
 pub struct FullscreenMaterialBindGroupState {
@@ -138,11 +150,18 @@ pub struct FullscreenMaterialPipelineState {
 }
 pub fn FullscreenMaterialPipelineState::FullscreenMaterialPipelineState() -> Self
 pub fn FullscreenMaterialPipelineState::new(has_bind_group_layout? : Bool, has_sampler? : Bool, ldr_pipeline_id? : Int, hdr_pipeline_id? : Int) -> Self
+pub fn FullscreenMaterialPipelineState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for FullscreenMaterialPipelineState
 
 pub struct FullscreenMaterialPlugin {
 }
 pub fn FullscreenMaterialPlugin::FullscreenMaterialPlugin() -> Self
+pub fn FullscreenMaterialPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FullscreenMaterialPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FullscreenMaterialPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FullscreenMaterialPlugin::is_unique(Self) -> Bool
+pub fn FullscreenMaterialPlugin::name(Self) -> String
+pub fn FullscreenMaterialPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FullscreenMaterialPlugin
 
 pub struct FullscreenMaterialPrepareViewState {
@@ -172,4 +191,3 @@ pub using @light {type Skybox}
 pub using @tonemapping {type TonemappingLuts}
 
 // Traits
-

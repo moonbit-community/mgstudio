@@ -41,7 +41,7 @@ impl @app.Resource for LightStats with fn resource() {
 
 ///|
 fn LightStats::LightStats() -> LightStats {
-  { print_timer: 0.0F }
+  { print_timer: 0.0F, }
 }
 
 ///|
@@ -176,10 +176,10 @@ fn print_light_count(
 ) -> Unit {
   let next_timer = stats.get().print_timer + time.get().delta_secs()
   if next_timer < 1.0F {
-    stats.set({ print_timer: next_timer })
+    stats.set({ print_timer: next_timer, })
     return
   }
-  stats.set({ print_timer: next_timer - 1.0F })
+  stats.set({ print_timer: next_timer - 1.0F, })
   println("Lights: \{lights.count()}")
 }
 

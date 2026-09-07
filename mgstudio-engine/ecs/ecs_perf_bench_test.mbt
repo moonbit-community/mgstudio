@@ -103,27 +103,27 @@ fn ecs_bench_ensure_sparse_tag_metadata_registered() -> Unit {
 
 ///|
 fn ecs_bench_make_position(index : Int) -> BenchPosition {
-  { x: index, y: index + 1 }
+  { x: index, y: index + 1, }
 }
 
 ///|
 fn ecs_bench_make_velocity(index : Int) -> BenchVelocity {
-  { dx: index + 2, dy: index + 3 }
+  { dx: index + 2, dy: index + 3, }
 }
 
 ///|
 fn ecs_bench_make_health(index : Int) -> BenchHealth {
-  { hp: 100 - index % 13 }
+  { hp: 100 - index % 13, }
 }
 
 ///|
 fn ecs_bench_make_mass(index : Int) -> BenchMass {
-  { value: 1 + index % 7 }
+  { value: 1 + index % 7, }
 }
 
 ///|
 fn ecs_bench_make_sparse_tag(index : Int) -> BenchSparseTag {
-  { id: index }
+  { id: index, }
 }
 
 ///|

@@ -86,7 +86,7 @@ fn setup(
       (
         @camera_components2d.Camera2d::Camera2d(),
         @camera_camera.Camera::Camera().with_viewport(viewport),
-        MainCamera::{  },
+        MainCamera::{ },
       ),
     ),
   )

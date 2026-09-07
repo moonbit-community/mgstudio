@@ -87,3 +87,6 @@ test "ecs change locations: default omits storage and opt-in records caller" {
     content="true",
   )
 }
+
+///|
+pub extend ChangeLocationMarker with Component::{component}

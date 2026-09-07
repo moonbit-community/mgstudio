@@ -72,6 +72,7 @@ pub struct GltfExtras {
   value : String
 }
 pub fn GltfExtras::as_str(Self) -> String
+pub fn GltfExtras::component() -> @ecs.ComponentKey[Self]
 pub fn GltfExtras::new(String) -> Self
 pub impl @ecs.Component for GltfExtras
 
@@ -79,6 +80,7 @@ pub struct GltfMaterialExtras {
   value : String
 }
 pub fn GltfMaterialExtras::as_str(Self) -> String
+pub fn GltfMaterialExtras::component() -> @ecs.ComponentKey[Self]
 pub fn GltfMaterialExtras::new(String) -> Self
 pub impl @ecs.Component for GltfMaterialExtras
 
@@ -86,6 +88,7 @@ pub struct GltfMaterialName {
   name : String
 }
 pub fn GltfMaterialName::as_str(Self) -> String
+pub fn GltfMaterialName::component() -> @ecs.ComponentKey[Self]
 pub fn GltfMaterialName::new(String) -> Self
 pub impl @ecs.Component for GltfMaterialName
 
@@ -93,12 +96,14 @@ pub struct GltfMeshExtras {
   value : String
 }
 pub fn GltfMeshExtras::as_str(Self) -> String
+pub fn GltfMeshExtras::component() -> @ecs.ComponentKey[Self]
 pub fn GltfMeshExtras::new(String) -> Self
 pub impl @ecs.Component for GltfMeshExtras
 
 pub struct GltfMeshIndex {
   mesh_index : Int
 }
+pub fn GltfMeshIndex::component() -> @ecs.ComponentKey[Self]
 pub fn GltfMeshIndex::index(Self) -> Int
 pub fn GltfMeshIndex::new(Int) -> Self
 pub impl @ecs.Component for GltfMeshIndex
@@ -107,12 +112,14 @@ pub struct GltfMeshName {
   name : String
 }
 pub fn GltfMeshName::as_str(Self) -> String
+pub fn GltfMeshName::component() -> @ecs.ComponentKey[Self]
 pub fn GltfMeshName::new(String) -> Self
 pub impl @ecs.Component for GltfMeshName
 
 pub struct GltfNodeIndex {
   node_index : Int
 }
+pub fn GltfNodeIndex::component() -> @ecs.ComponentKey[Self]
 pub fn GltfNodeIndex::index(Self) -> Int
 pub fn GltfNodeIndex::new(Int) -> Self
 pub impl @ecs.Component for GltfNodeIndex
@@ -121,6 +128,7 @@ pub struct GltfPrimitiveIndex {
   mesh_index : Int
   primitive_index : Int
 }
+pub fn GltfPrimitiveIndex::component() -> @ecs.ComponentKey[Self]
 pub fn GltfPrimitiveIndex::mesh_index(Self) -> Int
 pub fn GltfPrimitiveIndex::new(Int, Int) -> Self
 pub fn GltfPrimitiveIndex::primitive_index(Self) -> Int
@@ -130,12 +138,14 @@ pub struct GltfSceneExtras {
   value : String
 }
 pub fn GltfSceneExtras::as_str(Self) -> String
+pub fn GltfSceneExtras::component() -> @ecs.ComponentKey[Self]
 pub fn GltfSceneExtras::new(String) -> Self
 pub impl @ecs.Component for GltfSceneExtras
 
 pub struct GltfSceneIndex {
   scene_index : Int
 }
+pub fn GltfSceneIndex::component() -> @ecs.ComponentKey[Self]
 pub fn GltfSceneIndex::index(Self) -> Int
 pub fn GltfSceneIndex::new(Int) -> Self
 pub impl @ecs.Component for GltfSceneIndex
@@ -143,8 +153,11 @@ pub impl @ecs.Component for GltfSceneIndex
 pub struct GltfSkinIndex {
   index : Int
 }
+pub fn GltfSkinIndex::component() -> @ecs.ComponentKey[Self]
+pub fn GltfSkinIndex::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GltfSkinIndex::index(Self) -> Int
 pub fn GltfSkinIndex::new(Int) -> Self
+pub fn GltfSkinIndex::to_json(Self) -> Json
 pub impl @ecs.Component for GltfSkinIndex
 pub impl ToJson for GltfSkinIndex
 pub impl @json.FromJson for GltfSkinIndex
@@ -152,4 +165,3 @@ pub impl @json.FromJson for GltfSkinIndex
 // Type aliases
 
 // Traits
-

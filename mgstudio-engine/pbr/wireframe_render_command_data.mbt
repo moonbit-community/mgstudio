@@ -21,7 +21,7 @@ pub struct Wireframe3dThinImmediates {
 pub fn Wireframe3dThinImmediates::from_material(
   material : RenderWireframeMaterial,
 ) -> Wireframe3dThinImmediates {
-  { color: material.color }
+  { color: material.color, }
 }
 
 ///|
@@ -195,7 +195,7 @@ pub fn WireframeVertexPullParams::new(
   vertex_stride_u32s : UInt,
   position_offset_u32s : UInt,
 ) -> WireframeVertexPullParams {
-  { index_offset, vertex_stride_u32s, position_offset_u32s }
+  { index_offset, vertex_stride_u32s, position_offset_u32s, }
 }
 
 ///|
@@ -247,7 +247,7 @@ pub fn DrawWireframeMeshPulledDirectRange::new(
   batch_start : Int,
   batch_end : Int,
 ) -> DrawWireframeMeshPulledDirectRange {
-  { first_vertex, vertex_end, batch_start, batch_end }
+  { first_vertex, vertex_end, batch_start, batch_end, }
 }
 
 ///|
@@ -567,3 +567,27 @@ pub fn wireframe_3d_phase_render_command_plans(
   }
   plans
 }
+
+///|
+pub extend DrawWireframeMeshPulledDirectRange with Debug::{to_repr}
+
+///|
+pub extend DrawWireframeMeshPulledDirectRange with Eq::{not_equal, equal}
+
+///|
+pub extend DrawWireframeMeshPulledIndirectPlan with Debug::{to_repr}
+
+///|
+pub extend DrawWireframeMeshPulledIndirectPlan with Eq::{not_equal, equal}
+
+///|
+pub extend Wireframe3dRenderCommandKind with Debug::{to_repr}
+
+///|
+pub extend Wireframe3dRenderCommandKind with Eq::{not_equal, equal}
+
+///|
+pub extend WireframeVertexPullParams with Debug::{to_repr}
+
+///|
+pub extend WireframeVertexPullParams with Eq::{not_equal, equal}

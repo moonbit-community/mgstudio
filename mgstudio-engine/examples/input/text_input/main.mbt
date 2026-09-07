@@ -102,14 +102,14 @@ fn setup_scene(world : @ecs.World) -> Unit {
     world, root, "IME Active:  false\n", ui_font,
   )
   let ime_buffer = spawn_ui_text_line(world, root, "IME Buffer:  \n", ui_font)
-  status_text_handles_ref.val = Some({ ime_enabled, ime_active, ime_buffer })
+  status_text_handles_ref.val = Some({ ime_enabled, ime_active, ime_buffer, })
 
   let edit_handle = @sprite.Text2dBundle::new(
     @sprite.Text2d::new(""),
     edit_font,
     @transform.Transform::identity(),
   ).spawn()
-  edit_text_state_ref.val = Some({ handle: edit_handle, font: edit_font })
+  edit_text_state_ref.val = Some({ handle: edit_handle, font: edit_font, })
   bubble_lines_ref.val.clear()
 }
 
@@ -295,7 +295,11 @@ fn bubbling_text_system(world : @ecs.World) -> Unit {
       bubble_line.handle,
       @transform.Transform::from_xyz(0.0F, next_y, 0.0F),
     )
-    next_lines.push({ handle: bubble_line.handle, timer: next_timer, y: next_y })
+    next_lines.push({
+      handle: bubble_line.handle,
+      timer: next_timer,
+      y: next_y,
+    })
   }
   bubble_lines_ref.val = next_lines
 }

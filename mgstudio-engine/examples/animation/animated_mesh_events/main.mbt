@@ -114,7 +114,7 @@ pub impl @ecs.TriggerEvent for StepEvent with fn set_observer_entity(
   event_ref,
   entity,
 ) {
-  { ..event_ref, observer_entity: Some(entity) }
+  { ..event_ref, observer_entity: Some(entity), }
 }
 
 ///|
@@ -129,7 +129,7 @@ pub impl @ecs.TriggerEvent for StepEvent with fn debug_name() {
 
 ///|
 fn StepEvent::new(phase : Float) -> StepEvent {
-  { observer_entity: None, phase }
+  { observer_entity: None, phase, }
 }
 
 ///|

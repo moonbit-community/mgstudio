@@ -24,6 +24,8 @@ pub fn shader_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn shader_record_asset_path(@ecs.World, String, @asset.Handle[Shader]) -> Unit
 
+pub fn shader_runtime_compile_handle(@ecs.World, @asset.Handle[Shader], String, Array[ShaderDefVal]) -> String? raise ShaderCacheError
+
 pub fn shader_runtime_compile_source(@ecs.World, String, Array[ShaderDefVal]) -> String? raise ShaderCacheError
 
 pub fn shader_runtime_compile_wesl_source(@ecs.World, String, Array[ShaderDefVal]) -> String? raise ShaderCacheError
@@ -56,6 +58,8 @@ pub(all) struct ComposableModuleDescriptor {
   additional_imports : Array[@contract.ImportDefinition]
   shader_defs : @hashmap.HashMap[String, @contract.ShaderDefValue]
 } derive(Eq)
+pub fn ComposableModuleDescriptor::equal(Self, Self) -> Bool
+pub fn ComposableModuleDescriptor::not_equal(Self, Self) -> Bool
 
 pub(all) struct NagaModuleDescriptor {
   source : String
@@ -64,6 +68,8 @@ pub(all) struct NagaModuleDescriptor {
   shader_defs : @hashmap.HashMap[String, @contract.ShaderDefValue]
   additional_imports : Array[@contract.ImportDefinition]
 } derive(Eq)
+pub fn NagaModuleDescriptor::equal(Self, Self) -> Bool
+pub fn NagaModuleDescriptor::not_equal(Self, Self) -> Bool
 
 pub(all) struct Shader {
   path : String
@@ -75,6 +81,9 @@ pub(all) struct Shader {
   file_dependencies : Array[@asset.Handle[Shader]]
   validate_shader : ValidateShader
 }
+pub fn Shader::asset_as_image(Self) -> @image.Image?
+pub fn Shader::asset_debug_name() -> String
+pub fn Shader::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn Shader::composable_module_descriptor(Self) -> ComposableModuleDescriptor
 pub fn Shader::from_glsl(String, ShaderStage, String) -> Self
 pub fn Shader::from_spirv(Bytes, String) -> Self
@@ -86,6 +95,7 @@ pub fn Shader::new(String) -> Self
 pub impl @asset.Asset for Shader
 
 type ShaderAssetPaths
+pub fn ShaderAssetPaths::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ShaderAssetPaths
 
 pub struct ShaderCache[ShaderModule, RenderDevice] {
@@ -108,6 +118,9 @@ pub(all) enum ShaderCacheSource {
   SpirV(Bytes)
   Wgsl(String)
 } derive(Eq, @debug.Debug)
+pub fn ShaderCacheSource::equal(Self, Self) -> Bool
+pub fn ShaderCacheSource::not_equal(Self, Self) -> Bool
+pub fn ShaderCacheSource::to_repr(Self) -> @debug.Repr
 
 type ShaderData[ShaderModule, ShaderId]
 pub fn[ShaderModule, ShaderId : Hash + Eq] ShaderData::ShaderData() -> Self[ShaderModule, ShaderId]
@@ -125,20 +138,34 @@ pub(all) enum ShaderDefVal {
   Bool(String, Bool)
   Int(String, Int)
   UInt(String, UInt)
+  String(String, String)
 } derive(Eq, Hash, @debug.Debug)
+pub fn ShaderDefVal::equal(Self, Self) -> Bool
+pub fn ShaderDefVal::hash(Self) -> Int
+pub fn ShaderDefVal::hash_combine(Self, Hasher) -> Unit
 pub fn ShaderDefVal::name(Self) -> String
+pub fn ShaderDefVal::not_equal(Self, Self) -> Bool
+pub fn ShaderDefVal::to_repr(Self) -> @debug.Repr
 pub fn ShaderDefVal::value_as_string(Self) -> String
 
 pub(all) enum ShaderImport {
   AssetPath(String)
   Custom(String)
 } derive(Eq, Hash, @debug.Debug)
+pub fn ShaderImport::equal(Self, Self) -> Bool
+pub fn ShaderImport::hash(Self) -> Int
+pub fn ShaderImport::hash_combine(Self, Hasher) -> Unit
 pub fn ShaderImport::module_name(Self) -> String
+pub fn ShaderImport::not_equal(Self, Self) -> Bool
+pub fn ShaderImport::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ShaderLanguage {
   Wgsl
   Glsl
 } derive(Eq, @debug.Debug)
+pub fn ShaderLanguage::equal(Self, Self) -> Bool
+pub fn ShaderLanguage::not_equal(Self, Self) -> Bool
+pub fn ShaderLanguage::to_repr(Self) -> @debug.Repr
 
 pub struct ShaderLoader {
 }
@@ -150,6 +177,12 @@ pub fn ShaderLoader::load_from_bytes(Self, @asset.AssetServer, String, Bytes, Sh
 pub struct ShaderPlugin {
 }
 pub fn ShaderPlugin::ShaderPlugin() -> Self
+pub fn ShaderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ShaderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ShaderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ShaderPlugin::is_unique(Self) -> Bool
+pub fn ShaderPlugin::name(Self) -> String
+pub fn ShaderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ShaderPlugin
 
 pub(all) enum ShaderRef {
@@ -163,29 +196,44 @@ pub(all) struct ShaderResolver {
   module_path_to_asset_id : @hashmap.HashMap[@moon_wesl.ModulePath, @asset.AssetId[Shader]]
   shaders : @hashmap.HashMap[Int, Shader]
 }
+pub fn ShaderResolver::display_name(Self, @moon_wesl.ModulePath) -> String?
+pub fn ShaderResolver::resolve_module(Self, @moon_wesl.ModulePath) -> @moon_wesl.TranslationUnit raise @moon_wesl.ResolveError
+pub fn ShaderResolver::resolve_source(Self, @moon_wesl.ModulePath) -> String raise @moon_wesl.ResolveError
 pub impl @moon_wesl.Resolver for ShaderResolver
 
 pub(all) struct ShaderRuntimeCache {
   cache : ShaderCache[String, Unit]
+  mut embedded_import_generation : Int
+  mut embedded_import_module_paths : @hashmap.HashMap[String, String]
 }
+pub fn ShaderRuntimeCache::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ShaderRuntimeCache
 
 pub(all) struct ShaderSettings {
   shader_defs : Array[ShaderDefVal]
 } derive(Eq, @debug.Debug)
 pub fn ShaderSettings::ShaderSettings() -> Self
+pub fn ShaderSettings::equal(Self, Self) -> Bool
+pub fn ShaderSettings::not_equal(Self, Self) -> Bool
+pub fn ShaderSettings::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ShaderStage {
   Vertex
   Fragment
   Compute
 } derive(Eq, @debug.Debug)
+pub fn ShaderStage::equal(Self, Self) -> Bool
+pub fn ShaderStage::not_equal(Self, Self) -> Bool
+pub fn ShaderStage::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ShaderType {
   Wgsl
   GlslVertex
   GlslFragment
 } derive(Eq, @debug.Debug)
+pub fn ShaderType::equal(Self, Self) -> Bool
+pub fn ShaderType::not_equal(Self, Self) -> Bool
+pub fn ShaderType::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Source {
   Wgsl(String)
@@ -202,9 +250,11 @@ pub(all) enum ValidateShader {
   Enabled
 } derive(Eq, @debug.Debug)
 pub fn ValidateShader::default() -> Self
+pub fn ValidateShader::equal(Self, Self) -> Bool
+pub fn ValidateShader::not_equal(Self, Self) -> Bool
+pub fn ValidateShader::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub type CachedPipelineId = Int
 
 // Traits
-

@@ -46,3 +46,12 @@ pub impl ToJson for ScissorRect with fn to_json(self) {
 pub impl @json.FromJson for ScissorRect with fn from_json(json, path) {
   ScissorRect::new(@json.from_json(json, path~))
 }
+
+///|
+pub extend ScissorRect with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ScissorRect with @json.FromJson::{from_json}
+
+///|
+pub extend ScissorRect with ToJson::{to_json}

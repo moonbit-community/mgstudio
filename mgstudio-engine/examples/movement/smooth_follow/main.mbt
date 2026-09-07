@@ -154,7 +154,7 @@ fn setup(
             ),
           ),
         ),
-        TargetSphere::{  },
+        TargetSphere::{ },
       ),
     ),
   )
@@ -173,7 +173,7 @@ fn setup(
           ),
         ),
         @transform.Transform::from_xyz(0.0F, -2.0F, 0.0F),
-        FollowingSphere::{  },
+        FollowingSphere::{ },
       ),
     ),
   )
@@ -201,9 +201,9 @@ fn setup(
     ),
   )
 
-  commands.insert_resource(TargetSphereSpeed::{ value: 5.0F })
-  commands.insert_resource(DecayRate::{ value: 2.0F })
-  commands.insert_resource(TargetPosition::{ value: @math.Vec3::zero() })
+  commands.insert_resource(TargetSphereSpeed::{ value: 5.0F, })
+  commands.insert_resource(DecayRate::{ value: 2.0F, })
+  commands.insert_resource(TargetPosition::{ value: @math.Vec3::zero(), })
   commands.insert_resource(RandomSource::{
     rng: @random.Rand::chacha8(seed=b"bevyfollow68941654987813521seedx"),
   })

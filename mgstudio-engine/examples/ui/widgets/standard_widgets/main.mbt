@@ -85,7 +85,7 @@ fn setup(
   commands : @app.Commands,
   asset_server : @app.Res[@asset.AssetServer],
 ) -> Unit {
-  commands.insert_resource(WidgetState::{ enabled: true, slider: 0.5F })
+  commands.insert_resource(WidgetState::{ enabled: true, slider: 0.5F, })
   commands.spawn(
     (@camera_components2d.Camera2d::Camera2d(), @camera_camera.Camera::Camera()),
   )
@@ -109,7 +109,7 @@ fn setup(
   let toggle_button = commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      ToggleButton::{  },
+      ToggleButton::{ },
       @ui.Button::Button(),
       @ui.Node::Node()
       .with_width(Px(220.0F))
@@ -124,7 +124,7 @@ fn setup(
   commands.spawn(
     (
       @hierarchy.Parent::new(toggle_button),
-      ToggleLabel::{  },
+      ToggleLabel::{ },
       @text.Text::new("Enabled"),
       @text.TextFont::TextFont().with_font(font).with_font_size(20.0F),
       @text.TextColor::new(@color.Color::white()),
@@ -135,7 +135,7 @@ fn setup(
   let slider = commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      WidgetSlider::{  },
+      WidgetSlider::{ },
       @ui.Node::Node()
       .with_width(Px(300.0F))
       .with_height(Px(20.0F))
@@ -147,7 +147,7 @@ fn setup(
   commands.spawn(
     (
       @hierarchy.Parent::new(slider),
-      WidgetSliderFill::{  },
+      WidgetSliderFill::{ },
       @ui.Node::Node().with_width(Percent(50.0F)).with_height(Percent(100.0F)),
       @ui.BackgroundColor::new(@color.Color::srgb(0.32F, 0.72F, 0.32F)),
     ),

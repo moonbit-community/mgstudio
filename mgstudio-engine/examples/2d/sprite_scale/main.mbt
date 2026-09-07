@@ -245,7 +245,7 @@ fn setup_texture_atlas(
   let gabe = asset_server
     .get()
     .load("textures/rpg/chars/gabe/gabe-idle-run.png")
-  let animation_indices = AnimationIndices::{ first: 0, last: 6 }
+  let animation_indices = AnimationIndices::{ first: 0, last: 6, }
   let gabe_atlas = @asset.TextureAtlas::new(
     texture_atlas_layouts
     .peek()
@@ -264,7 +264,7 @@ fn setup_texture_atlas(
       image_mode: Auto,
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -276,7 +276,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillCenter),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -288,7 +288,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillStart),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -300,7 +300,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillEnd),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(50.0F, 120.0F),
@@ -312,7 +312,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillCenter),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(50.0F, 120.0F),
@@ -324,7 +324,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillStart),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(50.0F, 120.0F),
@@ -336,7 +336,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FillEnd),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -348,7 +348,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FitCenter),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -360,7 +360,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FitStart),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
     {
       size: @math.Vec2::new(120.0F, 50.0F),
@@ -372,7 +372,7 @@ fn setup_texture_atlas(
       image_mode: Scale(FitEnd),
       atlas: gabe_atlas,
       indices: animation_indices,
-      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating) },
+      timer: { timer: @time.Timer::from_seconds(0.1F, Repeating), },
     },
   ]
 

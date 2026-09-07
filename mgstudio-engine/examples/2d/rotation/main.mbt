@@ -166,7 +166,7 @@ fn setup(
     commands.spawn(
       (
         @sprite.Sprite::from_image(ship_handle),
-        Player::{ movement_speed: 500.0F, rotation_speed: 6.28318530718F },
+        Player::{ movement_speed: 500.0F, rotation_speed: 6.28318530718F, },
       ),
     ),
   )
@@ -176,7 +176,7 @@ fn setup(
       (
         @sprite.Sprite::from_image(enemy_a_handle),
         @transform.Transform::from_xyz(-horizontal_margin, 0.0F, 0.0F),
-        SnapToPlayer::{  },
+        SnapToPlayer::{ },
       ),
     ),
   )
@@ -185,7 +185,7 @@ fn setup(
       (
         @sprite.Sprite::from_image(enemy_a_handle),
         @transform.Transform::from_xyz(0.0F, -vertical_margin, 0.0F),
-        SnapToPlayer::{  },
+        SnapToPlayer::{ },
       ),
     ),
   )
@@ -195,7 +195,7 @@ fn setup(
       (
         @sprite.Sprite::from_image(enemy_b_handle),
         @transform.Transform::from_xyz(horizontal_margin, 0.0F, 0.0F),
-        RotateToPlayer::{ rotation_speed: 0.78539816339F },
+        RotateToPlayer::{ rotation_speed: 0.78539816339F, },
       ),
     ),
   )
@@ -204,7 +204,7 @@ fn setup(
       (
         @sprite.Sprite::from_image(enemy_b_handle),
         @transform.Transform::from_xyz(0.0F, vertical_margin, 0.0F),
-        RotateToPlayer::{ rotation_speed: 1.57079632679F },
+        RotateToPlayer::{ rotation_speed: 1.57079632679F, },
       ),
     ),
   )

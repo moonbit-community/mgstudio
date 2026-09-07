@@ -52,3 +52,9 @@ pub fn BloomSettingsUniform::from_settings(
 pub fn bloom_is_anamorphic(settings : Bloom) -> Bool {
   settings.scale.x > settings.scale.y
 }
+
+///|
+pub extend BloomSettingsUniform with @json.FromJson::{from_json}
+
+///|
+pub extend BloomSettingsUniform with ToJson::{to_json}

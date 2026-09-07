@@ -25,7 +25,10 @@ pub(all) struct DepthOfField {
   mut max_depth : Float
 } derive(ToJson, @json.FromJson)
 pub fn DepthOfField::DepthOfField() -> Self
+pub fn DepthOfField::component() -> @ecs.ComponentKey[Self]
+pub fn DepthOfField::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DepthOfField::from_physical_camera(@camera.PhysicalCameraParameters) -> Self
+pub fn DepthOfField::to_json(Self) -> Json
 pub impl @ecs.Component for DepthOfField
 
 pub(all) enum DepthOfFieldMode {
@@ -33,6 +36,11 @@ pub(all) enum DepthOfFieldMode {
   Gaussian
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn DepthOfFieldMode::default() -> Self
+pub fn DepthOfFieldMode::equal(Self, Self) -> Bool
+pub fn DepthOfFieldMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DepthOfFieldMode::not_equal(Self, Self) -> Bool
+pub fn DepthOfFieldMode::to_json(Self) -> Json
+pub fn DepthOfFieldMode::to_repr(Self) -> @debug.Repr
 
 pub struct DepthOfFieldUniform {
   mode : DepthOfFieldMode
@@ -43,7 +51,9 @@ pub struct DepthOfFieldUniform {
   max_depth : Float
   coc_scale_factor : Float
 } derive(ToJson, @json.FromJson)
+pub fn DepthOfFieldUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DepthOfFieldUniform::from_settings(DepthOfField) -> Self
+pub fn DepthOfFieldUniform::to_json(Self) -> Json
 
 // Type aliases
 

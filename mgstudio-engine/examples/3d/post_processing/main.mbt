@@ -152,7 +152,7 @@ fn help_text_content() -> String {
     "Vignette roundness: \{float_text(settings.vignette_roundness)}",
     "Vignette edge compensation: \{float_text(settings.vignette_edge_compensation)}",
   ]
-  let text = StringBuilder::new()
+  let text = StringBuilder()
   for i in 0..<SETTING_COUNT {
     if i == settings.selected {
       text.write_string("> ")

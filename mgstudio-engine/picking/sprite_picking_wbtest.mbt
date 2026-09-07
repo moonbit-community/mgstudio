@@ -320,7 +320,6 @@ test "sprite picking camera marker requirement filters cameras" {
     content="0",
   )
   try! world.set_by_key(camera_entity, ecs_key_sprite_picking_camera, SpritePickingCamera::{
-
   })
   debug_inspect(
     picking_sprite_cameras(world, SpritePickingSettings::new(true, BoundingBox)).length(),

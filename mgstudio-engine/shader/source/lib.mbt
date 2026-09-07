@@ -22,10 +22,12 @@ let embedded_shader_source_paths : Array[String] = []
 let embedded_shader_source_generation : Ref[Int] = Ref(0)
 
 ///|
-let embedded_shader_import_module_paths : @hashmap.HashMap[String, String] = HashMap([])
+let embedded_shader_import_module_paths : @hashmap.HashMap[String, String] = HashMap([],
+)
 
 ///|
-let embedded_shader_source_import_paths : @hashmap.HashMap[String, String] = HashMap([])
+let embedded_shader_source_import_paths : @hashmap.HashMap[String, String] = HashMap([],
+)
 
 ///|
 fn shader_source_import_directive_tail(line : String) -> String? {
@@ -51,16 +53,9 @@ pub fn shader_source_import_targets(source : String) -> Array[String] {
     let line = raw_line.to_owned()
     if pending_spec != "" {
       pending_spec = "\{pending_spec}\n\{line}"
-      open_braces = @wgsl_lex.raw_import_brace_balance_next(
-        open_braces,
-        line,
-      )
+      open_braces = @wgsl_lex.raw_import_brace_balance_next(open_braces, line)
       if open_braces == 0 {
-        @wgsl_resolver.collect_wgsl_import_targets(
-          pending_spec,
-          "",
-          targets,
-        )
+        @wgsl_resolver.collect_wgsl_import_targets(pending_spec, "", targets)
         pending_spec = ""
       }
       continue
@@ -91,7 +86,8 @@ pub fn clear_embedded_shader_sources() -> Unit {
   embedded_shader_source_paths.clear()
   embedded_shader_import_module_paths.clear()
   embedded_shader_source_import_paths.clear()
-  embedded_shader_source_generation.val = embedded_shader_source_generation.val + 1
+  embedded_shader_source_generation.val = embedded_shader_source_generation.val +
+    1
 }
 
 ///|
@@ -102,7 +98,8 @@ pub fn load_embedded_shader_source(rel_path : String, source : String) -> Unit {
     normalized,
     @embedded_asset.asset_text_to_bytes(source),
   )
-  embedded_shader_source_generation.val = embedded_shader_source_generation.val + 1
+  embedded_shader_source_generation.val = embedded_shader_source_generation.val +
+    1
 }
 
 ///|
@@ -161,7 +158,7 @@ pub fn embedded_shader_source_files() -> Array[ShaderSourceFile] {
   let files : Array[ShaderSourceFile] = []
   for path in embedded_shader_source_paths {
     match embedded_shader_source(path) {
-      Some(source) => files.push({ rel_path: path, source })
+      Some(source) => files.push({ rel_path: path, source, })
       None => ()
     }
   }

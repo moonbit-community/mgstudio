@@ -40,7 +40,10 @@ pub fn[C, F] ExtractComponentPlugin::extract_visible() -> ExtractComponentPlugin
   C,
   F,
 ] {
-  { only_extract_visible: true, extract_component: fn(component) { component } }
+  {
+    only_extract_visible: true,
+    extract_component: fn(component) { component },
+  }
 }
 
 ///|
@@ -48,7 +51,7 @@ pub fn[C, F] ExtractComponentPlugin::with_extract_component(
   self : ExtractComponentPlugin[C, F],
   extract_component : (C) -> C,
 ) -> ExtractComponentPlugin[C, F] {
-  { only_extract_visible: self.only_extract_visible, extract_component }
+  { only_extract_visible: self.only_extract_visible, extract_component, }
 }
 
 ///|
@@ -208,4 +211,14 @@ pub fn[C : @ecs.Component, F] extract_component_plugin_with(
 ///|
 pub fn extract_component_source_world(world : @ecs.World) -> @ecs.World {
   render_source_world(world)
+}
+
+///|
+pub extend ExtractComponentPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

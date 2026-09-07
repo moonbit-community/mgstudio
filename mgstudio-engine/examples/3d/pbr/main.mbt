@@ -253,7 +253,7 @@ fn setup(
     .with_bottom(Px(20.0F))
     .with_right(Px(20.0F)),
   )
-  commands.entity(env_loading_label).insert_component(EnvironmentMapLabel::{  })
+  commands.entity(env_loading_label).insert_component(EnvironmentMapLabel::{ })
 
   let diffuse_env_map = asset_server.load(
     "environment_maps/pisa_diffuse_rgb9e5_zstd.ktx2",

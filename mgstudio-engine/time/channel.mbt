@@ -24,7 +24,7 @@ pub(all) struct TimeChannel {
 
 ///|
 fn TimeChannel::bounded(capacity : Int) -> TimeChannel {
-  { capacity: capacity.max(1), queue: [] }
+  { capacity: capacity.max(1), queue: [], }
 }
 
 ///|
@@ -66,7 +66,7 @@ pub impl @app.Resource for TimeSender with fn resource() {
 ///|
 pub fn create_time_channels() -> (TimeSender, TimeReceiver) {
   let channel = TimeChannel::bounded(2)
-  ({ channel, }, { channel, has_received_time: false })
+  ({ channel, }, { channel, has_received_time: false, })
 }
 
 ///|
@@ -110,3 +110,9 @@ fn time_receive_sent_instant(world : @ecs.World) -> @core.Instant? {
     None => None
   }
 }
+
+///|
+pub extend TimeReceiver with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TimeSender with @Milky2018/mgstudio/app.Resource::{resource}

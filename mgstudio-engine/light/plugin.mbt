@@ -24,7 +24,7 @@ pub struct LightPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn LightPlugin::LightPlugin() -> LightPlugin {
-  LightPlugin::{  }
+  LightPlugin::{ }
 }
 
 ///|
@@ -385,4 +385,14 @@ pub fn light_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     .before(@visibility.visibility_set_mark_newly_hidden_entities_invisible)
     .in_set(simulation_light_set_check_light_visibility),
   )
+}
+
+///|
+pub extend LightPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

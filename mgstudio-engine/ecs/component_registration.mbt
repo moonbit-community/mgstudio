@@ -46,12 +46,12 @@ pub(all) struct WorldComponents {
 
 ///|
 fn world_component_ids_new() -> WorldComponentIds {
-  { next_local_id: 1 }
+  { next_local_id: 1, }
 }
 
 ///|
 fn world_queued_registrations_new() -> WorldQueuedRegistrations {
-  { pending_by_definition_id: @utils.IntBitSet::new(), queue: [], cursor: 0 }
+  { pending_by_definition_id: @utils.IntBitSet::new(), queue: [], cursor: 0, }
 }
 
 ///|
@@ -117,14 +117,14 @@ pub struct ComponentsQueuedRegistrator {
 
 ///|
 pub fn World::components_registrator(self : World) -> ComponentsRegistrator {
-  { world: self }
+  { world: self, }
 }
 
 ///|
 pub fn ComponentsRegistrator::as_queued(
   self : ComponentsRegistrator,
 ) -> ComponentsQueuedRegistrator {
-  { world: self.world }
+  { world: self.world, }
 }
 
 ///|

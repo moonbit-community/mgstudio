@@ -38,7 +38,7 @@ pub struct ProcessedAsset[T] {
 
 ///|
 pub fn[T] ProcessedAsset::new(asset : T) -> ProcessedAsset[T] {
-  { asset, saved_bytes: None }
+  { asset, saved_bytes: None, }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn[T] ProcessedAsset::with_saved_bytes(
   self : ProcessedAsset[T],
   bytes : Bytes,
 ) -> ProcessedAsset[T] {
-  { ..self, saved_bytes: Some(bytes) }
+  { ..self, saved_bytes: Some(bytes), }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn[T] LoadTransformAndSave::new(
   extensions : Array[String],
   process : (AssetServer, AssetPath, Bytes) -> ProcessedAsset[T] raise AssetProcessError,
 ) -> LoadTransformAndSave[T] {
-  { extensions, process }
+  { extensions, process, }
 }
 
 ///|
@@ -477,3 +477,9 @@ fn asset_process_pending_processed_asset_loads(
   }
   asset_server.pending_processed_asset_loads = remaining
 }
+
+///|
+pub extend AssetMode with Debug::{to_repr}
+
+///|
+pub extend AssetMode with Eq::{not_equal, equal}

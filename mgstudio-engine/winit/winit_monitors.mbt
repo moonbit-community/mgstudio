@@ -23,7 +23,7 @@ pub fn WinitMonitorEntry::new(
   monitor : @window_core.MonitorHandle,
   entity : @core.Entity,
 ) -> WinitMonitorEntry {
-  { monitor, entity }
+  { monitor, entity, }
 }
 
 ///|
@@ -33,7 +33,7 @@ pub struct WinitMonitors {
 
 ///|
 pub fn WinitMonitors::new() -> WinitMonitors {
-  { monitors: [] }
+  { monitors: [], }
 }
 
 ///|
@@ -75,3 +75,12 @@ let ecs_key_winit_monitors : @ecs.ResourceKey[WinitMonitors] = @ecs.register_res
 pub impl @app.Resource for WinitMonitors with fn resource() {
   ecs_key_winit_monitors
 }
+
+///|
+pub extend WinitMonitorEntry with Eq::{not_equal, equal}
+
+///|
+pub extend WinitMonitors with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WinitMonitors with Eq::{not_equal, equal}

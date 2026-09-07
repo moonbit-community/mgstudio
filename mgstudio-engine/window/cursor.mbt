@@ -160,7 +160,7 @@ pub fn CustomCursorImage::new(
   flip_y? : Bool = false,
   rect? : @math.URect? = None,
 ) -> CustomCursorImage {
-  { handle, texture_atlas, flip_x, flip_y, rect, hotspot }
+  { handle, texture_atlas, flip_x, flip_y, rect, hotspot, }
 }
 
 ///|
@@ -174,7 +174,7 @@ pub fn CustomCursorUrl::new(
   url : String,
   hotspot : (Int, Int),
 ) -> CustomCursorUrl {
-  { url, hotspot }
+  { url, hotspot, }
 }
 
 ///|
@@ -221,7 +221,7 @@ pub(all) struct CursorOptions {
 
 ///|
 pub fn CursorOptions::CursorOptions() -> CursorOptions {
-  { visible: true, grab_mode: GrabNone, hit_test: true }
+  { visible: true, grab_mode: GrabNone, hit_test: true, }
 }
 
 ///|
@@ -253,3 +253,30 @@ pub fn cursor_icon_from_custom(cursor : CustomCursor) -> CursorIcon {
 pub fn cursor_icon_from_system(icon : SystemCursorIcon) -> CursorIcon {
   CursorIcon::from(icon)
 }
+
+///|
+pub extend CursorGrabMode with Debug::{to_repr}
+
+///|
+pub extend CursorGrabMode with Eq::{not_equal, equal}
+
+///|
+pub extend CursorIcon with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CursorIcon with Default::{default}
+
+///|
+pub extend CursorOptions with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CursorOptions with Debug::{to_repr}
+
+///|
+pub extend CursorOptions with Eq::{not_equal, equal}
+
+///|
+pub extend SystemCursorIcon with Debug::{to_repr}
+
+///|
+pub extend SystemCursorIcon with Eq::{not_equal, equal}

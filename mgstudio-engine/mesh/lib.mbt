@@ -143,7 +143,7 @@ pub struct MeshPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MeshPlugin::MeshPlugin() -> MeshPlugin {
-  MeshPlugin::{  }
+  MeshPlugin::{ }
 }
 
 ///|
@@ -310,4 +310,21 @@ let mesh_asset_resource_keys : @asset.AssetResourceKeys[Mesh] = @asset.register_
 ///|
 pub impl @asset.Asset for Mesh with fn asset_resource_keys() {
   mesh_asset_resource_keys
+}
+
+///|
+pub extend Mesh with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend MeshPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

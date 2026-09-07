@@ -26,4 +26,3 @@ pub impl @ecs.Message for MyMessage
 // Type aliases
 
 // Traits
-

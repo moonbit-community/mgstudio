@@ -58,14 +58,12 @@ fn setup(
         @sprite.Sprite::from_image(
           asset_server.get().load("textures/simplespace/ship_C.png"),
         ),
-        Player::{  },
+        Player::{ },
       ),
     ),
   )
   ignore(
-    commands.spawn(
-      (@camera_components2d.Camera2d::Camera2d(), MainCamera::{  }),
-    ),
+    commands.spawn((@camera_components2d.Camera2d::Camera2d(), MainCamera::{ })),
   )
 }
 

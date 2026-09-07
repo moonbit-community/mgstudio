@@ -44,7 +44,7 @@ pub fn MainScheduleOrder::new(
   labels : Array[ScheduleStage],
   startup_labels : Array[ScheduleStage],
 ) -> MainScheduleOrder {
-  { labels, startup_labels }
+  { labels, startup_labels, }
 }
 
 ///|
@@ -236,7 +236,7 @@ fn main_schedule_runtime_state(world : @ecs.World) -> MainScheduleRuntimeState {
   match
     world_schedule_resource(world, main_schedule_runtime_state_resource_key) {
     Some(state) => state
-    None => { startup_ran: false }
+    None => { startup_ran: false, }
   }
 }
 
@@ -294,7 +294,7 @@ fn reset_main_schedule_resources(world : @ecs.World) -> Unit {
     fixed_main_schedule_order_resource_key,
     FixedMainScheduleOrder(),
   )
-  main_schedule_write_runtime_state(world, { startup_ran: false })
+  main_schedule_write_runtime_state(world, { startup_ran: false, })
 }
 
 ///|
@@ -320,7 +320,7 @@ fn run_main_schedule_startup(
   for stage in world_main_schedule_order(world).startup_labels {
     run_main_schedule_stage(world, schedule, stage)
   }
-  main_schedule_write_runtime_state(world, { startup_ran: true })
+  main_schedule_write_runtime_state(world, { startup_ran: true, })
 }
 
 ///|
@@ -367,3 +367,21 @@ pub fn run_current_fixed_main_schedule(world : @ecs.World) -> Unit {
   }
   run_fixed_main_schedule(world, schedule)
 }
+
+///|
+pub extend FixedMainScheduleOrder with Debug::{to_repr}
+
+///|
+pub extend FixedMainScheduleOrder with Eq::{not_equal, equal}
+
+///|
+pub extend MainScheduleOrder with Debug::{to_repr}
+
+///|
+pub extend MainScheduleOrder with Eq::{not_equal, equal}
+
+///|
+pub extend RunFixedMainLoopSystems with Debug::{to_repr}
+
+///|
+pub extend RunFixedMainLoopSystems with Eq::{not_equal, equal}

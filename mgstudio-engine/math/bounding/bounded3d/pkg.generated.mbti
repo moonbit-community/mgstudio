@@ -24,4 +24,3 @@ pub using @math {type Aabb3d}
 pub using @math {type BoundingSphere}
 
 // Traits
-

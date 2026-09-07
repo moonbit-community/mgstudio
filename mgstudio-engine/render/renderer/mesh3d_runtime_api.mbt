@@ -107,7 +107,7 @@ pub fn GpuContactShadowsBinding::new(
   buffer : @wgpu.Buffer,
   offset : UInt,
 ) -> GpuContactShadowsBinding {
-  { buffer, offset }
+  { buffer, offset, }
 }
 
 ///|
@@ -115,7 +115,7 @@ pub fn GpuFogBinding::new(
   buffer : @wgpu.Buffer,
   offset : UInt,
 ) -> GpuFogBinding {
-  { buffer, offset }
+  { buffer, offset, }
 }
 
 ///|
@@ -123,7 +123,7 @@ pub fn GpuVisibilityRangesBinding::new(
   buffer : @wgpu.Buffer,
   size : UInt64,
 ) -> GpuVisibilityRangesBinding {
-  { buffer, size }
+  { buffer, size, }
 }
 
 ///|
@@ -131,7 +131,7 @@ pub fn GpuShadowSamplersBinding::new(
   point_light_comparison_sampler : @wgpu.Sampler,
   directional_light_comparison_sampler : @wgpu.Sampler,
 ) -> GpuShadowSamplersBinding {
-  { point_light_comparison_sampler, directional_light_comparison_sampler }
+  { point_light_comparison_sampler, directional_light_comparison_sampler, }
 }
 
 ///|
@@ -141,7 +141,7 @@ pub fn GpuSkinBinding::new(
   capacity : UInt64,
   revision : Int,
 ) -> GpuSkinBinding {
-  { current_buffer, previous_buffer, capacity, revision }
+  { current_buffer, previous_buffer, capacity, revision, }
 }
 
 ///|
@@ -175,7 +175,7 @@ pub fn GpuMorphTargetBinding::new(
   vertex_count : Int,
   weight_count : Int,
 ) -> GpuMorphTargetBinding {
-  { id, buffer, byte_size, vertex_count, weight_count }
+  { id, buffer, byte_size, vertex_count, weight_count, }
 }
 
 ///|

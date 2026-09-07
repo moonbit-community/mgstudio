@@ -70,7 +70,7 @@ fn setup(
           ),
         ),
         @transform.Transform::from_xyz(-5.0F, 0.0F, 0.0F),
-        SceneSpin::{ speed: 0.18F },
+        SceneSpin::{ speed: 0.18F, },
       ),
     ),
   )
@@ -85,7 +85,7 @@ fn setup(
         @transform.Transform::from_xyz(5.0F, 0.0F, 0.0F).with_scale(
           @math.Vec3::new(2.0F, 2.0F, 2.0F),
         ),
-        SceneSpin::{ speed: -0.28F },
+        SceneSpin::{ speed: -0.28F, },
       ),
     ),
   )

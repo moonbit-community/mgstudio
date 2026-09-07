@@ -102,7 +102,7 @@ pub fn configure_pbr_render_startup_systems(
     .is_present() {
     return sub_app
   }
-  let marker = PbrRenderStartupSystemsInstalled::{  }
+  let marker = PbrRenderStartupSystemsInstalled::{ }
   sub_app
   .world()
   .insert_resource(ecs_key_pbr_render_startup_systems_installed, marker)
@@ -181,7 +181,6 @@ pub fn configure_pbr_render_light_view_observers(
   sub_app
   .world()
   .insert_resource(ecs_key_pbr_render_light_view_observers_installed, PbrRenderLightViewObserversInstalled::{
-
   })
   ignore(
     sub_app
@@ -217,7 +216,6 @@ fn configure_pbr_render_prepare_systems(
   sub_app
   .world()
   .insert_resource(ecs_key_pbr_render_prepare_systems_installed, PbrRenderPrepareSystemsInstalled::{
-
   })
   sub_app
   .add_systems(
@@ -404,7 +402,7 @@ fn configure_pbr_render_extract_systems(
     .is_present() {
     return sub_app
   }
-  let marker = PbrRenderExtractSystemsInstalled::{  }
+  let marker = PbrRenderExtractSystemsInstalled::{ }
   sub_app
   .world()
   .insert_resource(ecs_key_pbr_render_extract_systems_installed, marker)

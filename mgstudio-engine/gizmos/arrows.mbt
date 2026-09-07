@@ -168,7 +168,7 @@ pub fn GizmoBuffer::arrow(
     double_ended: false,
     tip_length: end.sub(start).length() / 10.0F,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|

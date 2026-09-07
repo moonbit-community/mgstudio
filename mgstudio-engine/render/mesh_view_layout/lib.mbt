@@ -78,7 +78,7 @@ pub struct MeshPipelineViewLayoutKey {
 
 ///|
 pub fn MeshPipelineViewLayoutKey::MeshPipelineViewLayoutKey() -> MeshPipelineViewLayoutKey {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
@@ -92,7 +92,7 @@ pub fn MeshPipelineViewLayoutKey::bits(
 pub fn mesh_view_layout_key_from_bits_truncate(
   bits : UInt,
 ) -> MeshPipelineViewLayoutKey {
-  { bits: bits & MESH_PIPELINE_VIEW_LAYOUT_KEY_MASK }
+  { bits: bits & MESH_PIPELINE_VIEW_LAYOUT_KEY_MASK, }
 }
 
 ///|
@@ -554,7 +554,7 @@ fn mesh_view_uniform_buffer_entry(
   stage? : MeshViewBindGroupLayoutEntryStage = Fragment,
   has_dynamic_offset? : Bool = false,
 ) -> MeshViewBindGroupLayoutEntry {
-  { binding, name, entry_type: UniformBuffer, stage, has_dynamic_offset }
+  { binding, name, entry_type: UniformBuffer, stage, has_dynamic_offset, }
 }
 
 ///|
@@ -859,3 +859,15 @@ pub fn render3d_mesh_view_layout_entries(
   }
   (main_entries, binding_array_entries)
 }
+
+///|
+pub extend MeshPipelineViewLayoutKey with @json.FromJson::{from_json}
+
+///|
+pub extend MeshPipelineViewLayoutKey with Debug::{to_repr}
+
+///|
+pub extend MeshPipelineViewLayoutKey with Eq::{not_equal, equal}
+
+///|
+pub extend MeshPipelineViewLayoutKey with ToJson::{to_json}

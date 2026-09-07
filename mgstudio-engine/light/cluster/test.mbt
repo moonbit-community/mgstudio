@@ -515,7 +515,7 @@ test "light cluster: assign system honors constant far z mode from config" {
     FixedZ(
       4096,
       24,
-      { first_slice_depth: 6.0F, far_z_mode: Constant(123.0F) },
+      { first_slice_depth: 6.0F, far_z_mode: Constant(123.0F), },
       true,
     ),
   )

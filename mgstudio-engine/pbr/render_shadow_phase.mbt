@@ -309,7 +309,7 @@ fn render3d_shadow_resolve_phase_items(
       ),
       Render3dShadowPhaseItemExtraIndex::none(),
     )
-    resolved.push({ item, extracted_indices: [index] })
+    resolved.push({ item, extracted_indices: [index], })
   }
   resolved
 }

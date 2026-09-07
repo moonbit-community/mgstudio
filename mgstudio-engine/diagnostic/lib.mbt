@@ -25,7 +25,7 @@ const DIAGNOSTICS_PLUGIN_NAME : String = "mgstudio.diagnostic.DiagnosticsPlugin"
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DiagnosticsPlugin::DiagnosticsPlugin() -> DiagnosticsPlugin {
-  DiagnosticsPlugin::{  }
+  DiagnosticsPlugin::{ }
 }
 
 ///|
@@ -55,3 +55,13 @@ pub fn diagnostics_plugin_with(
 
 ///|
 const DEFAULT_MAX_HISTORY_LENGTH : Int = 120
+
+///|
+pub extend DiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}

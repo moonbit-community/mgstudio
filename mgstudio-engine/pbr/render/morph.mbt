@@ -467,13 +467,13 @@ pub struct Render3dMorphState {
 
 ///|
 pub fn Render3dMorphState::Render3dMorphState() -> Render3dMorphState {
-  { weights: [], normalized: true }
+  { weights: [], normalized: true, }
 }
 
 ///|
 pub fn render3d_morph_state(weights : Array[Float]) -> Render3dMorphState {
   let normalized_weights = render3d_normalize_morph_weights(weights)
-  { normalized: true, weights: normalized_weights }
+  { normalized: true, weights: normalized_weights, }
 }
 
 ///|
@@ -519,3 +519,9 @@ pub fn render3d_morph_non_zero_weight_count(weights : Array[Float]) -> Int {
 pub fn Render3dMorphState::weights(self : Render3dMorphState) -> Array[Float] {
   self.weights
 }
+
+///|
+pub extend MorphIndices with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MorphUniforms with @Milky2018/mgstudio/app.Resource::{resource}

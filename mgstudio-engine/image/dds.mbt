@@ -36,3 +36,6 @@ pub fn image_is_dds_extension(extension : String) -> Bool {
 pub fn dds_default_texture_format() -> TextureFormat {
   Rgba8Unorm
 }
+
+///|
+pub extend DdsCompression with Eq::{not_equal, equal}

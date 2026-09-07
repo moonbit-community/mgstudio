@@ -64,9 +64,9 @@ fn parse_virtual_asset_path(path : String) -> ParsedVirtualAssetPath {
     } else {
       ""
     }
-    { source_name: Some(source_name), relative_path }
+    { source_name: Some(source_name), relative_path, }
   } else {
-    { source_name: None, relative_path: without_label }
+    { source_name: None, relative_path: without_label, }
   }
 }
 

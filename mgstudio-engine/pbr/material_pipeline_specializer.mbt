@@ -1544,7 +1544,7 @@ pub fn PbrPrepassPipelineSpecializer::new(
   binding_arrays_are_usable? : Bool = false,
   depth_clip_control_supported? : Bool = false,
 ) -> PbrPrepassPipelineSpecializer {
-  { properties, binding_arrays_are_usable, depth_clip_control_supported }
+  { properties, binding_arrays_are_usable, depth_clip_control_supported, }
 }
 
 ///|
@@ -1675,3 +1675,6 @@ fn pbr_prepass_runtime_pipeline_id(
 }
 
 ///|
+
+///|
+pub extend MeshPipeline with @Milky2018/mgstudio/app.Resource::{resource}

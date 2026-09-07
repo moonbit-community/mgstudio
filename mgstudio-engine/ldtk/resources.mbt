@@ -169,7 +169,7 @@ pub struct SpawnExclusions {
 
 ///|
 pub fn SpawnExclusions::SpawnExclusions() -> SpawnExclusions {
-  { layer_identifiers: [] }
+  { layer_identifiers: [], }
 }
 
 ///|
@@ -202,7 +202,7 @@ pub struct LdtkRuntimeState {
 
 ///|
 pub fn LdtkRuntimeState::LdtkRuntimeState() -> LdtkRuntimeState {
-  { spawned_levels_by_world: HashMap([]) }
+  { spawned_levels_by_world: HashMap([]), }
 }
 
 ///|
@@ -212,7 +212,7 @@ pub struct LdtkSpawnedLevelIids {
 
 ///|
 pub fn LdtkSpawnedLevelIids::LdtkSpawnedLevelIids() -> LdtkSpawnedLevelIids {
-  { iids: [] }
+  { iids: [], }
 }
 
 ///|
@@ -249,3 +249,20 @@ pub fn LdtkRuntimeState::remove_world(
 pub fn ldtk_send_level_event(world : @ecs.World, event : LevelEvent) -> Unit {
   ignore(world.send_message(ldtk_level_event_key, event))
 }
+
+///|
+pub extend LdtkRuntimeState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LdtkSettings with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LdtkSpawnedLevelIids with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend LevelEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend LevelSelection with @Milky2018/mgstudio/app.Resource::{resource}

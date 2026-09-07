@@ -24,7 +24,7 @@ struct MyRoundGizmos {}
 ///|
 #warnings("-unnecessary_annotation")
 fn MyRoundGizmos::MyRoundGizmos() -> MyRoundGizmos {
-  MyRoundGizmos::{  }
+  MyRoundGizmos::{ }
 }
 
 ///|
@@ -92,7 +92,7 @@ fn gizmo_config_with_line_width(
   config : @gizmos.GizmoConfig,
   width : Float,
 ) -> @gizmos.GizmoConfig {
-  { ..config, line: { ..config.line, width, } }
+  { ..config, line: { ..config.line, width, }, }
 }
 
 ///|
@@ -100,7 +100,7 @@ fn gizmo_config_with_line_style(
   config : @gizmos.GizmoConfig,
   style : @gizmos.GizmoLineStyle,
 ) -> @gizmos.GizmoConfig {
-  { ..config, line: { ..config.line, style, } }
+  { ..config, line: { ..config.line, style, }, }
 }
 
 ///|
@@ -108,14 +108,14 @@ fn gizmo_config_with_line_joints(
   config : @gizmos.GizmoConfig,
   joints : @gizmos.GizmoLineJoint,
 ) -> @gizmos.GizmoConfig {
-  { ..config, line: { ..config.line, joints, } }
+  { ..config, line: { ..config.line, joints, }, }
 }
 
 ///|
 fn gizmo_config_toggle_enabled(
   config : @gizmos.GizmoConfig,
 ) -> @gizmos.GizmoConfig {
-  { ..config, enabled: !config.enabled }
+  { ..config, enabled: !config.enabled, }
 }
 
 ///|
@@ -209,7 +209,7 @@ fn setup(
       (
         @gizmos.Gizmo::Gizmo()
         .with_handle(static_gizmo_handle)
-        .with_line_config({ ..GizmoLineConfig(), width: 5.0F }),
+        .with_line_config({ ..GizmoLineConfig(), width: 5.0F, }),
         @transform.Transform::from_xyz(4.0F, 1.0F, 0.0F),
       ),
     ),

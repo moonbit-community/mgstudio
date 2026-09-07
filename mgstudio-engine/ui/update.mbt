@@ -80,7 +80,7 @@ priv struct UiSerdeRuntimeState {
 }
 
 ///|
-let ui_serde_runtime_state : UiSerdeRuntimeState = { context_next_id: 1 }
+let ui_serde_runtime_state : UiSerdeRuntimeState = { context_next_id: 1, }
 
 ///|
 let ui_context_serde_values : Map[Int, UiContext] = Map([])
@@ -143,3 +143,9 @@ pub let ui_set_measure : @app.SystemSet = ui_set_content
 
 ///|
 pub let ui_set_clip : @app.SystemSet = ui_set_post_layout
+
+///|
+pub extend UiContext with @json.FromJson::{from_json}
+
+///|
+pub extend UiContext with ToJson::{to_json}

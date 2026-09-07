@@ -25,7 +25,7 @@ pub struct FullscreenMaterialPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FullscreenMaterialPlugin::FullscreenMaterialPlugin() -> FullscreenMaterialPlugin {
-  FullscreenMaterialPlugin::{  }
+  FullscreenMaterialPlugin::{ }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub fn FullscreenMaterialPipelineState::new(
   ldr_pipeline_id? : Int = -1,
   hdr_pipeline_id? : Int = -1,
 ) -> FullscreenMaterialPipelineState {
-  { has_bind_group_layout, has_sampler, ldr_pipeline_id, hdr_pipeline_id }
+  { has_bind_group_layout, has_sampler, ldr_pipeline_id, hdr_pipeline_id, }
 }
 
 ///|
@@ -132,7 +132,7 @@ pub fn FullscreenMaterialBindGroupState::new(
   source_a_texture_view_id~ : Int,
   source_b_texture_view_id~ : Int,
 ) -> FullscreenMaterialBindGroupState {
-  { source_a_texture_view_id, source_b_texture_view_id }
+  { source_a_texture_view_id, source_b_texture_view_id, }
 }
 
 ///|
@@ -179,7 +179,11 @@ pub fn FullscreenMaterialPrepareViewState::new(
   main_texture_other_view_id~ : Int,
   has_existing_bind_groups? : Bool = false,
 ) -> FullscreenMaterialPrepareViewState {
-  { main_texture_view_id, main_texture_other_view_id, has_existing_bind_groups }
+  {
+    main_texture_view_id,
+    main_texture_other_view_id,
+    has_existing_bind_groups,
+  }
 }
 
 ///|
@@ -196,4 +200,19 @@ pub fn fullscreen_material_requires_bind_group_update(
 ) -> Bool {
   state.main_texture_view_id != bind_groups.source_a_texture_view_id ||
   state.main_texture_other_view_id != bind_groups.source_b_texture_view_id
+}
+
+///|
+pub extend FullscreenMaterialPipelineState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend FullscreenMaterialPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

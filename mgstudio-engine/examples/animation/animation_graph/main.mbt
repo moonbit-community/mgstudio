@@ -57,7 +57,7 @@ pub impl @ecs.Component for ExampleAnimationWeights with fn component() {
 
 ///|
 pub fn ExampleAnimationWeights::ExampleAnimationWeights() -> ExampleAnimationWeights {
-  { weights: [1.0F, 1.0F, 1.0F] }
+  { weights: [1.0F, 1.0F, 1.0F], }
 }
 
 ///|
@@ -129,9 +129,9 @@ fn clip_title(index : Int) -> String {
 ///|
 fn clip_node_rect(index : Int) -> NodeRect {
   match index {
-    0 => { left: 24.0F, bottom: 260.0F }
-    1 => { left: 24.0F, bottom: 172.0F }
-    _ => { left: 24.0F, bottom: 84.0F }
+    0 => { left: 24.0F, bottom: 260.0F, }
+    1 => { left: 24.0F, bottom: 172.0F, }
+    _ => { left: 24.0F, bottom: 84.0F, }
   }
 }
 
@@ -203,7 +203,7 @@ fn spawn_clip_node(
   let text_entity = commands.spawn(
     (
       @hierarchy.Parent::new(container),
-      ClipNodeLabel::{ index, text: label },
+      ClipNodeLabel::{ index, text: label, },
       @text.Text::new(label),
       @text.TextFont::TextFont()
       .with_font(font)
@@ -280,7 +280,7 @@ fn setup_assets(
     graph.add_clip(run_clip, 1.0F, blend_node),
   ]
   let graph_handle = @animation.animation_graph_add(graph)
-  commands.insert_resource(ExampleAnimationGraph::{ clip_nodes, graph_handle })
+  commands.insert_resource(ExampleAnimationGraph::{ clip_nodes, graph_handle, })
 }
 
 ///|
@@ -478,7 +478,7 @@ fn update_ui(
   try! fills.view(fn(_entity, data) {
     let (fill, node) = data
     let current = node.value()
-    node.set({ ..current, width: Px(NODE_WIDTH * weights[fill.value().index]) })
+    node.set({ ..current, width: Px(NODE_WIDTH * weights[fill.value().index]), })
   })
 }
 

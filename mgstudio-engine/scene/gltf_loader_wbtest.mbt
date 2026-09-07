@@ -460,7 +460,7 @@ test "scene gltf wb: mesh primitive builder applies coordinate conversion" {
     buffer_bytes,
     0,
     0,
-    { rotate_scene_entity: false, rotate_meshes: true },
+    { rotate_scene_entity: false, rotate_meshes: true, },
   ).unwrap()
   let geometry_converted = mesh_converted.as_3d_geometry().unwrap()
   debug_inspect(
@@ -519,7 +519,7 @@ test "scene gltf wb: mesh primitive builder converts normals and tangents" {
     ],
     0,
     0,
-    { rotate_scene_entity: false, rotate_meshes: true },
+    { rotate_scene_entity: false, rotate_meshes: true, },
   ).unwrap()
   let geometry = mesh.as_3d_geometry().unwrap()
   let normal = geometry.normal(0).unwrap()

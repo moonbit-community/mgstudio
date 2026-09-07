@@ -157,7 +157,7 @@ fn spawn_text(
         @text.TextFont::TextFont().with_font(font).with_font_size(20.0F),
         @text.TextColor::new(@color.Color::white()),
         @text.TextLayout::new_with_justify(Left),
-        InfoText::{  },
+        InfoText::{ },
       ),
     ),
   )
@@ -211,7 +211,7 @@ fn update_camera_settings(
       camera_changed = true
     }
     if input.pressed(KeyV) {
-      next_camera = { ..next_camera, friction: next_camera.friction + 0.2F }
+      next_camera = { ..next_camera, friction: next_camera.friction + 0.2F, }
       camera_changed = true
     }
     if input.pressed(KeyF) {

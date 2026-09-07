@@ -371,7 +371,7 @@ fn button_for_value(
       button_node(),
       @ui.BorderColor::new(@color.Color::white()),
       @ui.BackgroundColor::new(@color.Color::black()),
-      ColorGradingOptionWidget::{ widget_type: Button, option },
+      ColorGradingOptionWidget::{ widget_type: Button, option, },
     ),
   )
   attach_to_parent(commands, button, parent)
@@ -386,7 +386,7 @@ fn button_for_value(
       label_text,
       label_font,
       label_color,
-      ColorGradingOptionWidget::{ widget_type: Label, option },
+      ColorGradingOptionWidget::{ widget_type: Label, option, },
     ),
   )
   attach_to_parent(commands, label_entity, button)
@@ -404,7 +404,7 @@ fn button_for_value(
       value_text,
       value_font,
       value_color,
-      ColorGradingOptionWidget::{ widget_type: Value, option },
+      ColorGradingOptionWidget::{ widget_type: Value, option, },
     ),
   )
   attach_to_parent(commands, value_entity, button)
@@ -503,7 +503,7 @@ fn add_help_text(
         .with_position_type(Absolute)
         .with_left(Px(12.0F))
         .with_top(Px(12.0F)),
-        HelpText::{  },
+        HelpText::{ },
       ),
     ),
   )

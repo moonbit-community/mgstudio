@@ -57,4 +57,3 @@ pub using @asset {type AssetLoaderKind}
 pub using @asset {type AssetServer}
 
 // Traits
-

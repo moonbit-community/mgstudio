@@ -19,7 +19,7 @@ fn node_with_display(node : @ui.Node, display : @ui.Display) -> @ui.Node {
 
 ///|
 fn node_with_aspect_ratio(node : @ui.Node, aspect_ratio : Float) -> @ui.Node {
-  { ..node, aspect_ratio: Some(aspect_ratio) }
+  { ..node, aspect_ratio: Some(aspect_ratio), }
 }
 
 ///|

@@ -23,7 +23,7 @@ pub struct Rect {
 
 ///|
 pub fn Rect::new(min : @math.Vec2, max : @math.Vec2) -> Rect {
-  { min, max }
+  { min, max, }
 }
 
 ///|
@@ -57,3 +57,9 @@ pub impl @json.FromJson for Rect with fn from_json(json, path) {
   let (min, max) : (@math.Vec2, @math.Vec2) = @json.from_json(json, path~)
   Rect::new(min, max)
 }
+
+///|
+pub extend Rect with @json.FromJson::{from_json}
+
+///|
+pub extend Rect with ToJson::{to_json}

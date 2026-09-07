@@ -19,7 +19,7 @@ pub(all) struct Cuboid {
 
 ///|
 pub fn Cuboid::Cuboid() -> Cuboid {
-  { half_size: Vec3::splat(0.5F) }
+  { half_size: Vec3::splat(0.5F), }
 }
 
 ///|
@@ -38,7 +38,7 @@ pub fn Cuboid::new(
 
 ///|
 pub fn Cuboid::from_size(size : Vec3) -> Cuboid {
-  { half_size: size.mul_scalar(0.5F) }
+  { half_size: size.mul_scalar(0.5F), }
 }
 
 ///|
@@ -54,7 +54,7 @@ pub fn Cuboid::from_corners(point1 : Vec3, point2 : Vec3) -> Cuboid {
 
 ///|
 pub fn Cuboid::from_length(length : Float) -> Cuboid {
-  { half_size: Vec3::splat(length * 0.5F) }
+  { half_size: Vec3::splat(length * 0.5F), }
 }
 
 ///|
@@ -78,7 +78,7 @@ pub impl ToJson for Cuboid with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for Cuboid with fn from_json(json, path) {
-  { half_size: @json.from_json(json, path~) }
+  { half_size: @json.from_json(json, path~), }
 }
 
 ///|
@@ -89,7 +89,7 @@ pub(all) struct Extrusion[T] {
 
 ///|
 pub fn[T] Extrusion::new(base_shape : T, depth : Float) -> Extrusion[T] {
-  { base_shape, half_depth: depth / 2.0F }
+  { base_shape, half_depth: depth / 2.0F, }
 }
 
 ///|
@@ -99,7 +99,7 @@ pub(all) struct Sphere {
 
 ///|
 pub fn Sphere::Sphere() -> Sphere {
-  { radius: 0.5F }
+  { radius: 0.5F, }
 }
 
 ///|
@@ -125,7 +125,7 @@ pub(all) struct Cylinder {
 
 ///|
 pub fn Cylinder::Cylinder() -> Cylinder {
-  { radius: 0.5F, half_height: 0.5F }
+  { radius: 0.5F, half_height: 0.5F, }
 }
 
 ///|
@@ -135,7 +135,7 @@ pub impl Default for Cylinder with fn default() {
 
 ///|
 pub fn Cylinder::new(radius : Float, height : Float) -> Cylinder {
-  { radius, half_height: height * 0.5F }
+  { radius, half_height: height * 0.5F, }
 }
 
 ///|
@@ -147,12 +147,12 @@ pub struct Plane3d {
 ///|
 pub fn Plane3d::new(normal : Vec3, half_size : Vec2) -> Plane3d {
   let direction = Dir3::new(normal) catch { _ => Dir3::y() }
-  { normal: direction, half_size }
+  { normal: direction, half_size, }
 }
 
 ///|
 pub fn Plane3d::Plane3d() -> Plane3d {
-  { normal: Dir3::y(), half_size: Vec2::new(0.5F, 0.5F) }
+  { normal: Dir3::y(), half_size: Vec2::new(0.5F, 0.5F), }
 }
 
 ///|
@@ -173,12 +173,12 @@ pub struct InfinitePlane3d {
 ///|
 pub fn InfinitePlane3d::new(normal : Vec3) -> InfinitePlane3d {
   let direction = Dir3::new(normal) catch { _ => Dir3::y() }
-  { normal: direction }
+  { normal: direction, }
 }
 
 ///|
 pub fn InfinitePlane3d::InfinitePlane3d() -> InfinitePlane3d {
-  { normal: Dir3::y() }
+  { normal: Dir3::y(), }
 }
 
 ///|
@@ -210,7 +210,7 @@ pub struct Line3d {
 ///|
 pub fn Line3d::new(direction : Vec3) -> Line3d {
   let unit = Dir3::new(direction) catch { _ => Dir3::y() }
-  { direction: unit }
+  { direction: unit, }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub impl Default for Segment3d with fn default() {
 
 ///|
 pub fn Segment3d::new(point_a : Vec3, point_b : Vec3) -> Segment3d {
-  { point_a, point_b }
+  { point_a, point_b, }
 }
 
 ///|
@@ -290,7 +290,7 @@ pub(all) struct Capsule3d {
 
 ///|
 pub fn Capsule3d::Capsule3d() -> Capsule3d {
-  { radius: 0.5F, half_length: 0.5F }
+  { radius: 0.5F, half_length: 0.5F, }
 }
 
 ///|
@@ -300,7 +300,7 @@ pub impl Default for Capsule3d with fn default() {
 
 ///|
 pub fn Capsule3d::new(radius : Float, length : Float) -> Capsule3d {
-  { radius, half_length: length * 0.5F }
+  { radius, half_length: length * 0.5F, }
 }
 
 ///|
@@ -311,12 +311,12 @@ pub struct Cone {
 
 ///|
 pub fn Cone::new(radius : Float, height : Float) -> Cone {
-  { radius, height }
+  { radius, height, }
 }
 
 ///|
 pub fn Cone::Cone() -> Cone {
-  { radius: 0.5F, height: 1.0F }
+  { radius: 0.5F, height: 1.0F, }
 }
 
 ///|
@@ -332,12 +332,12 @@ pub fn ConicalFrustum::new(
   radius_bottom : Float,
   height : Float,
 ) -> ConicalFrustum {
-  { radius_top, radius_bottom, height }
+  { radius_top, radius_bottom, height, }
 }
 
 ///|
 pub fn ConicalFrustum::ConicalFrustum() -> ConicalFrustum {
-  { radius_top: 0.25F, radius_bottom: 0.5F, height: 1.0F }
+  { radius_top: 0.25F, radius_bottom: 0.5F, height: 1.0F, }
 }
 
 ///|
@@ -348,12 +348,12 @@ pub struct Torus {
 
 ///|
 pub fn Torus::new(major_radius : Float, minor_radius : Float) -> Torus {
-  { major_radius, minor_radius }
+  { major_radius, minor_radius, }
 }
 
 ///|
 pub fn Torus::Torus() -> Torus {
-  { major_radius: 0.75F, minor_radius: 0.25F }
+  { major_radius: 0.75F, minor_radius: 0.25F, }
 }
 
 ///|
@@ -384,7 +384,7 @@ pub impl Default for Triangle3d with fn default() {
 
 ///|
 pub fn Triangle3d::new(a : Vec3, b : Vec3, c : Vec3) -> Triangle3d {
-  { vertices: [a, b, c] }
+  { vertices: [a, b, c], }
 }
 
 ///|
@@ -411,7 +411,7 @@ pub impl Default for Tetrahedron with fn default() {
 
 ///|
 pub fn Tetrahedron::new(a : Vec3, b : Vec3, c : Vec3, d : Vec3) -> Tetrahedron {
-  { vertices: [a, b, c, d] }
+  { vertices: [a, b, c, d], }
 }
 
 ///|
@@ -444,3 +444,93 @@ fn dim3_abs_float(value : Float) -> Float {
 fn dim3_sample_axis(rng : @random.Rand, half_extent : Float) -> Float {
   (rng.float() * 2.0F - 1.0F) * half_extent
 }
+
+///|
+pub extend Capsule3d with @json.FromJson::{from_json}
+
+///|
+pub extend Capsule3d with Default::{default}
+
+///|
+pub extend Capsule3d with ToJson::{to_json}
+
+///|
+pub extend Cone with @json.FromJson::{from_json}
+
+///|
+pub extend Cone with ToJson::{to_json}
+
+///|
+pub extend ConicalFrustum with @json.FromJson::{from_json}
+
+///|
+pub extend ConicalFrustum with ToJson::{to_json}
+
+///|
+pub extend Cuboid with @json.FromJson::{from_json}
+
+///|
+pub extend Cuboid with Default::{default}
+
+///|
+pub extend Cuboid with ToJson::{to_json}
+
+///|
+pub extend Cylinder with @json.FromJson::{from_json}
+
+///|
+pub extend Cylinder with Default::{default}
+
+///|
+pub extend Cylinder with ToJson::{to_json}
+
+///|
+pub extend Polyline3d with @json.FromJson::{from_json}
+
+///|
+pub extend Polyline3d with Default::{default}
+
+///|
+pub extend Polyline3d with ToJson::{to_json}
+
+///|
+pub extend Segment3d with @json.FromJson::{from_json}
+
+///|
+pub extend Segment3d with Default::{default}
+
+///|
+pub extend Segment3d with ToJson::{to_json}
+
+///|
+pub extend Sphere with @json.FromJson::{from_json}
+
+///|
+pub extend Sphere with Default::{default}
+
+///|
+pub extend Sphere with ToJson::{to_json}
+
+///|
+pub extend Tetrahedron with @json.FromJson::{from_json}
+
+///|
+pub extend Tetrahedron with Default::{default}
+
+///|
+pub extend Tetrahedron with ToJson::{to_json}
+
+///|
+pub extend Torus with @json.FromJson::{from_json}
+
+///|
+pub extend Torus with ToJson::{to_json}
+
+///|
+pub extend Triangle3d with @json.FromJson::{from_json}
+
+///|
+pub extend Triangle3d with Default::{default}
+
+///|
+pub extend Triangle3d with ToJson::{to_json}

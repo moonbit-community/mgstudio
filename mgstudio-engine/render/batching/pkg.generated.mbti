@@ -89,12 +89,21 @@ pub(all) enum GpuPreprocessingMode {
   PreprocessingOnly
   Culling
 } derive(Eq, @debug.Debug)
+pub fn GpuPreprocessingMode::equal(Self, Self) -> Bool
+pub fn GpuPreprocessingMode::not_equal(Self, Self) -> Bool
+pub fn GpuPreprocessingMode::to_repr(Self) -> @debug.Repr
 
 pub struct GpuPreprocessingPlugin {
   mode : GpuPreprocessingMode
   allow_copies_from_indirect_parameter_buffers : Bool
 }
 pub fn GpuPreprocessingPlugin::GpuPreprocessingPlugin() -> Self
+pub fn GpuPreprocessingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuPreprocessingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuPreprocessingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuPreprocessingPlugin::is_unique(Self) -> Bool
+pub fn GpuPreprocessingPlugin::name(Self) -> String
+pub fn GpuPreprocessingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn GpuPreprocessingPlugin::with_allow_copies_from_indirect_parameter_buffers(Self, Bool) -> Self
 pub fn GpuPreprocessingPlugin::with_mode(GpuPreprocessingMode) -> Self
 pub impl @app.Plugin for GpuPreprocessingPlugin
@@ -106,6 +115,7 @@ pub fn GpuPreprocessingSupport::GpuPreprocessingSupport() -> Self
 pub fn GpuPreprocessingSupport::is_available(Self) -> Bool
 pub fn GpuPreprocessingSupport::is_culling_supported(Self) -> Bool
 pub fn GpuPreprocessingSupport::min(Self, GpuPreprocessingMode) -> GpuPreprocessingMode
+pub fn GpuPreprocessingSupport::resource() -> @ecs.ResourceKey[Self]
 pub fn GpuPreprocessingSupport::with_max_supported_mode(GpuPreprocessingMode) -> Self
 pub impl @app.Resource for GpuPreprocessingSupport
 
@@ -113,9 +123,12 @@ pub struct IndirectBatchSet {
   indirect_parameters_base : Int
   indirect_parameters_count : Int
 } derive(Eq, @debug.Debug)
+pub fn IndirectBatchSet::equal(Self, Self) -> Bool
 pub fn IndirectBatchSet::indirect_parameters_base(Self) -> Int
 pub fn IndirectBatchSet::indirect_parameters_count(Self) -> Int
 pub fn IndirectBatchSet::new(Int, indirect_parameters_count? : Int) -> Self
+pub fn IndirectBatchSet::not_equal(Self, Self) -> Bool
+pub fn IndirectBatchSet::to_repr(Self) -> @debug.Repr
 
 pub struct IndirectParametersBuffers {
   buffers : @hashmap.HashMap[String, UntypedPhaseIndirectParametersBuffers]
@@ -123,6 +136,7 @@ pub struct IndirectParametersBuffers {
 pub fn IndirectParametersBuffers::IndirectParametersBuffers() -> Self
 pub fn IndirectParametersBuffers::get(Self, String) -> UntypedPhaseIndirectParametersBuffers?
 pub fn IndirectParametersBuffers::phase_count(Self) -> Int
+pub fn IndirectParametersBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for IndirectParametersBuffers
 
 pub struct IndirectParametersBuffersSettings {
@@ -130,6 +144,7 @@ pub struct IndirectParametersBuffersSettings {
 }
 pub fn IndirectParametersBuffersSettings::IndirectParametersBuffersSettings() -> Self
 pub fn IndirectParametersBuffersSettings::allow_copies_from_indirect_parameter_buffers(Self) -> Bool
+pub fn IndirectParametersBuffersSettings::resource() -> @ecs.ResourceKey[Self]
 pub fn IndirectParametersBuffersSettings::with_allow_copies_from_indirect_parameter_buffers(Self, Bool) -> Self
 pub impl @app.Resource for IndirectParametersBuffersSettings
 
@@ -140,7 +155,10 @@ pub struct IndirectParametersCpuMetadata {
 pub fn IndirectParametersCpuMetadata::IndirectParametersCpuMetadata() -> Self
 pub fn IndirectParametersCpuMetadata::base_output_index(Self) -> Int
 pub fn IndirectParametersCpuMetadata::batch_set_index(Self) -> Int
+pub fn IndirectParametersCpuMetadata::equal(Self, Self) -> Bool
 pub fn IndirectParametersCpuMetadata::new(Int, Int) -> Self
+pub fn IndirectParametersCpuMetadata::not_equal(Self, Self) -> Bool
+pub fn IndirectParametersCpuMetadata::to_repr(Self) -> @debug.Repr
 
 pub struct InstanceInputUniformBuffer[BDI] {
   buffer : Array[BDI]
@@ -165,6 +183,9 @@ pub struct LatePreprocessWorkItemIndirectParameters {
   work_item_count : Int
 } derive(Eq, @debug.Debug)
 pub fn LatePreprocessWorkItemIndirectParameters::LatePreprocessWorkItemIndirectParameters() -> Self
+pub fn LatePreprocessWorkItemIndirectParameters::equal(Self, Self) -> Bool
+pub fn LatePreprocessWorkItemIndirectParameters::not_equal(Self, Self) -> Bool
+pub fn LatePreprocessWorkItemIndirectParameters::to_repr(Self) -> @debug.Repr
 
 pub struct MeshClassIndirectParametersBuffers {
   mut indirect_draw_parameter_count : Int
@@ -189,6 +210,7 @@ pub fn MeshClassIndirectParametersBuffers::set_cpu_metadata(Self, Int, IndirectP
 pub struct NoAutomaticBatching {
 }
 pub fn NoAutomaticBatching::NoAutomaticBatching() -> Self
+pub fn NoAutomaticBatching::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for NoAutomaticBatching
 
 pub struct PhaseBatchedInstanceBuffers[BD] {
@@ -208,10 +230,13 @@ pub struct PreprocessWorkItem {
   input_index : Int
   output_or_indirect_parameters_index : Int
 } derive(Eq, @debug.Debug)
+pub fn PreprocessWorkItem::equal(Self, Self) -> Bool
 pub fn PreprocessWorkItem::input_index(Self) -> Int
 pub fn PreprocessWorkItem::is_uninit(Self) -> Bool
 pub fn PreprocessWorkItem::new(Int, Int) -> Self
+pub fn PreprocessWorkItem::not_equal(Self, Self) -> Bool
 pub fn PreprocessWorkItem::output_or_indirect_parameters_index(Self) -> Int
+pub fn PreprocessWorkItem::to_repr(Self) -> @debug.Repr
 pub fn PreprocessWorkItem::uninit() -> Self
 
 pub(all) enum PreprocessWorkItemBuffers {
@@ -264,4 +289,3 @@ pub fn UntypedPhaseIndirectParametersBuffers::set_cpu_metadata(Self, Bool, Int, 
 // Type aliases
 
 // Traits
-

@@ -65,38 +65,72 @@ pub enum DebugPickingMode {
   Disabled
 } derive(Eq, @debug.Debug)
 pub fn DebugPickingMode::default() -> Self
+pub fn DebugPickingMode::equal(Self, Self) -> Bool
+pub fn DebugPickingMode::not_equal(Self, Self) -> Bool
+pub fn DebugPickingMode::resource() -> @ecs.ResourceKey[Self]
+pub fn DebugPickingMode::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for DebugPickingMode
 
 pub struct DevToolsDiagnosticsOverlayPlugin {
 }
 pub fn DevToolsDiagnosticsOverlayPlugin::DevToolsDiagnosticsOverlayPlugin() -> Self
+pub fn DevToolsDiagnosticsOverlayPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsDiagnosticsOverlayPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsDiagnosticsOverlayPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsDiagnosticsOverlayPlugin::is_unique(Self) -> Bool
+pub fn DevToolsDiagnosticsOverlayPlugin::name(Self) -> String
+pub fn DevToolsDiagnosticsOverlayPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DevToolsDiagnosticsOverlayPlugin
 
 pub struct DevToolsEasyScreenshotPlugin {
 }
 pub fn DevToolsEasyScreenshotPlugin::DevToolsEasyScreenshotPlugin() -> Self
+pub fn DevToolsEasyScreenshotPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsEasyScreenshotPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsEasyScreenshotPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsEasyScreenshotPlugin::is_unique(Self) -> Bool
+pub fn DevToolsEasyScreenshotPlugin::name(Self) -> String
+pub fn DevToolsEasyScreenshotPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DevToolsEasyScreenshotPlugin
 
 pub struct DevToolsFpsOverlayPlugin {
 }
 pub fn DevToolsFpsOverlayPlugin::DevToolsFpsOverlayPlugin() -> Self
+pub fn DevToolsFpsOverlayPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsFpsOverlayPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsFpsOverlayPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsFpsOverlayPlugin::is_unique(Self) -> Bool
+pub fn DevToolsFpsOverlayPlugin::name(Self) -> String
+pub fn DevToolsFpsOverlayPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DevToolsFpsOverlayPlugin
 
 pub struct DevToolsPickingDebugPlugin {
 }
 pub fn DevToolsPickingDebugPlugin::DevToolsPickingDebugPlugin() -> Self
+pub fn DevToolsPickingDebugPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsPickingDebugPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsPickingDebugPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsPickingDebugPlugin::is_unique(Self) -> Bool
+pub fn DevToolsPickingDebugPlugin::name(Self) -> String
+pub fn DevToolsPickingDebugPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DevToolsPickingDebugPlugin
 
 pub struct DevToolsPlugins {
 }
 pub fn DevToolsPlugins::DevToolsPlugins() -> Self
 pub fn DevToolsPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn DevToolsPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn DevToolsPlugins::is_unique(Self) -> Bool
+pub fn DevToolsPlugins::name(Self) -> String
+pub fn DevToolsPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for DevToolsPlugins
 
 pub struct DiagnosticsOverlay {
   title : String
   diagnostic_overlay_items : Array[DiagnosticsOverlayItem]
 }
+pub fn DiagnosticsOverlay::component() -> @ecs.ComponentKey[Self]
 pub fn DiagnosticsOverlay::fps() -> Self
 pub fn DiagnosticsOverlay::new(String, Array[DiagnosticsOverlayItem]) -> Self
 pub fn DiagnosticsOverlay::render() -> Self
@@ -111,6 +145,7 @@ pub fn DiagnosticsOverlayItem::default_with_path(@diagnostic.DiagnosticPath) -> 
 
 pub struct DiagnosticsOverlayPlane {
 }
+pub fn DiagnosticsOverlayPlane::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for DiagnosticsOverlayPlane
 
 pub(all) struct DiagnosticsOverlayPlugin {
@@ -124,18 +159,23 @@ pub(all) enum DiagnosticsOverlayStatistic {
   Smoothed
 } derive(Eq, @debug.Debug)
 pub fn DiagnosticsOverlayStatistic::default() -> Self
+pub fn DiagnosticsOverlayStatistic::equal(Self, Self) -> Bool
+pub fn DiagnosticsOverlayStatistic::not_equal(Self, Self) -> Bool
+pub fn DiagnosticsOverlayStatistic::to_repr(Self) -> @debug.Repr
 
 pub struct EasyScreenshotConfig {
   enabled : Bool
   delay_frames : Int
 }
 pub fn EasyScreenshotConfig::EasyScreenshotConfig() -> Self
+pub fn EasyScreenshotConfig::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for EasyScreenshotConfig
 
 pub(all) struct EasyScreenshotState {
   mut next_capture_index : Int
   mut pending_capture_frames : Int
 }
+pub fn EasyScreenshotState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for EasyScreenshotState
 
 pub(all) struct FpsOverlayConfig {
@@ -146,12 +186,19 @@ pub(all) struct FpsOverlayConfig {
   mut frame_time_graph_config : FrameTimeGraphConfig
 }
 pub fn FpsOverlayConfig::FpsOverlayConfig() -> Self
+pub fn FpsOverlayConfig::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for FpsOverlayConfig
 
 pub(all) struct FpsOverlayPlugin {
   config : FpsOverlayConfig
 }
 pub fn FpsOverlayPlugin::FpsOverlayPlugin() -> Self
+pub fn FpsOverlayPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FpsOverlayPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FpsOverlayPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FpsOverlayPlugin::is_unique(Self) -> Bool
+pub fn FpsOverlayPlugin::name(Self) -> String
+pub fn FpsOverlayPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FpsOverlayPlugin
 
 pub(all) struct FrameTimeGraphConfig {
@@ -174,12 +221,21 @@ pub fn FrameTimeGraphConfigUniform::new(Float, Float, Bool) -> Self
 pub struct FrameTimeGraphPlugin {
 }
 pub fn FrameTimeGraphPlugin::FrameTimeGraphPlugin() -> Self
+pub fn FrameTimeGraphPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeGraphPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeGraphPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FrameTimeGraphPlugin::is_unique(Self) -> Bool
+pub fn FrameTimeGraphPlugin::name(Self) -> String
+pub fn FrameTimeGraphPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FrameTimeGraphPlugin
 
 pub(all) struct FrametimeGraphMaterial {
   values : @asset.Handle[@render_resource.StorageBuffer[Float]]
   config : FrameTimeGraphConfigUniform
 }
+pub fn FrametimeGraphMaterial::asset_as_image(Self) -> @image.Image?
+pub fn FrametimeGraphMaterial::asset_debug_name() -> String
+pub fn FrametimeGraphMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn FrametimeGraphMaterial::new(@asset.Handle[@render_resource.StorageBuffer[Float]], FrameTimeGraphConfigUniform) -> Self
 pub impl @asset.Asset for FrametimeGraphMaterial
 
@@ -189,4 +245,3 @@ pub using @easy_camera_movement {type CameraMovement}
 pub using @easy_camera_movement {type EasyCameraMovementPlugin}
 
 // Traits
-

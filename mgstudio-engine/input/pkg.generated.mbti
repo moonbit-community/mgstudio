@@ -228,6 +228,7 @@ pub struct AccumulatedMouseMotion {
   delta : @math.Vec2
 }
 pub fn AccumulatedMouseMotion::new() -> Self
+pub fn AccumulatedMouseMotion::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AccumulatedMouseMotion
 
 pub struct AccumulatedMouseScroll {
@@ -236,6 +237,7 @@ pub struct AccumulatedMouseScroll {
 }
 pub fn AccumulatedMouseScroll::new() -> Self
 pub fn AccumulatedMouseScroll::new_with_unit(@events.MouseScrollUnit, @math.Vec2) -> Self
+pub fn AccumulatedMouseScroll::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AccumulatedMouseScroll
 
 pub struct Axis[T] {
@@ -244,11 +246,14 @@ pub struct Axis[T] {
 pub fn[T] Axis::Axis() -> Self[T]
 pub fn[T] Axis::all_axes(Self[T]) -> Array[T]
 pub fn[T] Axis::all_axes_and_values(Self[T]) -> Array[(T, Float)]
+pub fn[T] Axis::default() -> Self[T]
+pub fn[T : @json.FromJson] Axis::from_json(Json, @json.JsonPath) -> Self[T] raise @json.JsonDecodeError
 pub fn[T : Eq] Axis::get(Self[T], T) -> Float?
 pub fn[T : Eq] Axis::get_unclamped(Self[T], T) -> Float?
 pub fn[T] Axis::new() -> Self[T]
 pub fn[T : Eq] Axis::remove(Self[T], T) -> Float?
 pub fn[T : Eq] Axis::set(Self[T], T, Float) -> Float?
+pub fn[T : ToJson] Axis::to_json(Self[T]) -> Json
 pub impl[T] Default for Axis[T]
 pub impl[T : ToJson] ToJson for Axis[T]
 pub impl[T : @json.FromJson] @json.FromJson for Axis[T]
@@ -263,15 +268,20 @@ pub struct AxisSettings {
 pub fn AxisSettings::AxisSettings() -> Self
 pub fn AxisSettings::deadzone_lowerbound(Self) -> Float
 pub fn AxisSettings::deadzone_upperbound(Self) -> Float
+pub fn AxisSettings::default() -> Self
+pub fn AxisSettings::equal(Self, Self) -> Bool
+pub fn AxisSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AxisSettings::livezone_lowerbound(Self) -> Float
 pub fn AxisSettings::livezone_upperbound(Self) -> Float
 pub fn AxisSettings::new(Float, Float, Float, Float, Float) -> Self raise AxisSettingsError
+pub fn AxisSettings::not_equal(Self, Self) -> Bool
 pub fn AxisSettings::set_deadzone_lowerbound(Self, Float) -> Float
 pub fn AxisSettings::set_deadzone_upperbound(Self, Float) -> Float
 pub fn AxisSettings::set_livezone_lowerbound(Self, Float) -> Float
 pub fn AxisSettings::set_livezone_upperbound(Self, Float) -> Float
 pub fn AxisSettings::set_threshold(Self, Float) -> Float
 pub fn AxisSettings::threshold(Self) -> Float
+pub fn AxisSettings::to_json(Self) -> Json
 pub fn AxisSettings::try_set_deadzone_lowerbound(Self, Float) -> Unit raise AxisSettingsError
 pub fn AxisSettings::try_set_deadzone_upperbound(Self, Float) -> Unit raise AxisSettingsError
 pub fn AxisSettings::try_set_livezone_lowerbound(Self, Float) -> Unit raise AxisSettingsError
@@ -285,6 +295,11 @@ pub struct ButtonAxisSettings {
   threshold : Float
 } derive(Eq, ToJson, @json.FromJson)
 pub fn ButtonAxisSettings::ButtonAxisSettings() -> Self
+pub fn ButtonAxisSettings::default() -> Self
+pub fn ButtonAxisSettings::equal(Self, Self) -> Bool
+pub fn ButtonAxisSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ButtonAxisSettings::not_equal(Self, Self) -> Bool
+pub fn ButtonAxisSettings::to_json(Self) -> Json
 pub impl Default for ButtonAxisSettings
 
 pub struct ButtonInput[T] {
@@ -293,6 +308,7 @@ pub struct ButtonInput[T] {
   just_released : Array[(String, T)]
 }
 pub fn[T] ButtonInput::ButtonInput() -> Self[T]
+pub fn[T : ButtonInputSnapshotProvider] ButtonInput::access(@ecs.World) -> @app.SystemAccess
 pub fn[T : ButtonInputButton] ButtonInput::all_just_pressed(Self[T], Array[T]) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::all_just_released(Self[T], Array[T]) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::all_pressed(Self[T], Array[T]) -> Bool
@@ -303,9 +319,13 @@ pub fn[T] ButtonInput::clear(Self[T]) -> Unit
 pub fn[T : ButtonInputButton] ButtonInput::clear_just_pressed(Self[T], T) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::clear_just_released(Self[T], T) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::contains(Self[T], T) -> Bool
+pub fn[T] ButtonInput::default() -> Self[T]
+pub fn[T : @json.FromJson] ButtonInput::from_json(Json, @json.JsonPath) -> Self[T] raise @json.JsonDecodeError
+pub fn[T : ButtonInputSnapshotProvider] ButtonInput::get(@app.SystemParamState[Self[T]]) -> Self[T] raise
 pub fn[T] ButtonInput::get_just_pressed(Self[T]) -> Array[T]
 pub fn[T] ButtonInput::get_just_released(Self[T]) -> Array[T]
 pub fn[T] ButtonInput::get_pressed(Self[T]) -> Array[T]
+pub fn[T : ButtonInputSnapshotProvider] ButtonInput::init_state(@ecs.World) -> @app.SystemParamState[Self[T]]
 pub fn[T] ButtonInput::is_empty(Self[T]) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::just_pressed(Self[T], T) -> Bool
 pub fn[T : ButtonInputButton] ButtonInput::just_released(Self[T], T) -> Bool
@@ -317,6 +337,8 @@ pub fn[T : ButtonInputButton] ButtonInput::release(Self[T], T) -> Unit
 pub fn[T : ButtonInputButton] ButtonInput::release_all(Self[T]) -> Unit
 pub fn[T : ButtonInputButton] ButtonInput::reset(Self[T], T) -> Unit
 pub fn[T] ButtonInput::reset_all(Self[T]) -> Unit
+pub fn[T : ButtonInputSnapshotProvider] ButtonInput::store(Self[T], @app.SystemParamState[Self[T]]) -> Unit
+pub fn[T : ToJson] ButtonInput::to_json(Self[T]) -> Json
 pub impl[T : ButtonInputSnapshotProvider] @app.SystemParam for ButtonInput[T]
 pub impl[T] Default for ButtonInput[T]
 pub impl[T : ToJson] ToJson for ButtonInput[T]
@@ -327,13 +349,18 @@ pub struct ButtonSettings {
   mut release_threshold : Float
 } derive(Eq, ToJson, @json.FromJson)
 pub fn ButtonSettings::ButtonSettings() -> Self
+pub fn ButtonSettings::default() -> Self
+pub fn ButtonSettings::equal(Self, Self) -> Bool
+pub fn ButtonSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ButtonSettings::is_pressed(Self, Float) -> Bool
 pub fn ButtonSettings::is_released(Self, Float) -> Bool
 pub fn ButtonSettings::new(Float, Float) -> Self raise ButtonSettingsError
+pub fn ButtonSettings::not_equal(Self, Self) -> Bool
 pub fn ButtonSettings::press_threshold(Self) -> Float
 pub fn ButtonSettings::release_threshold(Self) -> Float
 pub fn ButtonSettings::set_press_threshold(Self, Float) -> Float
 pub fn ButtonSettings::set_release_threshold(Self, Float) -> Float
+pub fn ButtonSettings::to_json(Self) -> Json
 pub fn ButtonSettings::try_set_press_threshold(Self, Float) -> Unit raise ButtonSettingsError
 pub fn ButtonSettings::try_set_release_threshold(Self, Float) -> Unit raise ButtonSettingsError
 pub impl Default for ButtonSettings
@@ -353,9 +380,12 @@ pub fn Gamepad::analog_mut(Self) -> Axis[GamepadInput]
 pub fn Gamepad::any_just_pressed(Self, Array[GamepadButton]) -> Bool
 pub fn Gamepad::any_just_released(Self, Array[GamepadButton]) -> Bool
 pub fn Gamepad::any_pressed(Self, Array[GamepadButton]) -> Bool
+pub fn Gamepad::component() -> @ecs.ComponentKey[Self]
+pub fn Gamepad::default() -> Self
 pub fn Gamepad::digital(Self) -> ButtonInput[GamepadButton]
 pub fn Gamepad::digital_mut(Self) -> ButtonInput[GamepadButton]
 pub fn Gamepad::dpad(Self) -> @math.Vec2
+pub fn Gamepad::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn[T : IntoGamepadInput] Gamepad::get(Self, T) -> Float?
 pub fn Gamepad::get_analog_axes(Self) -> Array[GamepadInput]
 pub fn Gamepad::get_just_pressed(Self) -> Array[GamepadButton]
@@ -368,6 +398,7 @@ pub fn Gamepad::left_stick(Self) -> @math.Vec2
 pub fn Gamepad::pressed(Self, GamepadButton) -> Bool
 pub fn Gamepad::product_id(Self) -> Int?
 pub fn Gamepad::right_stick(Self) -> @math.Vec2
+pub fn Gamepad::to_json(Self) -> Json
 pub fn Gamepad::vendor_id(Self) -> Int?
 pub impl @ecs.Component for Gamepad
 pub impl Default for Gamepad
@@ -382,7 +413,13 @@ pub(all) enum GamepadAxis {
   Other(Int)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn GamepadAxis::all() -> Array[Self]
+pub fn GamepadAxis::equal(Self, Self) -> Bool
+pub fn GamepadAxis::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadAxis::into_gamepad_input(Self) -> GamepadInput
+pub fn GamepadAxis::not_equal(Self, Self) -> Bool
 pub fn GamepadAxis::to_index(Self) -> Int
+pub fn GamepadAxis::to_json(Self) -> Json
+pub fn GamepadAxis::to_repr(Self) -> @debug.Repr
 pub impl IntoGamepadInput for GamepadAxis
 
 pub struct GamepadAxisChangedEvent {
@@ -390,7 +427,12 @@ pub struct GamepadAxisChangedEvent {
   axis : GamepadAxis
   value : Float
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadAxisChangedEvent::equal(Self, Self) -> Bool
+pub fn GamepadAxisChangedEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadAxisChangedEvent::message() -> @ecs.MessageKey[Self]
 pub fn GamepadAxisChangedEvent::new(@core.Entity, GamepadAxis, Float) -> Self
+pub fn GamepadAxisChangedEvent::not_equal(Self, Self) -> Bool
+pub fn GamepadAxisChangedEvent::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadAxisChangedEvent
 
 pub(all) enum GamepadButton {
@@ -416,7 +458,14 @@ pub(all) enum GamepadButton {
   Other(Int)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn GamepadButton::all() -> Array[Self]
+pub fn GamepadButton::button_id(Self) -> String
+pub fn GamepadButton::equal(Self, Self) -> Bool
+pub fn GamepadButton::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadButton::into_gamepad_input(Self) -> GamepadInput
+pub fn GamepadButton::not_equal(Self, Self) -> Bool
 pub fn GamepadButton::to_index(Self) -> Int
+pub fn GamepadButton::to_json(Self) -> Json
+pub fn GamepadButton::to_repr(Self) -> @debug.Repr
 pub impl ButtonInputButton for GamepadButton
 pub impl IntoGamepadInput for GamepadButton
 
@@ -426,7 +475,12 @@ pub struct GamepadButtonChangedEvent {
   state : @events.ButtonState
   value : Float
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadButtonChangedEvent::equal(Self, Self) -> Bool
+pub fn GamepadButtonChangedEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadButtonChangedEvent::message() -> @ecs.MessageKey[Self]
 pub fn GamepadButtonChangedEvent::new(@core.Entity, GamepadButton, @events.ButtonState, Float) -> Self
+pub fn GamepadButtonChangedEvent::not_equal(Self, Self) -> Bool
+pub fn GamepadButtonChangedEvent::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadButtonChangedEvent
 
 pub struct GamepadButtonStateChangedEvent {
@@ -434,13 +488,22 @@ pub struct GamepadButtonStateChangedEvent {
   button : GamepadButton
   state : @events.ButtonState
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadButtonStateChangedEvent::equal(Self, Self) -> Bool
+pub fn GamepadButtonStateChangedEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadButtonStateChangedEvent::message() -> @ecs.MessageKey[Self]
 pub fn GamepadButtonStateChangedEvent::new(@core.Entity, GamepadButton, @events.ButtonState) -> Self
+pub fn GamepadButtonStateChangedEvent::not_equal(Self, Self) -> Bool
+pub fn GamepadButtonStateChangedEvent::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadButtonStateChangedEvent
 
 pub(all) enum GamepadConnection {
   Connected(GamepadConnectionInfo)
   Disconnected
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadConnection::equal(Self, Self) -> Bool
+pub fn GamepadConnection::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadConnection::not_equal(Self, Self) -> Bool
+pub fn GamepadConnection::to_json(Self) -> Json
 
 pub struct GamepadConnectionEvent {
   gamepad : @core.Entity
@@ -448,7 +511,12 @@ pub struct GamepadConnectionEvent {
 } derive(Eq, ToJson, @json.FromJson)
 pub fn GamepadConnectionEvent::connected(Self) -> Bool
 pub fn GamepadConnectionEvent::disconnected(Self) -> Bool
+pub fn GamepadConnectionEvent::equal(Self, Self) -> Bool
+pub fn GamepadConnectionEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadConnectionEvent::message() -> @ecs.MessageKey[Self]
 pub fn GamepadConnectionEvent::new(@core.Entity, GamepadConnection) -> Self
+pub fn GamepadConnectionEvent::not_equal(Self, Self) -> Bool
+pub fn GamepadConnectionEvent::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadConnectionEvent
 
 pub struct GamepadConnectionInfo {
@@ -456,28 +524,47 @@ pub struct GamepadConnectionInfo {
   vendor_id : Int?
   product_id : Int?
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadConnectionInfo::equal(Self, Self) -> Bool
+pub fn GamepadConnectionInfo::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GamepadConnectionInfo::new(String, Int?, Int?) -> Self
+pub fn GamepadConnectionInfo::not_equal(Self, Self) -> Bool
+pub fn GamepadConnectionInfo::to_json(Self) -> Json
 
 pub(all) enum GamepadEvent {
   Connection(GamepadConnectionEvent)
   Button(GamepadButtonChangedEvent)
   Axis(GamepadAxisChangedEvent)
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadEvent::equal(Self, Self) -> Bool
+pub fn GamepadEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadEvent::message() -> @ecs.MessageKey[Self]
+pub fn GamepadEvent::not_equal(Self, Self) -> Bool
+pub fn GamepadEvent::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadEvent
 
 pub(all) enum GamepadInput {
   Axis(GamepadAxis)
   Button(GamepadButton)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn GamepadInput::equal(Self, Self) -> Bool
+pub fn GamepadInput::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn GamepadInput::into_gamepad_input(Self) -> Self
+pub fn GamepadInput::not_equal(Self, Self) -> Bool
+pub fn GamepadInput::to_json(Self) -> Json
+pub fn GamepadInput::to_repr(Self) -> @debug.Repr
 pub impl IntoGamepadInput for GamepadInput
 
 pub(all) struct GamepadRumbleIntensity {
   strong_motor : Float
   weak_motor : Float
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadRumbleIntensity::equal(Self, Self) -> Bool
+pub fn GamepadRumbleIntensity::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GamepadRumbleIntensity::max() -> Self
+pub fn GamepadRumbleIntensity::not_equal(Self, Self) -> Bool
 pub fn GamepadRumbleIntensity::strong_max() -> Self
 pub fn GamepadRumbleIntensity::strong_motor(Float) -> Self
+pub fn GamepadRumbleIntensity::to_json(Self) -> Json
 pub fn GamepadRumbleIntensity::weak_max() -> Self
 pub fn GamepadRumbleIntensity::weak_motor(Float) -> Self
 
@@ -485,7 +572,12 @@ pub(all) enum GamepadRumbleRequest {
   Add(duration~ : @core.Duration, intensity~ : GamepadRumbleIntensity, gamepad~ : @core.Entity)
   Stop(gamepad~ : @core.Entity)
 } derive(Eq, ToJson, @json.FromJson)
+pub fn GamepadRumbleRequest::equal(Self, Self) -> Bool
+pub fn GamepadRumbleRequest::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GamepadRumbleRequest::gamepad(Self) -> @core.Entity
+pub fn GamepadRumbleRequest::message() -> @ecs.MessageKey[Self]
+pub fn GamepadRumbleRequest::not_equal(Self, Self) -> Bool
+pub fn GamepadRumbleRequest::to_json(Self) -> Json
 pub impl @ecs.Message for GamepadRumbleRequest
 
 pub struct GamepadSettings {
@@ -497,15 +589,25 @@ pub struct GamepadSettings {
   button_axis_settings : Array[(GamepadButton, ButtonAxisSettings)]
 } derive(ToJson, @json.FromJson)
 pub fn GamepadSettings::GamepadSettings() -> Self
+pub fn GamepadSettings::component() -> @ecs.ComponentKey[Self]
+pub fn GamepadSettings::default() -> Self
+pub fn GamepadSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GamepadSettings::get_axis_settings(Self, GamepadAxis) -> AxisSettings
 pub fn GamepadSettings::get_button_axis_settings(Self, GamepadButton) -> ButtonAxisSettings
 pub fn GamepadSettings::get_button_settings(Self, GamepadButton) -> ButtonSettings
+pub fn GamepadSettings::to_json(Self) -> Json
 pub impl @ecs.Component for GamepadSettings
 pub impl Default for GamepadSettings
 
 pub(all) struct InputPlugin {
 }
 pub fn InputPlugin::InputPlugin() -> Self
+pub fn InputPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InputPlugin::is_unique(Self) -> Bool
+pub fn InputPlugin::name(Self) -> String
+pub fn InputPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for InputPlugin
 
 pub struct RawGamepadAxisChangedEvent {
@@ -513,7 +615,12 @@ pub struct RawGamepadAxisChangedEvent {
   axis : GamepadAxis
   value : Float
 } derive(Eq, ToJson, @json.FromJson)
+pub fn RawGamepadAxisChangedEvent::equal(Self, Self) -> Bool
+pub fn RawGamepadAxisChangedEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RawGamepadAxisChangedEvent::message() -> @ecs.MessageKey[Self]
 pub fn RawGamepadAxisChangedEvent::new(@core.Entity, GamepadAxis, Float) -> Self
+pub fn RawGamepadAxisChangedEvent::not_equal(Self, Self) -> Bool
+pub fn RawGamepadAxisChangedEvent::to_json(Self) -> Json
 pub impl @ecs.Message for RawGamepadAxisChangedEvent
 
 pub struct RawGamepadButtonChangedEvent {
@@ -521,7 +628,12 @@ pub struct RawGamepadButtonChangedEvent {
   button : GamepadButton
   value : Float
 } derive(Eq, ToJson, @json.FromJson)
+pub fn RawGamepadButtonChangedEvent::equal(Self, Self) -> Bool
+pub fn RawGamepadButtonChangedEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RawGamepadButtonChangedEvent::message() -> @ecs.MessageKey[Self]
 pub fn RawGamepadButtonChangedEvent::new(@core.Entity, GamepadButton, Float) -> Self
+pub fn RawGamepadButtonChangedEvent::not_equal(Self, Self) -> Bool
+pub fn RawGamepadButtonChangedEvent::to_json(Self) -> Json
 pub impl @ecs.Message for RawGamepadButtonChangedEvent
 
 pub(all) enum RawGamepadEvent {
@@ -529,9 +641,19 @@ pub(all) enum RawGamepadEvent {
   Button(RawGamepadButtonChangedEvent)
   Axis(RawGamepadAxisChangedEvent)
 } derive(Eq, ToJson, @json.FromJson)
+pub fn RawGamepadEvent::equal(Self, Self) -> Bool
+pub fn RawGamepadEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RawGamepadEvent::message() -> @ecs.MessageKey[Self]
+pub fn RawGamepadEvent::not_equal(Self, Self) -> Bool
+pub fn RawGamepadEvent::to_json(Self) -> Json
 pub impl @ecs.Message for RawGamepadEvent
 
 type RunningRumbleEffects derive(Eq, ToJson, @json.FromJson)
+pub fn RunningRumbleEffects::equal(Self, Self) -> Bool
+pub fn RunningRumbleEffects::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RunningRumbleEffects::not_equal(Self, Self) -> Bool
+pub fn RunningRumbleEffects::resource() -> @ecs.ResourceKey[Self]
+pub fn RunningRumbleEffects::to_json(Self) -> Json
 pub impl @app.Resource for RunningRumbleEffects
 
 pub struct Touch {
@@ -574,6 +696,7 @@ pub fn Touches::new() -> Self
 pub fn Touches::release(Self, Int) -> Unit
 pub fn Touches::release_all(Self) -> Unit
 pub fn Touches::reset_all(Self) -> Unit
+pub fn Touches::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Touches
 
 // Type aliases
@@ -625,4 +748,3 @@ pub impl ButtonInputSnapshotProvider for @events.MouseButton
 pub(open) trait IntoGamepadInput {
   fn into_gamepad_input(Self) -> GamepadInput
 }
-

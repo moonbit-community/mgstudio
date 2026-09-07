@@ -119,7 +119,7 @@ pub fn UntypedAssetLoadFailedEvent::new(
   path : AssetPath,
   error : String,
 ) -> UntypedAssetLoadFailedEvent {
-  { type_name, id, path, error }
+  { type_name, id, path, error, }
 }
 
 ///|
@@ -132,4 +132,12 @@ pub fn[T : Asset] AssetLoadFailedEvent::untyped(
     path: self.path,
     error: self.error,
   }
+}
+
+///|
+pub extend AssetLoadFailedEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend UntypedAssetLoadFailedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
 }

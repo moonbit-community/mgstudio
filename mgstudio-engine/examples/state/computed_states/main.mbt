@@ -249,7 +249,7 @@ fn pressed_active_button_color() -> @color.Color {
 #warnings("-unnecessary_annotation")
 fn compute_in_game(state : AppState) -> InGame? {
   match state {
-    InGame(_, _) => Some(InGame::{  })
+    InGame(_, _) => Some(InGame::{ })
     Menu => None
   }
 }
@@ -258,7 +258,7 @@ fn compute_in_game(state : AppState) -> InGame? {
 #warnings("-unnecessary_annotation")
 fn compute_turbo_mode(state : AppState) -> TurboMode? {
   match state {
-    InGame(_, turbo) => if turbo { Some(TurboMode::{  }) } else { None }
+    InGame(_, turbo) => if turbo { Some(TurboMode::{ }) } else { None }
     Menu => None
   }
 }
@@ -290,12 +290,12 @@ fn main {
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
   .insert_state(AppState::default())
   .insert_state(TutorialState::default())
-  .add_computed_state(AppState::Menu, InGame::{  }, compute_in_game)
-  .add_computed_state(AppState::Menu, TurboMode::{  }, compute_turbo_mode)
+  .add_computed_state(AppState::Menu, InGame::{ }, compute_in_game)
+  .add_computed_state(AppState::Menu, TurboMode::{ }, compute_turbo_mode)
   .add_computed_state(AppState::Menu, IsPaused::NotPaused, compute_is_paused)
   .add_computed_state3_optional(
     TutorialState::Active,
-    InGame::{  },
+    InGame::{ },
     @state.optional_state(IsPaused::Paused),
     Tutorial::MovementInstructions,
     compute_tutorial,
@@ -307,18 +307,18 @@ fn main {
     @app.system_config_world(menu).run_if(@app.in_state(AppState::Menu)),
   )
   .add_on_exit_system_param2(AppState::Menu, cleanup_menu)
-  .add_on_enter_system_param2(InGame::{  }, setup_game)
+  .add_on_enter_system_param2(InGame::{ }, setup_game)
   .add_systems(
     Update,
-    @app.system_config_world(toggle_pause).run_if(@app.in_state(InGame::{  })),
+    @app.system_config_world(toggle_pause).run_if(@app.in_state(InGame::{ })),
   )
   .add_systems(
     Update,
-    @app.system_config_world(change_color).run_if(@app.in_state(InGame::{  })),
+    @app.system_config_world(change_color).run_if(@app.in_state(InGame::{ })),
   )
   .add_systems(
     Update,
-    @app.system_config_fn(quit_to_menu).run_if(@app.in_state(InGame::{  })),
+    @app.system_config_fn(quit_to_menu).run_if(@app.in_state(InGame::{ })),
   )
   .add_systems(
     Update,
@@ -333,7 +333,7 @@ fn main {
     ),
   )
   .add_on_enter_system_param(IsPaused::Paused, setup_paused_screen)
-  .add_on_enter_system_param(TurboMode::{  }, setup_turbo_text)
+  .add_on_enter_system_param(TurboMode::{ }, setup_turbo_text)
   .add_on_enter_system_param(
     Tutorial::MovementInstructions,
     movement_instructions,
@@ -404,7 +404,7 @@ fn setup_menu(commands : @app.Commands) -> Unit {
       ),
     ),
   )
-  commands.insert_resource(MenuData::{ root_entity: root })
+  commands.insert_resource(MenuData::{ root_entity: root, })
 }
 
 ///|
@@ -490,7 +490,7 @@ fn setup_game(
   ignore(
     commands.spawn(
       (
-        @state.DespawnOnExit::new(InGame::{  }),
+        @state.DespawnOnExit::new(InGame::{ }),
         @sprite.Sprite::from_image(asset_server.get().load("branding/icon.png")),
       ),
     ),
@@ -507,7 +507,7 @@ fn world_time(world : @ecs.World) -> @time.Time[Unit]? {
 
 ///|
 fn turbo_active(world : @ecs.World) -> Bool {
-  @app.world_state(world, TurboMode::{  }) is Some(_)
+  @app.world_state(world, TurboMode::{ }) is Some(_)
 }
 
 ///|
@@ -589,7 +589,7 @@ fn setup_turbo_text(commands : @app.Commands) -> Unit {
   ignore(
     commands.spawn(
       (
-        @state.DespawnOnExit::new(TurboMode::{  }),
+        @state.DespawnOnExit::new(TurboMode::{ }),
         @text.Text::new("TURBO MODE"),
         @text.TextFont::TextFont().with_font_size(33.0F),
         @text.TextColor::new(@color.Color::srgb(0.9F, 0.3F, 0.1F)),

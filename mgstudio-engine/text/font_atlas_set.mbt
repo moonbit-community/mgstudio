@@ -28,7 +28,7 @@ pub fn FontAtlasKey::new(
   font_smoothing : FontSmoothing,
 ) -> FontAtlasKey {
   let bits = font_size.reinterpret_as_uint().reinterpret_as_int()
-  { font_id, font_size_bits: bits, hinting, font_smoothing }
+  { font_id, font_size_bits: bits, hinting, font_smoothing, }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub struct FontAtlasSet {
 
 ///|
 pub fn FontAtlasSet::FontAtlasSet() -> FontAtlasSet {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -95,7 +95,7 @@ pub fn FontAtlasSet::get_or_insert(
     return atlases
   }
   let atlases : Array[FontAtlas] = []
-  self.entries.push({ key, atlases })
+  self.entries.push({ key, atlases, })
   atlases
 }
 

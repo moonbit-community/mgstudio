@@ -26,7 +26,7 @@ pub struct KeyframeVec3 {
 
 ///|
 pub fn KeyframeVec3::new(time : Float, value : @math.Vec3) -> KeyframeVec3 {
-  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -34,7 +34,7 @@ pub fn KeyframeVec3::new_stepped(
   time : Float,
   value : @math.Vec3,
 ) -> KeyframeVec3 {
-  { time, value, interpolation: Step, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Step, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -64,7 +64,7 @@ pub struct KeyframeQuat {
 
 ///|
 pub fn KeyframeQuat::new(time : Float, value : @math.Quat) -> KeyframeQuat {
-  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -72,7 +72,7 @@ pub fn KeyframeQuat::new_stepped(
   time : Float,
   value : @math.Quat,
 ) -> KeyframeQuat {
-  { time, value, interpolation: Step, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Step, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -105,7 +105,7 @@ pub fn KeyframeWeights::new(
   time : Float,
   value : Array[Float],
 ) -> KeyframeWeights {
-  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Linear, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -113,7 +113,7 @@ pub fn KeyframeWeights::new_stepped(
   time : Float,
   value : Array[Float],
 ) -> KeyframeWeights {
-  { time, value, interpolation: Step, in_tangent: None, out_tangent: None }
+  { time, value, interpolation: Step, in_tangent: None, out_tangent: None, }
 }
 
 ///|
@@ -140,7 +140,7 @@ pub struct KeyframeColor {
 
 ///|
 pub fn KeyframeColor::new(time : Float, value : @color.Color) -> KeyframeColor {
-  { time, value }
+  { time, value, }
 }
 
 ///|
@@ -165,7 +165,7 @@ pub struct AnimationTargetCurves {
 
 ///|
 fn animation_target_curves_new() -> AnimationTargetCurves {
-  { translation: [], rotation: [], scale: [], weights: [], text_color: [] }
+  { translation: [], rotation: [], scale: [], weights: [], text_color: [], }
 }
 
 ///|
@@ -178,7 +178,7 @@ pub struct AnimationTargetBinding {
 fn animation_target_binding_new(
   target_id : AnimationTargetId,
 ) -> AnimationTargetBinding {
-  { target_id, curves: animation_target_curves_new() }
+  { target_id, curves: animation_target_curves_new(), }
 }
 
 ///|
@@ -1200,7 +1200,7 @@ pub fn AnimationClip::sample_target(
     scale is Some(_) ||
     weights is Some(_) ||
     text_color is Some(_) {
-    Some({ translation, rotation, scale, weights, text_color })
+    Some({ translation, rotation, scale, weights, text_color, })
   } else {
     None
   }
@@ -1223,4 +1223,11 @@ pub fn animation_clip_sample(
   time_seconds : Float,
 ) -> AnimationSample? {
   clip.sample_target(target_id, time_seconds)
+}
+
+///|
+pub extend AnimationClip with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

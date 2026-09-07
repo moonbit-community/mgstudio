@@ -97,7 +97,6 @@ pub fn frame_time_diagnostics_plugin_with(
     register_diagnostic(
       register_diagnostic(
         app_.insert_world_resource(frame_time_diagnostics_plugin_marker_key, FrameTimeDiagnosticsPluginMarker::{
-
         }),
         Diagnostic::new(frame_time_diagnostic_frame_time)
         .with_suffix("ms")
@@ -135,4 +134,14 @@ fn frame_time_diagnostic_system(
   diagnostics.add_measurement(frame_time_diagnostic_fps, fn() {
     1.0F / delta_seconds
   })
+}
+
+///|
+pub extend FrameTimeDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

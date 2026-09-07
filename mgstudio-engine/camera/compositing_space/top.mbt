@@ -31,3 +31,21 @@ pub let ecs_key_compositing_space : @ecs.ComponentKey[CompositingSpace] = @ecs.r
 pub impl @ecs.Component for CompositingSpace with fn component() {
   ecs_key_compositing_space
 }
+
+///|
+pub extend CompositingSpace with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CompositingSpace with @json.FromJson::{from_json}
+
+///|
+pub extend CompositingSpace with Debug::{to_repr}
+
+///|
+pub extend CompositingSpace with Eq::{not_equal, equal}
+
+///|
+pub extend CompositingSpace with Hash::{hash, hash_combine}
+
+///|
+pub extend CompositingSpace with ToJson::{to_json}

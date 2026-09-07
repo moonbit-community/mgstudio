@@ -23,9 +23,12 @@ pub struct Children {
   entity_row_indices : Array[Int]
   // private fields
 }
+pub fn Children::component() -> @ecs.ComponentKey[Self]
 pub fn Children::entities(Self) -> Array[@core.Entity]
 pub fn Children::entity_table_row_cached(Self, @ecs.World, Int) -> (Int, Int)?
+pub fn Children::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Children::new(Array[@core.Entity]) -> Self
+pub fn Children::to_json(Self) -> Json
 pub impl @ecs.Component for Children
 pub impl ToJson for Children
 pub impl @json.FromJson for Children
@@ -33,8 +36,11 @@ pub impl @json.FromJson for Children
 pub struct Parent {
   entity : @core.Entity
 }
+pub fn Parent::component() -> @ecs.ComponentKey[Self]
 pub fn Parent::entity(Self) -> @core.Entity
+pub fn Parent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Parent::new(@core.Entity) -> Self
+pub fn Parent::to_json(Self) -> Json
 pub impl @ecs.Component for Parent
 pub impl ToJson for Parent
 pub impl @json.FromJson for Parent
@@ -42,4 +48,3 @@ pub impl @json.FromJson for Parent
 // Type aliases
 
 // Traits
-

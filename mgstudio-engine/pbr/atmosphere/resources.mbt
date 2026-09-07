@@ -375,7 +375,7 @@ pub fn pbr_gpu_atmosphere_from_extracted(
   ground_albedo : @math.Vec3,
   world_to_atmosphere : @math.Affine3,
 ) -> GpuAtmosphere {
-  { ground_albedo, inner_radius, outer_radius, world_to_atmosphere }
+  { ground_albedo, inner_radius, outer_radius, world_to_atmosphere, }
 }
 
 ///|
@@ -634,4 +634,36 @@ pub fn pbr_atmosphere_settings_with_rendering_method(
   rendering_method : AtmosphereMode,
 ) -> AtmosphereSettings {
   settings.with_rendering_method(rendering_method)
+}
+
+///|
+pub extend AtmosphereTextureDimension with Debug::{to_repr}
+
+///|
+pub extend AtmosphereTextureDimension with Eq::{not_equal, equal}
+
+///|
+pub extend AtmosphereTextureFormat with Debug::{to_repr}
+
+///|
+pub extend AtmosphereTextureFormat with Eq::{not_equal, equal}
+
+///|
+pub extend GpuAtmosphere with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GpuAtmosphere with @Milky2018/mgstudio/render.UniformComponent::{
+  uniform_component_keys,
+  uniform_component_debug_name,
+}
+
+///|
+pub extend GpuAtmosphereSettings with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend GpuAtmosphereSettings with @Milky2018/mgstudio/render.UniformComponent::{
+  uniform_component_keys,
+  uniform_component_debug_name,
 }

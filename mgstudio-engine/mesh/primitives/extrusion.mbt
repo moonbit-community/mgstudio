@@ -47,7 +47,7 @@ pub fn ExtrusionBuilder::new(
   perimeter : Array[PerimeterSegment],
   depth : Float,
 ) -> ExtrusionBuilder {
-  { base_mesh, perimeter, half_depth: depth / 2.0F, segments: 1 }
+  { base_mesh, perimeter, half_depth: depth / 2.0F, segments: 1, }
 }
 
 ///|

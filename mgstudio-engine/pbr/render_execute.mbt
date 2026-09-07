@@ -575,7 +575,7 @@ pub struct ViewKeyCache {
 
 ///|
 pub fn ViewKeyCache::ViewKeyCache() -> ViewKeyCache {
-  { keys: HashMap([]) }
+  { keys: HashMap([]), }
 }
 
 ///|
@@ -1448,7 +1448,7 @@ pub fn Render3dShadowBatchSetKeyData::new(
   material_bind_group_index : Int?,
   slabs : @render_mesh.MeshSlabs,
 ) -> Render3dShadowBatchSetKeyData {
-  { pipeline_id, draw_function, material_bind_group_index, slabs }
+  { pipeline_id, draw_function, material_bind_group_index, slabs, }
 }
 
 ///|
@@ -1777,7 +1777,10 @@ pub(all) struct Render3dShadowMultidrawableBatchSetEntry {
 fn Render3dShadowMultidrawableBatchSetEntry::new(
   batch_set_key : Render3dShadowBatchSetKeyData,
 ) -> Render3dShadowMultidrawableBatchSetEntry {
-  { batch_set_key, batch_set: @render_phase.RenderMultidrawableBatchSet::new() }
+  {
+    batch_set_key,
+    batch_set: @render_phase.RenderMultidrawableBatchSet::new(),
+  }
 }
 
 ///|
@@ -2796,7 +2799,7 @@ pub struct Render3dShadowPhasesData {
 
 ///|
 pub fn Render3dShadowPhasesData::Render3dShadowPhasesData() -> Render3dShadowPhasesData {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -2940,7 +2943,7 @@ pub struct Render3dShadowPhaseBatchedInstanceBuffers {
 
 ///|
 pub fn Render3dShadowPhaseBatchedInstanceBuffers::Render3dShadowPhaseBatchedInstanceBuffers() -> Render3dShadowPhaseBatchedInstanceBuffers {
-  { buffers: @render_batching.PhaseBatchedInstanceBuffers::new() }
+  { buffers: @render_batching.PhaseBatchedInstanceBuffers::new(), }
 }
 
 ///|
@@ -2963,7 +2966,7 @@ pub struct Render3dShadowPhaseIndirectParametersBuffers {
 
 ///|
 pub fn Render3dShadowPhaseIndirectParametersBuffers::Render3dShadowPhaseIndirectParametersBuffers() -> Render3dShadowPhaseIndirectParametersBuffers {
-  { buffers: @render_batching.PhaseIndirectParametersBuffers::new(false) }
+  { buffers: @render_batching.PhaseIndirectParametersBuffers::new(false), }
 }
 
 ///|
@@ -3122,7 +3125,7 @@ pub struct Render3dQueuedShadowPhaseData {
 
 ///|
 pub fn Render3dQueuedShadowPhaseData::Render3dQueuedShadowPhaseData() -> Render3dQueuedShadowPhaseData {
-  { dequeued: [], items: [] }
+  { dequeued: [], items: [], }
 }
 
 ///|
@@ -3276,7 +3279,7 @@ pub fn render3d_queue_shadow_phase_data_for_visible_entities(
   let dequeued = dirty_specializations.iter_to_dequeue(
     retained_view_entity, render_visible_mesh_entities,
   )
-  let result = Render3dQueuedShadowPhaseData::{ dequeued, items: [] }
+  let result = Render3dQueuedShadowPhaseData::{ dequeued, items: [], }
   let render_mesh_instances = match
     world.get_resource(RenderMeshInstances::resource()) {
     Some(value) => value
@@ -3444,7 +3447,7 @@ pub fn Render3dQueuedShadowPhaseView::new(
   retained_view_entity : @render_view.RetainedViewEntity,
   view_render_layers? : @camera_render_layers.RenderLayers? = None,
 ) -> Render3dQueuedShadowPhaseView {
-  { light_entity, retained_view_entity, view_render_layers }
+  { light_entity, retained_view_entity, view_render_layers, }
 }
 
 ///|
@@ -4444,3 +4447,30 @@ pub fn render3d_queue_sweep_system(world : @ecs.World) -> Unit {
 pub fn render3d_execute_system(world : @ecs.World) -> Unit {
   render3d_execute_impl(world)
 }
+
+///|
+pub extend Render3dShadowBinKeyData with Eq::{not_equal, equal}
+
+///|
+pub extend Render3dShadowBinKeyData with Hash::{hash, hash_combine}
+
+///|
+pub extend Render3dShadowPhaseBatchedInstanceBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Render3dShadowPhaseIndirectParametersBuffers with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Render3dShadowPhasesData with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ViewKeyCache with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend ViewKeyCacheEntry with Eq::{not_equal, equal}

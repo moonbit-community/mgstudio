@@ -329,7 +329,7 @@ pub fn compute_sprite_slices_from_rect(
 ) -> ComputedTextureSlices? {
   match sprite.image_mode {
     Sliced(slicer) =>
-      Some({ slices: slicer.compute_slices(texture_rect, sprite.custom_size) })
+      Some({ slices: slicer.compute_slices(texture_rect, sprite.custom_size), })
     Tiled(tiling) => {
       let slice = TextureSlice::{
         texture_rect,
@@ -496,4 +496,9 @@ test "sprite: computed texture slice insertion is deferred until after sprite qu
     is Some(_),
     content="true",
   )
+}
+
+///|
+pub extend ComputedTextureSlices with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

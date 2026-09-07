@@ -7,8 +7,7 @@
 ///|
 pub fn register_embedded_wgsl_sources() -> Unit {
   @shader_source.load_embedded_shader_source_with_import_path(
-    "core_pipeline/fullscreen_vertex_shader/fullscreen.wgsl",
-    fullscreen_wgsl_source,
+    "core_pipeline/fullscreen_vertex_shader/fullscreen.wgsl", fullscreen_wgsl_source,
     "bevy_core_pipeline::fullscreen_vertex_shader",
   )
 }

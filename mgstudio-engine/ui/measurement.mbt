@@ -21,7 +21,7 @@ pub struct ScrollPosition {
 
 ///|
 pub fn ScrollPosition::ScrollPosition() -> ScrollPosition {
-  { offset_x: 0.0F, offset_y: 0.0F }
+  { offset_x: 0.0F, offset_y: 0.0F, }
 }
 
 ///|
@@ -29,7 +29,7 @@ pub fn ScrollPosition::new(
   offset_x : Float,
   offset_y : Float,
 ) -> ScrollPosition {
-  { offset_x, offset_y }
+  { offset_x, offset_y, }
 }
 
 ///|
@@ -38,7 +38,7 @@ pub fn ScrollPosition::with_delta(
   dx : Float,
   dy : Float,
 ) -> ScrollPosition {
-  { offset_x: self.offset_x + dx, offset_y: self.offset_y + dy }
+  { offset_x: self.offset_x + dx, offset_y: self.offset_y + dy, }
 }
 
 ///|
@@ -99,10 +99,34 @@ pub struct ImageNodeSize {
 
 ///|
 pub fn ImageNodeSize::ImageNodeSize() -> ImageNodeSize {
-  { size: @math.UVec2::zero() }
+  { size: @math.UVec2::zero(), }
 }
 
 ///|
 pub fn ImageNodeSize::size(self : ImageNodeSize) -> @math.UVec2 {
   self.size
 }
+
+///|
+pub extend CalculatedClip with @json.FromJson::{from_json}
+
+///|
+pub extend CalculatedClip with ToJson::{to_json}
+
+///|
+pub extend ContentSize with @json.FromJson::{from_json}
+
+///|
+pub extend ContentSize with ToJson::{to_json}
+
+///|
+pub extend ImageNodeSize with @json.FromJson::{from_json}
+
+///|
+pub extend ImageNodeSize with ToJson::{to_json}
+
+///|
+pub extend ScrollPosition with @json.FromJson::{from_json}
+
+///|
+pub extend ScrollPosition with ToJson::{to_json}

@@ -32,7 +32,7 @@ struct RequiredCounter {
 
 ///|
 pub fn RequiredB::RequiredB() -> RequiredB {
-  { value: 10 }
+  { value: 10, }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub impl Default for RequiredB with fn default() {
 
 ///|
 pub fn RequiredC::RequiredC() -> RequiredC {
-  { value: 20 }
+  { value: 20, }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub impl Default for RequiredC with fn default() {
 
 ///|
 pub fn RequiredCounter::RequiredCounter() -> RequiredCounter {
-  { value: 0 }
+  { value: 0, }
 }
 
 ///|
@@ -108,7 +108,7 @@ test "ecs: required components insert recursively on set_component" {
 
   try! world.register_required_components(required_a_key, required_b_key)
   try! world.register_required_components(required_b_key, required_c_key)
-  try! (world.entity_mut(entity).insert_component(RequiredA::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(RequiredA::{ }) |> ignore)
 
   debug_inspect(
     try! world.get_by_key(entity, required_b_key),
@@ -130,8 +130,8 @@ test "ecs: batch insert keeps indirect required components when direct required 
   try! world.register_required_components(required_a_key, required_b_key)
   try! world.register_required_components(required_b_key, required_c_key)
   try! world.insert_component_writers(entity, [
-    component_writer(required_b_key, { value: 77 }),
-    component_writer(required_a_key, RequiredA::{  }),
+    component_writer(required_b_key, { value: 77, }),
+    component_writer(required_a_key, RequiredA::{ }),
   ])
 
   debug_inspect(
@@ -154,14 +154,14 @@ test "ecs: direct required constructor overrides indirect constructor" {
   try! world.register_required_components_with(
     required_b_key,
     required_counter_key,
-    fn() { { value: 1 } },
+    fn() { { value: 1, } },
   )
   try! world.register_required_components_with(
     required_a_key,
     required_counter_key,
-    fn() { { value: 2 } },
+    fn() { { value: 2, } },
   )
-  try! (world.entity_mut(entity).insert_component(RequiredA::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(RequiredA::{ }) |> ignore)
 
   debug_inspect(
     try! world.get_by_key(entity, required_counter_key),
@@ -176,9 +176,9 @@ test "ecs: explicit component value beats required insertion" {
   let entity = world.spawn()
 
   try! world.register_required_components(required_a_key, required_b_key)
-  try! (world.entity_mut(entity).insert_component(RequiredB::{ value: 99 })
+  try! (world.entity_mut(entity).insert_component(RequiredB::{ value: 99, })
   |> ignore)
-  try! (world.entity_mut(entity).insert_component(RequiredA::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(RequiredA::{ }) |> ignore)
 
   debug_inspect(
     try! world.get_by_key(entity, required_b_key),
@@ -193,7 +193,7 @@ test "ecs: required component auto insertion is visible to Added filter" {
   let entity = world.spawn()
 
   try! world.register_required_components(required_a_key, required_b_key)
-  try! (world.entity_mut(entity).insert_component(RequiredA::{  }) |> ignore)
+  try! (world.entity_mut(entity).insert_component(RequiredA::{ }) |> ignore)
 
   let ctx = @core.SystemTickContext::new()
   ctx.set(@core.SystemTicks::new(0, 1))
@@ -274,7 +274,7 @@ test "ecs: try register required components reports duplicate cycle and archetyp
   cycle_world.try_register_required_components_with(
     required_b_key,
     required_a_key,
-    fn() { RequiredA::{  } },
+    fn() { RequiredA::{ } },
   ) catch {
     CyclicRequirement(a1, b1) => cycle_pair = Some((a1, b1))
     _ => fail("expected cyclic requirement error")
@@ -293,7 +293,7 @@ test "ecs: try register required components reports duplicate cycle and archetyp
   let archetype_world = World::new()
   defer archetype_world.close()
   let entity = archetype_world.spawn()
-  try! (archetype_world.entity_mut(entity).insert_component(RequiredA::{  })
+  try! (archetype_world.entity_mut(entity).insert_component(RequiredA::{ })
   |> ignore)
   let mut archetype_component_id : Int? = None
   archetype_world.try_register_required_components(
@@ -319,7 +319,7 @@ test "ecs: required_by stays consistent after transitive rebuild and constructor
   try! world.register_required_components(required_a_key, required_b_key)
   try! world.register_required_components(required_b_key, required_c_key)
   try! world.register_required_components_with(required_a_key, required_c_key, fn() {
-    { value: 99 }
+    { value: 99, }
   })
   try! world.register_required_components(required_c_key, required_counter_key)
 
@@ -354,7 +354,7 @@ test "ecs: late required registration is pre-use-only and world-local" {
   defer world1.close()
 
   let entity = world0.spawn()
-  try! (world0.entity_mut(entity).insert_component(RequiredA::{  }) |> ignore)
+  try! (world0.entity_mut(entity).insert_component(RequiredA::{ }) |> ignore)
 
   let mut late_component_id = -1
   world0.register_required_components(required_a_key, required_b_key) catch {

@@ -54,3 +54,9 @@ pub fn animation_clip_add_morph_weights_curve(
 ) -> AnimationClip {
   clip.add_weights_curve(target_id, keyframes)
 }
+
+///|
+pub extend AnimationWeights with @json.FromJson::{from_json}
+
+///|
+pub extend AnimationWeights with ToJson::{to_json}

@@ -96,3 +96,19 @@ pub fn propagate_transforms_system_ecs(world : @ecs.World) -> Unit {
 pub fn transform_plugin_ecs(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   transform_plugin(app)
 }
+
+///|
+pub extend GlobalTransform with @Milky2018/mgstudio/app.ValidateParentHasComponentTarget::{
+  validate_parent_has_component_keys,
+}
+
+///|
+pub extend GlobalTransform with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Transform with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TransformTreeChanged with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}

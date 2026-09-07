@@ -313,3 +313,168 @@ pub impl @ecs.Message for PanGesture with fn message() {
 pub impl @ecs.Message for TouchInput with fn message() {
   ecs_key_touch_input
 }
+
+///|
+pub extend ButtonState with @json.FromJson::{from_json}
+
+///|
+pub extend ButtonState with Debug::{to_repr}
+
+///|
+pub extend ButtonState with Eq::{not_equal, equal}
+
+///|
+pub extend ButtonState with ToJson::{to_json}
+
+///|
+pub extend DoubleTapGesture with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend DoubleTapGesture with @json.FromJson::{from_json}
+
+///|
+pub extend DoubleTapGesture with ToJson::{to_json}
+
+///|
+pub extend Key with @json.FromJson::{from_json}
+
+///|
+pub extend Key with Eq::{not_equal, equal}
+
+///|
+pub extend Key with ToJson::{to_json}
+
+///|
+pub extend KeyCode with @json.FromJson::{from_json}
+
+///|
+pub extend KeyCode with Debug::{to_repr}
+
+///|
+pub extend KeyCode with Eq::{not_equal, equal}
+
+///|
+pub extend KeyCode with Hash::{hash, hash_combine}
+
+///|
+pub extend KeyCode with ToJson::{to_json}
+
+///|
+pub extend KeyboardCharacter with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend KeyboardCharacter with @json.FromJson::{from_json}
+
+///|
+pub extend KeyboardCharacter with ToJson::{to_json}
+
+///|
+pub extend KeyboardFocusLost with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend KeyboardFocusLost with @json.FromJson::{from_json}
+
+///|
+pub extend KeyboardFocusLost with Eq::{not_equal, equal}
+
+///|
+pub extend KeyboardFocusLost with ToJson::{to_json}
+
+///|
+pub extend KeyboardInput with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend KeyboardInput with @json.FromJson::{from_json}
+
+///|
+pub extend KeyboardInput with ToJson::{to_json}
+
+///|
+pub extend MouseButton with @json.FromJson::{from_json}
+
+///|
+pub extend MouseButton with Debug::{to_repr}
+
+///|
+pub extend MouseButton with Eq::{not_equal, equal}
+
+///|
+pub extend MouseButton with Hash::{hash, hash_combine}
+
+///|
+pub extend MouseButton with ToJson::{to_json}
+
+///|
+pub extend MouseButtonInput with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend MouseButtonInput with @json.FromJson::{from_json}
+
+///|
+pub extend MouseButtonInput with ToJson::{to_json}
+
+///|
+pub extend MouseMotion with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend MouseMotion with @json.FromJson::{from_json}
+
+///|
+pub extend MouseMotion with ToJson::{to_json}
+
+///|
+pub extend MouseScrollUnit with @json.FromJson::{from_json}
+
+///|
+pub extend MouseScrollUnit with ToJson::{to_json}
+
+///|
+pub extend MouseWheel with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend MouseWheel with @json.FromJson::{from_json}
+
+///|
+pub extend MouseWheel with ToJson::{to_json}
+
+///|
+pub extend PanGesture with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend PanGesture with @json.FromJson::{from_json}
+
+///|
+pub extend PanGesture with ToJson::{to_json}
+
+///|
+pub extend PinchGesture with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend PinchGesture with @json.FromJson::{from_json}
+
+///|
+pub extend PinchGesture with ToJson::{to_json}
+
+///|
+pub extend RotationGesture with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend RotationGesture with @json.FromJson::{from_json}
+
+///|
+pub extend RotationGesture with ToJson::{to_json}
+
+///|
+pub extend TouchInput with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend TouchInput with @json.FromJson::{from_json}
+
+///|
+pub extend TouchInput with ToJson::{to_json}
+
+///|
+pub extend TouchPhase with @json.FromJson::{from_json}
+
+///|
+pub extend TouchPhase with ToJson::{to_json}

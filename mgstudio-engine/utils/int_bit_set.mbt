@@ -28,7 +28,7 @@ pub struct IntBitSet {
 
 ///|
 pub fn IntBitSet::new() -> IntBitSet {
-  { bits: [], bit_len: 0 }
+  { bits: [], bit_len: 0, }
 }
 
 ///|
@@ -166,5 +166,11 @@ pub fn IntBitSet::clone(self : IntBitSet) -> IntBitSet {
   for segment in self.bits {
     bits.push(segment)
   }
-  { bits, bit_len: self.bit_len }
+  { bits, bit_len: self.bit_len, }
 }
+
+///|
+pub extend IntBitSet with @json.FromJson::{from_json}
+
+///|
+pub extend IntBitSet with ToJson::{to_json}

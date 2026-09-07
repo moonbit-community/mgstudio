@@ -130,17 +130,27 @@ pub fn update_gizmo_meshes(@ecs.World) -> Unit
 pub struct GizmoOverlayCamera {
 }
 pub fn GizmoOverlayCamera::GizmoOverlayCamera() -> Self
+pub fn GizmoOverlayCamera::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for GizmoOverlayCamera
 
 pub struct GizmoRenderPlugin {
 }
 pub fn GizmoRenderPlugin::GizmoRenderPlugin() -> Self
+pub fn GizmoRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoRenderPlugin::is_unique(Self) -> Bool
+pub fn GizmoRenderPlugin::name(Self) -> String
+pub fn GizmoRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GizmoRenderPlugin
 
 pub(all) enum GizmoRenderSystems {
   QueueLineGizmos2d
   QueueLineGizmos3d
 } derive(Eq, @debug.Debug)
+pub fn GizmoRenderSystems::equal(Self, Self) -> Bool
+pub fn GizmoRenderSystems::not_equal(Self, Self) -> Bool
+pub fn GizmoRenderSystems::to_repr(Self) -> @debug.Repr
 
 pub struct GpuLineGizmo {
   list_position_buffer : @wgpu_mbt.Buffer
@@ -154,7 +164,9 @@ pub fn GpuLineGizmo::list_color_buffer(Self) -> @wgpu_mbt.Buffer
 pub fn GpuLineGizmo::list_position_buffer(Self) -> @wgpu_mbt.Buffer
 pub fn GpuLineGizmo::list_vertex_count(Self) -> Int
 pub fn GpuLineGizmo::release(Self) -> Unit
-pub fn GpuLineGizmo::retire_or_release(Self) -> Unit
+pub fn GpuLineGizmo::render_asset_resource_debug_name() -> String
+pub fn GpuLineGizmo::render_asset_resource_keys() -> @render.RenderAssetResourceKeys[Self]
+pub fn GpuLineGizmo::retire_or_release(Self, @ecs.World) -> Unit
 pub fn GpuLineGizmo::strip_color_buffer(Self) -> @wgpu_mbt.Buffer
 pub fn GpuLineGizmo::strip_position_buffer(Self) -> @wgpu_mbt.Buffer
 pub fn GpuLineGizmo::strip_vertex_count(Self) -> Int
@@ -173,6 +185,12 @@ pub fn LineGizmo2dPipelineKey::strip(Self) -> Bool
 pub struct LineGizmo2dPlugin {
 }
 pub fn LineGizmo2dPlugin::LineGizmo2dPlugin() -> Self
+pub fn LineGizmo2dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo2dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo2dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo2dPlugin::is_unique(Self) -> Bool
+pub fn LineGizmo2dPlugin::name(Self) -> String
+pub fn LineGizmo2dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for LineGizmo2dPlugin
 
 pub struct LineGizmo3dPipelineKey {
@@ -188,6 +206,12 @@ pub fn LineGizmo3dPipelineKey::perspective(Self) -> Bool
 pub struct LineGizmo3dPlugin {
 }
 pub fn LineGizmo3dPlugin::LineGizmo3dPlugin() -> Self
+pub fn LineGizmo3dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo3dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo3dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LineGizmo3dPlugin::is_unique(Self) -> Bool
+pub fn LineGizmo3dPlugin::name(Self) -> String
+pub fn LineGizmo3dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for LineGizmo3dPlugin
 
 pub struct LineGizmoBindGroupPlan {
@@ -207,6 +231,9 @@ pub(all) enum LineGizmoDrawBufferKind {
   StripPosition
   StripColor
 } derive(Eq, @debug.Debug)
+pub fn LineGizmoDrawBufferKind::equal(Self, Self) -> Bool
+pub fn LineGizmoDrawBufferKind::not_equal(Self, Self) -> Bool
+pub fn LineGizmoDrawBufferKind::to_repr(Self) -> @debug.Repr
 
 pub struct LineGizmoDrawFunctions {
   draw_functions : @material.DrawFunctions
@@ -225,6 +252,7 @@ pub fn LineGizmoDrawFunctions::line_joint_gizmo_2d(Self) -> @material.DrawFuncti
 pub fn LineGizmoDrawFunctions::line_joint_gizmo_3d(Self) -> @material.DrawFunctionId
 pub fn LineGizmoDrawFunctions::line_strip_gizmo_2d(Self) -> @material.DrawFunctionId
 pub fn LineGizmoDrawFunctions::line_strip_gizmo_3d(Self) -> @material.DrawFunctionId
+pub fn LineGizmoDrawFunctions::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for LineGizmoDrawFunctions
 
 pub struct LineGizmoDrawPlan {
@@ -245,6 +273,7 @@ pub fn LineGizmoEntities::line_gizmo_renderer(Self) -> @sync_world.MainEntity
 pub fn LineGizmoEntities::line_joint_gizmo_renderer(Self) -> @sync_world.MainEntity
 pub fn LineGizmoEntities::line_strip_gizmo_renderer(Self) -> @sync_world.MainEntity
 pub fn LineGizmoEntities::new(@sync_world.MainEntity, @sync_world.MainEntity, @sync_world.MainEntity) -> Self
+pub fn LineGizmoEntities::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for LineGizmoEntities
 
 pub struct LineGizmoPhaseItem {
@@ -275,6 +304,7 @@ pub fn LineGizmoPhaseItems::clear(Self) -> Unit
 pub fn LineGizmoPhaseItems::items(Self) -> Array[LineGizmoPhaseItem]
 pub fn LineGizmoPhaseItems::len(Self) -> Int
 pub fn LineGizmoPhaseItems::push(Self, LineGizmoPhaseItem) -> Unit
+pub fn LineGizmoPhaseItems::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for LineGizmoPhaseItems
 
 pub(all) enum LineGizmoPhaseKind {
@@ -282,6 +312,9 @@ pub(all) enum LineGizmoPhaseKind {
   LineStrip
   LineJoint
 } derive(Eq, @debug.Debug)
+pub fn LineGizmoPhaseKind::equal(Self, Self) -> Bool
+pub fn LineGizmoPhaseKind::not_equal(Self, Self) -> Bool
+pub fn LineGizmoPhaseKind::to_repr(Self) -> @debug.Repr
 
 pub struct LineGizmoPhasePipelineKey {
   dimension : LineGizmoRenderDimension
@@ -339,6 +372,9 @@ pub(all) enum LineGizmoRenderDimension {
   Dim2
   Dim3
 } derive(Eq, @debug.Debug)
+pub fn LineGizmoRenderDimension::equal(Self, Self) -> Bool
+pub fn LineGizmoRenderDimension::not_equal(Self, Self) -> Bool
+pub fn LineGizmoRenderDimension::to_repr(Self) -> @debug.Repr
 
 pub struct LineGizmoUniform {
   world_from_local : @math.Affine3
@@ -348,6 +384,7 @@ pub struct LineGizmoUniform {
   gap_scale : Float
   line_scale : Float
 }
+pub fn LineGizmoUniform::component() -> @ecs.ComponentKey[Self]
 pub fn LineGizmoUniform::depth_bias(Self) -> Float
 pub fn LineGizmoUniform::gap_scale(Self) -> Float
 pub fn LineGizmoUniform::joints_resolution(Self) -> Int
@@ -394,11 +431,18 @@ pub(all) struct TransformGizmoMaterials {
   inactive_colors : Array[@color.Color]
 }
 pub fn TransformGizmoMaterials::color(Self, @gizmos.TransformGizmoAxis, Bool, Bool) -> @color.Color
+pub fn TransformGizmoMaterials::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for TransformGizmoMaterials
 
 pub struct TransformGizmoRenderPlugin {
 }
 pub fn TransformGizmoRenderPlugin::TransformGizmoRenderPlugin() -> Self
+pub fn TransformGizmoRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoRenderPlugin::is_unique(Self) -> Bool
+pub fn TransformGizmoRenderPlugin::name(Self) -> String
+pub fn TransformGizmoRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TransformGizmoRenderPlugin
 
 // Type aliases

@@ -123,7 +123,7 @@ fn animation_graph_node_new(
   weight : Float,
   parents : Array[AnimationNodeIndex],
 ) -> AnimationGraphNode {
-  { node_type, mask, weight, parents, children: [] }
+  { node_type, mask, weight, parents, children: [], }
 }
 
 ///|
@@ -688,7 +688,7 @@ fn threaded_animation_graph_new(node_count : Int) -> ThreadedAnimationGraph {
     sorted_edge_ranges.push((0, 0))
     computed_masks.push(0U)
   }
-  { threaded_graph: [], sorted_edge_ranges, sorted_edges: [], computed_masks }
+  { threaded_graph: [], sorted_edge_ranges, sorted_edges: [], computed_masks, }
 }
 
 ///|
@@ -916,3 +916,28 @@ pub fn animation_graph_from_clip_handle(
 ) -> (AnimationGraph, AnimationNodeIndex) {
   AnimationGraph::from_clip(clip)
 }
+
+///|
+pub extend AnimationGraph with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend AnimationGraphHandle with @json.FromJson::{from_json}
+
+///|
+pub extend AnimationGraphHandle with ToJson::{to_json}
+
+///|
+pub extend AnimationNodeIndex with @json.FromJson::{from_json}
+
+///|
+pub extend AnimationNodeIndex with Debug::{to_repr}
+
+///|
+pub extend AnimationNodeIndex with Eq::{not_equal, equal}
+
+///|
+pub extend AnimationNodeIndex with ToJson::{to_json}

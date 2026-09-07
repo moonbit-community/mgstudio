@@ -24,7 +24,7 @@ pub struct PointerInputSettings {
 
 ///|
 pub fn PointerInputSettings::PointerInputSettings() -> PointerInputSettings {
-  { is_touch_enabled: true, is_mouse_enabled: true }
+  { is_touch_enabled: true, is_mouse_enabled: true, }
 }
 
 ///|
@@ -32,7 +32,7 @@ pub fn PointerInputSettings::new(
   is_touch_enabled : Bool,
   is_mouse_enabled : Bool,
 ) -> PointerInputSettings {
-  { is_touch_enabled, is_mouse_enabled }
+  { is_touch_enabled, is_mouse_enabled, }
 }
 
 ///|
@@ -139,3 +139,20 @@ pub fn picking_collect_mouse_system(world : @ecs.World) -> Unit {
     }
   }
 }
+
+///|
+pub extend PointerInputSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend PointerInputSettings with @json.FromJson::{from_json}
+
+///|
+pub extend PointerInputSettings with Debug::{to_repr}
+
+///|
+pub extend PointerInputSettings with Eq::{not_equal, equal}
+
+///|
+pub extend PointerInputSettings with ToJson::{to_json}

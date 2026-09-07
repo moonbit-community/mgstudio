@@ -36,7 +36,7 @@ pub struct VisibleMeshEntities {
 
 ///|
 pub fn VisibleMeshEntities::VisibleMeshEntities() -> VisibleMeshEntities {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|
@@ -127,7 +127,7 @@ pub struct CascadesVisibleEntities {
 
 ///|
 pub fn CascadesVisibleEntities::CascadesVisibleEntities() -> CascadesVisibleEntities {
-  { entities: HashMap([]) }
+  { entities: HashMap([]), }
 }
 
 ///|
@@ -427,7 +427,7 @@ pub struct VisibilityPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn VisibilityPlugin::VisibilityPlugin() -> VisibilityPlugin {
-  VisibilityPlugin::{  }
+  VisibilityPlugin::{ }
 }
 
 ///|
@@ -573,4 +573,29 @@ pub fn[T : @ecs.Component] update_frusta(
       }
     })
   }
+}
+
+///|
+pub extend CascadesVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CubemapVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend VisibilityPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend VisibleMeshEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

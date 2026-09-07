@@ -44,7 +44,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { pccm_enabled: Enabled }
+  { pccm_enabled: Enabled, }
 }
 
 ///|
@@ -148,7 +148,7 @@ fn spawn_inner_cube(
         @mesh.Mesh3d::new(cube_mesh),
         @pbr.MeshMaterial3dTyped::new(cube_material),
         @transform.Transform::from_xyz(0.0F, -4.0F, -2.5F),
-        InnerCube::{  },
+        InnerCube::{ },
       ),
     ),
   )

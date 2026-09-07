@@ -51,4 +51,3 @@ pub fn MeshRayCastIntersectionSettings::with_ray_epsilon(Self, Float) -> Self
 // Type aliases
 
 // Traits
-

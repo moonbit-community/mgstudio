@@ -18,7 +18,7 @@ pub struct Disabled {} derive(Eq, Debug, ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Disabled::new() -> Disabled {
-  Disabled::{  }
+  Disabled::{ }
 }
 
 ///|
@@ -28,7 +28,7 @@ pub struct DefaultQueryFilters {
 
 ///|
 pub fn DefaultQueryFilters::empty() -> DefaultQueryFilters {
-  { disabling_component_ids: [] }
+  { disabling_component_ids: [], }
 }
 
 ///|
@@ -116,3 +116,18 @@ fn entity_has_component_id(
     None => false
   }
 }
+
+///|
+pub extend Disabled with @json.FromJson::{from_json}
+
+///|
+pub extend Disabled with Component::{component}
+
+///|
+pub extend Disabled with Debug::{to_repr}
+
+///|
+pub extend Disabled with Eq::{not_equal, equal}
+
+///|
+pub extend Disabled with ToJson::{to_json}

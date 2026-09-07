@@ -28,7 +28,7 @@ pub fn Viewport::new(
   physical_position : @math.IVec2,
   physical_size : @math.IVec2,
 ) -> Viewport {
-  { physical_position, physical_size, depth_min: 0.0F, depth_max: 1.0F }
+  { physical_position, physical_size, depth_min: 0.0F, depth_max: 1.0F, }
 }
 
 ///|
@@ -192,3 +192,9 @@ pub impl ToJson for Viewport with fn to_json(self) {
 pub impl @json.FromJson for Viewport with fn from_json(json, _path) {
   decode_viewport(json)
 }
+
+///|
+pub extend Viewport with @json.FromJson::{from_json}
+
+///|
+pub extend Viewport with ToJson::{to_json}

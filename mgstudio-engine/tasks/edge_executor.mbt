@@ -23,7 +23,7 @@ pub struct EdgeExecutor {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn EdgeExecutor::new() -> EdgeExecutor {
-  EdgeExecutor::{  }
+  EdgeExecutor::{ }
 }
 
 ///|

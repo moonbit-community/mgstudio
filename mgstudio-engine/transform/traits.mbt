@@ -54,3 +54,9 @@ pub fn[T : TransformPoint] transform_points(
   }
   mapped
 }
+
+///|
+pub extend GlobalTransform with TransformPoint::{transform_point}
+
+///|
+pub extend Transform with TransformPoint::{transform_point}

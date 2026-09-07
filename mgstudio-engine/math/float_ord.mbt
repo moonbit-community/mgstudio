@@ -26,3 +26,9 @@ pub fn FloatOrd::new(value : Float) -> FloatOrd {
 pub fn FloatOrd::value(self : FloatOrd) -> Float {
   self.value
 }
+
+///|
+pub extend FloatOrd with Debug::{to_repr}
+
+///|
+pub extend FloatOrd with Eq::{not_equal, equal}

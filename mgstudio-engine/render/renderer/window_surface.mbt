@@ -192,7 +192,7 @@ fn record_active_frame(
       return
     }
   }
-  state.frames.push({ surface_id, target_id, needs_present: false })
+  state.frames.push({ surface_id, target_id, needs_present: false, })
 }
 
 ///|

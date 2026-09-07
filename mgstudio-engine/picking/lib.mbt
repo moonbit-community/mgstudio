@@ -30,7 +30,7 @@ pub let pickable_ignore : Pickable = {
 
 ///|
 pub fn Pickable::Pickable() -> Pickable {
-  { should_block_lower: true, is_hoverable: true }
+  { should_block_lower: true, is_hoverable: true, }
 }
 
 ///|
@@ -38,7 +38,7 @@ pub fn Pickable::new(
   should_block_lower : Bool,
   is_hoverable : Bool,
 ) -> Pickable {
-  { should_block_lower, is_hoverable }
+  { should_block_lower, is_hoverable, }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub struct SpritePickingSettings {
 
 ///|
 pub fn SpritePickingSettings::SpritePickingSettings() -> SpritePickingSettings {
-  { require_markers: false, picking_mode: AlphaThreshold(0.1F) }
+  { require_markers: false, picking_mode: AlphaThreshold(0.1F), }
 }
 
 ///|
@@ -79,7 +79,7 @@ pub fn SpritePickingSettings::new(
   require_markers : Bool,
   picking_mode : SpritePickingMode,
 ) -> SpritePickingSettings {
-  { require_markers, picking_mode }
+  { require_markers, picking_mode, }
 }
 
 ///|
@@ -289,3 +289,61 @@ pub fn picking_interaction_plugin(
     @app.system(@app.dispatch_pointer_observers_system).in_set(picking_set_last),
   )
 }
+
+///|
+pub extend Pickable with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Pickable with @json.FromJson::{from_json}
+
+///|
+pub extend Pickable with Debug::{to_repr}
+
+///|
+pub extend Pickable with Eq::{not_equal, equal}
+
+///|
+pub extend Pickable with ToJson::{to_json}
+
+///|
+pub extend PickingSettings with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PickingSettings with @json.FromJson::{from_json}
+
+///|
+pub extend PickingSettings with Debug::{to_repr}
+
+///|
+pub extend PickingSettings with Eq::{not_equal, equal}
+
+///|
+pub extend PickingSettings with ToJson::{to_json}
+
+///|
+pub extend SpritePickingCamera with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend SpritePickingCamera with @json.FromJson::{from_json}
+
+///|
+pub extend SpritePickingCamera with Debug::{to_repr}
+
+///|
+pub extend SpritePickingCamera with Eq::{not_equal, equal}
+
+///|
+pub extend SpritePickingCamera with ToJson::{to_json}
+
+///|
+pub extend SpritePickingMode with Debug::{to_repr}
+
+///|
+pub extend SpritePickingSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend SpritePickingSettings with Debug::{to_repr}

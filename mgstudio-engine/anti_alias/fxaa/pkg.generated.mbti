@@ -10,6 +10,8 @@ import {
 }
 
 // Values
+pub fn draw_fxaa(@ecs.World, Int, @post_process.Fxaa) -> Bool
+
 pub let ecs_key_fxaa : @ecs.ComponentKey[@post_process.Fxaa]
 
 pub let ecs_key_fxaa_runtime_state : @ecs.ResourceKey[FxaaRuntimeState]
@@ -30,12 +32,22 @@ pub fn register_embedded_wgsl_sources() -> Unit
 pub struct FxaaPlugin {
 }
 pub fn FxaaPlugin::FxaaPlugin() -> Self
+pub fn FxaaPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FxaaPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FxaaPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FxaaPlugin::is_unique(Self) -> Bool
+pub fn FxaaPlugin::name(Self) -> String
+pub fn FxaaPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FxaaPlugin
 
 pub struct FxaaRuntimeState {
   enabled_camera_count : Int
 } derive(Eq, @debug.Debug)
 pub fn FxaaRuntimeState::FxaaRuntimeState() -> Self
+pub fn FxaaRuntimeState::equal(Self, Self) -> Bool
+pub fn FxaaRuntimeState::not_equal(Self, Self) -> Bool
+pub fn FxaaRuntimeState::resource() -> @ecs.ResourceKey[Self]
+pub fn FxaaRuntimeState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for FxaaRuntimeState
 
 // Type aliases
@@ -44,4 +56,3 @@ pub using @post_process {type Fxaa}
 pub using @post_process {type FxaaSensitivity}
 
 // Traits
-

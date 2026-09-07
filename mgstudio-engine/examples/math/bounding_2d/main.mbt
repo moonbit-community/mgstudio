@@ -325,7 +325,7 @@ fn spawn_shape_entity(
   try! world.set_by_key(entity, desired_volume_key, desired_volume)
   try! world.set_by_key(entity, intersects_key, false)
   if spinning {
-    try! world.set_by_key(entity, spin_key, Spin::{  })
+    try! world.set_by_key(entity, spin_key, Spin::{ })
   }
 }
 
@@ -465,7 +465,7 @@ fn spin(world : @ecs.World) -> Unit {
       try! world.update_by_key(entity, @transform.Transform::component(), fn(
         transform,
       ) {
-        { ..transform, rotation: next_rotation }
+        { ..transform, rotation: next_rotation, }
       }),
     )
   }

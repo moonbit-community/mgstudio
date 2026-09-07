@@ -107,18 +107,18 @@ impl @ecs.Component for LevelUnload with fn component() {
 fn setup_system(commands : @app.Commands) -> Unit {
   commands.spawn(
     (
-      PrinterTick::{ timer: @time.Timer::from_seconds(1.0F, Repeating) },
-      TextToPrint::{ text: "I will print until you press space." },
-      MenuClose::{  },
+      PrinterTick::{ timer: @time.Timer::from_seconds(1.0F, Repeating), },
+      TextToPrint::{ text: "I will print until you press space.", },
+      MenuClose::{ },
     ),
   )
   |> ignore
 
   commands.spawn(
     (
-      PrinterTick::{ timer: @time.Timer::from_seconds(1.0F, Repeating) },
-      TextToPrint::{ text: "I will always print" },
-      LevelUnload::{  },
+      PrinterTick::{ timer: @time.Timer::from_seconds(1.0F, Repeating), },
+      TextToPrint::{ text: "I will always print", },
+      LevelUnload::{ },
     ),
   )
   |> ignore

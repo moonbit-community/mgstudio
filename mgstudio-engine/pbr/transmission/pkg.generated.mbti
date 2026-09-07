@@ -54,7 +54,10 @@ pub struct ScreenSpaceTransmission {
   steps : Int
 } derive(ToJson, @json.FromJson)
 pub fn ScreenSpaceTransmission::ScreenSpaceTransmission() -> Self
+pub fn ScreenSpaceTransmission::component() -> @ecs.ComponentKey[Self]
+pub fn ScreenSpaceTransmission::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ScreenSpaceTransmission::new(ScreenSpaceTransmissionQuality, Int) -> Self
+pub fn ScreenSpaceTransmission::to_json(Self) -> Json
 pub fn ScreenSpaceTransmission::with_quality(Self, ScreenSpaceTransmissionQuality) -> Self
 pub fn ScreenSpaceTransmission::with_steps(Self, Int) -> Self
 pub impl @ecs.Component for ScreenSpaceTransmission
@@ -66,6 +69,11 @@ pub(all) enum ScreenSpaceTransmissionQuality {
   Ultra
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn ScreenSpaceTransmissionQuality::default() -> Self
+pub fn ScreenSpaceTransmissionQuality::equal(Self, Self) -> Bool
+pub fn ScreenSpaceTransmissionQuality::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScreenSpaceTransmissionQuality::not_equal(Self, Self) -> Bool
+pub fn ScreenSpaceTransmissionQuality::to_json(Self) -> Json
+pub fn ScreenSpaceTransmissionQuality::to_repr(Self) -> @debug.Repr
 
 pub struct TransmissionTextureState {
   source_texture_id : Int
@@ -86,9 +94,11 @@ pub struct Transmissive3d {
   indexed : Bool
 } derive(ToJson, @json.FromJson)
 pub fn Transmissive3d::batch_len(Self) -> Int
+pub fn Transmissive3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Transmissive3d::new(@core.Entity, @core.Entity, Float, Int, Int, Int, Int, Bool) -> Self
 pub fn Transmissive3d::simple(@core.Entity, @core.Entity, Float, Int, Int) -> Self
 pub fn Transmissive3d::sort_key(Self) -> Float
+pub fn Transmissive3d::to_json(Self) -> Json
 
 pub struct ViewTransmissionTexture {
   texture_id : Int
@@ -103,4 +113,3 @@ pub fn ViewTransmissionTexture::is_ready(Self) -> Bool
 pub using @light {type TransmittedShadowReceiver}
 
 // Traits
-

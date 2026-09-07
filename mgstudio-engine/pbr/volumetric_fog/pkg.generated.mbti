@@ -11,7 +11,9 @@ import {
   "Milky2018/mgstudio/mesh",
   "Milky2018/mgstudio/render/mesh_view_layout",
   "Milky2018/mgstudio/render/render_resource",
+  "Milky2018/mgstudio/render/renderer",
   "Milky2018/mgstudio/render/sync_world",
+  "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
 }
 
@@ -42,6 +44,7 @@ pub struct FogAssets {
 }
 pub fn FogAssets::cube_mesh(Self) -> @asset.Handle[@mesh.Mesh]
 pub fn FogAssets::plane_mesh(Self) -> @asset.Handle[@mesh.Mesh]
+pub fn FogAssets::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for FogAssets
 
 pub struct ViewFogVolume {
@@ -55,14 +58,16 @@ pub fn ViewFogVolume::uniform_buffer_offset(Self) -> UInt
 pub struct ViewVolumetricFog {
   // private fields
 }
+pub fn ViewVolumetricFog::component() -> @ecs.ComponentKey[Self]
 pub fn ViewVolumetricFog::count(Self) -> Int
 pub fn ViewVolumetricFog::volumes(Self) -> ArrayView[ViewFogVolume]
 pub impl @ecs.Component for ViewVolumetricFog
 
 pub(all) struct ViewVolumetricFogPipelines {
-  textureless : Int
-  textured : Int
+  textureless : @render_resource.CachedRenderPipelineId
+  textured : @render_resource.CachedRenderPipelineId
 }
+pub fn ViewVolumetricFogPipelines::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ViewVolumetricFogPipelines
 
 pub struct VolumetricFogBindGroupLayoutKey {
@@ -72,10 +77,13 @@ pub fn VolumetricFogBindGroupLayoutKey::VolumetricFogBindGroupLayoutKey() -> Sel
 pub fn VolumetricFogBindGroupLayoutKey::bind_group_layout_descriptor(Self) -> @render_resource.BindGroupLayoutDescriptor
 pub fn VolumetricFogBindGroupLayoutKey::bits(Self) -> UInt
 pub fn VolumetricFogBindGroupLayoutKey::description(Self) -> String
+pub fn VolumetricFogBindGroupLayoutKey::equal(Self, Self) -> Bool
 pub fn VolumetricFogBindGroupLayoutKey::from_msaa_and_density(Bool, Bool) -> Self
 pub fn VolumetricFogBindGroupLayoutKey::has_density_texture(Self) -> Bool
 pub fn VolumetricFogBindGroupLayoutKey::is_multisampled(Self) -> Bool
 pub fn VolumetricFogBindGroupLayoutKey::layout_index(Self) -> Int
+pub fn VolumetricFogBindGroupLayoutKey::not_equal(Self, Self) -> Bool
+pub fn VolumetricFogBindGroupLayoutKey::to_repr(Self) -> @debug.Repr
 
 pub struct VolumetricFogMat4 {
   // private fields
@@ -86,9 +94,13 @@ pub struct VolumetricFogPipeline {
   shader_path : String
   mesh_view_layouts : @mesh_view_layout.MeshPipelineViewLayouts
   volumetric_view_bind_group_layouts : Array[@render_resource.BindGroupLayoutDescriptor]
+  pipeline_keys : Array[VolumetricFogPipelineKey]
+  pipeline_ids : Array[@render_resource.CachedRenderPipelineId]
 }
 pub fn VolumetricFogPipeline::VolumetricFogPipeline() -> Self
 pub fn VolumetricFogPipeline::mesh_view_layouts(Self) -> @mesh_view_layout.MeshPipelineViewLayouts
+pub fn VolumetricFogPipeline::pipeline_id(Self, @render_resource.PipelineCache, VolumetricFogPipelineKey) -> @render_resource.CachedRenderPipelineId
+pub fn VolumetricFogPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn VolumetricFogPipeline::shader_path(Self) -> String
 pub fn VolumetricFogPipeline::specialize(Self, VolumetricFogPipelineKey) -> @render_resource.RenderPipelineDescriptor
 pub fn VolumetricFogPipeline::volumetric_view_bind_group_layouts(Self) -> Array[@render_resource.BindGroupLayoutDescriptor]
@@ -102,6 +114,7 @@ pub struct VolumetricFogPipelineKey {
 }
 pub fn VolumetricFogPipelineKey::VolumetricFogPipelineKey(mesh_pipeline_view_key~ : @mesh_view_layout.MeshPipelineViewLayoutKey, target_format~ : UInt, vertex_buffer_layout~ : @mesh.VertexBufferLayout, has_density_texture~ : Bool) -> Self
 pub fn VolumetricFogPipelineKey::bind_group_layout_key(Self) -> VolumetricFogBindGroupLayoutKey
+pub fn VolumetricFogPipelineKey::equal(Self, Self) -> Bool
 pub fn VolumetricFogPipelineKey::has_density_texture(Self) -> Bool
 pub fn VolumetricFogPipelineKey::mesh_pipeline_view_key(Self) -> @mesh_view_layout.MeshPipelineViewLayoutKey
 pub fn VolumetricFogPipelineKey::shader_defs(Self) -> Array[String]
@@ -111,6 +124,12 @@ pub fn VolumetricFogPipelineKey::vertex_buffer_layout(Self) -> @mesh.VertexBuffe
 pub struct VolumetricFogPlugin {
 }
 pub fn VolumetricFogPlugin::VolumetricFogPlugin() -> Self
+pub fn VolumetricFogPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VolumetricFogPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VolumetricFogPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn VolumetricFogPlugin::is_unique(Self) -> Bool
+pub fn VolumetricFogPlugin::name(Self) -> String
+pub fn VolumetricFogPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for VolumetricFogPlugin
 
 pub struct VolumetricFogRenderWorldEntity {
@@ -131,12 +150,17 @@ pub fn VolumetricFogRenderWorldStorageCounts::volume_count(Self) -> Int
 type VolumetricFogUniform
 
 pub struct VolumetricFogUniformBuffer {
+  mut gpu_buffer : @wgpu_mbt.Buffer?
+  mut gpu_capacity : UInt64
   // private fields
 }
 pub fn VolumetricFogUniformBuffer::VolumetricFogUniformBuffer() -> Self
 pub fn VolumetricFogUniformBuffer::bytes(Self) -> Bytes
 pub fn VolumetricFogUniformBuffer::clear(Self) -> Unit
 pub fn VolumetricFogUniformBuffer::count(Self) -> Int
+pub fn VolumetricFogUniformBuffer::gpu_binding(Self) -> @renderer.GpuVolumetricFogBinding?
+pub fn VolumetricFogUniformBuffer::resource() -> @ecs.ResourceKey[Self]
+pub fn VolumetricFogUniformBuffer::write_buffer(Self, @renderer.RenderDevice, @renderer.RenderQueue) -> Unit
 pub impl @app.Resource for VolumetricFogUniformBuffer
 
 // Type aliases
@@ -145,4 +169,3 @@ pub using @light {type FogVolume}
 pub using @light {type VolumetricFog}
 
 // Traits
-

@@ -72,7 +72,7 @@ fn setup(
   ignore(
     commands.spawn(
       (
-        ObserverTarget::{ step: 18.0F },
+        ObserverTarget::{ step: 18.0F, },
         @sprite.Sprite::from_image(ship).with_color(
           @color.Color::srgb(0.25F, 0.55F, 0.95F),
         ),

@@ -31,7 +31,7 @@ fn persistent_buffer_safe_slice_range(
 ) -> PersistentBufferSliceRange {
   let safe_start = if start < 0 { 0 } else { start }
   let safe_end = if end_ < safe_start { safe_start } else { end_ }
-  { start: safe_start, end_: safe_end }
+  { start: safe_start, end_: safe_end, }
 }
 
 ///|
@@ -309,3 +309,9 @@ fn persistent_buffer_insert_free_range(
   }
   free_ranges.insert(index, range)
 }
+
+///|
+pub extend PersistentBufferSliceRange with Debug::{to_repr}
+
+///|
+pub extend PersistentBufferSliceRange with Eq::{not_equal, equal}

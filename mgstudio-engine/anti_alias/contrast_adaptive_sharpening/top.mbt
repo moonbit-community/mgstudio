@@ -43,7 +43,7 @@ priv struct CasGpuResources {
 
 ///|
 fn CasGpuResources::CasGpuResources() -> CasGpuResources {
-  { sampler: None, uniform_buffer: None, pipelines: [] }
+  { sampler: None, uniform_buffer: None, pipelines: [], }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub struct CasPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CasPlugin::CasPlugin() -> CasPlugin {
-  CasPlugin::{  }
+  CasPlugin::{ }
 }
 
 ///|
@@ -83,7 +83,7 @@ pub struct ContrastAdaptiveSharpening {
 
 ///|
 pub fn ContrastAdaptiveSharpening::ContrastAdaptiveSharpening() -> ContrastAdaptiveSharpening {
-  { enabled: true, sharpening_strength: 0.6, denoise: false }
+  { enabled: true, sharpening_strength: 0.6, denoise: false, }
 }
 
 ///|
@@ -129,7 +129,7 @@ pub struct DenoiseCas {
 
 ///|
 pub fn DenoiseCas::DenoiseCas() -> DenoiseCas {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -139,7 +139,7 @@ pub struct CasUniform {
 
 ///|
 pub fn CasUniform::CasUniform() -> CasUniform {
-  { sharpness: 0.0 }
+  { sharpness: 0.0, }
 }
 
 ///|
@@ -183,7 +183,7 @@ pub struct CasRuntimeState {
 
 ///|
 pub fn CasRuntimeState::CasRuntimeState() -> CasRuntimeState {
-  { enabled_camera_count: 0, active_camera_count: 0, denoise_camera_count: 0 }
+  { enabled_camera_count: 0, active_camera_count: 0, denoise_camera_count: 0, }
 }
 
 ///|
@@ -335,7 +335,7 @@ fn cas_pipeline_id(
   let pipeline_id = pipeline_cache.queue_render_pipeline(
     cas_pipeline_descriptor(format_raw, denoise),
   )
-  resources.pipelines.push({ format_raw, denoise, pipeline_id })
+  resources.pipelines.push({ format_raw, denoise, pipeline_id, })
   pipeline_id
 }
 
@@ -486,3 +486,51 @@ pub fn cas_update_runtime_state(world : @ecs.World) -> Unit {
     None => world.insert_resource(ecs_key_cas_runtime_state, next)
   }
 }
+
+///|
+pub extend CasPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend CasRuntimeState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend CasRuntimeState with Debug::{to_repr}
+
+///|
+pub extend CasRuntimeState with Eq::{not_equal, equal}
+
+///|
+pub extend CasUniform with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CasUniform with Debug::{to_repr}
+
+///|
+pub extend CasUniform with Eq::{not_equal, equal}
+
+///|
+pub extend ContrastAdaptiveSharpening with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ContrastAdaptiveSharpening with Debug::{to_repr}
+
+///|
+pub extend ContrastAdaptiveSharpening with Eq::{not_equal, equal}
+
+///|
+pub extend DenoiseCas with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DenoiseCas with Debug::{to_repr}
+
+///|
+pub extend DenoiseCas with Eq::{not_equal, equal}

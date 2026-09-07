@@ -20,4 +20,3 @@ pub using @math {type Aabb2d}
 pub using @math {type BoundingCircle}
 
 // Traits
-

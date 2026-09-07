@@ -22,7 +22,7 @@ pub struct Task[T] {
 
 ///|
 pub fn[T] Task::ready(value : T) -> Task[T] {
-  { value: Some(value), detached: false }
+  { value: Some(value), detached: false, }
 }
 
 ///|
@@ -32,7 +32,7 @@ pub fn[T] Task::poll(self : Task[T]) -> T? {
 
 ///|
 pub fn[T] Task::detach(self : Task[T]) -> Task[T] {
-  { ..self, detached: true }
+  { ..self, detached: true, }
 }
 
 ///|

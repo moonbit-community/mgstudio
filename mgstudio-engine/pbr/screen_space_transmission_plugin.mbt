@@ -24,7 +24,7 @@ pub struct ScreenSpaceTransmissionPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ScreenSpaceTransmissionPlugin::ScreenSpaceTransmissionPlugin() -> ScreenSpaceTransmissionPlugin {
-  ScreenSpaceTransmissionPlugin::{  }
+  ScreenSpaceTransmissionPlugin::{ }
 }
 
 ///|
@@ -67,4 +67,14 @@ pub impl @app.Plugin for ScreenSpaceTransmissionPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for ScreenSpaceTransmissionPlugin with fn build(self, app) {
   screen_space_transmission_plugin_with(app, self)
+}
+
+///|
+pub extend ScreenSpaceTransmissionPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

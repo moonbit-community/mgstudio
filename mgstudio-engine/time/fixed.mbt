@@ -29,7 +29,7 @@ pub struct Fixed {
 
 ///|
 pub fn Fixed::Fixed() -> Fixed {
-  { timestep: default_fixed_timestep, overstep: @core.Duration::zero() }
+  { timestep: default_fixed_timestep, overstep: @core.Duration::zero(), }
 }
 
 ///|
@@ -93,7 +93,7 @@ pub fn Time::set_timestep(
     abort("attempted to set fixed timestep to zero")
   }
   let context = self.context()
-  { ..self, context: { ..context, timestep, } }
+  { ..self, context: { ..context, timestep, }, }
 }
 
 ///|
@@ -139,7 +139,7 @@ pub fn Time::accumulate_overstep(
   let context = self.context()
   {
     ..self,
-    context: { ..context, overstep: context.overstep.saturating_add(delta) },
+    context: { ..context, overstep: context.overstep.saturating_add(delta), },
   }
 }
 
@@ -151,7 +151,7 @@ pub fn Time::discard_overstep(
   let context = self.context()
   {
     ..self,
-    context: { ..context, overstep: context.overstep.saturating_sub(discard) },
+    context: { ..context, overstep: context.overstep.saturating_sub(discard), },
   }
 }
 
@@ -171,7 +171,7 @@ pub fn Time::expend(self : Time[Fixed]) -> Time[Fixed]? {
   match context.overstep.checked_sub(context.timestep) {
     Some(remaining_overstep) =>
       Some(
-        { ..self, context: { ..context, overstep: remaining_overstep } }.advance_by(
+        { ..self, context: { ..context, overstep: remaining_overstep, }, }.advance_by(
           context.timestep,
         ),
       )
@@ -287,3 +287,9 @@ pub fn time_fixed_overstep_seconds() -> Float {
 pub fn time_fixed_overstep_fraction() -> Float {
   world_fixed_or_default(current_time_world_abort_missing()).overstep_fraction()
 }
+
+///|
+pub extend Fixed with Default::{default}
+
+///|
+pub extend Fixed with TimeContext::{time_context_debug_name, time_resource_key}

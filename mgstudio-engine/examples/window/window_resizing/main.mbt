@@ -113,7 +113,7 @@ fn setup_ui(world : @ecs.World) -> Unit {
     @text.ecs_key_text_color,
     @text.TextColor::new(@color.Color::white()),
   )
-  try! world.set_by_key(text_entity, resolution_text_key, ResolutionText::{  })
+  try! world.set_by_key(text_entity, resolution_text_key, ResolutionText::{ })
 }
 
 ///|

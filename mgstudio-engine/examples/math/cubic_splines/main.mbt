@@ -245,8 +245,8 @@ fn setup(world : @ecs.World) -> Unit {
   world.insert_resource(cycling_mode_resource_key, cycling_mode)
   world.insert_resource(control_points_resource_key, control_points)
   world.insert_resource(curve_resource_key, curve)
-  world.insert_resource(mouse_position_resource_key, { position: None })
-  world.insert_resource(mouse_edit_move_resource_key, { start: None })
+  world.insert_resource(mouse_position_resource_key, { position: None, })
+  world.insert_resource(mouse_edit_move_resource_key, { start: None, })
 
   try! (world.spawn_bundle(
     (
@@ -364,9 +364,9 @@ fn form_curve(
           spline.to_curve()
         }
       } catch {
-        _ => return { value: None }
+        _ => return { value: None, }
       }
-      { value: Some(curve) }
+      { value: Some(curve), }
     }
     Cardinal => {
       let spline = @math.CubicCardinalSpline::new_catmull_rom(points)
@@ -377,9 +377,9 @@ fn form_curve(
           spline.to_curve()
         }
       } catch {
-        _ => return { value: None }
+        _ => return { value: None, }
       }
-      { value: Some(curve) }
+      { value: Some(curve), }
     }
     B => {
       let spline = @math.CubicBSpline::new(points)
@@ -390,9 +390,9 @@ fn form_curve(
           spline.to_curve()
         }
       } catch {
-        _ => return { value: None }
+        _ => return { value: None, }
       }
-      { value: Some(curve) }
+      { value: Some(curve), }
     }
   }
 }
@@ -443,7 +443,7 @@ fn handle_mouse_move(
   mouse_position : @app.ResMut[MousePosition],
 ) -> Unit {
   for event in cursor_moved_reader.read() {
-    mouse_position.set({ position: Some(event.position) })
+    mouse_position.set({ position: Some(event.position), })
   }
 }
 
@@ -461,7 +461,7 @@ fn handle_mouse_press(
         match event.state {
           Pressed =>
             if edit_move.get().start is None {
-              edit_move.set({ start: Some(mouse_pos) })
+              edit_move.set({ start: Some(mouse_pos), })
             }
           Released =>
             if edit_move.get().start is Some(start) {
@@ -472,7 +472,7 @@ fn handle_mouse_press(
                       (point, end_point.sub(point)),
                     )
                   })
-                  edit_move.set({ start: None })
+                  edit_move.set({ start: None, })
                 }
               }
             }

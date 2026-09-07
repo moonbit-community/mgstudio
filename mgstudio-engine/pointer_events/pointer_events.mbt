@@ -47,5 +47,23 @@ pub fn PointerEvent::new(
   delta? : @math.Vec2 = @math.Vec2::zero(),
   distance? : @math.Vec2 = @math.Vec2::zero(),
 ) -> PointerEvent {
-  { pointer, kind, position, target, delta, distance }
+  { pointer, kind, position, target, delta, distance, }
 }
+
+///|
+pub extend PointerEvent with @json.FromJson::{from_json}
+
+///|
+pub extend PointerEvent with ToJson::{to_json}
+
+///|
+pub extend PointerEventKind with @json.FromJson::{from_json}
+
+///|
+pub extend PointerEventKind with Debug::{to_repr}
+
+///|
+pub extend PointerEventKind with Eq::{not_equal, equal}
+
+///|
+pub extend PointerEventKind with ToJson::{to_json}

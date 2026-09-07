@@ -230,7 +230,7 @@ pub fn HostMaterial2dBinding::uniform(
   binding : UInt,
   bytes : Bytes,
 ) -> HostMaterial2dBinding {
-  { binding, value: Uniform(bytes) }
+  { binding, value: Uniform(bytes), }
 }
 
 ///|
@@ -240,7 +240,7 @@ pub fn HostMaterial2dBinding::texture(
   sample_type? : HostMaterial2dTextureSampleType = Float,
   view_dimension? : HostMaterial2dTextureViewDimension = D2,
 ) -> HostMaterial2dBinding {
-  { binding, value: Texture(texture_id, sample_type, view_dimension) }
+  { binding, value: Texture(texture_id, sample_type, view_dimension), }
 }
 
 ///|
@@ -248,7 +248,7 @@ pub fn HostMaterial2dBinding::sampler(
   binding : UInt,
   texture_id : Int,
 ) -> HostMaterial2dBinding {
-  { binding, value: Sampler(texture_id) }
+  { binding, value: Sampler(texture_id), }
 }
 
 ///|
@@ -277,7 +277,7 @@ pub fn HostMaterial2dBindGroup::new(
       )
     }
   }
-  { bindings: normalized }
+  { bindings: normalized, }
 }
 
 ///|
@@ -739,7 +739,7 @@ fn host_material2d_bind_group_cache_key(
         Texture(texture_id, sample_type, view_dimension)
       Sampler(texture_id) => Sampler(texture_id)
     }
-    cloned.push({ binding: binding.binding, value: cloned_value })
+    cloned.push({ binding: binding.binding, value: cloned_value, })
   }
   cloned
 }
@@ -2424,3 +2424,15 @@ pub fn draw_gizmo_line(
 }
 
 ///|
+
+///|
+pub extend HostMaterial2dTextureSampleType with Debug::{to_repr}
+
+///|
+pub extend HostMaterial2dTextureSampleType with Eq::{not_equal, equal}
+
+///|
+pub extend HostMaterial2dTextureViewDimension with Debug::{to_repr}
+
+///|
+pub extend HostMaterial2dTextureViewDimension with Eq::{not_equal, equal}

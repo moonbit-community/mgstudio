@@ -210,6 +210,8 @@ pub fn extract_ambient_light_resource(@ecs.World) -> Unit
 
 pub fn extract_lights(@ecs.World) -> Unit
 
+pub fn fog_gpu_binding_for_view(@ecs.World, @core.Entity) -> @renderer.GpuFogBinding?
+
 pub fn fog_plugin_install(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn fog_plugin_install_with(@app.App[@ecs.World], FogPlugin) -> @app.App[@ecs.World]
@@ -272,7 +274,7 @@ pub fn render3d_apply_extended_material_metadata(@material.StandardMaterial, @ma
 
 pub fn render3d_apply_view_fog_uniform_offsets(@ecs.World, Array[(@core.Entity, ViewFogUniformOffset)]) -> Unit
 
-pub fn render3d_begin_pass_3d(target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, @transform.Transform, @projection3d.Render3dPassProjection, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, Render3dLightingState, camera_exposure? : Float, previous_clip_from_world~ : @projection3d.ProjectionMatrix3d?, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation? : @math.Quat, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], clip_from_world_override? : @projection3d.ProjectionMatrix3d?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
+pub fn render3d_begin_pass_3d(@ecs.World, target_id~ : Int, target_layer? : Int, secondary_target_id? : Int, width~ : Int, height~ : Int, clear_r~ : Float, clear_g~ : Float, clear_b~ : Float, clear_a~ : Float, @transform.Transform, @projection3d.Render3dPassProjection, viewport_x~ : Int, viewport_y~ : Int, viewport_width~ : Int, viewport_height~ : Int, Render3dLightingState, camera_exposure? : Float, previous_clip_from_world~ : @projection3d.ProjectionMatrix3d?, transmission_blur_taps? : Float, transmission_steps? : Float, point_shadow_texture_id? : Int, point_shadow_enabled? : Float, point_shadow_depth_bias? : Float, transmission_source_texture_id? : Int, environment_diffuse_texture_id? : Int, environment_specular_texture_id? : Int, environment_map_intensity? : Float, environment_map_rotation? : @math.Quat, point_shadow_near~ : Float, directional_shadow_texture_id? : Int, directional_shadow_enabled? : Float, directional_shadow_depth_bias? : Float, directional_shadow_normal_bias? : Float, directional_shadow_soft_size? : Float, directional_shadow_cascade_count? : Int, directional_shadow_cascade_overlap? : Float, directional_shadow_cascade_data? : Array[Float], clip_from_world_override? : @projection3d.ProjectionMatrix3d?, tonemap_in_shader? : Bool, tonemapping_mode? : Int, tonemapping_agx_lut_texture_id? : Int, tonemapping_tony_lut_texture_id? : Int, tonemapping_blender_lut_texture_id? : Int, pbr_blue_noise_texture_id? : Int, pbr_area_light_luts_texture_id? : Int, pbr_dfg_lut_texture_id? : Int, deband_dither_enabled? : Bool, prepass_depth_texture_id? : Int, prepass_normal_texture_id? : Int, prepass_motion_vector_texture_id? : Int, prepass_deferred_texture_id? : Int, prepass_deferred_lighting_pass_id_texture_id? : Int, ssao_gpu_resources? : @renderer.GpuScreenSpaceAmbientOcclusionResources?, atmosphere_gpu_resources? : @renderer.GpuAtmosphereResources?, clustered_decals_binding? : @renderer.GpuClusteredDecalsBinding?, clustered_lights_binding? : @renderer.GpuClusteredLightsBinding?, contact_shadows_binding? : @renderer.GpuContactShadowsBinding?, fog_binding? : @renderer.GpuFogBinding?, light_probes_binding? : @renderer.GpuLightProbesBinding?, ssr_gpu_resources? : @renderer.GpuScreenSpaceReflectionsResources?, screen_space_reflections? : Bool, msaa_sample_count? : Int, pass_kind~ : Int, clear_enabled~ : Int, depth_clear_enabled? : Int) -> Unit
 
 pub fn render3d_build_mesh_gpu_draw_payload(Int, Int, Int, Int, Int, Int, Render3dDrawMaterialInput, @transform.Transform, @transform.Transform, Float, Float, Float, Float, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Float, Float, Float, Float, Float, Float, Int, Float, Float, Int, Float, Float, Int, Int, Float, @math.Quat, @color.Color, Float, Float, UInt, Int, specular_texture_id? : Int, material_bind_group_index? : Int, material_bind_group_slot? : Int, forward_decal_inv_depth_fade_factor? : Float, vertex_shader_path? : String?, fragment_shader_path? : String?, material_extension_bind_group_data? : @render_resource.MaterialBindGroupResolvedData, material_pipeline_id~ : @render_resource.CachedRenderPipelineId, skinning_key_hi? : Int, skinning_key_lo? : Int, morph_weights_index? : Int, previous_morph_weights_index? : Int, morph_targets_texture_id? : Int, lightmap_texture_id? : Int, lightmap_slab_index? : Int, lightmap_slot_index? : Int, lightmap_slab_texture_ids? : Array[Int], lightmap_uv_min_x? : Float, lightmap_uv_min_y? : Float, lightmap_uv_max_x? : Float, lightmap_uv_max_y? : Float, world_from_local? : @math.Affine3?, previous_world_from_local? : @math.Affine3?, instance_vertex_buffer_id? : Int, preprocess_phase_id? : String) -> MeshGpuDrawPayload3d
 
@@ -322,9 +324,9 @@ pub fn render3d_diagnostic_queued_visible_mesh_count(@ecs.World) -> Int
 
 pub fn render3d_directional_light_flags(ExtractedDirectionalLight3d) -> UInt
 
-pub fn render3d_draw_mesh_gpu_payload(MeshGpuDrawPayload3d) -> Unit
+pub fn render3d_draw_mesh_gpu_payload(@ecs.World, MeshGpuDrawPayload3d) -> Unit
 
-pub fn render3d_draw_mesh_instanced(mesh_id~ : Int, pipeline~ : @render_resource.CachedRenderPipelineId, instance_vertex_buffer_id~ : Int, world_from_local~ : @math.Affine3, preprocess_camera_key_hi? : Int, preprocess_camera_key_lo? : Int, preprocess_phase_id? : String, draw_storage_index? : Int, draw_count? : Int, immediate_bytes? : Bytes?, indirect_kind? : Int, indirect_parameters_index? : Int, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit
+pub fn render3d_draw_mesh_instanced(@ecs.World, mesh_id~ : Int, pipeline~ : @render_resource.CachedRenderPipelineId, instance_vertex_buffer_id~ : Int, world_from_local~ : @math.Affine3, preprocess_camera_key_hi? : Int, preprocess_camera_key_lo? : Int, preprocess_phase_id? : String, draw_storage_index? : Int, draw_count? : Int, immediate_bytes? : Bytes?, indirect_kind? : Int, indirect_parameters_index? : Int, wireframe_wide_gpu_resources? : @renderer.GpuWireframe3dWideResources?, wireframe_wide_params_index? : Int, wireframe_pulled_first_vertex? : Int, wireframe_pulled_vertex_count? : Int, wireframe_indirect_batch_set_count_offset? : Int) -> Unit
 
 pub fn render3d_entity_global_or_cached_transform(@ecs.World, @core.Entity, Render3dWorldTransformCache) -> @transform.Transform
 
@@ -372,7 +374,7 @@ pub fn render3d_frustum_from_view_frustum(@projection3d.ViewFrustum) -> @primiti
 
 pub fn render3d_gpu_cluster_buffers_for_reflection_probe_entities(@ecs.World, @core.Entity, Array[@core.Entity], Array[@core.Entity]) -> (Bytes, Bytes, Bytes)
 
-pub fn render3d_gpu_culling_supported() -> Bool
+pub fn render3d_gpu_culling_supported(@ecs.World) -> Bool
 
 pub fn render3d_gpu_fog_from_view_fog(Render3dViewFogData) -> GpuFog
 
@@ -382,17 +384,17 @@ pub fn render3d_gpu_lights_with_directional_shadow_cascades(GpuLights3d, Int, Fl
 
 pub fn render3d_gpu_preprocess_builder_enabled(Bool) -> Bool
 
-pub fn render3d_gpu_preprocess_camera_indirect_enabled(Bool, Bool) -> Bool
+pub fn render3d_gpu_preprocess_camera_indirect_enabled(Bool, Bool, gpu_culling_supported? : Bool) -> Bool
 
 pub fn render3d_gpu_preprocess_enabled() -> Bool
 
 pub fn render3d_gpu_preprocess_forced_disabled() -> Bool
 
-pub fn render3d_gpu_preprocess_state(Bool, Bool) -> Render3dGpuPreprocessState
+pub fn render3d_gpu_preprocess_state(Bool, Bool, gpu_culling_supported? : Bool) -> Render3dGpuPreprocessState
 
 pub fn render3d_gpu_preprocess_state_with_dispatch_count(Render3dGpuPreprocessState, Int) -> Render3dGpuPreprocessState
 
-pub fn render3d_host_main_pass_draw_entry(MeshGpuDrawPayload3d) -> @renderer.HostMesh3dMainPassDrawEntry
+pub fn render3d_host_main_pass_draw_entry(@ecs.World, MeshGpuDrawPayload3d) -> @renderer.HostMesh3dMainPassDrawEntry
 
 pub fn render3d_inverse_transform_direction(@transform.Transform, @math.Vec3) -> @math.Vec3?
 
@@ -416,7 +418,7 @@ pub let render3d_mesh_runtime_state_key : @ecs.ResourceKey[Render3dMeshRuntimeSt
 
 pub fn render3d_mesh_runtime_state_mut_or_abort(@ecs.World) -> @ecs.ResourceMut[Render3dMeshRuntimeState]
 
-pub fn render3d_mesh_upload_cache_has_valid(Render3dMeshRuntimeState, @asset.Handle[@mesh.Mesh]) -> Bool
+pub fn render3d_mesh_upload_cache_has_valid(@ecs.World, Render3dMeshRuntimeState, @asset.Handle[@mesh.Mesh]) -> Bool
 
 pub fn render3d_mesh_upload_cache_state_after_clear(Render3dMeshUploadCacheState) -> Render3dMeshUploadCacheState
 
@@ -486,7 +488,7 @@ pub fn render3d_prepare_preprocess_pipelines(PreprocessPipelines) -> PreprocessP
 
 pub fn render3d_prepare_reset_indirect_batch_sets_pipeline(ResetIndirectBatchSetsPipeline) -> ResetIndirectBatchSetsPipeline
 
-pub fn render3d_prepare_skin_bindings_upload(@ecs.World, SkinUniforms, Render3dWorldTransformCache) -> Unit
+pub fn render3d_prepare_skin_bindings_upload(@ecs.World, @ecs.World, SkinUniforms, Render3dWorldTransformCache) -> Unit
 
 pub let render3d_prepare_system_label : String
 
@@ -538,7 +540,7 @@ pub fn render3d_standard_material_alpha_cutoff(@material.AlphaMode3d) -> Float
 
 pub fn render3d_standard_material_flags(@material.StandardMaterial, Int, Int, Int, Int, Int, Int, Int, Int, specular_texture_id? : Int, forward_decal? : Bool) -> UInt
 
-pub fn render3d_sweep_mesh_runtime_caches(Render3dMeshRuntimeState) -> Unit
+pub fn render3d_sweep_mesh_runtime_caches(@ecs.World, Render3dMeshRuntimeState) -> Unit
 
 pub fn render3d_system_labels() -> Array[String]
 
@@ -550,9 +552,9 @@ pub fn render3d_transform_local_normal(@transform.Transform, @math.Vec3) -> @mat
 
 pub fn render3d_transform_point(@transform.Transform, @math.Vec3) -> @math.Vec3
 
-pub fn render3d_upload_mesh_handle_cached(Render3dMeshRuntimeState, @asset.Handle[@mesh.Mesh]) -> Int
+pub fn render3d_upload_mesh_handle_cached(@ecs.World, Render3dMeshRuntimeState, @asset.Handle[@mesh.Mesh]) -> Int
 
-pub fn render3d_uploaded_mesh_id(Render3dMeshRuntimeState, Int) -> Int?
+pub fn render3d_uploaded_mesh_id(@ecs.World, Render3dMeshRuntimeState, Int) -> Int?
 
 pub fn render3d_use_gpu_instance_buffer_builder(Bool) -> Bool
 
@@ -585,12 +587,18 @@ pub struct BuildIndirectParametersPipelineKey {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn BuildIndirectParametersPipelineKey::BuildIndirectParametersPipelineKey() -> Self
 pub fn BuildIndirectParametersPipelineKey::contains(Self, UInt) -> Bool
+pub fn BuildIndirectParametersPipelineKey::equal(Self, Self) -> Bool
+pub fn BuildIndirectParametersPipelineKey::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn BuildIndirectParametersPipelineKey::not_equal(Self, Self) -> Bool
 pub fn BuildIndirectParametersPipelineKey::shader_defs(Self) -> Array[String]
+pub fn BuildIndirectParametersPipelineKey::to_json(Self) -> Json
+pub fn BuildIndirectParametersPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct DirectionalLightViewEntities {
   view_entities_by_view : @hashmap.HashMap[@core.Entity, Array[@core.Entity]]
 }
 pub fn DirectionalLightViewEntities::DirectionalLightViewEntities() -> Self
+pub fn DirectionalLightViewEntities::component() -> @ecs.ComponentKey[Self]
 pub fn DirectionalLightViewEntities::despawn_view_entities(Self, @ecs.World) -> Unit
 pub fn DirectionalLightViewEntities::insert(Self, @core.Entity, Array[@core.Entity]) -> Unit
 pub fn DirectionalLightViewEntities::len(Self) -> Int
@@ -628,6 +636,7 @@ pub struct ExtractedDirectionalLight3d {
   sun_disk_angular_size : Float
   sun_disk_intensity : Float
 }
+pub fn ExtractedDirectionalLight3d::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ExtractedDirectionalLight3d
 
 pub struct ExtractedPointLight3d {
@@ -647,6 +656,7 @@ pub struct ExtractedPointLight3d {
   soft_shadows_enabled : Bool
   affects_lightmapped_mesh_diffuse : Bool
 }
+pub fn ExtractedPointLight3d::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ExtractedPointLight3d
 
 pub struct ExtractedRectLight3d {
@@ -658,21 +668,35 @@ pub struct ExtractedRectLight3d {
   height : Float
   transform : @transform.Transform
 }
+pub fn ExtractedRectLight3d::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ExtractedRectLight3d
 
 pub struct FogMeta {
   gpu_fogs : Array[GpuFog]
+  mut alignment : Int
+  mut gpu_buffer : @wgpu_mbt.Buffer?
+  mut gpu_capacity : UInt64
 }
 pub fn FogMeta::FogMeta() -> Self
 pub fn FogMeta::clear(Self) -> Unit
 pub fn FogMeta::fog_at(Self, UInt) -> GpuFog?
 pub fn FogMeta::len(Self) -> Int
 pub fn FogMeta::push(Self, GpuFog) -> UInt
+pub fn FogMeta::resource() -> @ecs.ResourceKey[Self]
+pub fn FogMeta::set_alignment(Self, UInt) -> Unit
+pub fn FogMeta::stride(Self) -> Int
+pub fn FogMeta::write_buffer(Self, @wgpu_mbt.Device, @wgpu_mbt.Queue) -> Unit
 pub impl @app.Resource for FogMeta
 
 pub struct FogPlugin {
 }
 pub fn FogPlugin::FogPlugin() -> Self
+pub fn FogPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FogPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FogPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FogPlugin::is_unique(Self) -> Bool
+pub fn FogPlugin::name(Self) -> String
+pub fn FogPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FogPlugin
 
 pub struct GpuDirectionalCascade3d {
@@ -712,8 +736,10 @@ pub fn GpuFog::be(Self) -> @math.Vec3
 pub fn GpuFog::bi(Self) -> @math.Vec3
 pub fn GpuFog::directional_light_color(Self) -> @math.Vec4
 pub fn GpuFog::directional_light_exponent(Self) -> Float
+pub fn GpuFog::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GpuFog::mode(Self) -> UInt
 pub fn GpuFog::off() -> Self
+pub fn GpuFog::to_json(Self) -> Json
 
 pub struct GpuLights3d {
   directional_lights : Array[GpuDirectionalLight3d]
@@ -732,8 +758,22 @@ pub struct GpuMeshPreprocessPlugin {
   use_gpu_instance_buffer_builder : Bool
 }
 pub fn GpuMeshPreprocessPlugin::GpuMeshPreprocessPlugin() -> Self
+pub fn GpuMeshPreprocessPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuMeshPreprocessPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuMeshPreprocessPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuMeshPreprocessPlugin::is_unique(Self) -> Bool
+pub fn GpuMeshPreprocessPlugin::name(Self) -> String
 pub fn GpuMeshPreprocessPlugin::new(Bool) -> Self
+pub fn GpuMeshPreprocessPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GpuMeshPreprocessPlugin
+
+pub(all) struct GpuMorphDescriptor {
+  current_weights_offset : UInt
+  previous_weights_offset : UInt
+  targets_offset : UInt
+  vertex_count : UInt
+  weight_count : UInt
+}
 
 pub(all) struct GpuOcclusionCullingWorkItemBuffers3d {
   enabled : Bool
@@ -801,6 +841,7 @@ pub fn LightKeyCache::LightKeyCache() -> Self
 pub fn LightKeyCache::get(Self, @view.RetainedViewEntity) -> @material.ErasedMeshPipelineKey?
 pub fn LightKeyCache::insert(Self, @view.RetainedViewEntity, @material.ErasedMeshPipelineKey) -> Unit
 pub fn LightKeyCache::len(Self) -> Int
+pub fn LightKeyCache::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for LightKeyCache
 
 pub struct LightMeta {
@@ -811,6 +852,7 @@ pub struct LightMeta {
 pub fn LightMeta::LightMeta() -> Self
 pub fn LightMeta::clear_view_gpu_lights(Self) -> Unit
 pub fn LightMeta::push_view_gpu_lights(Self, GpuLights3d) -> UInt
+pub fn LightMeta::resource() -> @ecs.ResourceKey[Self]
 pub fn LightMeta::view_gpu_lights_at(Self, Int) -> GpuLights3d?
 pub fn LightMeta::view_gpu_lights_binding(Self) -> @wgpu_mbt.Buffer?
 pub fn LightMeta::view_gpu_lights_capacity(Self) -> UInt64
@@ -859,6 +901,10 @@ pub enum MeshBindingSlot3d {
   MorphWeightsPrevious
   MorphDescriptors
 } derive(Eq, ToJson, @json.FromJson)
+pub fn MeshBindingSlot3d::equal(Self, Self) -> Bool
+pub fn MeshBindingSlot3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MeshBindingSlot3d::not_equal(Self, Self) -> Bool
+pub fn MeshBindingSlot3d::to_json(Self) -> Json
 
 pub(all) struct MeshGpuDrawPayload3d {
   mesh_id : Int
@@ -997,16 +1043,37 @@ pub fn MeshViewBindings3d::MeshViewBindings3d() -> Self
 pub struct MorphIndices {
   mut current : Map[UInt64, UInt]
   mut prev : Map[UInt64, UInt]
+  descriptor_indices : Map[UInt64, UInt]
+  descriptor_free_list : Array[UInt]
+  mut next_descriptor_index : UInt
+  mut current_entities : Array[@core.Entity]
 }
+pub fn MorphIndices::current_entities(Self) -> Array[@core.Entity]
+pub fn MorphIndices::descriptor_index_for_key(Self, UInt64) -> UInt?
+pub fn MorphIndices::descriptor_indices_by_weight_offset(Self) -> Map[Int, UInt]
 pub fn MorphIndices::morph_descriptor_index(Self, @core.Entity) -> UInt?
 pub fn MorphIndices::new() -> Self
+pub fn MorphIndices::resource() -> @ecs.ResourceKey[Self]
+pub fn MorphIndices::sweep_descriptor_indices(Self) -> Unit
+pub fn MorphIndices::track_current_entity(Self, @core.Entity) -> UInt
 pub impl @app.Resource for MorphIndices
 
 pub struct MorphUniforms {
   mut current_buffer : Array[Float]
   mut prev_buffer : Array[Float]
+  mut current_gpu_buffer : @wgpu_mbt.Buffer?
+  mut previous_gpu_buffer : @wgpu_mbt.Buffer?
+  mut gpu_capacity : UInt64
+  mut gpu_revision : Int
+  descriptors : Array[GpuMorphDescriptor]
+  mut descriptors_gpu_buffer : @wgpu_mbt.Buffer?
+  mut descriptors_gpu_capacity : UInt64
 }
+pub fn MorphUniforms::gpu_binding(Self, Array[@renderer.GpuMorphTargetBinding], Map[Int, UInt]) -> @renderer.GpuMorphBinding?
 pub fn MorphUniforms::new() -> Self
+pub fn MorphUniforms::prepare_gpu_buffers(Self, @renderer.RenderDevice, @renderer.RenderQueue) -> Unit
+pub fn MorphUniforms::resource() -> @ecs.ResourceKey[Self]
+pub fn MorphUniforms::set_descriptor(Self, UInt, GpuMorphDescriptor) -> Unit
 pub impl @app.Resource for MorphUniforms
 
 pub struct PendingShadowQueues {
@@ -1014,6 +1081,7 @@ pub struct PendingShadowQueues {
 }
 pub fn PendingShadowQueues::PendingShadowQueues() -> Self
 pub fn PendingShadowQueues::queues(Self) -> @Milky2018/mgstudio/render.PendingQueues
+pub fn PendingShadowQueues::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for PendingShadowQueues
 
 pub(all) enum PhasePreprocessBindGroups {
@@ -1026,6 +1094,7 @@ pub struct PointAndSpotLightViewEntities {
   entities : Array[@core.Entity]
 }
 pub fn PointAndSpotLightViewEntities::PointAndSpotLightViewEntities() -> Self
+pub fn PointAndSpotLightViewEntities::component() -> @ecs.ComponentKey[Self]
 pub fn PointAndSpotLightViewEntities::despawn_view_entities(Self, @ecs.World) -> Unit
 pub fn PointAndSpotLightViewEntities::len(Self) -> Int
 pub fn PointAndSpotLightViewEntities::new(Array[@core.Entity]) -> Self
@@ -1055,7 +1124,12 @@ pub struct PreprocessPipelineKey {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PreprocessPipelineKey::PreprocessPipelineKey() -> Self
 pub fn PreprocessPipelineKey::contains(Self, UInt) -> Bool
+pub fn PreprocessPipelineKey::equal(Self, Self) -> Bool
+pub fn PreprocessPipelineKey::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PreprocessPipelineKey::not_equal(Self, Self) -> Bool
 pub fn PreprocessPipelineKey::shader_defs(Self) -> Array[String]
+pub fn PreprocessPipelineKey::to_json(Self) -> Json
+pub fn PreprocessPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct PreprocessPipelines {
   direct_preprocess : PreprocessPipeline
@@ -1107,7 +1181,9 @@ pub enum Render3dFogFalloff {
 pub fn Render3dFogFalloff::atmospheric(@math.Vec3, @math.Vec3) -> Self
 pub fn Render3dFogFalloff::exponential(Float) -> Self
 pub fn Render3dFogFalloff::exponential_squared(Float) -> Self
+pub fn Render3dFogFalloff::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Render3dFogFalloff::linear(Float, Float) -> Self
+pub fn Render3dFogFalloff::to_json(Self) -> Json
 
 pub struct Render3dGpuPreprocessState {
   enabled : Bool
@@ -1119,11 +1195,17 @@ pub fn Render3dGpuPreprocessState::Render3dGpuPreprocessState() -> Self
 pub fn Render3dGpuPreprocessState::dispatch_count(Self) -> Int
 pub fn Render3dGpuPreprocessState::enabled(Self) -> Bool
 pub fn Render3dGpuPreprocessState::indirect_enabled(Self) -> Bool
+pub fn Render3dGpuPreprocessState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Render3dGpuPreprocessState
 
 pub(all) struct Render3dLightingDirectionalLight {
   render_entity : @core.Entity
   light : ExtractedDirectionalLight3d
+}
+
+pub(all) struct Render3dLightingSpotLight {
+  render_entity : @core.Entity
+  light : ExtractedPointLight3d
 }
 
 pub(all) struct Render3dLightingState {
@@ -1145,6 +1227,7 @@ pub(all) struct Render3dLightingState {
   directional_cascades : @light.Cascades
   directional_occlusion_culling : Bool
   directional_lights : Array[Render3dLightingDirectionalLight]
+  spot_lights : Array[Render3dLightingSpotLight]
   point_entity : @core.Entity?
   point_pos : @math.Vec3
   point_color : @color.Color
@@ -1178,14 +1261,19 @@ pub(all) struct Render3dLightingState {
 
 pub struct Render3dMeshRuntimeState {
   mesh_upload_cache : Map[Int, Int]
-  morph_target_texture_cache : Map[Int, Int]
+  morph_target_texture_cache : Map[Int, Render3dMorphTargetBuffer]
+  mut next_morph_target_id : Int
   mesh_vertex_buffer_layouts : @mesh.MeshVertexBufferLayouts
   binding_arrays_are_usable : Bool
   clustered_decals_are_usable : Bool
   specialized_material_pipelines : @material.SpecializedMeshPipelines
   specialized_prepass_material_pipelines : @material.SpecializedMeshPipelines
 }
+pub fn Render3dMeshRuntimeState::allocate_morph_target_id(Self) -> Int
+pub fn Render3dMeshRuntimeState::morph_target_bindings(Self) -> Array[@renderer.GpuMorphTargetBinding]
+pub fn Render3dMeshRuntimeState::morph_target_by_id(Self, Int) -> Render3dMorphTargetBuffer?
 pub fn Render3dMeshRuntimeState::new() -> Self
+pub fn Render3dMeshRuntimeState::resource() -> @ecs.ResourceKey[Self]
 pub fn Render3dMeshRuntimeState::with_pipeline_capabilities(Self, Bool, Bool) -> Self
 pub impl @app.Resource for Render3dMeshRuntimeState
 
@@ -1201,6 +1289,15 @@ pub struct Render3dMorphState {
 pub fn Render3dMorphState::Render3dMorphState() -> Self
 pub fn Render3dMorphState::weights(Self) -> Array[Float]
 
+pub(all) struct Render3dMorphTargetBuffer {
+  id : Int
+  buffer : @wgpu_mbt.Buffer
+  byte_size : UInt64
+  vertex_count : Int
+  weight_count : Int
+}
+pub fn Render3dMorphTargetBuffer::gpu_binding(Self) -> @renderer.GpuMorphTargetBinding
+
 pub(all) struct Render3dTransformColumns {
   transform : @ecs.ComponentColumn[@transform.Transform]?
   global : @ecs.ComponentColumn[@transform.GlobalTransform]?
@@ -1213,7 +1310,9 @@ pub struct Render3dViewFogData {
   directional_light_exponent : Float
   falloff : Render3dFogFalloff
 } derive(ToJson, @json.FromJson)
+pub fn Render3dViewFogData::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Render3dViewFogData::new(@color.Color, @color.Color, Float, Render3dFogFalloff) -> Self
+pub fn Render3dViewFogData::to_json(Self) -> Json
 
 pub struct Render3dWorldTransformCache {
   mut frame_stamp : Int
@@ -1254,7 +1353,9 @@ pub(all) struct ShadowSamplers {
   directional_light_comparison_sampler : @wgpu_mbt.Sampler
 }
 pub fn ShadowSamplers::directional_light_comparison_sampler(Self) -> @wgpu_mbt.Sampler
+pub fn ShadowSamplers::gpu_binding(Self) -> @renderer.GpuShadowSamplersBinding
 pub fn ShadowSamplers::point_light_comparison_sampler(Self) -> @wgpu_mbt.Sampler
+pub fn ShadowSamplers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ShadowSamplers
 
 pub(all) struct SkinAllocation {
@@ -1285,8 +1386,14 @@ pub struct SkinUniforms {
   previous_skins : @hashset.HashSet[UInt64]
   current_staging_buffer : Array[Float]
   mut total_joints : Int
+  mut current_gpu_buffer : @wgpu_mbt.Buffer?
+  mut previous_gpu_buffer : @wgpu_mbt.Buffer?
+  mut gpu_capacity : UInt64
+  mut gpu_revision : Int
 }
+pub fn SkinUniforms::gpu_binding(Self) -> @renderer.GpuSkinBinding?
 pub fn SkinUniforms::new() -> Self
+pub fn SkinUniforms::resource() -> @ecs.ResourceKey[Self]
 pub fn SkinUniforms::skin_byte_offset(Self, @core.Entity) -> UInt?
 pub impl @app.Resource for SkinUniforms
 
@@ -1302,6 +1409,7 @@ pub fn SpecializedShadowMaterialPipelineCache::insert(Self, @view.RetainedViewEn
 pub fn SpecializedShadowMaterialPipelineCache::len(Self) -> Int
 pub fn SpecializedShadowMaterialPipelineCache::pipeline_id(Self, @view.RetainedViewEntity, @sync_world.MainEntity) -> @render_resource.CachedRenderPipelineId?
 pub fn SpecializedShadowMaterialPipelineCache::remove(Self, @view.RetainedViewEntity, @sync_world.MainEntity) -> Bool
+pub fn SpecializedShadowMaterialPipelineCache::resource() -> @ecs.ResourceKey[Self]
 pub fn SpecializedShadowMaterialPipelineCache::view_or_insert(Self, @view.RetainedViewEntity) -> SpecializedShadowMaterialViewPipelineCache
 pub impl @app.Resource for SpecializedShadowMaterialPipelineCache
 
@@ -1319,14 +1427,18 @@ pub fn SpecializedShadowMaterialViewPipelineCache::remove(Self, @sync_world.Main
 pub struct ViewFogUniformOffset {
   offset : UInt
 } derive(ToJson, @json.FromJson)
+pub fn ViewFogUniformOffset::component() -> @ecs.ComponentKey[Self]
+pub fn ViewFogUniformOffset::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewFogUniformOffset::new(UInt) -> Self
 pub fn ViewFogUniformOffset::offset(Self) -> UInt
+pub fn ViewFogUniformOffset::to_json(Self) -> Json
 pub impl @ecs.Component for ViewFogUniformOffset
 
 pub struct ViewLightEntities {
   lights : Array[@core.Entity]
 }
 pub fn ViewLightEntities::ViewLightEntities() -> Self
+pub fn ViewLightEntities::component() -> @ecs.ComponentKey[Self]
 pub fn ViewLightEntities::len(Self) -> Int
 pub fn ViewLightEntities::lights(Self) -> Array[@core.Entity]
 pub fn ViewLightEntities::new(Array[@core.Entity]) -> Self
@@ -1335,6 +1447,7 @@ pub impl @ecs.Component for ViewLightEntities
 pub struct ViewLightsUniformOffset {
   offset : UInt
 }
+pub fn ViewLightsUniformOffset::component() -> @ecs.ComponentKey[Self]
 pub fn ViewLightsUniformOffset::new(UInt) -> Self
 pub fn ViewLightsUniformOffset::offset(Self) -> UInt
 pub impl @ecs.Component for ViewLightsUniformOffset

@@ -65,9 +65,14 @@ pub fn rapier3d_unlit_material(@color.Color) -> @pbr.MeshMaterial3dTyped[@materi
 pub struct Rapier3dDebugRenderPlugin {
 }
 pub fn Rapier3dDebugRenderPlugin::Rapier3dDebugRenderPlugin() -> Self
+pub fn Rapier3dDebugRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Rapier3dDebugRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Rapier3dDebugRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Rapier3dDebugRenderPlugin::is_unique(Self) -> Bool
+pub fn Rapier3dDebugRenderPlugin::name(Self) -> String
+pub fn Rapier3dDebugRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Rapier3dDebugRenderPlugin
 
 // Type aliases
 
 // Traits
-

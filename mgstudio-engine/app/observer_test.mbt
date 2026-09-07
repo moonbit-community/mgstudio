@@ -113,7 +113,7 @@ fn write_insert_message(
 ) -> Unit {
   let entity = event.entity()
   ignore(
-    writer.write({ entity_id: entity.id, entity_generation: entity.generation }),
+    writer.write({ entity_id: entity.id, entity_generation: entity.generation, }),
   )
 }
 
@@ -124,7 +124,7 @@ fn write_remove_message(
 ) -> Unit {
   let entity = event.entity()
   ignore(
-    writer.write({ entity_id: entity.id, entity_generation: entity.generation }),
+    writer.write({ entity_id: entity.id, entity_generation: entity.generation, }),
   )
 }
 
@@ -133,7 +133,7 @@ fn write_trigger_message(
   event : @ecs.On[ObserverPulse],
   writer : @ecs.MessageWriter[TriggerObserverTriggered],
 ) -> Unit {
-  ignore(writer.write({ amount: event.event().amount }))
+  ignore(writer.write({ amount: event.event().amount, }))
 }
 
 ///|
@@ -146,7 +146,7 @@ test "app observer: add_observer2 exposes On<E> with MessageWriter" {
     .add_observer2(write_trigger_message)
   let world = app.world()
 
-  world.trigger(ObserverPulse::{ amount: 13 })
+  world.trigger(ObserverPulse::{ amount: 13, })
 
   let reader = world.message_reader(message_key)
   let messages = reader.read()
@@ -165,7 +165,7 @@ test "app observer: add_component_observer2 exposes ComponentOn<Insert, C> with 
   let world = app.world()
   let entity = world.spawn()
 
-  try! world.set_by_key(entity, observer_marker_key, { value: 7 })
+  try! world.set_by_key(entity, observer_marker_key, { value: 7, })
 
   let reader = world.message_reader(message_key)
   let messages = reader.read()
@@ -185,7 +185,7 @@ test "app observer: add_component_observer2 exposes ComponentOn<Remove, C> with 
   let world = app.world()
   let entity = world.spawn()
 
-  try! world.set_by_key(entity, observer_marker_key, { value: 11 })
+  try! world.set_by_key(entity, observer_marker_key, { value: 11, })
   ignore(try! world.remove_by_key(entity, observer_marker_key))
 
   let reader = world.message_reader(message_key)
@@ -214,7 +214,7 @@ test "app observer: fallible component insert observers route errors through the
   let world = app.world()
   let entity = world.spawn()
 
-  try! world.set_by_key(entity, observer_marker_key, { value: 5 })
+  try! world.set_by_key(entity, observer_marker_key, { value: 5, })
 
   debug_inspect(kinds.length(), content="1")
   debug_inspect(kinds[0] == Observer, content="true")
@@ -236,7 +236,7 @@ test "app observer: fallible component remove observers route errors through the
   let world = app.world()
   let entity = world.spawn()
 
-  try! world.set_by_key(entity, observer_marker_key, { value: 6 })
+  try! world.set_by_key(entity, observer_marker_key, { value: 6, })
   ignore(try! world.remove_by_key(entity, observer_marker_key))
 
   debug_inspect(kinds.length(), content="1")
@@ -259,7 +259,7 @@ test "app observer: fallible trigger observers route errors through the default 
     })
   let world = app.world()
 
-  world.trigger(ObserverPulse::{ amount: 5 })
+  world.trigger(ObserverPulse::{ amount: 5, })
 
   debug_inspect(kinds.length(), content="1")
   debug_inspect(kinds[0] == Observer, content="true")

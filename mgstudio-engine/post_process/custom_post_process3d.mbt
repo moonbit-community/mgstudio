@@ -43,7 +43,7 @@ priv struct CustomPostProcess3dPipeline {
 
 ///|
 fn CustomPostProcess3dPipeline::CustomPostProcess3dPipeline() -> CustomPostProcess3dPipeline {
-  { sampler: None, pipelines: [], view_uniforms: [], prepare_generation: 0 }
+  { sampler: None, pipelines: [], view_uniforms: [], prepare_generation: 0, }
 }
 
 ///|

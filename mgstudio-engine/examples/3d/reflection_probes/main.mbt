@@ -79,7 +79,7 @@ struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { reflection_mode: ReflectionProbe, rotating: false, sphere_roughness: 0.2F }
+  { reflection_mode: ReflectionProbe, rotating: false, sphere_roughness: 0.2F, }
 }
 
 ///|
@@ -220,7 +220,7 @@ fn spawn_scene(
             @gltf.GltfAssetLabel::Scene(0).from_asset(CUBES_SCENE_ASSET),
           ),
         ),
-        CubesScene::{  },
+        CubesScene::{ },
       ),
     ),
   )
@@ -270,7 +270,7 @@ fn spawn_sphere(
       (
         @mesh.Mesh3d::new(sphere_mesh),
         @pbr.MeshMaterial3dTyped::new(sphere_material),
-        SphereMaterial::{  },
+        SphereMaterial::{ },
       ),
     ),
   )
@@ -307,7 +307,7 @@ fn spawn_text(commands : @app.Commands, app_status : AppStatus) -> Unit {
         .with_position_type(Absolute)
         .with_bottom(@ui.px(12.0F))
         .with_left(@ui.px(12.0F)),
-        HelpText::{  },
+        HelpText::{ },
       ),
     ),
   )

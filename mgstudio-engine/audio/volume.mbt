@@ -152,5 +152,20 @@ pub impl ToJson for GlobalVolume with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for GlobalVolume with fn from_json(json, path) {
-  { volume: @json.from_json(json, path~) }
+  { volume: @json.from_json(json, path~), }
 }
+
+///|
+pub extend GlobalVolume with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GlobalVolume with @json.FromJson::{from_json}
+
+///|
+pub extend GlobalVolume with ToJson::{to_json}
+
+///|
+pub extend Volume with @json.FromJson::{from_json}
+
+///|
+pub extend Volume with ToJson::{to_json}

@@ -111,12 +111,12 @@ pub impl @app.Resource for OverflowDebugSettings with fn resource() {
 
 ///|
 fn AnimationState::AnimationState() -> AnimationState {
-  { paused_at: 0.0F, paused_total: 0.0F, playing: true, t: 0.0F }
+  { paused_at: 0.0F, paused_total: 0.0F, playing: true, t: 0.0F, }
 }
 
 ///|
 fn OverflowDebugSettings::OverflowDebugSettings() -> OverflowDebugSettings {
-  { overflow_index: 3, size_index: 0 }
+  { overflow_index: 3, size_index: 0, }
 }
 
 ///|
@@ -256,7 +256,7 @@ fn spawn_demo_cell(
   let clipped = commands.spawn(
     (
       @hierarchy.Parent::new(cell),
-      Container::{  },
+      Container::{ },
       clipped_container_node(DEFAULT_CONTAINER_SIZE, overflow),
       @ui.BackgroundColor::new(@color.Color::srgb(0.25F, 0.25F, 0.25F)),
     ),
@@ -267,7 +267,7 @@ fn spawn_demo_cell(
         commands.spawn(
           (
             @hierarchy.Parent::new(clipped),
-            AnimationMotion::{ kind: motion_kind },
+            AnimationMotion::{ kind: motion_kind, },
             @transform.Transform::identity(),
             @ui.Node::Node().with_width(Px(360.0F)).with_height(Px(120.0F)),
             @ui.ImageNode::new(image),
@@ -279,7 +279,7 @@ fn spawn_demo_cell(
         commands.spawn(
           (
             @hierarchy.Parent::new(clipped),
-            AnimationMotion::{ kind: motion_kind },
+            AnimationMotion::{ kind: motion_kind, },
             @transform.Transform::identity(),
             @text.Text::new("Bevy"),
             content_font(font),
@@ -339,7 +339,7 @@ fn setup(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        InstructionsText::{  },
+        InstructionsText::{ },
         @ui.Node::Node()
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
@@ -464,7 +464,7 @@ fn apply_container_settings(
   let size = container_size(settings.get().size_index)
   try! containers.view(fn(_entity, node) {
     let current = node.value()
-    node.set({ ..current, width: Px(size), height: Px(size), overflow })
+    node.set({ ..current, width: Px(size), height: Px(size), overflow, })
   })
 }
 

@@ -43,7 +43,7 @@ pub struct LightProbePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn LightProbePlugin::LightProbePlugin() -> LightProbePlugin {
-  LightProbePlugin::{  }
+  LightProbePlugin::{ }
 }
 
 ///|
@@ -65,7 +65,7 @@ pub struct LightProbePluginState {
 
 ///|
 pub fn LightProbePluginState::LightProbePluginState() -> LightProbePluginState {
-  { binding_arrays_supported: true, extracted_probe_count: 0 }
+  { binding_arrays_supported: true, extracted_probe_count: 0, }
 }
 
 ///|
@@ -192,19 +192,19 @@ pub fn LightProbeTextureId::environment_map(
   diffuse : @asset.Handle[@asset.Image],
   specular : @asset.Handle[@asset.Image],
 ) -> LightProbeTextureId {
-  { diffuse: Some(diffuse), specular: Some(specular) }
+  { diffuse: Some(diffuse), specular: Some(specular), }
 }
 
 ///|
 pub fn LightProbeTextureId::irradiance_volume(
   texture : @asset.Handle[@asset.Image],
 ) -> LightProbeTextureId {
-  { diffuse: Some(texture), specular: Some(texture) }
+  { diffuse: Some(texture), specular: Some(texture), }
 }
 
 ///|
 pub fn LightProbeTextureId::missing() -> LightProbeTextureId {
-  { diffuse: None, specular: None }
+  { diffuse: None, specular: None, }
 }
 
 ///|
@@ -358,7 +358,7 @@ pub fn LightProbeInfo::from_world_from_light(
   self : LightProbeInfo,
   world_from_light : @math.Affine3,
 ) -> LightProbeInfo {
-  { ..self, world_from_light, world_position: world_from_light.translation }
+  { ..self, world_from_light, world_position: world_from_light.translation, }
 }
 
 ///|
@@ -1244,7 +1244,7 @@ pub struct LightProbesBuffer {
 
 ///|
 pub fn LightProbesBuffer::LightProbesBuffer() -> LightProbesBuffer {
-  { uniform_bytes: [], gpu_buffer: None, gpu_capacity: 0UL }
+  { uniform_bytes: [], gpu_buffer: None, gpu_capacity: 0UL, }
 }
 
 ///|
@@ -1461,7 +1461,7 @@ pub struct ViewLightProbesUniformOffset {
 
 ///|
 pub fn ViewLightProbesUniformOffset::ViewLightProbesUniformOffset() -> ViewLightProbesUniformOffset {
-  { offset: 0U }
+  { offset: 0U, }
 }
 
 ///|
@@ -1513,4 +1513,42 @@ pub impl @app.Resource for LightProbesBuffer with fn resource() {
 ///|
 pub impl @ecs.Component for ViewLightProbesUniformOffset with fn component() {
   ecs_key_view_light_probes_uniform_offset
+}
+
+///|
+pub extend LightProbePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend LightProbePluginState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend LightProbesBuffer with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderViewEnvironmentMapLightProbes with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderViewIrradianceVolumeLightProbes with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderViewLightProbes with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewLightProbesUniformOffset with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

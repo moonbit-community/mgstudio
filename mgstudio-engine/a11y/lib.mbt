@@ -63,7 +63,7 @@ pub struct AccessibilityRequested {
 
 ///|
 pub fn AccessibilityRequested::AccessibilityRequested() -> AccessibilityRequested {
-  { requested: Ref(false) }
+  { requested: Ref(false), }
 }
 
 ///|
@@ -90,7 +90,7 @@ pub fn AccessibilityRequested::handle(
 pub fn AccessibilityRequested::clone(
   self : AccessibilityRequested,
 ) -> AccessibilityRequested {
-  { requested: self.requested }
+  { requested: self.requested, }
 }
 
 ///|
@@ -100,7 +100,7 @@ pub struct ManageAccessibilityUpdates {
 
 ///|
 pub fn ManageAccessibilityUpdates::ManageAccessibilityUpdates() -> ManageAccessibilityUpdates {
-  { value: true }
+  { value: true, }
 }
 
 ///|
@@ -326,3 +326,9 @@ pub fn accessibility_system_set_name(
 
 ///|
 pub let a11y_set : @app.SystemSet = accessibility_system_set_name(Update)
+
+///|
+pub extend AccessibilitySystems with Debug::{to_repr}
+
+///|
+pub extend AccessibilitySystems with Eq::{not_equal, equal}

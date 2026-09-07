@@ -24,7 +24,7 @@ pub struct CiTestingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CiTestingPlugin::CiTestingPlugin() -> CiTestingPlugin {
-  CiTestingPlugin::{  }
+  CiTestingPlugin::{ }
 }
 
 ///|
@@ -136,7 +136,7 @@ pub fn ci_testing_plugin_with(
   }
   let mut next = app.insert_world_resource(
     ci_testing_plugin_marker_resource_key,
-    CiTestingPluginMarker::{  },
+    CiTestingPluginMarker::{ },
   )
   if !next.contains_resource(ci_testing_config_resource_key) {
     next = next.insert_world_resource(
@@ -161,4 +161,14 @@ pub fn ci_testing_plugin_with(
     .before(@window.window_close_when_requested_system_set)
     .before(@app.terminal_ctrl_c_exit_on_flag_system_set),
   )
+}
+
+///|
+pub extend CiTestingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

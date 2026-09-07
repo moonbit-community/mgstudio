@@ -93,7 +93,7 @@ fn main {
   @app.App::new(@ecs.World::new())
   .set_error_handler(@app.ErrorHandlers::warn)
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
-  .insert_resource(EnemySpawnCursor::{ next: 0 })
+  .insert_resource(EnemySpawnCursor::{ next: 0, })
   .add_systems_param3(Startup, setup)
   .add_systems(
     Update,

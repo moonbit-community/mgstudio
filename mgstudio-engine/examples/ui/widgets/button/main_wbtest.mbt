@@ -41,7 +41,7 @@ fn seed_primary_window(world : @ecs.World) -> Unit {
   window.resolution.set_physical_resolution(1280, 720)
   window.resolution.set_scale_factor(1.0F)
   try! (world.entity_mut(entity).insert_component(window) |> ignore)
-  try! (world.entity_mut(entity).insert_component(@window.PrimaryWindow::{  })
+  try! (world.entity_mut(entity).insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 }
 

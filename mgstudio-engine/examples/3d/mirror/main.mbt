@@ -135,7 +135,7 @@ pub(all) struct ScreenSpaceTextureExtension {
 
 ///|
 fn ScreenSpaceTextureExtension::ScreenSpaceTextureExtension() -> ScreenSpaceTextureExtension {
-  { dummy: 0.0F }
+  { dummy: 0.0F, }
 }
 
 ///|
@@ -364,7 +364,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { drag_action: MoveCamera }
+  { drag_action: MoveCamera, }
 }
 
 ///|
@@ -510,8 +510,8 @@ fn create_mirror_texture_image(
   guard @app.current_world() is Some(world) else {
     abort("mirror render target creation requires an active world")
   }
-  ignore(world)
   let texture_id = @render.asset_create_render_target_with_formats(
+    world,
     width=window_size.x.max(1),
     height=window_size.y.max(1),
     nearest=true,
@@ -683,7 +683,7 @@ fn spawn_mirror(
       @mesh.Mesh3d::new(mesh),
       @pbr.MeshMaterial3dTyped::new(material),
       mirror_transform,
-      Mirror::{  },
+      Mirror::{ },
       @camera_render_layers.RenderLayers::layer(LAYER_MIRROR_SURFACE),
     ),
   )
@@ -719,7 +719,7 @@ fn spawn_mirror_camera(
   entity.insert_component(
     @camera_render_layers.RenderLayers::layer(LAYER_MAIN_SCENE),
   )
-  entity.insert_component(MirrorCamera::{  })
+  entity.insert_component(MirrorCamera::{ })
 }
 
 ///|
@@ -771,7 +771,7 @@ fn spawn_help_text(
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
         .with_left(Px(12.0F)),
-        HelpText::{  },
+        HelpText::{ },
       ),
     ),
   )

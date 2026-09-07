@@ -97,7 +97,7 @@ test "ui: multiple default markers fall back to highest-order primary-window cam
   |> ignore)
   try! (world
   .entity_mut(primary_window_entity)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let marked_a = world.spawn_empty()
@@ -253,7 +253,7 @@ test "ui: propagated target info falls back to camera target when computed info 
   |> ignore)
   try! (world
   .entity_mut(primary_window_entity)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let target_camera = world.spawn_empty()

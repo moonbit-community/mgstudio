@@ -47,7 +47,7 @@ pub fn Wireframe3dPipeline::new(
   shader? : String = "pbr/render/wireframe.wgsl",
   wide_bind_group_layout_descriptor? : @material.BindGroupLayoutDescriptor = wireframe_wide_bind_group_layout_descriptor(),
 ) -> Wireframe3dPipeline {
-  { shader, wide_bind_group_layout_descriptor }
+  { shader, wide_bind_group_layout_descriptor, }
 }
 
 ///|
@@ -165,3 +165,6 @@ pub fn Wireframe3dPipeline::specialize(
     )
   }
 }
+
+///|
+pub extend Wireframe3dPipeline with @Milky2018/mgstudio/app.Resource::{resource}

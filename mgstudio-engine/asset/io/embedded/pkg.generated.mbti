@@ -26,4 +26,3 @@ pub fn EmbeddedAssetWatcher::source_path(Self) -> String
 // Type aliases
 
 // Traits
-

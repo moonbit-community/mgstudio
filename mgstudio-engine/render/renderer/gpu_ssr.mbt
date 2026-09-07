@@ -339,13 +339,11 @@ fn mesh3d_ssr_pipeline_get_or_create(
   let vertex_sm = create_postprocess_shader_module(
     backend, vertex_source, "screen-space reflections vertex",
   )
-  let fragment_sm = create_postprocess_shader_module(
-    backend, fragment_source, "screen-space reflections fragment",
-  ) catch {
-    err => {
-      vertex_sm.release()
-      raise err
-    }
+  let fragment_sm = {
+    errdefer vertex_sm.release()
+    create_postprocess_shader_module(
+      backend, fragment_source, "screen-space reflections fragment",
+    )
   }
   let builder = @wgpu.RenderPipelineDescBuilder::new(
     vertex_sm,

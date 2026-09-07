@@ -54,11 +54,11 @@ pub fn mesh_assets_or_abort() -> @asset.Assets[@mesh.Mesh]
 
 pub fn register_render2d_required_components(@ecs.World) -> Unit raise @ecs.RequiredComponentsError
 
-pub fn render2d_create_render_target_ecs(Int, Int, Bool) -> @asset.Handle[@image.Image]
+pub fn render2d_create_render_target_ecs(@ecs.World, Int, Int, Bool) -> @asset.Handle[@image.Image]
 
-pub fn render2d_delete_uploaded_mesh_handle_id(Int) -> Bool
+pub fn render2d_delete_uploaded_mesh_handle_id(@ecs.World, Int) -> Bool
 
-pub fn render2d_upload_mesh_handle(@asset.Handle[@mesh.Mesh]) -> Int
+pub fn render2d_upload_mesh_handle(@ecs.World, @asset.Handle[@mesh.Mesh]) -> Int
 
 pub fn render_mesh_asset_add(@mesh.Mesh) -> @asset.Handle[@mesh.Mesh]
 
@@ -108,7 +108,11 @@ pub fn Anchor::bottom_right() -> Self
 pub fn Anchor::center() -> Self
 pub fn Anchor::center_left() -> Self
 pub fn Anchor::center_right() -> Self
+pub fn Anchor::component() -> @ecs.ComponentKey[Self]
+pub fn Anchor::default() -> Self
+pub fn Anchor::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Anchor::new(@math.Vec2) -> Self
+pub fn Anchor::to_json(Self) -> Json
 pub fn Anchor::top_center() -> Self
 pub fn Anchor::top_left() -> Self
 pub fn Anchor::top_right() -> Self
@@ -124,12 +128,15 @@ pub struct BorderRect {
   bottom : Float
 } derive(ToJson, @json.FromJson)
 pub fn BorderRect::BorderRect() -> Self
+pub fn BorderRect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn BorderRect::new(Float, Float, Float, Float) -> Self
 pub fn BorderRect::square(Float) -> Self
+pub fn BorderRect::to_json(Self) -> Json
 
 pub struct ComputedTextureSlices {
   slices : Array[TextureSlice]
 }
+pub fn ComputedTextureSlices::component() -> @ecs.ComponentKey[Self]
 pub fn ComputedTextureSlices::extract_slices(Self, Sprite, Anchor) -> Array[TextureSlice]
 pub impl @ecs.Component for ComputedTextureSlices
 
@@ -150,11 +157,15 @@ pub(all) struct Sprite {
   mut image_mode : SpriteImageMode
 }
 pub fn Sprite::Sprite() -> Self
+pub fn Sprite::component() -> @ecs.ComponentKey[Self]
 pub fn Sprite::compute_pixel_space_point(Self, @math.Vec2, Anchor, @asset.Assets[@image.Image], @asset.Assets[@asset.TextureAtlasLayout]) -> SpritePixelSpacePoint
+pub fn Sprite::default() -> Self
 pub fn Sprite::from_atlas_image(@asset.Handle[@image.Image], @asset.TextureAtlas) -> Self
 pub fn Sprite::from_color(@color.Color, @math.Vec2) -> Self
 pub fn Sprite::from_image(@asset.Handle[@image.Image]) -> Self
+pub fn Sprite::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Sprite::sized(@math.Vec2) -> Self
+pub fn Sprite::to_json(Self) -> Json
 pub fn Sprite::with_color(Self, @color.Color) -> Self
 pub fn Sprite::with_custom_size(Self, @math.Vec2?) -> Self
 pub fn Sprite::with_flip_x(Self, Bool) -> Self
@@ -173,6 +184,9 @@ pub(all) enum SpriteAlphaMode {
   Blend
 } derive(Eq, @debug.Debug)
 pub fn SpriteAlphaMode::default() -> Self
+pub fn SpriteAlphaMode::equal(Self, Self) -> Bool
+pub fn SpriteAlphaMode::not_equal(Self, Self) -> Bool
+pub fn SpriteAlphaMode::to_repr(Self) -> @debug.Repr
 
 pub(all) enum SpriteImageMode {
   Auto
@@ -180,6 +194,7 @@ pub(all) enum SpriteImageMode {
   Sliced(TextureSlicer)
   Tiled(SpriteTiling)
 }
+pub fn SpriteImageMode::default() -> Self
 pub fn SpriteImageMode::scale(Self) -> SpriteScalingMode?
 pub fn SpriteImageMode::tiled(tile_x? : Bool, tile_y? : Bool, stretch_value? : Float) -> Self
 pub fn SpriteImageMode::uses_slices(Self) -> Bool
@@ -197,6 +212,7 @@ pub(all) struct SpriteMesh {
   mut alpha_mode : SpriteAlphaMode
 }
 pub fn SpriteMesh::SpriteMesh() -> Self
+pub fn SpriteMesh::component() -> @ecs.ComponentKey[Self]
 pub fn SpriteMesh::compute_pixel_space_point(Self, @math.Vec2, Anchor, @asset.Assets[@image.Image], @asset.Assets[@asset.TextureAtlasLayout]) -> SpritePixelSpacePoint
 pub fn SpriteMesh::from_atlas_image(@asset.Handle[@image.Image], @asset.TextureAtlas) -> Self
 pub fn SpriteMesh::from_color(@color.Color, @math.Vec2) -> Self
@@ -222,6 +238,12 @@ pub fn SpritePixelSpacePoint::point(Self) -> @math.Vec2
 pub struct SpritePlugin {
 }
 pub fn SpritePlugin::SpritePlugin() -> Self
+pub fn SpritePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpritePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpritePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SpritePlugin::is_unique(Self) -> Bool
+pub fn SpritePlugin::name(Self) -> String
+pub fn SpritePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SpritePlugin
 
 pub(all) enum SpriteScalingMode {
@@ -232,6 +254,7 @@ pub(all) enum SpriteScalingMode {
   FitStart
   FitEnd
 }
+pub fn SpriteScalingMode::default() -> Self
 pub impl Default for SpriteScalingMode
 
 pub struct SpriteTiling {
@@ -240,6 +263,7 @@ pub struct SpriteTiling {
   stretch_value : Float
 }
 pub fn SpriteTiling::SpriteTiling() -> Self
+pub fn SpriteTiling::default() -> Self
 pub fn SpriteTiling::new(Bool, Bool, Float) -> Self
 pub fn SpriteTiling::with_stretch_value(Self, Float) -> Self
 pub fn SpriteTiling::with_tile_x(Self, Bool) -> Self
@@ -250,6 +274,7 @@ pub(all) struct Text2d {
   mut content : String
 }
 pub fn Text2d::Text2d() -> Self
+pub fn Text2d::component() -> @ecs.ComponentKey[Self]
 pub fn Text2d::new(String) -> Self
 pub impl @ecs.Component for Text2d
 
@@ -296,6 +321,7 @@ pub(all) struct Text2dShadow {
   mut color : @color.Color
 }
 pub fn Text2dShadow::Text2dShadow() -> Self
+pub fn Text2dShadow::component() -> @ecs.ComponentKey[Self]
 pub fn Text2dShadow::new(@math.Vec2, @color.Color) -> Self
 pub fn Text2dShadow::with_color(Self, @color.Color) -> Self
 pub fn Text2dShadow::with_offset(Self, @math.Vec2) -> Self

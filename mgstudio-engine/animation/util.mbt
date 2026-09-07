@@ -417,7 +417,7 @@ fn animation_target_id_from_u64_pair(
   high : UInt64,
   low : UInt64,
 ) -> AnimationTargetId {
-  { high, low }
+  { high, low, }
 }
 
 ///|
@@ -484,3 +484,15 @@ pub fn animation_target_id_for_names(
 pub fn animation_target_id_for_iter(names : Array[String]) -> AnimationTargetId {
   AnimationTargetId::from_iter(names)
 }
+
+///|
+pub extend AnimationTargetId with @json.FromJson::{from_json}
+
+///|
+pub extend AnimationTargetId with Debug::{to_repr}
+
+///|
+pub extend AnimationTargetId with Eq::{not_equal, equal}
+
+///|
+pub extend AnimationTargetId with ToJson::{to_json}

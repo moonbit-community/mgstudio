@@ -94,7 +94,7 @@ pub fn active_tracked_render_pass_for_world(
   guard render_context_for_world(world) is Some(backend) else { return None }
   guard backend.active_frame() is Some(frame) else { return None }
   match frame.pass {
-    Some(_) => Some({ backend, frame })
+    Some(_) => Some({ backend, frame, })
     None => None
   }
 }

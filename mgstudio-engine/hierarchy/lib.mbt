@@ -136,3 +136,15 @@ pub impl @json.FromJson for Children with fn from_json(json, path) {
   }
   Children::new(entities)
 }
+
+///|
+pub extend Children with @json.FromJson::{from_json}
+
+///|
+pub extend Children with ToJson::{to_json}
+
+///|
+pub extend Parent with @json.FromJson::{from_json}
+
+///|
+pub extend Parent with ToJson::{to_json}

@@ -25,7 +25,7 @@ pub struct MeshAllocatorDiagnosticPlugin {
 
 ///|
 pub fn MeshAllocatorDiagnosticPlugin::MeshAllocatorDiagnosticPlugin() -> MeshAllocatorDiagnosticPlugin {
-  { suffix: " meshes" }
+  { suffix: " meshes", }
 }
 
 ///|
@@ -117,4 +117,19 @@ pub fn mesh_allocator_diagnostic_plugin_with(
     )
   }
   next.add_post_update_system(mesh_allocator_diagnostic_sample_system)
+}
+
+///|
+pub extend MeshAllocatorDiagnosticPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MeshAllocatorDiagnosticState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

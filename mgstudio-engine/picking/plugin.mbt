@@ -18,7 +18,7 @@ pub struct PickingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PickingPlugin::PickingPlugin() -> PickingPlugin {
-  PickingPlugin::{  }
+  PickingPlugin::{ }
 }
 
 ///|
@@ -27,7 +27,7 @@ pub struct PointerInputPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PointerInputPlugin::PointerInputPlugin() -> PointerInputPlugin {
-  PointerInputPlugin::{  }
+  PointerInputPlugin::{ }
 }
 
 ///|
@@ -36,7 +36,7 @@ pub struct InteractionPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn InteractionPlugin::InteractionPlugin() -> InteractionPlugin {
-  InteractionPlugin::{  }
+  InteractionPlugin::{ }
 }
 
 ///|
@@ -45,7 +45,7 @@ pub struct DefaultPickingPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DefaultPickingPlugins::DefaultPickingPlugins() -> DefaultPickingPlugins {
-  DefaultPickingPlugins::{  }
+  DefaultPickingPlugins::{ }
 }
 
 ///|
@@ -89,4 +89,40 @@ pub impl @app.PluginGroup for DefaultPickingPlugins with fn build(_self) {
   .add(PointerInputPlugin::PointerInputPlugin())
   .add(PickingPlugin::PickingPlugin())
   .add(InteractionPlugin::InteractionPlugin())
+}
+
+///|
+pub extend DefaultPickingPlugins with @Milky2018/mgstudio/app.PluginGroup::{
+  name,
+  build,
+}
+
+///|
+pub extend InteractionPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PickingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PointerInputPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

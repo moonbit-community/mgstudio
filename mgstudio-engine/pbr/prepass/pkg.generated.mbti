@@ -84,6 +84,7 @@ pub struct AnyPrepassPluginLoaded {
 }
 pub fn AnyPrepassPluginLoaded::AnyPrepassPluginLoaded() -> Self
 pub fn AnyPrepassPluginLoaded::debug_flags(Self) -> @render.RenderDebugFlags
+pub fn AnyPrepassPluginLoaded::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AnyPrepassPluginLoaded
 
 pub struct PrepassBindings3d {
@@ -102,6 +103,12 @@ pub fn PrepassBindings3d::with_normal(Self, Bool) -> Self
 pub struct PrepassPipelinePlugin {
 }
 pub fn PrepassPipelinePlugin::PrepassPipelinePlugin() -> Self
+pub fn PrepassPipelinePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPipelinePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPipelinePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPipelinePlugin::is_unique(Self) -> Bool
+pub fn PrepassPipelinePlugin::name(Self) -> String
+pub fn PrepassPipelinePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PrepassPipelinePlugin
 
 pub struct PrepassPipelineState {
@@ -109,14 +116,24 @@ pub struct PrepassPipelineState {
   view_bind_group_ready : Bool
 } derive(Eq, @debug.Debug)
 pub fn PrepassPipelineState::PrepassPipelineState() -> Self
+pub fn PrepassPipelineState::equal(Self, Self) -> Bool
+pub fn PrepassPipelineState::not_equal(Self, Self) -> Bool
+pub fn PrepassPipelineState::resource() -> @ecs.ResourceKey[Self]
+pub fn PrepassPipelineState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for PrepassPipelineState
 
 pub struct PrepassPlugin {
   debug_flags : @render.RenderDebugFlags
 }
 pub fn PrepassPlugin::PrepassPlugin() -> Self
+pub fn PrepassPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn PrepassPlugin::debug_flags(Self) -> @render.RenderDebugFlags
+pub fn PrepassPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPlugin::is_unique(Self) -> Bool
+pub fn PrepassPlugin::name(Self) -> String
 pub fn PrepassPlugin::new(@render.RenderDebugFlags) -> Self
+pub fn PrepassPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PrepassPlugin
 
 pub struct PrepassPluginState {
@@ -129,6 +146,7 @@ pub struct PreviousGlobalTransform {
   affine : @math.Affine3
 }
 pub fn PreviousGlobalTransform::affine(Self) -> @math.Affine3
+pub fn PreviousGlobalTransform::component() -> @ecs.ComponentKey[Self]
 pub fn PreviousGlobalTransform::from_affine(@math.Affine3) -> Self
 pub fn PreviousGlobalTransform::from_global_transform(@transform.GlobalTransform) -> Self
 pub fn PreviousGlobalTransform::new(@transform.Transform) -> Self
@@ -140,6 +158,7 @@ pub struct PreviousViewData {
   clip_from_world : @projection3d.ProjectionMatrix3d
 }
 pub fn PreviousViewData::clip_from_world(Self) -> @projection3d.ProjectionMatrix3d
+pub fn PreviousViewData::component() -> @ecs.ComponentKey[Self]
 pub fn PreviousViewData::new(@transform.Transform, @projection3d.ProjectionMatrix3d) -> Self
 pub fn PreviousViewData::transform(Self) -> @transform.Transform
 pub impl @ecs.Component for PreviousViewData
@@ -164,4 +183,3 @@ pub using @Milky2018/mgstudio/core_pipeline/prepass {type PrepassRunPlan}
 pub using @Milky2018/mgstudio/core_pipeline/prepass {type PrepassViewState}
 
 // Traits
-

@@ -335,7 +335,7 @@ pub fn GltfPrimitiveIndex::new(
   mesh_index : Int,
   primitive_index : Int,
 ) -> GltfPrimitiveIndex {
-  { mesh_index, primitive_index }
+  { mesh_index, primitive_index, }
 }
 
 ///|
@@ -399,3 +399,46 @@ pub fn gltf_inverse_bind_matrices_asset_label(
 ) -> GltfAssetLabel {
   InverseBindMatrices(skin_index)
 }
+
+///|
+pub extend GltfExtras with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfMaterialExtras with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend GltfMaterialName with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfMeshExtras with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfMeshIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfMeshName with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfNodeIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfPrimitiveIndex with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend GltfSceneExtras with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfSceneIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfSkinIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GltfSkinIndex with @json.FromJson::{from_json}
+
+///|
+pub extend GltfSkinIndex with ToJson::{to_json}

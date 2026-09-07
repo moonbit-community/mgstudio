@@ -100,7 +100,7 @@ pub struct BlitPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn BlitPlugin::BlitPlugin() -> BlitPlugin {
-  BlitPlugin::{  }
+  BlitPlugin::{ }
 }
 
 ///|
@@ -294,4 +294,17 @@ pub fn blit_draw(
   @render.execute_blit_pass(tracked_pass, scene_texture_id, pipeline, sampler) catch {
     _ => false
   }
+}
+
+///|
+pub extend BlitPipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend BlitPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

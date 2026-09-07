@@ -58,7 +58,7 @@ fn setup(
       @pbr.MeshMaterial3d::new(low_steps).with_extension_fragment_shader_path(
         Some(SHADER_PATH),
       ),
-      Rotates::{  },
+      Rotates::{ },
       @transform.Transform::from_xyz(-1.6F, 0.8F, 0.0F),
     ),
   )
@@ -69,7 +69,7 @@ fn setup(
       @pbr.MeshMaterial3d::new(high_steps).with_extension_fragment_shader_path(
         Some(SHADER_PATH),
       ),
-      Rotates::{  },
+      Rotates::{ },
       @transform.Transform::from_xyz(1.6F, 0.8F, 0.0F),
     ),
   )

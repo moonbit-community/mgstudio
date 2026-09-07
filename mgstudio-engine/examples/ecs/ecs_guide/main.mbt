@@ -113,15 +113,15 @@ pub impl @app.Resource for GameRules with fn resource() {
 
 ///|
 fn GameState::GameState() -> GameState {
-  { current_round: 0, total_players: 0, winning_player: None }
+  { current_round: 0, total_players: 0, winning_player: None, }
 }
 
 ///|
 fn streak_text(streak : PlayerStreak) -> String {
   match streak {
-    { state: Hot(rounds) } => "\{rounds.to_string()} round hot streak"
-    { state: None } => "0 round streak"
-    { state: Cold(rounds) } => "\{rounds.to_string()} round cold streak"
+    { state: Hot(rounds), } => "\{rounds.to_string()} round hot streak"
+    { state: None, } => "0 round streak"
+    { state: Cold(rounds), } => "\{rounds.to_string()} round cold streak"
   }
 }
 
@@ -237,11 +237,11 @@ fn startup_system(
   ignore(
     commands.spawn_batch([
       (
-        Player::{ name: "Alice" },
-        Score::{ value: 0 },
-        PlayerStreak::{ state: None },
+        Player::{ name: "Alice", },
+        Score::{ value: 0, },
+        PlayerStreak::{ state: None, },
       ),
-      ({ name: "Bob" }, { value: 0 }, { state: None }),
+      ({ name: "Bob", }, { value: 0, }, { state: None, }),
     ]),
   )
   game_state.modify(fn(value) { value.total_players = 2 })
@@ -262,9 +262,9 @@ fn new_player_system(
     ignore(
       commands.spawn(
         (
-          Player::{ name: next_name },
-          Score::{ value: 0 },
-          PlayerStreak::{ state: None },
+          Player::{ name: next_name, },
+          Score::{ value: 0, },
+          PlayerStreak::{ state: None, },
         ),
       ),
     )
@@ -285,9 +285,9 @@ fn exclusive_player_system(world : @ecs.World) -> Unit {
       .entity_mut(entity)
       .insert(
         (
-          Player::{ name: player_name(next_total) },
-          Score::{ value: 0 },
-          PlayerStreak::{ state: None },
+          Player::{ name: player_name(next_total), },
+          Score::{ value: 0, },
+          PlayerStreak::{ state: None, },
         ),
       ),
     )

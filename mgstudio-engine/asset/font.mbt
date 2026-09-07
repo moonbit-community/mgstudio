@@ -63,7 +63,7 @@ pub fn AssetServer::load_font(
   asset_with_server_world(self, fn() {
     let canonical_path = asset_canonical_path(path)
     let id = host_asset_load_font(path=canonical_path)
-    Font::{  } |> ignore
+    Font::{ } |> ignore
     self.record_path(canonical_path)
     Handle::new(id)
   })
@@ -92,4 +92,11 @@ pub fn asset_font_read_bytes(font : Handle[Font]) -> Bytes? {
     i = i + 4
   }
   Some(Bytes::from_array(bytes))
+}
+
+///|
+pub extend Font with Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

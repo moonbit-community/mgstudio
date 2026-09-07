@@ -125,7 +125,7 @@ pub fn Time::set_relative_speed_f64(
     abort("tried to go back in time")
   }
   let context = self.context()
-  { ..self, context: { ..context, relative_speed: speed } }
+  { ..self, context: { ..context, relative_speed: speed, }, }
 }
 
 ///|
@@ -137,7 +137,7 @@ pub fn Time::set_max_delta(
     abort("tried to set max delta to zero")
   }
   let context = self.context()
-  { ..self, context: { ..context, max_delta, } }
+  { ..self, context: { ..context, max_delta, }, }
 }
 
 ///|
@@ -151,19 +151,19 @@ pub fn Time::set_max_delta_seconds(
 ///|
 pub fn Time::pause(self : Time[Virtual]) -> Time[Virtual] {
   let context = self.context()
-  { ..self, context: { ..context, paused: true } }
+  { ..self, context: { ..context, paused: true, }, }
 }
 
 ///|
 pub fn Time::unpause(self : Time[Virtual]) -> Time[Virtual] {
   let context = self.context()
-  { ..self, context: { ..context, paused: false } }
+  { ..self, context: { ..context, paused: false, }, }
 }
 
 ///|
 pub fn Time::toggle(self : Time[Virtual]) -> Time[Virtual] {
   let context = self.context()
-  { ..self, context: { ..context, paused: !context.paused } }
+  { ..self, context: { ..context, paused: !context.paused, }, }
 }
 
 ///|
@@ -187,7 +187,7 @@ pub fn Time::advance_with_raw_delta(
   } else {
     clamped_raw_delta.mul_f64(effective_speed)
   }
-  { ..self.advance_by(delta), context: { ..context, effective_speed, } }
+  { ..self.advance_by(delta), context: { ..context, effective_speed, }, }
 }
 
 ///|
@@ -248,4 +248,13 @@ pub fn time_virtual_max_delta_seconds() -> Float {
 ///|
 pub fn time_virtual_is_paused() -> Bool {
   world_virtual_or_default(current_time_world_abort_missing()).is_paused()
+}
+
+///|
+pub extend Virtual with Default::{default}
+
+///|
+pub extend Virtual with TimeContext::{
+  time_context_debug_name,
+  time_resource_key,
 }

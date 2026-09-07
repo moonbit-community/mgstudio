@@ -231,3 +231,6 @@ pub fn[T] Time::as_generic(self : Time[T]) -> Time[Unit] {
     elapsed_secs_wrapped_f64: self.elapsed_secs_wrapped_f64,
   }
 }
+
+///|
+pub extend Time with Default::{default}

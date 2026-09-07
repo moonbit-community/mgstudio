@@ -124,7 +124,7 @@ fn setup(
             0.35F + Float::from_double(index.to_double()) * 0.6F,
             0.0F,
           ),
-          PickableCube::{ normal, selected, active: false },
+          PickableCube::{ normal, selected, active: false, },
         ),
       )
       ignore(cube)

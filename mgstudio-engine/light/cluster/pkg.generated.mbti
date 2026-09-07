@@ -43,6 +43,7 @@ pub struct ClusterCameraProjection {
   orthographic_first_slice_depth : Float
 }
 pub fn ClusterCameraProjection::clip_from_view(Self) -> ClusterProjectionMatrix3d
+pub fn ClusterCameraProjection::component() -> @ecs.ComponentKey[Self]
 pub fn ClusterCameraProjection::far(Self) -> Float
 pub fn ClusterCameraProjection::is_orthographic(Self) -> Bool
 pub fn ClusterCameraProjection::new(ClusterProjectionMatrix3d, Bool, Float, Float) -> Self
@@ -55,7 +56,11 @@ pub(all) enum ClusterConfig {
   XYZ(Int, Int, Int, ClusterZConfig, Bool)
   FixedZ(Int, Int, ClusterZConfig, Bool)
 } derive(Eq, @debug.Debug)
+pub fn ClusterConfig::component() -> @ecs.ComponentKey[Self]
 pub fn ClusterConfig::default() -> Self
+pub fn ClusterConfig::equal(Self, Self) -> Bool
+pub fn ClusterConfig::not_equal(Self, Self) -> Bool
+pub fn ClusterConfig::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ClusterConfig
 
 pub(all) enum ClusterFarZMode {
@@ -63,10 +68,19 @@ pub(all) enum ClusterFarZMode {
   Constant(Float)
 } derive(Eq, @debug.Debug)
 pub fn ClusterFarZMode::default() -> Self
+pub fn ClusterFarZMode::equal(Self, Self) -> Bool
+pub fn ClusterFarZMode::not_equal(Self, Self) -> Bool
+pub fn ClusterFarZMode::to_repr(Self) -> @debug.Repr
 
 pub struct ClusterLightPlugin {
 }
 pub fn ClusterLightPlugin::ClusterLightPlugin() -> Self
+pub fn ClusterLightPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusterLightPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusterLightPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ClusterLightPlugin::is_unique(Self) -> Bool
+pub fn ClusterLightPlugin::name(Self) -> String
+pub fn ClusterLightPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ClusterLightPlugin
 
 pub(all) struct ClusterProjectionMatrix3d {
@@ -88,6 +102,9 @@ pub struct ClusterZConfig {
   far_z_mode : ClusterFarZMode
 } derive(Eq, @debug.Debug)
 pub fn ClusterZConfig::ClusterZConfig() -> Self
+pub fn ClusterZConfig::equal(Self, Self) -> Bool
+pub fn ClusterZConfig::not_equal(Self, Self) -> Bool
+pub fn ClusterZConfig::to_repr(Self) -> @debug.Repr
 
 pub struct ClusterableObjectCounts {
   point_lights : Int
@@ -98,10 +115,13 @@ pub struct ClusterableObjectCounts {
 } derive(Eq, @debug.Debug)
 pub fn ClusterableObjectCounts::ClusterableObjectCounts() -> Self
 pub fn ClusterableObjectCounts::decals(Self) -> Int
+pub fn ClusterableObjectCounts::equal(Self, Self) -> Bool
 pub fn ClusterableObjectCounts::irradiance_volumes(Self) -> Int
+pub fn ClusterableObjectCounts::not_equal(Self, Self) -> Bool
 pub fn ClusterableObjectCounts::point_lights(Self) -> Int
 pub fn ClusterableObjectCounts::reflection_probes(Self) -> Int
 pub fn ClusterableObjectCounts::spot_lights(Self) -> Int
+pub fn ClusterableObjectCounts::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ClusterableObjectType {
   PointLight(Bool, Bool)
@@ -110,7 +130,10 @@ pub(all) enum ClusterableObjectType {
   IrradianceVolume
   Decal
 } derive(Eq, @debug.Debug)
+pub fn ClusterableObjectType::equal(Self, Self) -> Bool
+pub fn ClusterableObjectType::not_equal(Self, Self) -> Bool
 pub fn ClusterableObjectType::ordering(Self) -> (Int, Bool, Bool)
+pub fn ClusterableObjectType::to_repr(Self) -> @debug.Repr
 
 pub struct Clusters {
   mut tile_size_x : Int
@@ -127,12 +150,16 @@ pub struct Clusters {
 pub fn Clusters::Clusters() -> Self
 pub fn Clusters::clear(Self) -> Unit
 pub fn Clusters::clusterable_objects(Self) -> Array[ObjectsInCluster]
+pub fn Clusters::component() -> @ecs.ComponentKey[Self]
 pub fn Clusters::dimensions(Self) -> (Int, Int, Int)
+pub fn Clusters::equal(Self, Self) -> Bool
 pub fn Clusters::far(Self) -> Float
 pub fn Clusters::last_frame_farthest_z(Self) -> Float?
 pub fn Clusters::last_frame_total_cluster_index_count(Self) -> Int?
 pub fn Clusters::near(Self) -> Float
 pub fn Clusters::new(Int, Int, Int, Int, Int, Float, Float) -> Self
+pub fn Clusters::not_equal(Self, Self) -> Bool
+pub fn Clusters::to_repr(Self) -> @debug.Repr
 pub fn Clusters::update(Self, Int, Int, Int, Int, Int) -> Unit
 pub fn Clusters::with_last_frame_statistics(Self, Float, Int) -> Self
 pub impl @ecs.Component for Clusters
@@ -141,9 +168,12 @@ pub struct GlobalClusterGpuSettings {
   initial_z_slice_list_capacity : Int
   initial_index_list_capacity : Int
 } derive(Eq, @debug.Debug)
+pub fn GlobalClusterGpuSettings::equal(Self, Self) -> Bool
 pub fn GlobalClusterGpuSettings::initial_index_list_capacity(Self) -> Int
 pub fn GlobalClusterGpuSettings::initial_z_slice_list_capacity(Self) -> Int
 pub fn GlobalClusterGpuSettings::new(Int, Int) -> Self
+pub fn GlobalClusterGpuSettings::not_equal(Self, Self) -> Bool
+pub fn GlobalClusterGpuSettings::to_repr(Self) -> @debug.Repr
 
 pub struct GlobalClusterSettings {
   supports_storage_buffers : Bool
@@ -154,10 +184,14 @@ pub struct GlobalClusterSettings {
 } derive(Eq, @debug.Debug)
 pub fn GlobalClusterSettings::GlobalClusterSettings() -> Self
 pub fn GlobalClusterSettings::clustered_decals_are_usable(Self) -> Bool
+pub fn GlobalClusterSettings::equal(Self, Self) -> Bool
 pub fn GlobalClusterSettings::gpu_clustering(Self) -> GlobalClusterGpuSettings?
 pub fn GlobalClusterSettings::max_uniform_buffer_clusterable_objects(Self) -> Int
 pub fn GlobalClusterSettings::new(Bool, Bool, GlobalClusterGpuSettings?, Int, Int) -> Self
+pub fn GlobalClusterSettings::not_equal(Self, Self) -> Bool
+pub fn GlobalClusterSettings::resource() -> @ecs.ResourceKey[Self]
 pub fn GlobalClusterSettings::supports_storage_buffers(Self) -> Bool
+pub fn GlobalClusterSettings::to_repr(Self) -> @debug.Repr
 pub fn GlobalClusterSettings::view_cluster_bindings_max_indices(Self) -> Int
 pub impl @app.Resource for GlobalClusterSettings
 
@@ -174,7 +208,10 @@ pub fn ObjectsInCluster::add_spot_light(Self, @core.Entity) -> Unit
 pub fn ObjectsInCluster::clear(Self) -> Unit
 pub fn ObjectsInCluster::clusterables(Self) -> Array[@core.Entity]
 pub fn ObjectsInCluster::counts(Self) -> ClusterableObjectCounts
+pub fn ObjectsInCluster::equal(Self, Self) -> Bool
 pub fn ObjectsInCluster::iter(Self) -> Array[@core.Entity]
+pub fn ObjectsInCluster::not_equal(Self, Self) -> Bool
+pub fn ObjectsInCluster::to_repr(Self) -> @debug.Repr
 
 pub struct VisibleClusterableObjects {
   point_and_spot_lights : Array[@core.Entity]
@@ -185,16 +222,20 @@ pub struct VisibleClusterableObjects {
 pub fn VisibleClusterableObjects::VisibleClusterableObjects() -> Self
 pub fn VisibleClusterableObjects::add(Self, @core.Entity, ClusterableObjectType) -> Unit
 pub fn VisibleClusterableObjects::clear(Self) -> Unit
+pub fn VisibleClusterableObjects::component() -> @ecs.ComponentKey[Self]
 pub fn VisibleClusterableObjects::decal_count(Self) -> Int
 pub fn VisibleClusterableObjects::decal_entities(Self) -> Array[@core.Entity]
+pub fn VisibleClusterableObjects::equal(Self, Self) -> Bool
 pub fn VisibleClusterableObjects::from_lists(Array[@core.Entity], Array[@core.Entity], Array[@core.Entity], decals? : Array[@core.Entity]) -> Self
 pub fn VisibleClusterableObjects::irradiance_volume_count(Self) -> Int
 pub fn VisibleClusterableObjects::irradiance_volume_entities(Self) -> Array[@core.Entity]
 pub fn VisibleClusterableObjects::new() -> Self
+pub fn VisibleClusterableObjects::not_equal(Self, Self) -> Bool
 pub fn VisibleClusterableObjects::point_and_spot_entities(Self) -> Array[@core.Entity]
 pub fn VisibleClusterableObjects::point_and_spot_light_count(Self) -> Int
 pub fn VisibleClusterableObjects::reflection_probe_count(Self) -> Int
 pub fn VisibleClusterableObjects::reflection_probe_entities(Self) -> Array[@core.Entity]
+pub fn VisibleClusterableObjects::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for VisibleClusterableObjects
 
 // Type aliases
@@ -207,4 +248,3 @@ pub using @light {type SpotLight as ClusterSpotLight}
 pub using @light {type ClusterVisibilityClass}
 
 // Traits
-

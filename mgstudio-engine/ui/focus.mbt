@@ -23,3 +23,15 @@ pub(all) enum FocusPolicy {
 pub fn FocusPolicy::default() -> FocusPolicy {
   Pass
 }
+
+///|
+pub extend FocusPolicy with @json.FromJson::{from_json}
+
+///|
+pub extend FocusPolicy with Debug::{to_repr}
+
+///|
+pub extend FocusPolicy with Eq::{not_equal, equal}
+
+///|
+pub extend FocusPolicy with ToJson::{to_json}

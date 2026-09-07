@@ -22,7 +22,7 @@ pub struct RenderGraph {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn RenderGraph::RenderGraph() -> RenderGraph {
-  RenderGraph::{  }
+  RenderGraph::{ }
 }
 
 ///|
@@ -145,7 +145,7 @@ pub struct RenderScheduleOrder {
 
 ///|
 pub fn RenderScheduleOrder::RenderScheduleOrder() -> RenderScheduleOrder {
-  { labels: [render_schedule_stage()] }
+  { labels: [render_schedule_stage()], }
 }
 
 ///|
@@ -484,3 +484,6 @@ pub fn configure_base_render_sets(
     render_system_set_render,
   ])
 }
+
+///|
+pub extend CameraRenderGraph with @Milky2018/mgstudio/ecs.Component::{component}

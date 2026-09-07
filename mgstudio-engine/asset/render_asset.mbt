@@ -26,12 +26,12 @@ const RENDER_ASSET_USAGE_RENDER_WORLD_BIT : Int = 2
 
 ///|
 pub fn RenderAssetUsages::main_world() -> RenderAssetUsages {
-  { bits: RENDER_ASSET_USAGE_MAIN_WORLD_BIT }
+  { bits: RENDER_ASSET_USAGE_MAIN_WORLD_BIT, }
 }
 
 ///|
 pub fn RenderAssetUsages::render_world() -> RenderAssetUsages {
-  { bits: RENDER_ASSET_USAGE_RENDER_WORLD_BIT }
+  { bits: RENDER_ASSET_USAGE_RENDER_WORLD_BIT, }
 }
 
 ///|
@@ -51,3 +51,9 @@ pub fn RenderAssetUsages::contains(
   let rhs = other.bits.reinterpret_as_uint()
   (lhs & rhs) == rhs
 }
+
+///|
+pub extend RenderAssetUsages with Debug::{to_repr}
+
+///|
+pub extend RenderAssetUsages with Eq::{not_equal, equal}

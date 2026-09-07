@@ -141,7 +141,7 @@ pub impl @json.FromJson for ViewVisibility with fn from_json(json, _path) {
 
 ///|
 pub fn ViewVisibility::new(visible : Bool) -> ViewVisibility {
-  { bits: if visible { 1 } else { 0 } }
+  { bits: if visible { 1 } else { 0 }, }
 }
 
 ///|
@@ -153,7 +153,7 @@ pub fn ViewVisibility::hidden() -> ViewVisibility {
 /// Returns the state used by entities that are visible in both the current and
 /// previous frame.
 pub fn ViewVisibility::visible() -> ViewVisibility {
-  { bits: 3 }
+  { bits: 3, }
 }
 
 ///|
@@ -178,13 +178,13 @@ pub fn ViewVisibility::was_visible_now_hidden(self : ViewVisibility) -> Bool {
 // name: an old `value.update()` call would otherwise compile and discard the
 // replacement value after the MoonBit value-type migration.
 pub fn ViewVisibility::advance_frame(self : ViewVisibility) -> ViewVisibility {
-  { bits: (self.bits & 1) << 1 }
+  { bits: (self.bits & 1) << 1, }
 }
 
 ///|
 // Bevy source: `bevy/crates/bevy_camera/src/visibility/mod.rs::SetViewVisibility::set_visible`.
 pub fn ViewVisibility::with_visible(self : ViewVisibility) -> ViewVisibility {
-  { bits: self.bits | 1 }
+  { bits: self.bits | 1, }
 }
 
 ///|
@@ -222,7 +222,7 @@ pub fn VisibilityClass::VisibilityClass(
 
 ///|
 pub fn VisibilityClass::single(class_id : Int) -> VisibilityClass {
-  { classes: [class_id] }
+  { classes: [class_id], }
 }
 
 ///|
@@ -251,7 +251,7 @@ pub struct NoFrustumCulling {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoFrustumCulling::NoFrustumCulling() -> NoFrustumCulling {
-  NoFrustumCulling::{  }
+  NoFrustumCulling::{ }
 }
 
 ///|
@@ -262,7 +262,7 @@ pub struct NoAutoAabb {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoAutoAabb::NoAutoAabb() -> NoAutoAabb {
-  NoAutoAabb::{  }
+  NoAutoAabb::{ }
 }
 
 ///|
@@ -274,7 +274,7 @@ pub struct NoCpuCulling {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoCpuCulling::NoCpuCulling() -> NoCpuCulling {
-  NoCpuCulling::{  }
+  NoCpuCulling::{ }
 }
 
 ///|
@@ -397,3 +397,69 @@ pub fn VisibilityRange::is_culled(
 ) -> Bool {
   !self.is_visible_at_all(camera_distance)
 }
+
+///|
+pub extend InheritedVisibility with @json.FromJson::{from_json}
+
+///|
+pub extend InheritedVisibility with Debug::{to_repr}
+
+///|
+pub extend InheritedVisibility with Eq::{not_equal, equal}
+
+///|
+pub extend InheritedVisibility with ToJson::{to_json}
+
+///|
+pub extend NoAutoAabb with Debug::{to_repr}
+
+///|
+pub extend NoAutoAabb with Eq::{not_equal, equal}
+
+///|
+pub extend NoCpuCulling with Debug::{to_repr}
+
+///|
+pub extend NoCpuCulling with Eq::{not_equal, equal}
+
+///|
+pub extend NoFrustumCulling with Debug::{to_repr}
+
+///|
+pub extend NoFrustumCulling with Eq::{not_equal, equal}
+
+///|
+pub extend ViewVisibility with @json.FromJson::{from_json}
+
+///|
+pub extend ViewVisibility with Debug::{to_repr}
+
+///|
+pub extend ViewVisibility with Eq::{not_equal, equal}
+
+///|
+pub extend ViewVisibility with ToJson::{to_json}
+
+///|
+pub extend Visibility with @json.FromJson::{from_json}
+
+///|
+pub extend Visibility with Debug::{to_repr}
+
+///|
+pub extend Visibility with Eq::{not_equal, equal}
+
+///|
+pub extend Visibility with ToJson::{to_json}
+
+///|
+pub extend VisibilityClass with Debug::{to_repr}
+
+///|
+pub extend VisibilityClass with Eq::{not_equal, equal}
+
+///|
+pub extend VisibilityRange with @json.FromJson::{from_json}
+
+///|
+pub extend VisibilityRange with ToJson::{to_json}

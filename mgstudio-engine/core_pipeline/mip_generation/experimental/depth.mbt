@@ -26,7 +26,7 @@ pub struct ExperimentalDepthMipGenerationNode {
 
 ///|
 pub fn ExperimentalDepthMipGenerationNode::ExperimentalDepthMipGenerationNode() -> ExperimentalDepthMipGenerationNode {
-  { label: EXPERIMENTAL_DEPTH_MIP_GENERATION_LABEL }
+  { label: EXPERIMENTAL_DEPTH_MIP_GENERATION_LABEL, }
 }
 
 ///|
@@ -158,4 +158,15 @@ pub let ecs_key_downsample_depth_pipeline_pair_state : @ecs.ResourceKey[
 ///|
 pub impl @app.Resource for DownsampleDepthPipelinePairState with fn resource() {
   ecs_key_downsample_depth_pipeline_pair_state
+}
+
+///|
+pub extend DownsampleDepthPassKind with Debug::{to_repr}
+
+///|
+pub extend DownsampleDepthPassKind with Eq::{not_equal, equal}
+
+///|
+pub extend DownsampleDepthPipelinePairState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

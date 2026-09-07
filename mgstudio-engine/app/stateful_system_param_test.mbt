@@ -19,7 +19,7 @@ struct LocalCounter {
 
 ///|
 impl FromWorld for LocalCounter with fn from_world(_world) {
-  { value: 0 }
+  { value: 0, }
 }
 
 ///|
@@ -155,7 +155,7 @@ test "app: RemovedComponents typed system param observes fresh removals" {
     .add_startup_system(fn(world) {
       let entity = world.spawn()
       entity_ref.val = entity
-      try! world.set_by_key(entity, removed_marker_key, RemovedMarker::{  })
+      try! world.set_by_key(entity, removed_marker_key, RemovedMarker::{ })
     })
     .add_system(fn(world) {
       if !entity_ref.val.is_placeholder() {

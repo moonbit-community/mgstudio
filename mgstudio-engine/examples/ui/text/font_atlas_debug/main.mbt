@@ -118,7 +118,7 @@ fn setup(
         .with_font(font)
         .with_font_size(@text.FontSize::Px(50.0F)),
         @text.TextColor::new(yellow()),
-        AtlasDebugText::{  },
+        AtlasDebugText::{ },
       ),
     ),
   )

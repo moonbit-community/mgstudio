@@ -20,7 +20,7 @@ pub(all) struct Vec2 {
 
 ///|
 pub fn Vec2::new(x : Float, y : Float) -> Vec2 {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -101,7 +101,7 @@ pub(all) struct Vec3 {
 
 ///|
 pub fn Vec3::new(x : Float, y : Float, z : Float) -> Vec3 {
-  { x, y, z }
+  { x, y, z, }
 }
 
 ///|
@@ -302,7 +302,7 @@ pub(all) struct Vec4 {
 
 ///|
 pub fn Vec4::new(x : Float, y : Float, z : Float, w : Float) -> Vec4 {
-  { x, y, z, w }
+  { x, y, z, w, }
 }
 
 ///|
@@ -351,7 +351,7 @@ pub fn Mat4::from_cols(
   z_axis : Vec4,
   w_axis : Vec4,
 ) -> Mat4 {
-  { x_axis, y_axis, z_axis, w_axis }
+  { x_axis, y_axis, z_axis, w_axis, }
 }
 
 ///|
@@ -498,7 +498,7 @@ pub struct IVec2 {
 
 ///|
 pub fn IVec2::new(x : Int, y : Int) -> IVec2 {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -509,7 +509,7 @@ pub struct UVec2 {
 
 ///|
 pub fn UVec2::new(x : Int, y : Int) -> UVec2 {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -660,7 +660,7 @@ pub(all) struct Quat {
 /// This is primarily for engine integrations (e.g. 3D physics) that need to
 /// convert from external quaternion representations.
 pub fn Quat::new(x : Float, y : Float, z : Float, w : Float) -> Quat {
-  { x, y, z, w }
+  { x, y, z, w, }
 }
 
 ///|
@@ -745,26 +745,26 @@ pub impl @json.FromJson for Quat with fn from_json(json, path) {
 
 ///|
 pub fn Quat::identity() -> Quat {
-  { x: 0.0F, y: 0.0F, z: 0.0F, w: 1.0F }
+  { x: 0.0F, y: 0.0F, z: 0.0F, w: 1.0F, }
 }
 
 ///|
 /// Rotation around Z axis (radians).
 pub fn Quat::from_rotation_z(angle : Float) -> Quat {
   let half = angle / 2.0F
-  { x: 0.0F, y: 0.0F, z: sin(half), w: cos(half) }
+  { x: 0.0F, y: 0.0F, z: sin(half), w: cos(half), }
 }
 
 ///|
 pub fn Quat::from_rotation_x(angle : Float) -> Quat {
   let half = angle / 2.0F
-  { x: sin(half), y: 0.0F, z: 0.0F, w: cos(half) }
+  { x: sin(half), y: 0.0F, z: 0.0F, w: cos(half), }
 }
 
 ///|
 pub fn Quat::from_rotation_y(angle : Float) -> Quat {
   let half = angle / 2.0F
-  { x: 0.0F, y: sin(half), z: 0.0F, w: cos(half) }
+  { x: 0.0F, y: sin(half), z: 0.0F, w: cos(half), }
 }
 
 ///|
@@ -822,7 +822,7 @@ pub fn Quat::from_axis_angle(axis : Vec3, angle : Float) -> Quat {
   }
   let half = angle / 2.0F
   let s = sin(half)
-  { x: unit_axis.x * s, y: unit_axis.y * s, z: unit_axis.z * s, w: cos(half) }
+  { x: unit_axis.x * s, y: unit_axis.y * s, z: unit_axis.z * s, w: cos(half), }
 }
 
 ///|
@@ -860,12 +860,12 @@ pub fn Quat::mul(self : Quat, other : Quat) -> Quat {
     self.x * other.x -
     self.y * other.y -
     self.z * other.z
-  { x, y, z, w }
+  { x, y, z, w, }
 }
 
 ///|
 pub fn Quat::inverse(self : Quat) -> Quat {
-  { x: -self.x, y: -self.y, z: -self.z, w: self.w }
+  { x: -self.x, y: -self.y, z: -self.z, w: self.w, }
 }
 
 ///|
@@ -922,7 +922,7 @@ pub fn Quat::lerp(self : Quat, other : Quat, s : Float) -> Quat {
     self.z * other.z +
     self.w * other.w
   let other_adjusted = if dot < 0.0F {
-    Quat::{ x: -other.x, y: -other.y, z: -other.z, w: -other.w }
+    Quat::{ x: -other.x, y: -other.y, z: -other.z, w: -other.w, }
   } else {
     other
   }
@@ -942,7 +942,7 @@ pub fn Quat::slerp(self : Quat, other : Quat, s : Float) -> Quat {
     self.z * other.z +
     self.w * other.w
   let (cos_theta, other_adjusted) = if dot < 0.0F {
-    (-dot, Quat::{ x: -other.x, y: -other.y, z: -other.z, w: -other.w })
+    (-dot, Quat::{ x: -other.x, y: -other.y, z: -other.z, w: -other.w, })
   } else {
     (dot, other)
   }
@@ -1139,3 +1139,63 @@ fn quat_to_euler_intrinsic(
 }
 
 ///|
+
+///|
+pub extend EulerRot with @json.FromJson::{from_json}
+
+///|
+pub extend EulerRot with Debug::{to_repr}
+
+///|
+pub extend EulerRot with Eq::{not_equal, equal}
+
+///|
+pub extend EulerRot with ToJson::{to_json}
+
+///|
+pub extend IVec2 with @json.FromJson::{from_json}
+
+///|
+pub extend IVec2 with ToJson::{to_json}
+
+///|
+pub extend Mat4 with @json.FromJson::{from_json}
+
+///|
+pub extend Mat4 with Eq::{not_equal, equal}
+
+///|
+pub extend Mat4 with ToJson::{to_json}
+
+///|
+pub extend Quat with @json.FromJson::{from_json}
+
+///|
+pub extend Quat with ToJson::{to_json}
+
+///|
+pub extend UVec2 with @json.FromJson::{from_json}
+
+///|
+pub extend UVec2 with ToJson::{to_json}
+
+///|
+pub extend Vec2 with @json.FromJson::{from_json}
+
+///|
+pub extend Vec2 with ToJson::{to_json}
+
+///|
+pub extend Vec3 with @json.FromJson::{from_json}
+
+///|
+pub extend Vec3 with ToJson::{to_json}
+
+///|
+pub extend Vec4 with @json.FromJson::{from_json}
+
+///|
+pub extend Vec4 with Eq::{not_equal, equal}
+
+///|
+pub extend Vec4 with ToJson::{to_json}

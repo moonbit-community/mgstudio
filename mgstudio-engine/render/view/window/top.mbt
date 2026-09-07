@@ -36,7 +36,7 @@ pub fn WindowSurfaceCreateError::message(
 ///|
 #warnings("-unnecessary_annotation")
 pub fn WindowRenderPlugin::WindowRenderPlugin() -> WindowRenderPlugin {
-  WindowRenderPlugin::{  }
+  WindowRenderPlugin::{ }
 }
 
 ///|
@@ -103,12 +103,12 @@ priv struct ExtractWindowsMessageCursors {
 
 ///|
 fn ExtractWindowsMessageCursors::ExtractWindowsMessageCursors() -> ExtractWindowsMessageCursors {
-  { window_closing: MessageCursor() }
+  { window_closing: MessageCursor(), }
 }
 
 ///|
 pub fn ExtractedWindows::ExtractedWindows() -> ExtractedWindows {
-  { primary: None, windows: HashMap([]) }
+  { primary: None, windows: HashMap([]), }
 }
 
 ///|
@@ -174,7 +174,7 @@ pub struct WindowSurfaces {
 
 ///|
 pub fn WindowSurfaces::WindowSurfaces() -> WindowSurfaces {
-  { surfaces: HashMap([]), configured_windows: HashSet([]) }
+  { surfaces: HashMap([]), configured_windows: HashSet([]), }
 }
 
 ///|
@@ -942,3 +942,19 @@ pub fn window_manual_texture_view_handle(
 ) -> ManualTextureViewHandle {
   ManualTextureViewHandle::new(texture_id * 10_000 + mip_level)
 }
+
+///|
+pub extend ExtractedWindows with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WindowRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend WindowSurfaces with @Milky2018/mgstudio/app.Resource::{resource}

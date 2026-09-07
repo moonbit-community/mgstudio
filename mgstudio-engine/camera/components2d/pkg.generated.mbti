@@ -19,6 +19,9 @@ pub fn register_camera2d_required_components(@ecs.World) -> Unit raise @ecs.Requ
 pub struct Camera2d {
 }
 pub fn Camera2d::Camera2d() -> Self
+pub fn Camera2d::component() -> @ecs.ComponentKey[Self]
+pub fn Camera2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Camera2d::to_json(Self) -> Json
 pub impl @ecs.Component for Camera2d
 pub impl ToJson for Camera2d
 pub impl @json.FromJson for Camera2d
@@ -26,4 +29,3 @@ pub impl @json.FromJson for Camera2d
 // Type aliases
 
 // Traits
-

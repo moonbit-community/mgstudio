@@ -25,7 +25,7 @@ pub struct Real {
 
 ///|
 pub fn Real::Real() -> Real {
-  { startup: @core.Instant::now(), first_update: None, last_update: None }
+  { startup: @core.Instant::now(), first_update: None, last_update: None, }
 }
 
 ///|
@@ -83,7 +83,7 @@ pub fn Time::update_with_instant(
         },
       }
     Some(last_update) =>
-      { ..self, context: { ..context, last_update: Some(instant) } }.advance_by(
+      { ..self, context: { ..context, last_update: Some(instant), }, }.advance_by(
         instant.saturating_duration_since(last_update),
       )
   }
@@ -149,3 +149,9 @@ pub fn time_real_elapsed() -> @core.Duration {
 pub fn time_real_elapsed_seconds() -> Float {
   world_real_or_default(current_time_world_abort_missing()).elapsed_seconds()
 }
+
+///|
+pub extend Real with Default::{default}
+
+///|
+pub extend Real with TimeContext::{time_context_debug_name, time_resource_key}

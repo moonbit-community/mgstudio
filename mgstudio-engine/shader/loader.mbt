@@ -18,7 +18,7 @@ pub struct ShaderLoader {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ShaderLoader::ShaderLoader() -> ShaderLoader {
-  ShaderLoader::{  }
+  ShaderLoader::{ }
 }
 
 ///|
@@ -42,7 +42,7 @@ struct ShaderAssetPaths {
 
 ///|
 fn ShaderAssetPaths::ShaderAssetPaths() -> ShaderAssetPaths {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -277,7 +277,10 @@ pub fn shader_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
       shader_load_typed,
     ),
   )
-  .insert_world_resource(shader_plugin_marker_key, ShaderPluginMarker::{  })
+  .insert_world_resource(shader_plugin_marker_key, ShaderPluginMarker::{ })
   .init_resource(fn() { ShaderAssetPaths::ShaderAssetPaths() })
   .init_resource(fn() { ShaderRuntimeCache::ShaderRuntimeCache() })
 }
+
+///|
+pub extend ShaderAssetPaths with @Milky2018/mgstudio/app.Resource::{resource}

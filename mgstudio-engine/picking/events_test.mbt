@@ -42,7 +42,7 @@ fn PickingHits::from_arrays(
   mesh3d? : Array[@core.Entity?] = [],
   window? : Array[@core.Entity?] = [],
 ) -> PickingHits {
-  { ui, sprite2d, mesh3d, window }
+  { ui, sprite2d, mesh3d, window, }
 }
 
 ///|
@@ -453,7 +453,6 @@ test "picking: window backend populates fallback hit for active pointers" {
   let window_entity = world.spawn_empty()
   try! world.set_by_key(window_entity, @window.ecs_key_window, Window())
   try! world.set_by_key(window_entity, @window.ecs_key_primary_window, @window.PrimaryWindow::{
-
   })
   picking_window_hit_test_system(world)
   let pointer_hits = read_test_pointer_hits(world, MessageCursor())
@@ -484,7 +483,6 @@ test "picking: window backend reads PointerLocation components" {
   let window_entity = world.spawn_empty()
   try! world.set_by_key(window_entity, @window.ecs_key_window, Window())
   try! world.set_by_key(window_entity, @window.ecs_key_primary_window, @window.PrimaryWindow::{
-
   })
   picking_window_hit_test_system(world)
   let pointer_hits = read_test_pointer_hits(world, MessageCursor())

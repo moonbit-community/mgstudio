@@ -8,7 +8,10 @@ import {
   "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/light",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render",
+  "Milky2018/mgstudio/render/renderer",
   "Milky2018/mgstudio/render/sync_world",
+  "Milky2018/mgstudio/render/texture",
   "Milky2018/mgstudio/transform",
   "Milky2018/wgpu_mbt",
   "moonbitlang/core/hashmap",
@@ -39,7 +42,9 @@ pub let ecs_key_render_view_light_probes : @ecs.ComponentKey[RenderViewLightProb
 
 pub let ecs_key_view_light_probes_uniform_offset : @ecs.ComponentKey[ViewLightProbesUniformOffset]
 
-pub fn environment_map_light_create_render_view_light_probes(@light.EnvironmentMapLight?) -> RenderViewLightProbes
+pub fn environment_map_light_create_render_view_light_probes(@light.EnvironmentMapLight?, @render.RenderAssets[@texture.GpuImage]) -> RenderViewLightProbes
+
+pub fn execute_environment_map_light_generation(@ecs.World, source_texture_id~ : Int, source_base_size~ : Int, diffuse_texture_id~ : Int, specular_texture_id~ : Int, blue_noise_texture_id~ : Int) -> Unit
 
 pub fn gather_environment_map_light_probes(@ecs.World) -> Unit
 
@@ -58,6 +63,8 @@ pub fn light_probe_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn light_probe_plugin_state_with_extracted_probe_count(LightProbePluginState, Int) -> LightProbePluginState
 
 pub fn light_probe_plugin_with(@app.App[@ecs.World], LightProbePlugin) -> @app.App[@ecs.World]
+
+pub fn light_probes_gpu_binding(@ecs.World, uniform_offset~ : UInt, diffuse_texture_ids~ : Array[Int], specular_texture_ids~ : Array[Int], irradiance_volume_texture_ids~ : Array[Int]) -> @renderer.GpuLightProbesBinding?
 
 pub fn max_view_light_probes() -> Int
 
@@ -121,6 +128,12 @@ pub fn DownsamplingConfig::combine_bind_group_enabled(Self) -> Bool
 pub struct EnvironmentMapGenerationPlugin {
 }
 pub fn EnvironmentMapGenerationPlugin::EnvironmentMapGenerationPlugin() -> Self
+pub fn EnvironmentMapGenerationPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EnvironmentMapGenerationPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EnvironmentMapGenerationPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EnvironmentMapGenerationPlugin::is_unique(Self) -> Bool
+pub fn EnvironmentMapGenerationPlugin::name(Self) -> String
+pub fn EnvironmentMapGenerationPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for EnvironmentMapGenerationPlugin
 
 pub struct EnvironmentMapIds {
@@ -180,14 +193,20 @@ pub struct LightProbeInfo {
   flags : Int
 }
 pub fn LightProbeInfo::camera_distance_sort_key(Self, @transform.GlobalTransform) -> Float
-pub fn LightProbeInfo::from_environment_map_light(@ecs.World, @sync_world.MainEntity, @light.LightProbe, @light.EnvironmentMapLight) -> Self?
-pub fn LightProbeInfo::from_irradiance_volume(@ecs.World, @sync_world.MainEntity, @light.LightProbe, @light.IrradianceVolume) -> Self?
+pub fn LightProbeInfo::from_environment_map_light(@ecs.World, @render.RenderAssets[@texture.GpuImage], @sync_world.MainEntity, @light.LightProbe, @light.EnvironmentMapLight) -> Self?
+pub fn LightProbeInfo::from_irradiance_volume(@ecs.World, @render.RenderAssets[@texture.GpuImage], @sync_world.MainEntity, @light.LightProbe, @light.IrradianceVolume) -> Self?
 pub fn LightProbeInfo::from_world_from_light(Self, @math.Affine3) -> Self
 pub fn LightProbeInfo::new(@sync_world.MainEntity, @asset.Handle[@image.Image]?) -> Self
 
 pub struct LightProbePlugin {
 }
 pub fn LightProbePlugin::LightProbePlugin() -> Self
+pub fn LightProbePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LightProbePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LightProbePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn LightProbePlugin::is_unique(Self) -> Bool
+pub fn LightProbePlugin::name(Self) -> String
+pub fn LightProbePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for LightProbePlugin
 
 pub struct LightProbePluginState {
@@ -195,6 +214,7 @@ pub struct LightProbePluginState {
   extracted_probe_count : Int
 }
 pub fn LightProbePluginState::LightProbePluginState() -> Self
+pub fn LightProbePluginState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for LightProbePluginState
 
 pub struct LightProbeTextureId {
@@ -215,6 +235,7 @@ pub fn LightProbesBuffer::binding(Self) -> @wgpu_mbt.Buffer?
 pub fn LightProbesBuffer::clear(Self) -> Unit
 pub fn LightProbesBuffer::gpu_capacity(Self) -> UInt64
 pub fn LightProbesBuffer::push_uniform_bytes(Self, Bytes) -> UInt
+pub fn LightProbesBuffer::resource() -> @ecs.ResourceKey[Self]
 pub fn LightProbesBuffer::uniform_bytes_at(Self, Int) -> Bytes?
 pub fn LightProbesBuffer::uniform_count(Self) -> Int
 pub fn LightProbesBuffer::write_buffer(Self, @wgpu_mbt.Device, @wgpu_mbt.Queue) -> Unit
@@ -268,6 +289,7 @@ pub struct RenderViewEnvironmentMapBindGroupEntriesSingle {
 pub struct RenderViewEnvironmentMapLightProbes {
   probes : RenderViewLightProbes
 }
+pub fn RenderViewEnvironmentMapLightProbes::component() -> @ecs.ComponentKey[Self]
 pub fn RenderViewEnvironmentMapLightProbes::new(RenderViewLightProbes) -> Self
 pub fn RenderViewEnvironmentMapLightProbes::probe_count(Self) -> Int
 pub fn RenderViewEnvironmentMapLightProbes::probes(Self) -> RenderViewLightProbes
@@ -304,6 +326,7 @@ pub fn RenderViewIrradianceVolumeInfo::with_texture(Self, @asset.Handle[@image.I
 pub struct RenderViewIrradianceVolumeLightProbes {
   probes : RenderViewLightProbes
 }
+pub fn RenderViewIrradianceVolumeLightProbes::component() -> @ecs.ComponentKey[Self]
 pub fn RenderViewIrradianceVolumeLightProbes::new(RenderViewLightProbes) -> Self
 pub fn RenderViewIrradianceVolumeLightProbes::probe_count(Self) -> Int
 pub fn RenderViewIrradianceVolumeLightProbes::probes(Self) -> RenderViewLightProbes
@@ -324,6 +347,7 @@ pub struct RenderViewLightProbes {
 pub fn RenderViewLightProbes::RenderViewLightProbes() -> Self
 pub fn RenderViewLightProbes::add_to_uniform_irradiance_volumes(Self, LightProbesUniform) -> Unit
 pub fn RenderViewLightProbes::add_to_uniform_reflection_probes(Self, LightProbesUniform) -> Unit
+pub fn RenderViewLightProbes::component() -> @ecs.ComponentKey[Self]
 pub fn RenderViewLightProbes::get_or_insert_texture(Self, LightProbeTextureId) -> Int
 pub fn RenderViewLightProbes::is_empty(Self) -> Bool
 pub fn RenderViewLightProbes::maybe_gather_light_probes(Self, Array[LightProbeInfo]) -> Unit
@@ -340,6 +364,7 @@ pub struct ViewLightProbesUniformOffset {
   offset : UInt
 }
 pub fn ViewLightProbesUniformOffset::ViewLightProbesUniformOffset() -> Self
+pub fn ViewLightProbesUniformOffset::component() -> @ecs.ComponentKey[Self]
 pub fn ViewLightProbesUniformOffset::new(UInt) -> Self
 pub fn ViewLightProbesUniformOffset::offset(Self) -> UInt
 pub impl @ecs.Component for ViewLightProbesUniformOffset
@@ -356,4 +381,3 @@ pub using @light {type LightProbe}
 pub using @light {type ParallaxCorrection}
 
 // Traits
-

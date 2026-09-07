@@ -56,7 +56,7 @@ fn winit_sync_primary_monitor_marker(
     if !winit_has_primary_monitor(world, entity) {
       try! (world
       .entity_mut(entity)
-      .insert_component(@window.PrimaryMonitor::{  })
+      .insert_component(@window.PrimaryMonitor::{ })
       |> ignore)
     }
   } else if winit_has_primary_monitor(world, entity) {
@@ -145,7 +145,7 @@ fn winit_write_raw_winit_window_events(
   }
   let writer = world.message_writer(ecs_key_raw_winit_window_event)
   for event in events {
-    ignore(writer.write({ window_id: event.window_id, event: event.event }))
+    ignore(writer.write({ window_id: event.window_id, event: event.event, }))
   }
 }
 

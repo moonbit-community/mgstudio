@@ -410,3 +410,50 @@ pub fn get_default_opaque_renderer_method_resource(
 ) -> @ecs.ResourceAccess[DefaultOpaqueRendererMethod] {
   @material.get_default_opaque_renderer_method_resource(world)
 }
+
+///|
+pub extend CameraDecalConfig3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CameraDeferredConfig3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ContactShadows with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DistanceFog with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend FreeCamera with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend FreeCameraState with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Mesh3dWireframe with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoWireframe with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend OrderIndependentTransparencySettings with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Wireframe with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend WireframeColor with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend WireframeLineWidth with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend WireframeTopology with @Milky2018/mgstudio/ecs.Component::{component}

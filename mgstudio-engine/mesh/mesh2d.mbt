@@ -46,7 +46,7 @@ pub fn Mesh2dGeometry::new(
   uvs : Array[@math.Vec2],
   indices : Array[Int]?,
 ) -> Mesh2dGeometry {
-  { positions, uvs: Some(uvs), colors: None, custom_attributes: [], indices }
+  { positions, uvs: Some(uvs), colors: None, custom_attributes: [], indices, }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn Mesh2dGeometry::new_with_positions(
   positions : Array[@math.Vec2],
   indices : Array[Int]?,
 ) -> Mesh2dGeometry {
-  { positions, uvs: None, colors: None, custom_attributes: [], indices }
+  { positions, uvs: None, colors: None, custom_attributes: [], indices, }
 }
 
 ///|
@@ -425,3 +425,9 @@ pub fn Mesh2dGeometry::encode_triangle_interleaved_xy_uv_rgba_csv(
     }
   }
 }
+
+///|
+pub extend Mesh2dValidationError with Debug::{to_repr}
+
+///|
+pub extend Mesh2dValidationError with Eq::{not_equal, equal}

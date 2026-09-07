@@ -67,7 +67,7 @@ fn setup(commands : @app.Commands) -> Unit {
             @math.sin(angle) * radius,
             0.0F,
           ),
-          ContributorOrbit::{ base_angle: angle, speed, radius },
+          ContributorOrbit::{ base_angle: angle, speed, radius, },
         ),
       ),
     )

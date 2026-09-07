@@ -15,4 +15,3 @@ pub fn register_embedded_asset_virtual_bytes(String, Bytes) -> Unit
 // Type aliases
 
 // Traits
-

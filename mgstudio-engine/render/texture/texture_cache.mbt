@@ -188,7 +188,7 @@ pub fn CachedTexture::default_view_id(
 
 ///|
 pub fn TextureCache::new() -> TextureCache {
-  { textures: [] }
+  { textures: [], }
 }
 
 ///|
@@ -244,7 +244,7 @@ fn texture_cache_create_texture(
 
 ///|
 fn cached_texture_from_meta(meta : CachedTextureMeta) -> CachedTexture {
-  { texture: meta.texture, default_view: meta.default_view }
+  { texture: meta.texture, default_view: meta.default_view, }
 }
 
 ///|
@@ -268,7 +268,7 @@ pub fn TextureCache::get(
     return cached_texture_from_meta(created)
   }
   let created = texture_cache_create_texture(render_device, descriptor)
-  self.textures.push({ descriptor, textures: [created] })
+  self.textures.push({ descriptor, textures: [created], })
   cached_texture_from_meta(created)
 }
 
@@ -336,3 +336,6 @@ pub fn update_texture_cache_system(world : @ecs.World) -> Unit {
     None => ()
   }
 }
+
+///|
+pub extend TextureCache with @Milky2018/mgstudio/app.Resource::{resource}

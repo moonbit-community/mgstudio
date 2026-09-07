@@ -27,7 +27,7 @@ pub fn[R, F] ExtractResourcePlugin::ExtractResourcePlugin() -> ExtractResourcePl
   R,
   F,
 ] {
-  ExtractResourcePlugin::{  }
+  ExtractResourcePlugin::{ }
 }
 
 ///|
@@ -55,7 +55,7 @@ pub struct ExtractedResourceState[R] {
 pub fn[R] ExtractedResourceState::ExtractedResourceState() -> ExtractedResourceState[
   R,
 ] {
-  { has_value: false, value: None }
+  { has_value: false, value: None, }
 }
 
 ///|
@@ -118,4 +118,14 @@ pub fn[R : @app.Resource, F] extract_resource_plugin_with(
 ///|
 pub fn extract_resource_source_world(world : @ecs.World) -> @ecs.World {
   render_source_world(world)
+}
+
+///|
+pub extend ExtractResourcePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

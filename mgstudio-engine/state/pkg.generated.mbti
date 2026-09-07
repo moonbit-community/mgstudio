@@ -84,4 +84,3 @@ pub using @app {type StateTransitionSystems}
 pub using @app {type StatesPlugin}
 
 // Traits
-

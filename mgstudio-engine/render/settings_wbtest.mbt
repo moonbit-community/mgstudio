@@ -24,7 +24,7 @@ struct RenderExtractDirectMarker {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 fn RenderExtractDirectMarker::RenderExtractDirectMarker() -> RenderExtractDirectMarker {
-  RenderExtractDirectMarker::{  }
+  RenderExtractDirectMarker::{ }
 }
 
 ///|
@@ -45,7 +45,7 @@ struct RenderExtractDeferredMarker {} derive(Eq, Debug)
 ///|
 #warnings("-unnecessary_annotation")
 fn RenderExtractDeferredMarker::RenderExtractDeferredMarker() -> RenderExtractDeferredMarker {
-  RenderExtractDeferredMarker::{  }
+  RenderExtractDeferredMarker::{ }
 }
 
 ///|
@@ -1259,3 +1259,15 @@ test "render plugin: installs window render resources in render world" {
     content="true",
   )
 }
+
+///|
+pub extend RenderExtractDeferredMarker with Debug::{to_repr}
+
+///|
+pub extend RenderExtractDeferredMarker with Eq::{not_equal, equal}
+
+///|
+pub extend RenderExtractDirectMarker with Debug::{to_repr}
+
+///|
+pub extend RenderExtractDirectMarker with Eq::{not_equal, equal}

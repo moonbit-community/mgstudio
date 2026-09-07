@@ -45,7 +45,7 @@ pub struct DrawFunctions {
 
 ///|
 pub fn DrawFunctions::DrawFunctions() -> DrawFunctions {
-  { entries: [], next_id: 0U }
+  { entries: [], next_id: 0U, }
 }
 
 ///|
@@ -117,3 +117,9 @@ pub fn DrawFunctions::labels(self : DrawFunctions) -> Array[DrawFunctionLabel] {
   }
   labels
 }
+
+///|
+pub extend DrawFunctionId with Eq::{not_equal, equal}
+
+///|
+pub extend DrawFunctions with Default::{default}

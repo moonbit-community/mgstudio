@@ -107,7 +107,7 @@ pub fn dev_tools_picking_debug_plugin(
   }
   let mut next = app.insert_world_resource(
     ecs_res_key_picking_debug_plugin_marker,
-    PickingDebugPluginMarker::{  },
+    PickingDebugPluginMarker::{ },
   )
   if !next.contains_resource(ecs_res_key_debug_picking_mode) {
     next = next.insert_world_resource(
@@ -121,3 +121,12 @@ pub fn dev_tools_picking_debug_plugin(
     ),
   )
 }
+
+///|
+pub extend DebugPickingMode with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend DebugPickingMode with Debug::{to_repr}
+
+///|
+pub extend DebugPickingMode with Eq::{not_equal, equal}

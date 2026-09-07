@@ -54,3 +54,9 @@ pub fn RoundedCorners::to_border_radius(
     Left => @ui.BorderRadius::new(radius, zero, zero, radius)
   }
 }
+
+///|
+pub extend RoundedCorners with Debug::{to_repr}
+
+///|
+pub extend RoundedCorners with Eq::{not_equal, equal}

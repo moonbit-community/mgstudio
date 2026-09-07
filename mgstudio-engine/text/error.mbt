@@ -44,3 +44,9 @@ pub fn text_error_from_code(
     _ => DegenerateScaleFactor
   }
 }
+
+///|
+pub extend TextError with Debug::{to_repr}
+
+///|
+pub extend TextError with Eq::{not_equal, equal}

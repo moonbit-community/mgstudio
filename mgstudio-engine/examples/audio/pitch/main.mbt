@@ -38,7 +38,7 @@ pub impl @ecs.Message for PlayPitch with fn message() {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PlayPitch::PlayPitch() -> PlayPitch {
-  PlayPitch::{  }
+  PlayPitch::{ }
 }
 
 ///|
@@ -64,7 +64,7 @@ fn main {
 
 ///|
 fn setup(world : @ecs.World) -> Unit {
-  world.insert_resource(PitchFrequency::resource(), { value: 220.0F })
+  world.insert_resource(PitchFrequency::resource(), { value: 220.0F, })
 }
 
 ///|
@@ -109,3 +109,6 @@ fn keyboard_input_system(
     play_pitch_writer.write_default() |> ignore
   }
 }
+
+///|
+extend PitchFrequency with @Milky2018/mgstudio/app.Resource::{resource}

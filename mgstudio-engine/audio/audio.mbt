@@ -55,27 +55,27 @@ pub fn PlaybackSettings::once() -> PlaybackSettings {
 
 ///|
 pub fn PlaybackSettings::looped() -> PlaybackSettings {
-  { ..PlaybackSettings::once(), mode: Loop }
+  { ..PlaybackSettings::once(), mode: Loop, }
 }
 
 ///|
 pub fn PlaybackSettings::despawn() -> PlaybackSettings {
-  { ..PlaybackSettings::once(), mode: Despawn }
+  { ..PlaybackSettings::once(), mode: Despawn, }
 }
 
 ///|
 pub fn PlaybackSettings::remove() -> PlaybackSettings {
-  { ..PlaybackSettings::once(), mode: Remove }
+  { ..PlaybackSettings::once(), mode: Remove, }
 }
 
 ///|
 pub fn PlaybackSettings::paused(self : PlaybackSettings) -> PlaybackSettings {
-  { ..self, paused: true }
+  { ..self, paused: true, }
 }
 
 ///|
 pub fn PlaybackSettings::muted(self : PlaybackSettings) -> PlaybackSettings {
-  { ..self, muted: true }
+  { ..self, muted: true, }
 }
 
 ///|
@@ -107,7 +107,7 @@ pub fn PlaybackSettings::with_spatial_scale(
   self : PlaybackSettings,
   spatial_scale : SpatialScale,
 ) -> PlaybackSettings {
-  { ..self, spatial_scale: Some(spatial_scale) }
+  { ..self, spatial_scale: Some(spatial_scale), }
 }
 
 ///|
@@ -115,7 +115,7 @@ pub fn PlaybackSettings::with_start_position(
   self : PlaybackSettings,
   start_position : @core.Duration,
 ) -> PlaybackSettings {
-  { ..self, start_position: Some(start_position) }
+  { ..self, start_position: Some(start_position), }
 }
 
 ///|
@@ -123,7 +123,7 @@ pub fn PlaybackSettings::with_duration(
   self : PlaybackSettings,
   duration : @core.Duration,
 ) -> PlaybackSettings {
-  { ..self, duration: Some(duration) }
+  { ..self, duration: Some(duration), }
 }
 
 ///|
@@ -153,12 +153,12 @@ pub struct SpatialScale {
 
 ///|
 pub fn SpatialScale::new(scale : Float) -> SpatialScale {
-  { scale: @math.Vec3::splat(scale) }
+  { scale: @math.Vec3::splat(scale), }
 }
 
 ///|
 pub fn SpatialScale::new_2d(scale : Float) -> SpatialScale {
-  { scale: @math.Vec3::new(scale, scale, 0.0F) }
+  { scale: @math.Vec3::new(scale, scale, 0.0F), }
 }
 
 ///|
@@ -248,7 +248,7 @@ pub impl[Source] @json.FromJson for AudioPlayer[Source] with fn from_json(
   json,
   path,
 ) {
-  { source: @json.from_json(json, path~) }
+  { source: @json.from_json(json, path~), }
 }
 
 ///|
@@ -259,7 +259,7 @@ pub struct AudioPlugin {
 
 ///|
 pub fn AudioPlugin::AudioPlugin() -> AudioPlugin {
-  { global_volume: GlobalVolume(), default_spatial_scale: SpatialScale() }
+  { global_volume: GlobalVolume(), default_spatial_scale: SpatialScale(), }
 }
 
 ///|
@@ -297,3 +297,58 @@ pub fn audio_plugin_with(
   .init_resource(fn() { AudioSourceAssetPaths::new() })
   .add_post_update_system_param(audio_playback_system)
 }
+
+///|
+pub extend AudioPlayer with @json.FromJson::{from_json}
+
+///|
+pub extend AudioPlayer with ToJson::{to_json}
+
+///|
+pub extend AudioPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DefaultSpatialScale with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend DefaultSpatialScale with @json.FromJson::{from_json}
+
+///|
+pub extend DefaultSpatialScale with ToJson::{to_json}
+
+///|
+pub extend PlaybackMode with @json.FromJson::{from_json}
+
+///|
+pub extend PlaybackMode with Debug::{to_repr}
+
+///|
+pub extend PlaybackMode with Eq::{not_equal, equal}
+
+///|
+pub extend PlaybackMode with ToJson::{to_json}
+
+///|
+pub extend PlaybackSettings with @json.FromJson::{from_json}
+
+///|
+pub extend PlaybackSettings with ToJson::{to_json}
+
+///|
+pub extend SpatialListener with @json.FromJson::{from_json}
+
+///|
+pub extend SpatialListener with ToJson::{to_json}
+
+///|
+pub extend SpatialScale with @json.FromJson::{from_json}
+
+///|
+pub extend SpatialScale with ToJson::{to_json}

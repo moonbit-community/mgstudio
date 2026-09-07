@@ -79,7 +79,7 @@ fn setup(
       scratch.push(false)
     }
   }
-  commands.insert_resource(LifeState::{ generation: 0, cells, scratch })
+  commands.insert_resource(LifeState::{ generation: 0, cells, scratch, })
 
   let cell_mesh = meshes.peek()
     |> @pbr.add_mesh(@math.Cuboid::new(0.26F, 0.26F, 0.26F))
@@ -101,7 +101,7 @@ fn setup(
           @pbr.MeshMaterial3d::new(material).with_extension_fragment_shader_path(
             Some(SHADER_PATH),
           ),
-          Cell::{ index: ix },
+          Cell::{ index: ix, },
           @transform.Transform::from_xyz(px, py, 0.0F),
         ),
       )

@@ -610,7 +610,7 @@ fn render3d_build_gpu_occlusion_culling_work_item_buffers(
   }
   ignore(indexed_work_items)
   ignore(non_indexed_work_items)
-  Some({ enabled: true })
+  Some({ enabled: true, })
 }
 
 ///|
@@ -643,7 +643,7 @@ fn render3d_build_gpu_preprocess_phase_buffers_from_draw_items(
         @render_batching.PreprocessWorkItem::new(i, i),
       )
     }
-    return { work_item_buffers, indirect_parameters_buffers }
+    return { work_item_buffers, indirect_parameters_buffers, }
   }
   let work_item_buffers = @render_batching.preprocess_work_item_buffers_indirect(
     gpu_occlusion_culling_enabled,
@@ -683,7 +683,7 @@ fn render3d_build_gpu_preprocess_phase_buffers_from_draw_items(
   if has_non_indexed_items {
     indirect_parameters_buffers.add_batch_set(false, 0)
   }
-  { work_item_buffers, indirect_parameters_buffers }
+  { work_item_buffers, indirect_parameters_buffers, }
 }
 
 ///|

@@ -70,7 +70,7 @@ pub fn AssetSourceBuilder::platform_default(
   path : String,
   _watcher : Unit?,
 ) -> AssetSourceBuilder {
-  { path, reader_builder: None }
+  { path, reader_builder: None, }
 }
 
 ///|
@@ -78,7 +78,7 @@ pub fn AssetSourceBuilder::with_reader(
   self : AssetSourceBuilder,
   reader_builder : (AssetReader) -> AssetReader,
 ) -> AssetSourceBuilder {
-  { path: self.path, reader_builder: Some(reader_builder) }
+  { path: self.path, reader_builder: Some(reader_builder), }
 }
 
 ///|

@@ -60,7 +60,7 @@ fn typed_asset_loader_registry_for_world(
 ) -> @hashmap.HashMap[String, Array[TypedAssetLoaderEntry]] {
   let key = typed_asset_loader_registry_resource_key
   if world.get_resource(key) is None {
-    world.insert_resource(key, { loaders: HashMap([]) })
+    world.insert_resource(key, { loaders: HashMap([]), })
   }
   match world.get_resource(key) {
     Some(state) => state.loaders
@@ -108,7 +108,7 @@ pub fn[T] AssetLoader::new_with_context(
   extensions : Array[String],
   load : (LoadContext, Bytes) -> T,
 ) -> AssetLoader[T] {
-  { extensions, load }
+  { extensions, load, }
 }
 
 ///|
@@ -117,7 +117,7 @@ fn LoadContext::new(
   asset_server : AssetServer,
   path : AssetPath,
 ) -> LoadContext {
-  { world: Some(world), asset_server, path }
+  { world: Some(world), asset_server, path, }
 }
 
 ///|

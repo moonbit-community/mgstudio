@@ -79,3 +79,6 @@ pub impl[T : FromWorld] SystemParam for Local[T] with fn store(self, state) {
 pub impl[T : FromWorld] SystemParam for Local[T] with fn access(_world) {
   SystemAccess::new()
 }
+
+///|
+pub extend Local with SystemParam::{init_state, access, store}

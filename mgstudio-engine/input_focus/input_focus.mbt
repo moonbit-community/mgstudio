@@ -19,12 +19,12 @@ pub struct InputFocus {
 
 ///|
 pub fn InputFocus::InputFocus() -> InputFocus {
-  { focused_entity: None }
+  { focused_entity: None, }
 }
 
 ///|
 pub fn InputFocus::from_entity(entity : @core.Entity) -> InputFocus {
-  { focused_entity: Some(entity) }
+  { focused_entity: Some(entity), }
 }
 
 ///|
@@ -49,7 +49,7 @@ pub struct InputFocusVisible {
 
 ///|
 pub fn InputFocusVisible::InputFocusVisible() -> InputFocusVisible {
-  { visible: false }
+  { visible: false, }
 }
 
 ///|
@@ -88,7 +88,7 @@ pub fn[M] FocusedInput::new(
   input : M,
   window : @core.Entity,
 ) -> FocusedInput[M] {
-  { focused_entity, input, window }
+  { focused_entity, input, window, }
 }
 
 ///|
@@ -125,7 +125,7 @@ pub struct InputDispatchPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn InputDispatchPlugin::InputDispatchPlugin() -> InputDispatchPlugin {
-  InputDispatchPlugin::{  }
+  InputDispatchPlugin::{ }
 }
 
 ///|
@@ -353,7 +353,7 @@ pub impl @app.SystemParam for IsFocusedHelper with fn init_state(world) {
 
 ///|
 pub impl @app.SystemParam for IsFocusedHelper with fn get(_state) {
-  { world: current_input_focus_world_abort_missing() }
+  { world: current_input_focus_world_abort_missing(), }
 }
 
 ///|
@@ -500,4 +500,45 @@ pub fn is_focus_within_visible(
 ///|
 pub fn is_focused(world : @ecs.World, entity : @core.Entity) -> Bool {
   IsFocused::is_focused(world, entity)
+}
+
+///|
+pub extend FocusedInput with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend InputDispatchPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend InputFocus with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend InputFocusSystems with Debug::{to_repr}
+
+///|
+pub extend InputFocusSystems with Eq::{not_equal, equal}
+
+///|
+pub extend InputFocusVisible with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend IsFocusedHelper with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
+}
+
+///|
+pub extend IsFocusedHelper with IsFocused::{
+  is_focus_within_visible,
+  is_focus_within,
+  is_focus_visible,
+  is_focused,
 }

@@ -201,13 +201,13 @@ fn component_metadata_register_hook(
     )
   }
   let updated_hooks = match kind {
-    OnAdd => ComponentHooks::{ ..hooks, on_add: Some(hook) }
-    OnInsert => { ..hooks, on_insert: Some(hook) }
-    OnReplace => { ..hooks, on_replace: Some(hook) }
-    OnRemove => { ..hooks, on_remove: Some(hook) }
-    OnDespawn => { ..hooks, on_despawn: Some(hook) }
+    OnAdd => ComponentHooks::{ ..hooks, on_add: Some(hook), }
+    OnInsert => { ..hooks, on_insert: Some(hook), }
+    OnReplace => { ..hooks, on_replace: Some(hook), }
+    OnRemove => { ..hooks, on_remove: Some(hook), }
+    OnDespawn => { ..hooks, on_despawn: Some(hook), }
   }
-  component_metadata_set(component_id, { ..metadata, hooks: updated_hooks })
+  component_metadata_set(component_id, { ..metadata, hooks: updated_hooks, })
 }
 
 ///|
@@ -351,7 +351,7 @@ pub fn[T] ComponentMetadataBuilder::relationship_source(
   )
   component_metadata_set(self.key.id(), {
     ..metadata,
-    relationship_source: Some({ target_entity, observer_parent_lookup }),
+    relationship_source: Some({ target_entity, observer_parent_lookup, }),
   })
   bump_component_relationship_metadata_generation()
   self
@@ -406,7 +406,7 @@ pub fn[T] ComponentMetadataBuilder::storage_table(
     self.key.id(),
     debug_name=self.key.debug_name(),
   )
-  component_metadata_set(self.key.id(), { ..metadata, storage_type: Table })
+  component_metadata_set(self.key.id(), { ..metadata, storage_type: Table, })
   self
 }
 
@@ -418,6 +418,9 @@ pub fn[T] ComponentMetadataBuilder::storage_sparse_set(
     self.key.id(),
     debug_name=self.key.debug_name(),
   )
-  component_metadata_set(self.key.id(), { ..metadata, storage_type: SparseSet })
+  component_metadata_set(self.key.id(), { ..metadata, storage_type: SparseSet, })
   self
 }
+
+///|
+pub extend ComponentStorageType with Eq::{not_equal, equal}

@@ -83,13 +83,9 @@ fn create_pipeline_cache_compute_pipeline(
       raise ShaderNotReady("compute pipeline shader path is not configured")
   }
   let shader = device.create_shader_module_wgsl(shader_source)
-  let (layout, owned_bind_group_layouts) = create_pipeline_cache_compute_layout(
-    device, descriptor,
-  ) catch {
-    err => {
-      shader.release()
-      raise err
-    }
+  let (layout, owned_bind_group_layouts) = {
+    errdefer shader.release()
+    create_pipeline_cache_compute_layout(device, descriptor)
   }
   let entry = descriptor.entry_point().unwrap_or("main")
   let pipeline = device.create_compute_pipeline_with_layout_entry(
@@ -400,17 +396,15 @@ fn create_pipeline_cache_render_pipeline(
       }
     None => None
   }
-  let (layout, owned_bind_group_layouts) = create_pipeline_cache_render_layout(
-    device, descriptor,
-  ) catch {
-    err => {
+  let (layout, owned_bind_group_layouts) = {
+    errdefer {
       vertex_shader.release()
       match fragment_shader {
         Some(shader) => shader.release()
         None => ()
       }
-      raise err
     }
+    create_pipeline_cache_render_layout(device, descriptor)
   }
   let pipeline = try {
     let builder = match layout {

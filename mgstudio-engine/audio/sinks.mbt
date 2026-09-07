@@ -96,14 +96,14 @@ pub struct SpatialAudioSink {
 
 ///|
 fn audio_sink_from_native(player : NativeAudioPlayer) -> AudioSink {
-  { sink_id: audio_sink_registry_insert(player), managed_volume: None }
+  { sink_id: audio_sink_registry_insert(player), managed_volume: None, }
 }
 
 ///|
 fn spatial_audio_sink_from_native(
   player : NativeSpatialAudioPlayer,
 ) -> SpatialAudioSink {
-  { sink_id: spatial_audio_sink_registry_insert(player), managed_volume: None }
+  { sink_id: spatial_audio_sink_registry_insert(player), managed_volume: None, }
 }
 
 ///|
@@ -140,12 +140,12 @@ pub impl AudioSinkPlayback for AudioSink with fn set_volume(self, volume) {
   match audio_sink_registry_get(self.sink_id) {
     Some(player) =>
       if self.managed_volume is Some(_) {
-        { ..self, managed_volume: Some(volume) }
+        { ..self, managed_volume: Some(volume), }
       } else {
         player.set_volume(volume.to_linear().to_double())
-        { ..self, managed_volume: None }
+        { ..self, managed_volume: None, }
       }
-    None => { ..self, managed_volume: Some(volume) }
+    None => { ..self, managed_volume: Some(volume), }
   }
 }
 
@@ -238,7 +238,7 @@ pub impl AudioSinkPlayback for AudioSink with fn mute(self) {
     Some(player) => {
       let remembered = self.volume()
       player.set_volume(0.0)
-      { ..self, managed_volume: Some(remembered) }
+      { ..self, managed_volume: Some(remembered), }
     }
     None => self
   }
@@ -252,7 +252,7 @@ pub impl AudioSinkPlayback for AudioSink with fn unmute(self) {
         Some(player) => player.set_volume(volume.to_linear().to_double())
         None => ()
       }
-      { ..self, managed_volume: None }
+      { ..self, managed_volume: None, }
     }
     None => self
   }
@@ -268,12 +268,12 @@ pub impl AudioSinkPlayback for SpatialAudioSink with fn set_volume(self, volume)
   match spatial_audio_sink_registry_get(self.sink_id) {
     Some(player) =>
       if self.managed_volume is Some(_) {
-        { ..self, managed_volume: Some(volume) }
+        { ..self, managed_volume: Some(volume), }
       } else {
         player.set_volume(volume.to_linear().to_double())
-        { ..self, managed_volume: None }
+        { ..self, managed_volume: None, }
       }
-    None => { ..self, managed_volume: Some(volume) }
+    None => { ..self, managed_volume: Some(volume), }
   }
 }
 
@@ -366,7 +366,7 @@ pub impl AudioSinkPlayback for SpatialAudioSink with fn mute(self) {
     Some(player) => {
       let remembered = self.volume()
       player.set_volume(0.0)
-      { ..self, managed_volume: Some(remembered) }
+      { ..self, managed_volume: Some(remembered), }
     }
     None => self
   }
@@ -380,7 +380,7 @@ pub impl AudioSinkPlayback for SpatialAudioSink with fn unmute(self) {
         Some(player) => player.set_volume(volume.to_linear().to_double())
         None => ()
       }
-      { ..self, managed_volume: None }
+      { ..self, managed_volume: None, }
     }
     None => self
   }
@@ -508,3 +508,51 @@ pub fn SpatialAudioSink::set_emitter_position(
     None => ()
   }
 }
+
+///|
+pub extend AudioSink with @json.FromJson::{from_json}
+
+///|
+pub extend AudioSink with AudioSinkPlayback::{
+  empty,
+  mute,
+  unmute,
+  is_muted,
+  play,
+  volume,
+  set_speed,
+  set_volume,
+  try_seek,
+  position,
+  stop,
+  pause,
+  is_paused,
+  speed,
+}
+
+///|
+pub extend AudioSink with ToJson::{to_json}
+
+///|
+pub extend SpatialAudioSink with @json.FromJson::{from_json}
+
+///|
+pub extend SpatialAudioSink with AudioSinkPlayback::{
+  empty,
+  mute,
+  unmute,
+  is_muted,
+  play,
+  volume,
+  set_speed,
+  set_volume,
+  try_seek,
+  position,
+  stop,
+  pause,
+  is_paused,
+  speed,
+}
+
+///|
+pub extend SpatialAudioSink with ToJson::{to_json}

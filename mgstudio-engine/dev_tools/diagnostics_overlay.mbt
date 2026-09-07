@@ -38,7 +38,7 @@ pub struct DiagnosticsOverlayItem {
 pub fn DiagnosticsOverlayItem::default_with_path(
   path : @diagnostic.DiagnosticPath,
 ) -> DiagnosticsOverlayItem {
-  { statistic: DiagnosticsOverlayStatistic::default(), path, precision: 4 }
+  { statistic: DiagnosticsOverlayStatistic::default(), path, precision: 4, }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub fn DiagnosticsOverlay::new(
   title : String,
   diagnostic_overlay_items : Array[DiagnosticsOverlayItem],
 ) -> DiagnosticsOverlay {
-  { title, diagnostic_overlay_items }
+  { title, diagnostic_overlay_items, }
 }
 
 ///|
@@ -132,7 +132,7 @@ pub(all) struct DiagnosticsOverlayPlugin {
 
 ///|
 pub fn DiagnosticsOverlayPlugin::DiagnosticsOverlayPlugin() -> DiagnosticsOverlayPlugin {
-  { refresh_interval_seconds: 1.0F }
+  { refresh_interval_seconds: 1.0F, }
 }
 
 ///|
@@ -174,7 +174,7 @@ priv struct DiagnosticsOverlayRuntimeState {
 
 ///|
 fn DiagnosticsOverlayRuntimeState::DiagnosticsOverlayRuntimeState() -> DiagnosticsOverlayRuntimeState {
-  { timer: @time.Timer::from_seconds(1.0F, Repeating), plane_entity: None }
+  { timer: @time.Timer::from_seconds(1.0F, Repeating), plane_entity: None, }
 }
 
 ///|
@@ -194,7 +194,7 @@ priv struct DiagnosticsOverlayDragState {
 
 ///|
 fn DiagnosticsOverlayDragState::DiagnosticsOverlayDragState() -> DiagnosticsOverlayDragState {
-  { active_overlay: None, pointer_id: None, offset_x: 0.0F, offset_y: 0.0F }
+  { active_overlay: None, pointer_id: None, offset_x: 0.0F, offset_y: 0.0F, }
 }
 
 ///|
@@ -283,7 +283,7 @@ fn diagnostics_overlay_ensure_plane(
     return plane
   }
   let plane = world.spawn_empty()
-  try! (world.entity_mut(plane).insert_component(DiagnosticsOverlayPlane::{  })
+  try! (world.entity_mut(plane).insert_component(DiagnosticsOverlayPlane::{ })
   |> ignore)
   try! (world.entity_mut(plane).insert_component(@ui.UiRoot::UiRoot()) |> ignore)
   try! (world
@@ -684,3 +684,19 @@ pub fn diagnostics_overlay_plugin_with(
   app_ = app_.add_pointer_observer2(diagnostics_overlay_pointer_up)
   app_.add_pointer_observer4(diagnostics_overlay_pointer_click)
 }
+
+///|
+pub extend DiagnosticsOverlay with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend DiagnosticsOverlayPlane with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend DiagnosticsOverlayStatistic with Debug::{to_repr}
+
+///|
+pub extend DiagnosticsOverlayStatistic with Eq::{not_equal, equal}

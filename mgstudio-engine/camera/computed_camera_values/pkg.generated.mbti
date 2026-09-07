@@ -26,7 +26,9 @@ pub struct ComputedCameraValues {
   old_sub_camera_view : @primitives.SubCameraView3d?
 }
 pub fn ComputedCameraValues::ComputedCameraValues() -> Self
+pub fn ComputedCameraValues::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ComputedCameraValues::new(@math.Mat4, RenderTargetInfo?, @math.IVec2?, @primitives.SubCameraView3d?) -> Self
+pub fn ComputedCameraValues::to_json(Self) -> Json
 pub impl ToJson for ComputedCameraValues
 pub impl @json.FromJson for ComputedCameraValues
 
@@ -35,11 +37,12 @@ pub struct RenderTargetInfo {
   scale_factor : Float
 }
 pub fn RenderTargetInfo::RenderTargetInfo() -> Self
+pub fn RenderTargetInfo::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RenderTargetInfo::new(@math.IVec2, Float) -> Self
+pub fn RenderTargetInfo::to_json(Self) -> Json
 pub impl ToJson for RenderTargetInfo
 pub impl @json.FromJson for RenderTargetInfo
 
 // Type aliases
 
 // Traits
-

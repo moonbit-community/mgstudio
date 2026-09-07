@@ -68,7 +68,7 @@ pub fn WinitSettings::mobile() -> WinitSettings {
 
 ///|
 pub fn WinitSettings::continuous() -> WinitSettings {
-  { focused_mode: Continuous, unfocused_mode: Continuous }
+  { focused_mode: Continuous, unfocused_mode: Continuous, }
 }
 
 ///|
@@ -97,3 +97,18 @@ let ecs_key_winit_settings : @ecs.ResourceKey[WinitSettings] = @ecs.register_res
 pub impl @app.Resource for WinitSettings with fn resource() {
   ecs_key_winit_settings
 }
+
+///|
+pub extend UpdateMode with Debug::{to_repr}
+
+///|
+pub extend UpdateMode with Eq::{not_equal, equal}
+
+///|
+pub extend WinitSettings with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WinitSettings with Debug::{to_repr}
+
+///|
+pub extend WinitSettings with Eq::{not_equal, equal}

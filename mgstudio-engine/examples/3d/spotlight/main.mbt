@@ -93,7 +93,7 @@ fn setup(
           }),
         ),
         @pbr.MeshMaterial3dTyped::new(ground_material),
-        Movable::{  },
+        Movable::{ },
       ),
     ),
   )
@@ -114,7 +114,7 @@ fn setup(
           cube_mesh,
           @pbr.MeshMaterial3dTyped::new(cube_material),
           @transform.Transform::from_xyz(x, y, z),
-          Movable::{  },
+          Movable::{ },
         ),
       ),
     )

@@ -18,7 +18,7 @@ test "sprite 3d gizmo shapes emit expected line segments" {
   gizmos_reset()
   let gizmos : Gizmos[DefaultGizmoConfigGroup] = {
     config: GizmoConfig(),
-    config_group: DefaultGizmoConfigGroup::{  },
+    config_group: DefaultGizmoConfigGroup::{ },
     state: gizmo_state,
     world: None,
   }
@@ -78,7 +78,7 @@ test "sprite 2d clear keeps 3d axes lines for the 3d pass" {
   gizmos_reset()
   let gizmos : Gizmos[DefaultGizmoConfigGroup] = {
     config: GizmoConfig(),
-    config_group: DefaultGizmoConfigGroup::{  },
+    config_group: DefaultGizmoConfigGroup::{ },
     state: gizmo_state,
     world: None,
   }

@@ -21,7 +21,9 @@ pub struct PointerEvent {
   delta : @math.Vec2
   distance : @math.Vec2
 } derive(ToJson, @json.FromJson)
+pub fn PointerEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerEvent::new(Int, PointerEventKind, @math.Vec2, target? : @core.Entity?, delta? : @math.Vec2, distance? : @math.Vec2) -> Self
+pub fn PointerEvent::to_json(Self) -> Json
 
 pub(all) enum PointerEventKind {
   Move
@@ -34,9 +36,13 @@ pub(all) enum PointerEventKind {
   Drag
   DragEnd
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn PointerEventKind::equal(Self, Self) -> Bool
+pub fn PointerEventKind::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PointerEventKind::not_equal(Self, Self) -> Bool
+pub fn PointerEventKind::to_json(Self) -> Json
+pub fn PointerEventKind::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub type PointerId = Int
 
 // Traits
-

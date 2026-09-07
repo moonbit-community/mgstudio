@@ -23,7 +23,7 @@ pub struct Executor {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Executor::new() -> Executor {
-  Executor::{  }
+  Executor::{ }
 }
 
 ///|

@@ -208,7 +208,10 @@ pub fn rapier_vec2_to_mg(@Milky2018/moon_rapier/core.Vec2) -> @math.Vec2
 pub struct ActiveCollisionTypes2d {
   types : @collision.ActiveCollisionTypes
 }
+pub fn ActiveCollisionTypes2d::component() -> @ecs.ComponentKey[Self]
+pub fn ActiveCollisionTypes2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveCollisionTypes2d::new(@collision.ActiveCollisionTypes) -> Self
+pub fn ActiveCollisionTypes2d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveCollisionTypes2d
 pub impl ToJson for ActiveCollisionTypes2d
 pub impl @json.FromJson for ActiveCollisionTypes2d
@@ -216,7 +219,10 @@ pub impl @json.FromJson for ActiveCollisionTypes2d
 pub struct ActiveEvents2d {
   events : @collision.ActiveEvents
 }
+pub fn ActiveEvents2d::component() -> @ecs.ComponentKey[Self]
+pub fn ActiveEvents2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveEvents2d::new(@collision.ActiveEvents) -> Self
+pub fn ActiveEvents2d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveEvents2d
 pub impl ToJson for ActiveEvents2d
 pub impl @json.FromJson for ActiveEvents2d
@@ -224,7 +230,10 @@ pub impl @json.FromJson for ActiveEvents2d
 pub struct ActiveHooks2d {
   hooks : @collision.ActiveHooks
 }
+pub fn ActiveHooks2d::component() -> @ecs.ComponentKey[Self]
+pub fn ActiveHooks2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ActiveHooks2d::new(@collision.ActiveHooks) -> Self
+pub fn ActiveHooks2d::to_json(Self) -> Json
 pub impl @ecs.Component for ActiveHooks2d
 pub impl ToJson for ActiveHooks2d
 pub impl @json.FromJson for ActiveHooks2d
@@ -232,8 +241,11 @@ pub impl @json.FromJson for ActiveHooks2d
 pub struct AdditionalMassProperties2d {
   props : @dynamics.RigidBodyAdditionalMassProps
 }
+pub fn AdditionalMassProperties2d::component() -> @ecs.ComponentKey[Self]
+pub fn AdditionalMassProperties2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AdditionalMassProperties2d::mass(Float) -> Self
 pub fn AdditionalMassProperties2d::mass_properties(@Milky2018/moon_rapier/core.MassProperties) -> Self
+pub fn AdditionalMassProperties2d::to_json(Self) -> Json
 pub impl @ecs.Component for AdditionalMassProperties2d
 pub impl ToJson for AdditionalMassProperties2d
 pub impl @json.FromJson for AdditionalMassProperties2d
@@ -241,7 +253,10 @@ pub impl @json.FromJson for AdditionalMassProperties2d
 pub struct AdditionalSolverIterations2d {
   iterations : Int
 }
+pub fn AdditionalSolverIterations2d::component() -> @ecs.ComponentKey[Self]
+pub fn AdditionalSolverIterations2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AdditionalSolverIterations2d::new(Int) -> Self
+pub fn AdditionalSolverIterations2d::to_json(Self) -> Json
 pub impl @ecs.Component for AdditionalSolverIterations2d
 pub impl ToJson for AdditionalSolverIterations2d
 pub impl @json.FromJson for AdditionalSolverIterations2d
@@ -250,8 +265,11 @@ pub struct Ccd2d {
   enabled : Bool
   soft_prediction : Float
 }
+pub fn Ccd2d::component() -> @ecs.ComponentKey[Self]
 pub fn Ccd2d::enabled() -> Self
+pub fn Ccd2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Ccd2d::new(Bool, Float) -> Self
+pub fn Ccd2d::to_json(Self) -> Json
 pub impl @ecs.Component for Ccd2d
 pub impl ToJson for Ccd2d
 pub impl @json.FromJson for Ccd2d
@@ -264,7 +282,9 @@ pub struct CharacterCollision2d {
   translation_applied : @math.Vec2
   translation_remaining : @math.Vec2
 }
+pub fn CharacterCollision2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn CharacterCollision2d::from_rapier(Physics2dContext, @control.CharacterCollision) -> Self
+pub fn CharacterCollision2d::to_json(Self) -> Json
 pub impl ToJson for CharacterCollision2d
 pub impl @json.FromJson for CharacterCollision2d
 
@@ -272,8 +292,11 @@ pub struct Collider2d {
   shape : ColliderShape2d
   sensor : Bool
 }
+pub fn Collider2d::component() -> @ecs.ComponentKey[Self]
+pub fn Collider2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Collider2d::new(ColliderShape2d) -> Self
 pub fn Collider2d::sensor(Self, Bool) -> Self
+pub fn Collider2d::to_json(Self) -> Json
 pub impl @ecs.Component for Collider2d
 pub impl ToJson for Collider2d
 pub impl @json.FromJson for Collider2d
@@ -281,7 +304,10 @@ pub impl @json.FromJson for Collider2d
 pub struct ColliderDensity2d {
   density : Float
 }
+pub fn ColliderDensity2d::component() -> @ecs.ComponentKey[Self]
+pub fn ColliderDensity2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderDensity2d::new(Float) -> Self
+pub fn ColliderDensity2d::to_json(Self) -> Json
 pub impl @ecs.Component for ColliderDensity2d
 pub impl ToJson for ColliderDensity2d
 pub impl @json.FromJson for ColliderDensity2d
@@ -289,8 +315,11 @@ pub impl @json.FromJson for ColliderDensity2d
 pub struct ColliderEnabled2d {
   enabled : Bool
 }
+pub fn ColliderEnabled2d::component() -> @ecs.ComponentKey[Self]
 pub fn ColliderEnabled2d::disabled() -> Self
+pub fn ColliderEnabled2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderEnabled2d::new(Bool) -> Self
+pub fn ColliderEnabled2d::to_json(Self) -> Json
 pub impl @ecs.Component for ColliderEnabled2d
 pub impl ToJson for ColliderEnabled2d
 pub impl @json.FromJson for ColliderEnabled2d
@@ -298,7 +327,10 @@ pub impl @json.FromJson for ColliderEnabled2d
 pub struct ColliderMassProperties2d {
   mass_properties : @Milky2018/moon_rapier/core.MassProperties
 }
+pub fn ColliderMassProperties2d::component() -> @ecs.ComponentKey[Self]
+pub fn ColliderMassProperties2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderMassProperties2d::new(@Milky2018/moon_rapier/core.MassProperties) -> Self
+pub fn ColliderMassProperties2d::to_json(Self) -> Json
 pub impl @ecs.Component for ColliderMassProperties2d
 pub impl ToJson for ColliderMassProperties2d
 pub impl @json.FromJson for ColliderMassProperties2d
@@ -306,7 +338,10 @@ pub impl @json.FromJson for ColliderMassProperties2d
 pub struct ColliderParent2d {
   parent : @Milky2018/mgstudio/core.Entity
 }
+pub fn ColliderParent2d::component() -> @ecs.ComponentKey[Self]
+pub fn ColliderParent2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderParent2d::new(@Milky2018/mgstudio/core.Entity) -> Self
+pub fn ColliderParent2d::to_json(Self) -> Json
 pub impl @ecs.Component for ColliderParent2d
 pub impl ToJson for ColliderParent2d
 pub impl @json.FromJson for ColliderParent2d
@@ -329,9 +364,11 @@ pub fn ColliderShape2d::capsule_y(Float, Float) -> Self
 pub fn ColliderShape2d::compound(Array[(@transform.Transform, Self)]) -> Self
 pub fn ColliderShape2d::convex_polygon(Array[@math.Vec2]) -> Self
 pub fn ColliderShape2d::cuboid(Float, Float) -> Self
+pub fn ColliderShape2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ColliderShape2d::polyline(Array[@math.Vec2], indices? : Array[(Int, Int)]?) -> Self
 pub fn ColliderShape2d::raw(@collision.Shape) -> Self
 pub fn ColliderShape2d::segment(@math.Vec2, @math.Vec2) -> Self
+pub fn ColliderShape2d::to_json(Self) -> Json
 pub fn ColliderShape2d::trimesh(Array[@math.Vec2], Array[(Int, Int, Int)]) -> Self
 pub impl ToJson for ColliderShape2d
 pub impl @json.FromJson for ColliderShape2d
@@ -346,7 +383,10 @@ pub struct CollisionGroups2d {
   filter : Int
   test_mode : @dynamics.InteractionTestMode
 }
+pub fn CollisionGroups2d::component() -> @ecs.ComponentKey[Self]
+pub fn CollisionGroups2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn CollisionGroups2d::new(Int, Int, @dynamics.InteractionTestMode) -> Self
+pub fn CollisionGroups2d::to_json(Self) -> Json
 pub impl @ecs.Component for CollisionGroups2d
 pub impl ToJson for CollisionGroups2d
 pub impl @json.FromJson for CollisionGroups2d
@@ -363,7 +403,10 @@ pub struct ContactForceEvent2d {
 pub struct ContactForceEventThreshold2d {
   threshold : Float
 }
+pub fn ContactForceEventThreshold2d::component() -> @ecs.ComponentKey[Self]
+pub fn ContactForceEventThreshold2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContactForceEventThreshold2d::new(Float) -> Self
+pub fn ContactForceEventThreshold2d::to_json(Self) -> Json
 pub impl @ecs.Component for ContactForceEventThreshold2d
 pub impl ToJson for ContactForceEventThreshold2d
 pub impl @json.FromJson for ContactForceEventThreshold2d
@@ -371,7 +414,10 @@ pub impl @json.FromJson for ContactForceEventThreshold2d
 pub struct ContactSkin2d {
   skin : Float
 }
+pub fn ContactSkin2d::component() -> @ecs.ComponentKey[Self]
+pub fn ContactSkin2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContactSkin2d::new(Float) -> Self
+pub fn ContactSkin2d::to_json(Self) -> Json
 pub impl @ecs.Component for ContactSkin2d
 pub impl ToJson for ContactSkin2d
 pub impl @json.FromJson for ContactSkin2d
@@ -380,7 +426,10 @@ pub struct Damping2d {
   linear : Float
   angular : Float
 }
+pub fn Damping2d::component() -> @ecs.ComponentKey[Self]
+pub fn Damping2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Damping2d::new(Float, Float) -> Self
+pub fn Damping2d::to_json(Self) -> Json
 pub impl @ecs.Component for Damping2d
 pub impl ToJson for Damping2d
 pub impl @json.FromJson for Damping2d
@@ -388,7 +437,10 @@ pub impl @json.FromJson for Damping2d
 pub struct Dominance2d {
   group : Int
 }
+pub fn Dominance2d::component() -> @ecs.ComponentKey[Self]
+pub fn Dominance2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Dominance2d::new(Int) -> Self
+pub fn Dominance2d::to_json(Self) -> Json
 pub impl @ecs.Component for Dominance2d
 pub impl ToJson for Dominance2d
 pub impl @json.FromJson for Dominance2d
@@ -397,7 +449,10 @@ pub struct ExternalForce2d {
   force : @math.Vec2
   torque : Float
 }
+pub fn ExternalForce2d::component() -> @ecs.ComponentKey[Self]
+pub fn ExternalForce2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ExternalForce2d::new(@math.Vec2, Float) -> Self
+pub fn ExternalForce2d::to_json(Self) -> Json
 pub fn ExternalForce2d::zero() -> Self
 pub impl @ecs.Component for ExternalForce2d
 pub impl ToJson for ExternalForce2d
@@ -407,7 +462,10 @@ pub struct ExternalImpulse2d {
   impulse : @math.Vec2
   torque_impulse : Float
 }
+pub fn ExternalImpulse2d::component() -> @ecs.ComponentKey[Self]
+pub fn ExternalImpulse2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ExternalImpulse2d::new(@math.Vec2, Float) -> Self
+pub fn ExternalImpulse2d::to_json(Self) -> Json
 pub fn ExternalImpulse2d::zero() -> Self
 pub impl @ecs.Component for ExternalImpulse2d
 pub impl ToJson for ExternalImpulse2d
@@ -416,7 +474,10 @@ pub impl @json.FromJson for ExternalImpulse2d
 pub struct Friction2d {
   coefficient : Float
 }
+pub fn Friction2d::component() -> @ecs.ComponentKey[Self]
+pub fn Friction2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Friction2d::new(Float) -> Self
+pub fn Friction2d::to_json(Self) -> Json
 pub impl @ecs.Component for Friction2d
 pub impl ToJson for Friction2d
 pub impl @json.FromJson for Friction2d
@@ -424,7 +485,10 @@ pub impl @json.FromJson for Friction2d
 pub struct FrictionCombineRule2d {
   rule : @dynamics.CoefficientCombineRule
 }
+pub fn FrictionCombineRule2d::component() -> @ecs.ComponentKey[Self]
+pub fn FrictionCombineRule2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn FrictionCombineRule2d::new(@dynamics.CoefficientCombineRule) -> Self
+pub fn FrictionCombineRule2d::to_json(Self) -> Json
 pub impl @ecs.Component for FrictionCombineRule2d
 pub impl ToJson for FrictionCombineRule2d
 pub impl @json.FromJson for FrictionCombineRule2d
@@ -432,7 +496,10 @@ pub impl @json.FromJson for FrictionCombineRule2d
 pub struct GravityScale2d {
   scale : Float
 }
+pub fn GravityScale2d::component() -> @ecs.ComponentKey[Self]
+pub fn GravityScale2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn GravityScale2d::new(Float) -> Self
+pub fn GravityScale2d::to_json(Self) -> Json
 pub impl @ecs.Component for GravityScale2d
 pub impl ToJson for GravityScale2d
 pub impl @json.FromJson for GravityScale2d
@@ -442,7 +509,10 @@ pub struct ImpulseJoint2d {
   data : @dynamics.GenericJoint
   wake_up : Bool
 }
+pub fn ImpulseJoint2d::component() -> @ecs.ComponentKey[Self]
+pub fn ImpulseJoint2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ImpulseJoint2d::new(@Milky2018/mgstudio/core.Entity, @dynamics.GenericJoint) -> Self
+pub fn ImpulseJoint2d::to_json(Self) -> Json
 pub fn ImpulseJoint2d::with_wake_up(Self, Bool) -> Self
 pub impl @ecs.Component for ImpulseJoint2d
 pub impl ToJson for ImpulseJoint2d
@@ -454,7 +524,10 @@ pub struct KinematicCharacterController2d {
 }
 pub fn KinematicCharacterController2d::KinematicCharacterController2d() -> Self
 pub fn KinematicCharacterController2d::add_translation(Self, @math.Vec2) -> Self
+pub fn KinematicCharacterController2d::component() -> @ecs.ComponentKey[Self]
+pub fn KinematicCharacterController2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn KinematicCharacterController2d::reset_translation(Self) -> Self
+pub fn KinematicCharacterController2d::to_json(Self) -> Json
 pub fn KinematicCharacterController2d::with_autostep(Self, @control.CharacterAutostep?) -> Self
 pub fn KinematicCharacterController2d::with_max_slope_climb_angle(Self, Float) -> Self
 pub fn KinematicCharacterController2d::with_min_slope_slide_angle(Self, Float) -> Self
@@ -474,7 +547,10 @@ pub struct KinematicCharacterControllerOutput2d {
   sliding_down_slope : Bool
   collisions : Array[CharacterCollision2d]
 }
+pub fn KinematicCharacterControllerOutput2d::component() -> @ecs.ComponentKey[Self]
+pub fn KinematicCharacterControllerOutput2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn KinematicCharacterControllerOutput2d::new() -> Self
+pub fn KinematicCharacterControllerOutput2d::to_json(Self) -> Json
 pub fn KinematicCharacterControllerOutput2d::without_collisions(Self) -> Self
 pub impl @ecs.Component for KinematicCharacterControllerOutput2d
 pub impl ToJson for KinematicCharacterControllerOutput2d
@@ -484,8 +560,11 @@ pub struct LockedAxes2d {
   lock_translations : Bool
   lock_rotations : Bool
 }
+pub fn LockedAxes2d::component() -> @ecs.ComponentKey[Self]
+pub fn LockedAxes2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn LockedAxes2d::locked() -> Self
 pub fn LockedAxes2d::new(Bool, Bool) -> Self
+pub fn LockedAxes2d::to_json(Self) -> Json
 pub impl @ecs.Component for LockedAxes2d
 pub impl ToJson for LockedAxes2d
 pub impl @json.FromJson for LockedAxes2d
@@ -496,7 +575,10 @@ pub struct MultibodyJoint2d {
   wake_up : Bool
   kinematic : Bool
 }
+pub fn MultibodyJoint2d::component() -> @ecs.ComponentKey[Self]
+pub fn MultibodyJoint2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MultibodyJoint2d::new(@Milky2018/mgstudio/core.Entity, @dynamics.GenericJoint) -> Self
+pub fn MultibodyJoint2d::to_json(Self) -> Json
 pub fn MultibodyJoint2d::with_kinematic(Self, Bool) -> Self
 pub fn MultibodyJoint2d::with_wake_up(Self, Bool) -> Self
 pub impl @ecs.Component for MultibodyJoint2d
@@ -509,7 +591,9 @@ pub struct Physics2dConfig {
   integration : @dynamics.IntegrationParameters
 }
 pub fn Physics2dConfig::Physics2dConfig() -> Self
+pub fn Physics2dConfig::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics2dConfig::new(@math.Vec2) -> Self
+pub fn Physics2dConfig::to_json(Self) -> Json
 pub fn Physics2dConfig::with_gravity(Self, @math.Vec2) -> Self
 pub fn Physics2dConfig::with_integration_parameters(Self, @dynamics.IntegrationParameters) -> Self
 pub fn Physics2dConfig::with_physics_pipeline_active(Self, Bool) -> Self
@@ -543,6 +627,7 @@ pub fn Physics2dContext::cast_ray_entity_with_filter(Self, @math.Vec2, @math.Vec
 pub fn Physics2dContext::cast_shape_entity(Self, ColliderShape2d, @transform.Transform, @math.Vec2, @collision.ShapeCastOptions) -> ShapeCastHit2d?
 pub fn Physics2dContext::cast_shape_entity_with_filter(Self, ColliderShape2d, @transform.Transform, @math.Vec2, @collision.ShapeCastOptions, @collision.QueryFilter) -> ShapeCastHit2d?
 pub fn Physics2dContext::collider_handle_of(Self, @Milky2018/mgstudio/core.Entity) -> @collision.ColliderHandle?
+pub fn Physics2dContext::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics2dContext::intersect_aabb_entities_conservative(Self, @math.Rect) -> Array[@Milky2018/mgstudio/core.Entity]
 pub fn Physics2dContext::intersect_aabb_entities_conservative_with_filter(Self, @math.Rect, @collision.QueryFilter) -> Array[@Milky2018/mgstudio/core.Entity]
 pub fn Physics2dContext::intersect_point_entities(Self, @math.Vec2) -> Array[@Milky2018/mgstudio/core.Entity]
@@ -559,6 +644,7 @@ pub fn Physics2dContext::project_point_entity_with_filter(Self, @math.Vec2, Floa
 pub fn Physics2dContext::query(Self) -> @collision.QueryPipeline
 pub fn Physics2dContext::query_filter_exclude_entity(Self, @collision.QueryFilter, @Milky2018/mgstudio/core.Entity) -> @collision.QueryFilter
 pub fn Physics2dContext::rigid_body_handle_of(Self, @Milky2018/mgstudio/core.Entity) -> @dynamics.RigidBodyHandle?
+pub fn Physics2dContext::to_json(Self) -> Json
 pub impl ToJson for Physics2dContext
 pub impl @json.FromJson for Physics2dContext
 
@@ -579,7 +665,9 @@ pub struct Physics2dEvents {
   contact_forces : Array[ContactForceEvent2d]
 }
 pub fn Physics2dEvents::clear(Self) -> Unit
+pub fn Physics2dEvents::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Physics2dEvents::new() -> Self
+pub fn Physics2dEvents::to_json(Self) -> Json
 pub impl ToJson for Physics2dEvents
 pub impl @json.FromJson for Physics2dEvents
 
@@ -594,6 +682,12 @@ pub fn Physics2dHooksConfig::Physics2dHooksConfig() -> Self
 pub struct Physics2dPlugin {
 }
 pub fn Physics2dPlugin::Physics2dPlugin() -> Self
+pub fn Physics2dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics2dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics2dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Physics2dPlugin::is_unique(Self) -> Bool
+pub fn Physics2dPlugin::name(Self) -> String
+pub fn Physics2dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Physics2dPlugin
 
 pub struct PointProjection2d {
@@ -612,7 +706,10 @@ pub struct PointProjectionFeature2d {
 pub struct RapierBodyHandle2d {
   handle : @dynamics.RigidBodyHandle
 }
+pub fn RapierBodyHandle2d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierBodyHandle2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierBodyHandle2d::new(@dynamics.RigidBodyHandle) -> Self
+pub fn RapierBodyHandle2d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierBodyHandle2d
 pub impl ToJson for RapierBodyHandle2d
 pub impl @json.FromJson for RapierBodyHandle2d
@@ -620,7 +717,10 @@ pub impl @json.FromJson for RapierBodyHandle2d
 pub struct RapierColliderHandle2d {
   handle : @collision.ColliderHandle
 }
+pub fn RapierColliderHandle2d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierColliderHandle2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierColliderHandle2d::new(@collision.ColliderHandle) -> Self
+pub fn RapierColliderHandle2d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierColliderHandle2d
 pub impl ToJson for RapierColliderHandle2d
 pub impl @json.FromJson for RapierColliderHandle2d
@@ -629,7 +729,10 @@ pub struct RapierImpulseJointHandle2d {
   handle : @dynamics.ImpulseJointHandle
   other : @Milky2018/mgstudio/core.Entity
 }
+pub fn RapierImpulseJointHandle2d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierImpulseJointHandle2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierImpulseJointHandle2d::new(@dynamics.ImpulseJointHandle, @Milky2018/mgstudio/core.Entity) -> Self
+pub fn RapierImpulseJointHandle2d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierImpulseJointHandle2d
 pub impl ToJson for RapierImpulseJointHandle2d
 pub impl @json.FromJson for RapierImpulseJointHandle2d
@@ -638,7 +741,10 @@ pub struct RapierMultibodyJointHandle2d {
   handle : @dynamics.MultibodyJointHandle
   other : @Milky2018/mgstudio/core.Entity
 }
+pub fn RapierMultibodyJointHandle2d::component() -> @ecs.ComponentKey[Self]
+pub fn RapierMultibodyJointHandle2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RapierMultibodyJointHandle2d::new(@dynamics.MultibodyJointHandle, @Milky2018/mgstudio/core.Entity) -> Self
+pub fn RapierMultibodyJointHandle2d::to_json(Self) -> Json
 pub impl @ecs.Component for RapierMultibodyJointHandle2d
 pub impl ToJson for RapierMultibodyJointHandle2d
 pub impl @json.FromJson for RapierMultibodyJointHandle2d
@@ -657,7 +763,10 @@ pub struct RayHitNormal2d {
 pub struct Restitution2d {
   coefficient : Float
 }
+pub fn Restitution2d::component() -> @ecs.ComponentKey[Self]
+pub fn Restitution2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Restitution2d::new(Float) -> Self
+pub fn Restitution2d::to_json(Self) -> Json
 pub impl @ecs.Component for Restitution2d
 pub impl ToJson for Restitution2d
 pub impl @json.FromJson for Restitution2d
@@ -665,7 +774,10 @@ pub impl @json.FromJson for Restitution2d
 pub struct RestitutionCombineRule2d {
   rule : @dynamics.CoefficientCombineRule
 }
+pub fn RestitutionCombineRule2d::component() -> @ecs.ComponentKey[Self]
+pub fn RestitutionCombineRule2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RestitutionCombineRule2d::new(@dynamics.CoefficientCombineRule) -> Self
+pub fn RestitutionCombineRule2d::to_json(Self) -> Json
 pub impl @ecs.Component for RestitutionCombineRule2d
 pub impl ToJson for RestitutionCombineRule2d
 pub impl @json.FromJson for RestitutionCombineRule2d
@@ -673,10 +785,13 @@ pub impl @json.FromJson for RestitutionCombineRule2d
 pub struct RigidBody2d {
   body_type : @dynamics.RigidBodyType
 }
+pub fn RigidBody2d::component() -> @ecs.ComponentKey[Self]
 pub fn RigidBody2d::dynamic() -> Self
 pub fn RigidBody2d::fixed() -> Self
+pub fn RigidBody2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RigidBody2d::kinematic_position_based() -> Self
 pub fn RigidBody2d::kinematic_velocity_based() -> Self
+pub fn RigidBody2d::to_json(Self) -> Json
 pub impl @ecs.Component for RigidBody2d
 pub impl ToJson for RigidBody2d
 pub impl @json.FromJson for RigidBody2d
@@ -684,8 +799,11 @@ pub impl @json.FromJson for RigidBody2d
 pub struct RigidBodyEnabled2d {
   enabled : Bool
 }
+pub fn RigidBodyEnabled2d::component() -> @ecs.ComponentKey[Self]
 pub fn RigidBodyEnabled2d::disabled() -> Self
+pub fn RigidBodyEnabled2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RigidBodyEnabled2d::new(Bool) -> Self
+pub fn RigidBodyEnabled2d::to_json(Self) -> Json
 pub impl @ecs.Component for RigidBodyEnabled2d
 pub impl ToJson for RigidBodyEnabled2d
 pub impl @json.FromJson for RigidBodyEnabled2d
@@ -700,7 +818,10 @@ pub struct ShapeCastHit2d {
 pub struct Sleeping2d {
   sleeping : Bool
 }
+pub fn Sleeping2d::component() -> @ecs.ComponentKey[Self]
+pub fn Sleeping2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Sleeping2d::new(Bool) -> Self
+pub fn Sleeping2d::to_json(Self) -> Json
 pub impl @ecs.Component for Sleeping2d
 pub impl ToJson for Sleeping2d
 pub impl @json.FromJson for Sleeping2d
@@ -710,7 +831,10 @@ pub struct SolverGroups2d {
   filter : Int
   test_mode : @dynamics.InteractionTestMode
 }
+pub fn SolverGroups2d::component() -> @ecs.ComponentKey[Self]
+pub fn SolverGroups2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SolverGroups2d::new(Int, Int, @dynamics.InteractionTestMode) -> Self
+pub fn SolverGroups2d::to_json(Self) -> Json
 pub impl @ecs.Component for SolverGroups2d
 pub impl ToJson for SolverGroups2d
 pub impl @json.FromJson for SolverGroups2d
@@ -719,7 +843,10 @@ pub struct Velocity2d {
   linvel : @math.Vec2
   angvel : Float
 }
+pub fn Velocity2d::component() -> @ecs.ComponentKey[Self]
+pub fn Velocity2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Velocity2d::new(@math.Vec2, Float) -> Self
+pub fn Velocity2d::to_json(Self) -> Json
 pub fn Velocity2d::zero() -> Self
 pub impl @ecs.Component for Velocity2d
 pub impl ToJson for Velocity2d

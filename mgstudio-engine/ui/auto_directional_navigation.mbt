@@ -19,7 +19,7 @@ pub struct AutoDirectionalNavigation {
 
 ///|
 pub fn AutoDirectionalNavigation::AutoDirectionalNavigation() -> AutoDirectionalNavigation {
-  { respect_tab_order: false }
+  { respect_tab_order: false, }
 }
 
 ///|
@@ -449,7 +449,7 @@ pub impl @app.SystemParam for AutoDirectionalNavigator with fn init_state(world)
 
 ///|
 pub impl @app.SystemParam for AutoDirectionalNavigator with fn get(_state) {
-  { world: current_auto_directional_navigation_world_abort_missing() }
+  { world: current_auto_directional_navigation_world_abort_missing(), }
 }
 
 ///|
@@ -458,4 +458,23 @@ pub impl @app.SystemParam for AutoDirectionalNavigator with fn store(
   state,
 ) {
   @app.system_param_store_no_state(self, state)
+}
+
+///|
+pub extend AutoDirectionalNavigation with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AutoDirectionalNavigation with @json.FromJson::{from_json}
+
+///|
+pub extend AutoDirectionalNavigation with ToJson::{to_json}
+
+///|
+pub extend AutoDirectionalNavigator with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
 }

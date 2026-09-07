@@ -118,3 +118,18 @@ pub fn render_asset_diagnostic_plugin_with(
   }
   next.add_post_update_system(render_asset_diagnostic_sample_system)
 }
+
+///|
+pub extend RenderAssetDiagnosticPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend RenderAssetDiagnosticState with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}

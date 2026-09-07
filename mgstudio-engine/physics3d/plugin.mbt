@@ -18,7 +18,7 @@ pub struct Physics3dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Physics3dPlugin::Physics3dPlugin() -> Physics3dPlugin {
-  Physics3dPlugin::{  }
+  Physics3dPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for Physics3dPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for Physics3dPlugin with fn build(_self, app) {
   physics3d_plugin(app)
+}
+
+///|
+pub extend Physics3dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

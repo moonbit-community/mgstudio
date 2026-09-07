@@ -47,7 +47,7 @@ fn setup(
           .add(@pbr.StandardMaterial::from_color(@color.Color::white())),
         ),
         @transform.Transform::from_translation(@math.Vec3::zero()),
-        Rotatable::{ speed: 0.3F },
+        Rotatable::{ speed: 0.3F, },
       ),
     ),
   )

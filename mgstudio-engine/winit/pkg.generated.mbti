@@ -51,34 +51,51 @@ pub(all) struct RawWinitWindowEvent {
   window_id : Int
   event : @windowing_native.RawWinitWindowEventData
 } derive(Eq)
+pub fn RawWinitWindowEvent::equal(Self, Self) -> Bool
+pub fn RawWinitWindowEvent::message() -> @ecs.MessageKey[Self]
+pub fn RawWinitWindowEvent::not_equal(Self, Self) -> Bool
 pub impl @ecs.Message for RawWinitWindowEvent
 
 pub(all) enum UpdateMode {
   Continuous
   Reactive(@Milky2018/mgstudio/core.Duration, Bool, Bool, Bool)
 } derive(Eq, @debug.Debug)
+pub fn UpdateMode::equal(Self, Self) -> Bool
+pub fn UpdateMode::not_equal(Self, Self) -> Bool
 pub fn UpdateMode::reactive(@Milky2018/mgstudio/core.Duration) -> Self
 pub fn UpdateMode::reactive_low_power(@Milky2018/mgstudio/core.Duration) -> Self
+pub fn UpdateMode::to_repr(Self) -> @debug.Repr
 
 pub struct WinitMonitorEntry {
   monitor : @Milky2018/window/core.MonitorHandle
   entity : @Milky2018/mgstudio/core.Entity
 } derive(Eq)
+pub fn WinitMonitorEntry::equal(Self, Self) -> Bool
 pub fn WinitMonitorEntry::new(@Milky2018/window/core.MonitorHandle, @Milky2018/mgstudio/core.Entity) -> Self
+pub fn WinitMonitorEntry::not_equal(Self, Self) -> Bool
 
 pub struct WinitMonitors {
   monitors : Array[WinitMonitorEntry]
 } derive(Eq)
 pub fn WinitMonitors::WinitMonitors() -> Self
+pub fn WinitMonitors::equal(Self, Self) -> Bool
 pub fn WinitMonitors::find_entity(Self, @Milky2018/mgstudio/core.Entity) -> @Milky2018/window/core.MonitorHandle?
 pub fn WinitMonitors::new() -> Self
+pub fn WinitMonitors::not_equal(Self, Self) -> Bool
 pub fn WinitMonitors::nth(Self, Int) -> @Milky2018/window/core.MonitorHandle?
+pub fn WinitMonitors::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for WinitMonitors
 
 pub(all) struct WinitPlugin {
   run_on_any_thread : Bool
 }
 pub fn WinitPlugin::WinitPlugin() -> Self
+pub fn WinitPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WinitPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WinitPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WinitPlugin::is_unique(Self) -> Bool
+pub fn WinitPlugin::name(Self) -> String
+pub fn WinitPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for WinitPlugin
 
 pub(all) struct WinitSettings {
@@ -88,8 +105,12 @@ pub(all) struct WinitSettings {
 pub fn WinitSettings::WinitSettings() -> Self
 pub fn WinitSettings::continuous() -> Self
 pub fn WinitSettings::desktop_app() -> Self
+pub fn WinitSettings::equal(Self, Self) -> Bool
 pub fn WinitSettings::game() -> Self
 pub fn WinitSettings::mobile() -> Self
+pub fn WinitSettings::not_equal(Self, Self) -> Bool
+pub fn WinitSettings::resource() -> @ecs.ResourceKey[Self]
+pub fn WinitSettings::to_repr(Self) -> @debug.Repr
 pub fn WinitSettings::update_mode(Self, Bool) -> UpdateMode
 pub impl @app.Resource for WinitSettings
 
@@ -97,16 +118,21 @@ pub struct WinitWindowEntry {
   entity : @Milky2018/mgstudio/core.Entity
   window : Int
 } derive(Eq)
+pub fn WinitWindowEntry::equal(Self, Self) -> Bool
 pub fn WinitWindowEntry::new(@Milky2018/mgstudio/core.Entity, Int) -> Self
+pub fn WinitWindowEntry::not_equal(Self, Self) -> Bool
 
 pub struct WinitWindows {
   windows : Array[WinitWindowEntry]
 } derive(Eq)
 pub fn WinitWindows::WinitWindows() -> Self
+pub fn WinitWindows::equal(Self, Self) -> Bool
 pub fn WinitWindows::get_window(Self, @Milky2018/mgstudio/core.Entity) -> Int?
 pub fn WinitWindows::get_window_entity(Self, Int) -> @Milky2018/mgstudio/core.Entity?
 pub fn WinitWindows::new() -> Self
+pub fn WinitWindows::not_equal(Self, Self) -> Bool
 pub fn WinitWindows::remove_window(Self, @Milky2018/mgstudio/core.Entity) -> Int?
+pub fn WinitWindows::resource() -> @ecs.ResourceKey[Self]
 pub fn WinitWindows::sync_windows(Self, @ecs.World) -> Unit
 pub impl @app.Resource for WinitWindows
 

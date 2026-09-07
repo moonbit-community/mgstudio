@@ -94,7 +94,7 @@ pub fn ScatteringMediumSampler::with_filter(
   self : ScatteringMediumSampler,
   filter : @asset.ImageFilterMode,
 ) -> ScatteringMediumSampler {
-  { ..self, mag_filter: filter, min_filter: filter, mipmap_filter: filter }
+  { ..self, mag_filter: filter, min_filter: filter, mipmap_filter: filter, }
 }
 
 ///|
@@ -677,12 +677,12 @@ pub struct ScatteringMediumPlugin {
 
 ///|
 pub fn ScatteringMediumPlugin::ScatteringMediumPlugin() -> ScatteringMediumPlugin {
-  { enabled: true, sampler: ScatteringMediumSampler() }
+  { enabled: true, sampler: ScatteringMediumSampler(), }
 }
 
 ///|
 pub fn ScatteringMediumPlugin::disabled() -> ScatteringMediumPlugin {
-  { ..ScatteringMediumPlugin(), enabled: false }
+  { ..ScatteringMediumPlugin(), enabled: false, }
 }
 
 ///|
@@ -809,4 +809,14 @@ pub fn pbr_scattering_medium_gpu_with_sampler(
   sampler : ScatteringMediumSampler,
 ) -> GpuScatteringMedium {
   GpuScatteringMedium::new(medium, sampler)
+}
+
+///|
+pub extend ScatteringMediumPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

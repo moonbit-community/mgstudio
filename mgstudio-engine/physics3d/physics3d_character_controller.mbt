@@ -86,7 +86,7 @@ pub fn KinematicCharacterController3d::add_translation(
 pub fn KinematicCharacterController3d::reset_translation(
   self : KinematicCharacterController3d,
 ) -> KinematicCharacterController3d {
-  { ..self, translation: @math.Vec3::zero() }
+  { ..self, translation: @math.Vec3::zero(), }
 }
 
 ///|
@@ -183,7 +183,7 @@ pub fn KinematicCharacterControllerOutput3d::new() -> KinematicCharacterControll
 pub fn KinematicCharacterControllerOutput3d::without_collisions(
   self : KinematicCharacterControllerOutput3d,
 ) -> KinematicCharacterControllerOutput3d {
-  { ..self, collisions: [] }
+  { ..self, collisions: [], }
 }
 
 ///|
@@ -284,7 +284,7 @@ pub fn physics3d_character_controller_system(world : @ecs.World) -> Unit {
     try! (ecs_world.replace(
       entity,
       ecs_key_kinematic_character_controller3d,
-      KinematicCharacterController3d::{ ..kcc }.reset_translation(),
+      KinematicCharacterController3d::{ ..kcc, }.reset_translation(),
     )
     |> ignore)
   })

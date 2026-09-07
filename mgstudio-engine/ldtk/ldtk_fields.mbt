@@ -474,3 +474,9 @@ pub fn[A : LdtkFields] ldtk_iter_points_field(
     identifier,
   )
 }
+
+///|
+pub extend EntityInstance with LdtkFields::{field_instances}
+
+///|
+pub extend Level with LdtkFields::{field_instances}

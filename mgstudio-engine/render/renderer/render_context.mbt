@@ -53,7 +53,7 @@ pub(all) struct PendingCommandBuffersInner {
 
 ///|
 fn pending_command_buffers_inner_default() -> PendingCommandBuffersInner {
-  { buffers: [], encoders: [], map_read_encoders: [], map_read_futures: [] }
+  { buffers: [], encoders: [], map_read_encoders: [], map_read_futures: [], }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub struct PendingCommandBuffers {
 
 ///|
 pub fn PendingCommandBuffers::PendingCommandBuffers() -> PendingCommandBuffers {
-  { inner: WgpuWrapper::new(pending_command_buffers_inner_default()) }
+  { inner: WgpuWrapper::new(pending_command_buffers_inner_default()), }
 }
 
 ///|

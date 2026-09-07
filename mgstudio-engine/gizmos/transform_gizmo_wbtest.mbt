@@ -110,9 +110,9 @@ test "transform gizmo scale mode always uses local space" {
   // Bevy's `effective_space` overrides the setting for Scale.
   let settings = TransformGizmoSettings::TransformGizmoSettings()
   debug_inspect(effective_space(settings) is World, content="true")
-  let scaling = { ..settings, mode: Scale, space: World }
+  let scaling = { ..settings, mode: Scale, space: World, }
   debug_inspect(effective_space(scaling) is Local, content="true")
-  let rotating = { ..settings, mode: Rotate, space: Local }
+  let rotating = { ..settings, mode: Rotate, space: Local, }
   debug_inspect(effective_space(rotating) is Local, content="true")
 }
 

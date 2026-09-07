@@ -21,7 +21,7 @@ pub struct Capsule2d {
 
 ///|
 pub fn Capsule2d::new(radius : Float, length : Float) -> Capsule2d {
-  { radius, half_length: length / 2.0F, segments: 16 }
+  { radius, half_length: length / 2.0F, segments: 16, }
 }
 
 ///|
@@ -41,17 +41,17 @@ pub struct Rectangle {
 
 ///|
 pub fn Rectangle::new(width : Float, height : Float) -> Rectangle {
-  { half_size: Vec2::new(width / 2.0F, height / 2.0F) }
+  { half_size: Vec2::new(width / 2.0F, height / 2.0F), }
 }
 
 ///|
 pub fn Rectangle::from_size(size : Vec2) -> Rectangle {
-  { half_size: Vec2::new(size.x / 2.0F, size.y / 2.0F) }
+  { half_size: Vec2::new(size.x / 2.0F, size.y / 2.0F), }
 }
 
 ///|
 pub fn Rectangle::Rectangle() -> Rectangle {
-  { half_size: Vec2::new(0.5F, 0.5F) }
+  { half_size: Vec2::new(0.5F, 0.5F), }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub struct Circle {
 
 ///|
 pub fn Circle::new(radius : Float) -> Circle {
-  { radius, vertices: 32 }
+  { radius, vertices: 32, }
 }
 
 ///|
@@ -88,12 +88,12 @@ pub struct Arc2d {
 
 ///|
 pub fn Arc2d::new(radius : Float, half_angle : Float) -> Arc2d {
-  { radius, half_angle }
+  { radius, half_angle, }
 }
 
 ///|
 pub fn Arc2d::from_radians(radius : Float, angle : Float) -> Arc2d {
-  { radius, half_angle: angle / 2.0F }
+  { radius, half_angle: angle / 2.0F, }
 }
 
 ///|
@@ -103,7 +103,7 @@ pub fn Arc2d::from_degrees(radius : Float, angle : Float) -> Arc2d {
 
 ///|
 pub fn Arc2d::from_turns(radius : Float, fraction : Float) -> Arc2d {
-  { radius, half_angle: fraction * pi() }
+  { radius, half_angle: fraction * pi(), }
 }
 
 ///|
@@ -149,7 +149,7 @@ pub struct Ellipse {
 
 ///|
 pub fn Ellipse::new(half_width : Float, half_height : Float) -> Ellipse {
-  { half_size: Vec2::new(half_width, half_height), vertices: 32 }
+  { half_size: Vec2::new(half_width, half_height), vertices: 32, }
 }
 
 ///|
@@ -171,7 +171,7 @@ pub struct Annulus {
 
 ///|
 pub fn Annulus::new(inner_radius : Float, outer_radius : Float) -> Annulus {
-  { inner_radius, outer_radius, vertices: 48 }
+  { inner_radius, outer_radius, vertices: 48, }
 }
 
 ///|
@@ -192,7 +192,7 @@ pub struct Line2d {
 ///|
 pub fn Line2d::new(direction : Vec2) -> Line2d {
   let safe_direction = Dir2::new(direction) catch { _ => Dir2::x() }
-  { direction: safe_direction }
+  { direction: safe_direction, }
 }
 
 ///|
@@ -208,7 +208,7 @@ pub struct Plane2d {
 ///|
 pub fn Plane2d::new(normal : Vec2) -> Plane2d {
   let safe_normal = Dir2::new(normal) catch { _ => Dir2::y() }
-  { normal: safe_normal }
+  { normal: safe_normal, }
 }
 
 ///|
@@ -223,7 +223,7 @@ pub struct Rhombus {
 
 ///|
 pub fn Rhombus::new(width : Float, height : Float) -> Rhombus {
-  { half_diagonal: Vec2::new(width / 2.0F, height / 2.0F) }
+  { half_diagonal: Vec2::new(width / 2.0F, height / 2.0F), }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub struct RegularPolygon {
 
 ///|
 pub fn RegularPolygon::new(radius : Float, sides : Int) -> RegularPolygon {
-  { radius, sides }
+  { radius, sides, }
 }
 
 ///|
@@ -256,7 +256,7 @@ pub struct Triangle2d {
 
 ///|
 pub fn Triangle2d::new(a : Vec2, b : Vec2, c : Vec2) -> Triangle2d {
-  { a, b, c }
+  { a, b, c, }
 }
 
 ///|
@@ -277,7 +277,7 @@ pub struct Segment2d {
 
 ///|
 pub fn Segment2d::new(start : Vec2, end : Vec2) -> Segment2d {
-  { start, end, half_thickness: 2.5F }
+  { start, end, half_thickness: 2.5F, }
 }
 
 ///|
@@ -296,7 +296,7 @@ pub struct Polyline2d {
 
 ///|
 pub fn Polyline2d::new(points : Array[Vec2]) -> Polyline2d {
-  { points, half_thickness: 2.5F }
+  { points, half_thickness: 2.5F, }
 }
 
 ///|
@@ -345,7 +345,7 @@ pub fn CircularSector::new(
   radius : Float,
   half_angle : Float,
 ) -> CircularSector {
-  { radius, half_angle, vertices: 32, uv_mode: Mask(0.0F) }
+  { radius, half_angle, vertices: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
@@ -408,7 +408,7 @@ pub fn CircularSegment::new(
   radius : Float,
   half_angle : Float,
 ) -> CircularSegment {
-  { radius, half_angle, vertices: 32, uv_mode: Mask(0.0F) }
+  { radius, half_angle, vertices: 32, uv_mode: Mask(0.0F), }
 }
 
 ///|
@@ -466,5 +466,14 @@ pub struct Ring[P] {
 
 ///|
 pub fn[P] Ring::new(outer_shape : P, inner_shape : P) -> Ring[P] {
-  { outer_shape, inner_shape }
+  { outer_shape, inner_shape, }
 }
+
+///|
+pub extend CircularMeshUvMode with @json.FromJson::{from_json}
+
+///|
+pub extend CircularMeshUvMode with Eq::{not_equal, equal}
+
+///|
+pub extend CircularMeshUvMode with ToJson::{to_json}

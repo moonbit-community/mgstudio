@@ -25,7 +25,7 @@ pub struct ErasedRenderAssetDiagnosticPlugin {
 
 ///|
 pub fn ErasedRenderAssetDiagnosticPlugin::ErasedRenderAssetDiagnosticPlugin() -> ErasedRenderAssetDiagnosticPlugin {
-  { suffix: " assets" }
+  { suffix: " assets", }
 }
 
 ///|
@@ -123,4 +123,19 @@ pub fn erased_render_asset_diagnostic_plugin_with(
     )
   }
   next.add_post_update_system(erased_render_asset_diagnostic_sample_system)
+}
+
+///|
+pub extend ErasedRenderAssetDiagnosticPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ErasedRenderAssetDiagnosticState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

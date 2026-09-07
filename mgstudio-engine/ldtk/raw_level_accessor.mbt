@@ -131,3 +131,6 @@ pub fn[A : RawLevelAccessor] get_raw_level_at_indices(
       }
   }
 }
+
+///|
+pub extend LdtkJson with RawLevelAccessor::{root_levels, worlds}

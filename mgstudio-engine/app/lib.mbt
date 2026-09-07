@@ -131,7 +131,7 @@ fn[W] plugin_group_entry_new(
   finish? : PluginFn[W] = plugin_group_finish_default,
   cleanup? : PluginFn[W] = plugin_group_cleanup_default,
 ) -> PluginGroupEntry[W] {
-  { id, plugin, is_unique, ready, finish, cleanup, enabled: true }
+  { id, plugin, is_unique, ready, finish, cleanup, enabled: true, }
 }
 
 ///|
@@ -157,7 +157,7 @@ pub fn[W] PluginGroupBuilder::start() -> PluginGroupBuilder[W] {
 pub fn[W] PluginGroupBuilder::start_named(
   group_name : String,
 ) -> PluginGroupBuilder[W] {
-  { group_name, plugins: [] }
+  { group_name, plugins: [], }
 }
 
 ///|
@@ -474,7 +474,7 @@ pub impl Plugin for PluginGroupBuilder[@ecs.World] with fn build(self, app) {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoopPluginGroup::NoopPluginGroup() -> NoopPluginGroup {
-  NoopPluginGroup::{  }
+  NoopPluginGroup::{ }
 }
 
 ///|
@@ -592,7 +592,7 @@ pub fn[W, S] stateful_run_condition(
   init_state : S,
   cond : (W, RunConditionState[S]) -> Bool,
 ) -> RunConditionConfig[W] {
-  let cell = RunConditionStateCell::{ value: init_state }
+  let cell = RunConditionStateCell::{ value: init_state, }
   let state = RunConditionState::{ cell, }
   {
     condition: fn(world : W) { cond(world, state) },
@@ -700,14 +700,14 @@ pub fn[P] SystemParamState::new(
   get_param : () -> P raise,
   store_param : (P) -> Unit,
 ) -> SystemParamState[P] {
-  { get_param, store_param }
+  { get_param, store_param, }
 }
 
 ///|
 pub fn[P] SystemParamState::stateless(
   get_param : () -> P raise,
 ) -> SystemParamState[P] {
-  { get_param, store_param: fn(_value : P) { () } }
+  { get_param, store_param: fn(_value : P) { () }, }
 }
 
 ///|
@@ -730,7 +730,7 @@ priv struct SystemParamStateSlot[P] {
 
 ///|
 fn[P] system_param_state_slot_new() -> SystemParamStateSlot[P] {
-  { state: None }
+  { state: None, }
 }
 
 ///|
@@ -1034,7 +1034,7 @@ pub struct OutputSystemConfig[W, O] {
 
 ///|
 pub fn[W, O] system_output(system : (W) -> O) -> OutputSystemConfig[W, O] {
-  { system: fn(world : W) { Some(system(world)) }, access_factory: None }
+  { system: fn(world : W) { Some(system(world)) }, access_factory: None, }
 }
 
 ///|
@@ -1082,7 +1082,7 @@ pub fn[W, O] OutputSystemConfig::pipe(
   system_config_with_access(
     fn(world : W) {
       guard (self.system)(world) is Some(output) else { return }
-      handler({ value: output })
+      handler({ value: output, })
     },
     fn(world : @ecs.World) { self.output_system_base_access(world) },
   )
@@ -1101,7 +1101,7 @@ pub fn[W, O, P : SystemParam] OutputSystemConfig::pipe_param(
       let param_state = state.get_or_init(current_world)
       let param_opt : P? = system_param_get_or_record(param_state)
       guard param_opt is Some(param) else { return }
-      handler({ value: output }, param)
+      handler({ value: output, }, param)
       P::store(param, param_state)
     },
     fn(world : @ecs.World) {
@@ -2756,7 +2756,7 @@ pub fn[W] SystemConfig::named(
   self : SystemConfig[W],
   name : String,
 ) -> SystemConfig[W] {
-  { ..self, name: Some(name) }
+  { ..self, name: Some(name), }
 }
 
 ///|
@@ -2764,7 +2764,7 @@ pub fn[W] SystemConfig::handle_error_with(
   self : SystemConfig[W],
   handler : ErrorHandler,
 ) -> SystemConfig[W] {
-  { ..self, error_handler: Some(handler) }
+  { ..self, error_handler: Some(handler), }
 }
 
 ///|
@@ -2802,7 +2802,7 @@ pub fn[W, S] SystemConfig::run_if_stateful(
 pub fn[W] SystemConfig::chain_ignore_deferred(
   self : SystemConfig[W],
 ) -> SystemConfig[W] {
-  { ..self, chain_ignore_deferred: true }
+  { ..self, chain_ignore_deferred: true, }
 }
 
 ///|
@@ -2817,7 +2817,7 @@ pub fn[W] SystemConfig::in_set(
     Some(current) => Some(current)
     None => Some(set)
   }
-  { ..self, set: primary_set }
+  { ..self, set: primary_set, }
 }
 
 ///|
@@ -4829,5 +4829,47 @@ pub fn App::run(self : App[@ecs.World]) -> Unit {
 
 ///|
 pub fn[W] App::set_runner(self : App[W], builder : RunnerBuilder[W]) -> App[W] {
-  { ..self, runner_builder: Some(builder) }
+  { ..self, runner_builder: Some(builder), }
 }
+
+///|
+pub extend AppLabel with Debug::{to_repr}
+
+///|
+pub extend AppLabel with Eq::{not_equal, equal}
+
+///|
+pub extend ExecutorKind with Debug::{to_repr}
+
+///|
+pub extend ExecutorKind with Eq::{not_equal, equal}
+
+///|
+pub extend NoopPluginGroup with Plugin::{ready, finish, cleanup, is_unique}
+
+///|
+pub extend NoopPluginGroup with PluginGroup::{name, build}
+
+///|
+pub extend PluginGroupBuilder with Plugin::{ready, finish, cleanup, is_unique}
+
+///|
+pub extend PluginGroupBuilder with PluginGroup::{name, build}
+
+///|
+pub extend PluginsState with Debug::{to_repr}
+
+///|
+pub extend PluginsState with Eq::{not_equal, equal}
+
+///|
+pub extend Res with SystemParam::{init_state, access, store}
+
+///|
+pub extend ResMut with SystemParam::{init_state, access, store}
+
+///|
+pub extend ScheduleStage with Debug::{to_repr}
+
+///|
+pub extend ScheduleStage with Eq::{not_equal, equal}

@@ -1004,7 +1004,7 @@ pub fn physics2d_writeback_system(world : @ecs.World) -> Unit {
     }
     let linvel = rapier_vec2_to_mg(body.linvel())
     let angvel = body.angvel()
-    let next_vel = Velocity2d::{ linvel, angvel }
+    let next_vel = Velocity2d::{ linvel, angvel, }
     if (try! ecs_world.contains_by_key(entity, ecs_key_velocity2d)) {
       try! (ecs_world.replace(entity, ecs_key_velocity2d, next_vel) |> ignore)
     } else {

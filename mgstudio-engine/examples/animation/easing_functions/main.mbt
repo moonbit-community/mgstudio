@@ -436,7 +436,7 @@ fn easing_rows() -> Array[Array[EaseSpec]] {
 
 ///|
 fn ease_spec(function : @math.EaseFunction, label : String) -> EaseSpec {
-  { function, label }
+  { function, label, }
 }
 
 ///|

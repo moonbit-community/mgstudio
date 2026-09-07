@@ -16,13 +16,18 @@ pub struct OrthographicProjection {
   scale : Float
 } derive(ToJson, @json.FromJson)
 pub fn OrthographicProjection::default_2d() -> Self
+pub fn OrthographicProjection::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn OrthographicProjection::new(Float) -> Self
+pub fn OrthographicProjection::to_json(Self) -> Json
 pub fn OrthographicProjection::with_scale(Self, Float) -> Self
 
 pub(all) enum Projection {
   Orthographic(OrthographicProjection)
 }
+pub fn Projection::component() -> @ecs.ComponentKey[Self]
+pub fn Projection::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Projection::orthographic_2d() -> Self
+pub fn Projection::to_json(Self) -> Json
 pub impl @ecs.Component for Projection
 pub impl ToJson for Projection
 pub impl @json.FromJson for Projection
@@ -30,4 +35,3 @@ pub impl @json.FromJson for Projection
 // Type aliases
 
 // Traits
-

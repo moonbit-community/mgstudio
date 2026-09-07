@@ -27,7 +27,7 @@ pub struct MotionBlurPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MotionBlurPlugin::MotionBlurPlugin() -> MotionBlurPlugin {
-  MotionBlurPlugin::{  }
+  MotionBlurPlugin::{ }
 }
 
 ///|
@@ -48,12 +48,12 @@ pub struct MotionBlur {
 
 ///|
 pub fn MotionBlur::MotionBlur() -> MotionBlur {
-  { shutter_angle: 0.5F, samples: 1U }
+  { shutter_angle: 0.5F, samples: 1U, }
 }
 
 ///|
 pub fn MotionBlur::new(shutter_angle : Float, samples : UInt) -> MotionBlur {
-  { shutter_angle, samples }
+  { shutter_angle, samples, }
 }
 
 ///|
@@ -90,7 +90,7 @@ pub struct MotionBlurUniform {
 
 ///|
 pub fn MotionBlurUniform::MotionBlurUniform() -> MotionBlurUniform {
-  { shutter_angle: 0.5F, samples: 1U }
+  { shutter_angle: 0.5F, samples: 1U, }
 }
 
 ///|
@@ -98,7 +98,7 @@ pub fn MotionBlurUniform::new(
   shutter_angle : Float,
   samples : UInt,
 ) -> MotionBlurUniform {
-  { shutter_angle, samples }
+  { shutter_angle, samples, }
 }
 
 ///|
@@ -628,4 +628,34 @@ pub fn motion_blur_generate_samples(
   settings : MotionBlur,
 ) -> Array[MotionBlurSample] {
   motion_blur_samples(settings)
+}
+
+///|
+pub extend MotionBlur with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MotionBlur with @json.FromJson::{from_json}
+
+///|
+pub extend MotionBlur with ToJson::{to_json}
+
+///|
+pub extend MotionBlurPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MotionBlurUniform with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MotionBlurUniforms with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend ViewMotionBlurUniformOffset with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

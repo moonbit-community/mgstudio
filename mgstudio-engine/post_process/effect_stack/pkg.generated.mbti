@@ -2,22 +2,39 @@
 package "Milky2018/mgstudio/post_process/effect_stack"
 
 import {
+  "Milky2018/mgstudio/app",
+  "Milky2018/mgstudio/asset",
   "Milky2018/mgstudio/color",
+  "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
+  "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render/render_resource",
   "moonbitlang/core/json",
 }
 
 // Values
 pub fn chromatic_aberration_sample_offsets(ChromaticAberration) -> Array[Float]
 
+pub fn draw_effect_stack(@ecs.World, @core.Entity, Int, ChromaticAberration?, Vignette?) -> Bool
+
 pub let ecs_key_chromatic_aberration : @ecs.ComponentKey[ChromaticAberration]
 
+pub let ecs_key_post_processing_pipeline_id : @ecs.ComponentKey[PostProcessingPipelineId]
+
 pub let ecs_key_vignette : @ecs.ComponentKey[Vignette]
+
+pub fn effect_stack_begin_prepare(@ecs.World) -> Unit
 
 pub fn effect_stack_build_chromatic_aberration_uniform(ChromaticAberration) -> ChromaticAberrationUniform
 
 pub fn effect_stack_build_vignette_uniform(Vignette) -> VignetteUniform
+
+pub fn effect_stack_finish_prepare(@ecs.World) -> Unit
+
+pub fn effect_stack_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
+
+pub fn prepare_view_effect_stack(@ecs.World, @core.Entity, ChromaticAberration?, Vignette?) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -27,11 +44,16 @@ pub fn vignette_screen_centered(Vignette) -> Bool
 
 // Types and methods
 pub struct ChromaticAberration {
+  color_lut : @asset.Handle[@image.Image]?
   intensity : Float
   max_samples : Int
 } derive(ToJson, @json.FromJson)
 pub fn ChromaticAberration::ChromaticAberration() -> Self
+pub fn ChromaticAberration::component() -> @ecs.ComponentKey[Self]
+pub fn ChromaticAberration::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ChromaticAberration::new(Float, Int) -> Self
+pub fn ChromaticAberration::to_json(Self) -> Json
+pub fn ChromaticAberration::with_color_lut(Self, @asset.Handle[@image.Image]?) -> Self
 pub fn ChromaticAberration::with_intensity(Self, Float) -> Self
 pub fn ChromaticAberration::with_max_samples(Self, Int) -> Self
 pub impl @ecs.Component for ChromaticAberration
@@ -40,7 +62,25 @@ pub struct ChromaticAberrationUniform {
   intensity : Float
   inverse_max_samples : Float
 } derive(ToJson, @json.FromJson)
+pub fn ChromaticAberrationUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ChromaticAberrationUniform::from_settings(ChromaticAberration) -> Self
+pub fn ChromaticAberrationUniform::to_json(Self) -> Json
+
+pub struct EffectStackPlugin {
+}
+pub fn EffectStackPlugin::EffectStackPlugin() -> Self
+pub fn EffectStackPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EffectStackPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EffectStackPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn EffectStackPlugin::is_unique(Self) -> Bool
+pub fn EffectStackPlugin::name(Self) -> String
+pub fn EffectStackPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
+pub impl @app.Plugin for EffectStackPlugin
+
+pub struct PostProcessingPipelineId {
+  pipeline_id : @render_resource.CachedRenderPipelineId
+}
+pub fn PostProcessingPipelineId::pipeline_id(Self) -> @render_resource.CachedRenderPipelineId
 
 pub struct Vignette {
   intensity : Float
@@ -52,7 +92,10 @@ pub struct Vignette {
   color : @color.Color
 } derive(ToJson, @json.FromJson)
 pub fn Vignette::Vignette() -> Self
+pub fn Vignette::component() -> @ecs.ComponentKey[Self]
+pub fn Vignette::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Vignette::new(Float, Float, Float, Float) -> Self
+pub fn Vignette::to_json(Self) -> Json
 pub fn Vignette::with_center(Self, @math.Vec2) -> Self
 pub fn Vignette::with_color(Self, @color.Color) -> Self
 pub fn Vignette::with_edge_compensation(Self, Float) -> Self
@@ -71,9 +114,10 @@ pub struct VignetteUniform {
   edge_compensation : Float
   color : @color.Color
 } derive(ToJson, @json.FromJson)
+pub fn VignetteUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn VignetteUniform::from_settings(Vignette) -> Self
+pub fn VignetteUniform::to_json(Self) -> Json
 
 // Type aliases
 
 // Traits
-

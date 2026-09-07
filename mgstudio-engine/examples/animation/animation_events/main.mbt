@@ -81,7 +81,7 @@ pub impl @ecs.TriggerEvent for SetMessage with fn set_observer_entity(
   self,
   entity,
 ) {
-  { observer_entity: Some(entity), value: self.value, palette: self.palette }
+  { observer_entity: Some(entity), value: self.value, palette: self.palette, }
 }
 
 ///|
@@ -96,7 +96,7 @@ pub impl @ecs.TriggerEvent for SetMessage with fn debug_name() {
 
 ///|
 fn SetMessage::new(value : String, palette : MessagePalette) -> SetMessage {
-  { observer_entity: None, value, palette }
+  { observer_entity: None, value, palette, }
 }
 
 ///|
@@ -125,8 +125,8 @@ fn setup(world : @ecs.World) -> Unit {
     .entity_mut(message_entity)
     .insert(
       (
-        MessageText::{  },
-        MessageFade::{ palette: None },
+        MessageText::{ },
+        MessageFade::{ palette: None, },
         @sprite.Text2d::Text2d(),
         @text.TextFont::TextFont().with_font_size(@text.FontSize::Px(119.0F)),
         @text.TextColor::new(message_color(None, 0.0F)),

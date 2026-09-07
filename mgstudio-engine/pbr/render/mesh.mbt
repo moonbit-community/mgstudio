@@ -255,14 +255,14 @@ pub struct Render3dMeshUploadCacheState {
 
 ///|
 pub fn Render3dMeshUploadCacheState::Render3dMeshUploadCacheState() -> Render3dMeshUploadCacheState {
-  { clear_count: 0 }
+  { clear_count: 0, }
 }
 
 ///|
 pub fn render3d_mesh_upload_cache_state_after_clear(
   state : Render3dMeshUploadCacheState,
 ) -> Render3dMeshUploadCacheState {
-  { clear_count: state.clear_count + 1 }
+  { clear_count: state.clear_count + 1, }
 }
 
 ///|
@@ -1066,4 +1066,9 @@ pub fn render3d_draw_mesh_instanced(
     wireframe_pulled_vertex_count~,
     wireframe_indirect_batch_set_count_offset~,
   )
+}
+
+///|
+pub extend Render3dMeshRuntimeState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

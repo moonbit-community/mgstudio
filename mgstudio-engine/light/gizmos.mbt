@@ -117,7 +117,7 @@ pub struct ShowLightGizmo {
 
 ///|
 pub fn ShowLightGizmo::ShowLightGizmo() -> ShowLightGizmo {
-  { color: None }
+  { color: None, }
 }
 
 ///|
@@ -521,3 +521,36 @@ pub fn draw_all_light_gizmos(
     _ => ()
   }
 }
+
+///|
+pub extend LightGizmoColor with @json.FromJson::{from_json}
+
+///|
+pub extend LightGizmoColor with ToJson::{to_json}
+
+///|
+pub extend LightGizmoConfigGroup with @Milky2018/mgstudio/gizmos.GizmoConfigGroup::{
+  gizmo_storage_resource_key,
+  gizmo_config_group_cell_ref,
+  new_gizmo_config_group_cell,
+  gizmo_config_group_debug_name,
+  gizmo_config_group_marker,
+}
+
+///|
+pub extend LightGizmoConfigGroup with @json.FromJson::{from_json}
+
+///|
+pub extend LightGizmoConfigGroup with Default::{default}
+
+///|
+pub extend LightGizmoConfigGroup with ToJson::{to_json}
+
+///|
+pub extend ShowLightGizmo with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ShowLightGizmo with @json.FromJson::{from_json}
+
+///|
+pub extend ShowLightGizmo with ToJson::{to_json}

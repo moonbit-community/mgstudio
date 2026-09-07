@@ -26,22 +26,22 @@ pub struct RigidBody2d {
 
 ///|
 pub fn RigidBody2d::dynamic() -> RigidBody2d {
-  { body_type: Dynamic }
+  { body_type: Dynamic, }
 }
 
 ///|
 pub fn RigidBody2d::fixed() -> RigidBody2d {
-  { body_type: Fixed }
+  { body_type: Fixed, }
 }
 
 ///|
 pub fn RigidBody2d::kinematic_position_based() -> RigidBody2d {
-  { body_type: KinematicPositionBased }
+  { body_type: KinematicPositionBased, }
 }
 
 ///|
 pub fn RigidBody2d::kinematic_velocity_based() -> RigidBody2d {
-  { body_type: KinematicVelocityBased }
+  { body_type: KinematicVelocityBased, }
 }
 
 ///|
@@ -143,7 +143,7 @@ pub struct Collider2d {
 
 ///|
 pub fn Collider2d::new(shape : ColliderShape2d) -> Collider2d {
-  { shape, sensor: false }
+  { shape, sensor: false, }
 }
 
 ///|
@@ -177,12 +177,12 @@ pub struct Velocity2d {
 
 ///|
 pub fn Velocity2d::zero() -> Velocity2d {
-  { linvel: @math.Vec2::new(0.0F, 0.0F), angvel: 0.0F }
+  { linvel: @math.Vec2::new(0.0F, 0.0F), angvel: 0.0F, }
 }
 
 ///|
 pub fn Velocity2d::new(linvel : @math.Vec2, angvel : Float) -> Velocity2d {
-  { linvel, angvel }
+  { linvel, angvel, }
 }
 
 ///|
@@ -193,7 +193,7 @@ pub struct Damping2d {
 
 ///|
 pub fn Damping2d::new(linear : Float, angular : Float) -> Damping2d {
-  { linear, angular }
+  { linear, angular, }
 }
 
 ///|
@@ -217,12 +217,12 @@ pub fn LockedAxes2d::new(
   lock_translations : Bool,
   lock_rotations : Bool,
 ) -> LockedAxes2d {
-  { lock_translations, lock_rotations }
+  { lock_translations, lock_rotations, }
 }
 
 ///|
 pub fn LockedAxes2d::locked() -> LockedAxes2d {
-  { lock_translations: true, lock_rotations: true }
+  { lock_translations: true, lock_rotations: true, }
 }
 
 ///|
@@ -233,12 +233,12 @@ pub struct Ccd2d {
 
 ///|
 pub fn Ccd2d::enabled() -> Ccd2d {
-  { enabled: true, soft_prediction: 0.0F }
+  { enabled: true, soft_prediction: 0.0F, }
 }
 
 ///|
 pub fn Ccd2d::new(enabled : Bool, soft_prediction : Float) -> Ccd2d {
-  { enabled, soft_prediction }
+  { enabled, soft_prediction, }
 }
 
 ///|
@@ -269,7 +269,7 @@ pub struct ExternalForce2d {
 
 ///|
 pub fn ExternalForce2d::zero() -> ExternalForce2d {
-  { force: @math.Vec2::new(0.0F, 0.0F), torque: 0.0F }
+  { force: @math.Vec2::new(0.0F, 0.0F), torque: 0.0F, }
 }
 
 ///|
@@ -277,7 +277,7 @@ pub fn ExternalForce2d::new(
   force : @math.Vec2,
   torque : Float,
 ) -> ExternalForce2d {
-  { force, torque }
+  { force, torque, }
 }
 
 ///|
@@ -288,7 +288,7 @@ pub struct ExternalImpulse2d {
 
 ///|
 pub fn ExternalImpulse2d::zero() -> ExternalImpulse2d {
-  { impulse: @math.Vec2::new(0.0F, 0.0F), torque_impulse: 0.0F }
+  { impulse: @math.Vec2::new(0.0F, 0.0F), torque_impulse: 0.0F, }
 }
 
 ///|
@@ -296,7 +296,7 @@ pub fn ExternalImpulse2d::new(
   impulse : @math.Vec2,
   torque_impulse : Float,
 ) -> ExternalImpulse2d {
-  { impulse, torque_impulse }
+  { impulse, torque_impulse, }
 }
 
 ///|
@@ -378,7 +378,7 @@ pub fn CollisionGroups2d::new(
   filter : Int,
   test_mode : @dynamics.InteractionTestMode,
 ) -> CollisionGroups2d {
-  { memberships, filter, test_mode }
+  { memberships, filter, test_mode, }
 }
 
 ///|
@@ -394,7 +394,7 @@ pub fn SolverGroups2d::new(
   filter : Int,
   test_mode : @dynamics.InteractionTestMode,
 ) -> SolverGroups2d {
-  { memberships, filter, test_mode }
+  { memberships, filter, test_mode, }
 }
 
 ///|
@@ -410,7 +410,7 @@ pub fn ColliderEnabled2d::new(enabled : Bool) -> ColliderEnabled2d {
 
 ///|
 pub fn ColliderEnabled2d::disabled() -> ColliderEnabled2d {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -485,7 +485,7 @@ pub fn RigidBodyEnabled2d::new(enabled : Bool) -> RigidBodyEnabled2d {
 
 ///|
 pub fn RigidBodyEnabled2d::disabled() -> RigidBodyEnabled2d {
-  { enabled: false }
+  { enabled: false, }
 }
 
 ///|
@@ -498,14 +498,14 @@ pub struct AdditionalMassProperties2d {
 pub fn AdditionalMassProperties2d::mass(
   mass : Float,
 ) -> AdditionalMassProperties2d {
-  { props: @dynamics.RigidBodyAdditionalMassProps::mass(mass) }
+  { props: @dynamics.RigidBodyAdditionalMassProps::mass(mass), }
 }
 
 ///|
 pub fn AdditionalMassProperties2d::mass_properties(
   props : @rapier_core.MassProperties,
 ) -> AdditionalMassProperties2d {
-  { props: @dynamics.RigidBodyAdditionalMassProps::mass_properties(props) }
+  { props: @dynamics.RigidBodyAdditionalMassProps::mass_properties(props), }
 }
 
 ///|
@@ -584,7 +584,7 @@ pub fn Physics2dConfig::with_physics_pipeline_active(
   self : Physics2dConfig,
   active : Bool,
 ) -> Physics2dConfig {
-  { ..self, physics_pipeline_active: active }
+  { ..self, physics_pipeline_active: active, }
 }
 
 ///|

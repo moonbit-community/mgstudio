@@ -83,7 +83,7 @@ pub struct OnTransition[S] {
 
 ///|
 pub fn[S] OnTransition::new(exited : S, entered : S) -> OnTransition[S] {
-  { exited, entered }
+  { exited, entered, }
 }
 
 ///|
@@ -237,7 +237,7 @@ fn register_state_transition_hook(
   config : SystemConfig[@ecs.World],
   matches : (@ecs.World) -> Bool,
 ) -> Unit {
-  hooks.push({ key, config, matches })
+  hooks.push({ key, config, matches, })
 }
 
 ///|
@@ -482,7 +482,7 @@ fn[S : States] internal_apply_state_transition(
             return
           }
           world.insert_resource(current_key, State::new(entered))
-          world.insert_resource(previous_key, { value: exited })
+          world.insert_resource(previous_key, { value: exited, })
           let event = StateTransitionEvent::{
             exited: Some(exited),
             entered: Some(entered),
@@ -506,7 +506,7 @@ fn[S : States] internal_apply_state_transition(
         Some(current) => {
           let exited = current.get()
           ignore(world.drop_resource(current_key))
-          world.insert_resource(previous_key, { value: exited })
+          world.insert_resource(previous_key, { value: exited, })
           let event = StateTransitionEvent::{
             exited: Some(exited),
             entered: None,
@@ -538,3 +538,27 @@ fn[S : States] apply_state_transition(world : @ecs.World, state : S) -> Unit {
     allow_same_state_transitions,
   )
 }
+
+///|
+pub extend OnEnter with Debug::{to_repr}
+
+///|
+pub extend OnEnter with Eq::{not_equal, equal}
+
+///|
+pub extend OnExit with Debug::{to_repr}
+
+///|
+pub extend OnExit with Eq::{not_equal, equal}
+
+///|
+pub extend OnTransition with Debug::{to_repr}
+
+///|
+pub extend OnTransition with Eq::{not_equal, equal}
+
+///|
+pub extend StateTransitionSystems with Debug::{to_repr}
+
+///|
+pub extend StateTransitionSystems with Eq::{not_equal, equal}

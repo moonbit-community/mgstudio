@@ -42,4 +42,3 @@ pub fn UiRootNodes::new(@ecs.World) -> Self
 pub using @ui {type GhostNode}
 
 // Traits
-

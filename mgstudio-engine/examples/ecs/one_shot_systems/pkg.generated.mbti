@@ -28,4 +28,3 @@ pub impl @ecs.Component for Triggered
 // Type aliases
 
 // Traits
-

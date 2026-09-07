@@ -31,7 +31,7 @@ pub fn[T] Curve::new(
   domain : Interval,
   sample_unchecked : (Float) -> T,
 ) -> Curve[T] {
-  { domain_: domain, sample_unchecked_fn: sample_unchecked }
+  { domain_: domain, sample_unchecked_fn: sample_unchecked, }
 }
 
 ///|

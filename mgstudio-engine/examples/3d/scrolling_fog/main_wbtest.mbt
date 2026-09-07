@@ -488,7 +488,7 @@ test "scrolling_fog: runtime volumetric fog pass receives directional shadow res
         )) {
         Some(pipelines) =>
           view_pipeline_ids_valid.val = view_pipeline_ids_valid.val ||
-            (pipelines.textureless > 0 && pipelines.textured > 0)
+            (pipelines.textureless.id() > 0UL && pipelines.textured.id() > 0UL)
         None => ()
       }
     },

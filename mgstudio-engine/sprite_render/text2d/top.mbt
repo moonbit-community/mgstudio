@@ -135,7 +135,7 @@ priv struct OverlaySpriteSliceBatchBounds {
 
 ///|
 fn OverlaySpriteSliceBatchBounds::OverlaySpriteSliceBatchBounds() -> OverlaySpriteSliceBatchBounds {
-  { has_bounds: false, min_x: 0.0F, min_y: 0.0F, max_x: 0.0F, max_y: 0.0F }
+  { has_bounds: false, min_x: 0.0F, min_y: 0.0F, max_x: 0.0F, max_y: 0.0F, }
 }
 
 ///|
@@ -1132,9 +1132,7 @@ pub fn text_render_system(world : @ecs.World) -> Unit {
     ui_overlay_sprites.length() +
     scene_overlay_sprite_slices_batches.length() +
     ui_overlay_sprite_slices_batches.length()
-  resources.diagnostic_render_cpu_ms = (
-      @time.host_time_now() - render_start
-    ) *
+  resources.diagnostic_render_cpu_ms = (@time.host_time_now() - render_start) *
     1000.0F
 }
 
@@ -1295,7 +1293,7 @@ pub struct Text2dRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Text2dRenderPlugin::Text2dRenderPlugin() -> Text2dRenderPlugin {
-  Text2dRenderPlugin::{  }
+  Text2dRenderPlugin::{ }
 }
 
 ///|
@@ -1306,4 +1304,14 @@ pub impl @app.Plugin for Text2dRenderPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for Text2dRenderPlugin with fn build(_self, app) {
   text2d_render_plugin(app)
+}
+
+///|
+pub extend Text2dRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -21,7 +21,7 @@ pub struct FontLoader {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FontLoader::FontLoader() -> FontLoader {
-  FontLoader::{  }
+  FontLoader::{ }
 }
 
 ///|
@@ -44,3 +44,9 @@ pub fn font_loader_error_io(message : String) -> FontLoaderError {
 pub fn font_loader_extensions() -> Array[String] {
   ["ttf", "otf"]
 }
+
+///|
+pub extend FontLoaderError with Debug::{to_repr}
+
+///|
+pub extend FontLoaderError with Eq::{not_equal, equal}

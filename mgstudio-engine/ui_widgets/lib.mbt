@@ -134,7 +134,7 @@ pub impl[T : ValueChangeValue] @ecs.TriggerEvent for ValueChange[T] with fn set_
   self,
   entity,
 ) {
-  { source: entity, value: self.value }
+  { source: entity, value: self.value, }
 }
 
 ///|
@@ -179,7 +179,7 @@ pub struct PopoverWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PopoverWidgetPlugin::PopoverWidgetPlugin() -> PopoverWidgetPlugin {
-  PopoverWidgetPlugin::{  }
+  PopoverWidgetPlugin::{ }
 }
 
 ///|
@@ -198,7 +198,7 @@ pub struct ButtonWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ButtonWidgetPlugin::ButtonWidgetPlugin() -> ButtonWidgetPlugin {
-  ButtonWidgetPlugin::{  }
+  ButtonWidgetPlugin::{ }
 }
 
 ///|
@@ -217,7 +217,7 @@ pub struct CheckboxWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CheckboxWidgetPlugin::CheckboxWidgetPlugin() -> CheckboxWidgetPlugin {
-  CheckboxWidgetPlugin::{  }
+  CheckboxWidgetPlugin::{ }
 }
 
 ///|
@@ -236,7 +236,7 @@ pub struct MenuWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MenuWidgetPlugin::MenuWidgetPlugin() -> MenuWidgetPlugin {
-  MenuWidgetPlugin::{  }
+  MenuWidgetPlugin::{ }
 }
 
 ///|
@@ -255,7 +255,7 @@ pub struct RadioGroupWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn RadioGroupWidgetPlugin::RadioGroupWidgetPlugin() -> RadioGroupWidgetPlugin {
-  RadioGroupWidgetPlugin::{  }
+  RadioGroupWidgetPlugin::{ }
 }
 
 ///|
@@ -274,7 +274,7 @@ pub struct ScrollbarWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ScrollbarWidgetPlugin::ScrollbarWidgetPlugin() -> ScrollbarWidgetPlugin {
-  ScrollbarWidgetPlugin::{  }
+  ScrollbarWidgetPlugin::{ }
 }
 
 ///|
@@ -293,7 +293,7 @@ pub struct SliderWidgetPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SliderWidgetPlugin::SliderWidgetPlugin() -> SliderWidgetPlugin {
-  SliderWidgetPlugin::{  }
+  SliderWidgetPlugin::{ }
 }
 
 ///|
@@ -312,7 +312,7 @@ pub struct UiWidgetsPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UiWidgetsPlugins::UiWidgetsPlugins() -> UiWidgetsPlugins {
-  UiWidgetsPlugins::{  }
+  UiWidgetsPlugins::{ }
 }
 
 ///|
@@ -363,7 +363,121 @@ pub fn ui_widgets_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   } else {
     app
     .world()
-    .insert_resource(ui_widgets_plugin_marker_key, UiWidgetsPluginMarker::{  })
+    .insert_resource(ui_widgets_plugin_marker_key, UiWidgetsPluginMarker::{ })
     @ui.ui_plugin(app).add_plugins(ui_widgets_plugins())
   }
 }
+
+///|
+pub extend Activate with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend Activate with @json.FromJson::{from_json}
+
+///|
+pub extend Activate with ToJson::{to_json}
+
+///|
+pub extend ButtonWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend CheckboxWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MenuWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PopoverWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend RadioGroupWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ScrollbarWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend SliderWidgetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend UiWidgetsPluginMarker with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend UiWidgetsPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ValueChange with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend ValueChange with @json.FromJson::{from_json}
+
+///|
+pub extend ValueChange with ToJson::{to_json}

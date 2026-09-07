@@ -469,3 +469,78 @@ fn primitives_absf(value : Float) -> Float {
     value
   }
 }
+
+///|
+pub extend Annulus with Measured2d::{perimeter, area}
+
+///|
+pub extend Capsule3d with Measured3d::{area, volume}
+
+///|
+pub extend Circle with Measured2d::{perimeter, area}
+
+///|
+pub extend CircularSector with Measured2d::{perimeter, area}
+
+///|
+pub extend CircularSegment with Measured2d::{perimeter, area}
+
+///|
+pub extend Cone with Measured3d::{area, volume}
+
+///|
+pub extend ConicalFrustum with Measured3d::{area, volume}
+
+///|
+pub extend Cuboid with Measured3d::{area, volume}
+
+///|
+pub extend Cylinder with Measured3d::{area, volume}
+
+///|
+pub extend Ellipse with Measured2d::{perimeter, area}
+
+///|
+pub extend Extrusion with Measured3d::{area, volume}
+
+///|
+pub extend Plane3d with Measured2d::{perimeter, area}
+
+///|
+pub extend Rectangle with Measured2d::{perimeter, area}
+
+///|
+pub extend RegularPolygon with Measured2d::{perimeter, area}
+
+///|
+pub extend Rhombus with Measured2d::{perimeter, area}
+
+///|
+pub extend Ring with Measured2d::{perimeter, area}
+
+///|
+pub extend Sphere with Measured3d::{area, volume}
+
+///|
+pub extend Tetrahedron with Measured3d::{area, volume}
+
+///|
+pub extend Torus with Measured3d::{area, volume}
+
+///|
+pub extend Triangle2d with Measured2d::{perimeter, area}
+
+///|
+pub extend Triangle3d with Measured2d::{perimeter, area}
+
+///|
+pub extend WindingOrder with @json.FromJson::{from_json}
+
+///|
+pub extend WindingOrder with Debug::{to_repr}
+
+///|
+pub extend WindingOrder with Eq::{not_equal, equal}
+
+///|
+pub extend WindingOrder with ToJson::{to_json}

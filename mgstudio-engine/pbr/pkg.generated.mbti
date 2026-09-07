@@ -43,6 +43,7 @@ import {
   "moonbitlang/core/hashmap",
   "moonbitlang/core/hashset",
   "moonbitlang/core/json",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -199,6 +200,8 @@ pub fn configure_pbr_render_app_build_flow(@app.SubApp[@ecs.World]) -> @app.SubA
 pub fn configure_pbr_render_light_view_observers(@app.SubApp[@ecs.World]) -> @app.SubApp[@ecs.World]
 
 pub fn configure_pbr_render_startup_systems(@app.SubApp[@ecs.World]) -> @app.SubApp[@ecs.World]
+
+pub fn contact_shadows_gpu_binding_for_view(@ecs.World, @core.Entity) -> @renderer.GpuContactShadowsBinding?
 
 pub fn contact_shadows_plugin_install(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
@@ -844,7 +847,7 @@ pub fn render3d_prepare_fog_system(@ecs.World) -> Unit
 
 pub fn render3d_prepare_meshes_system(@ecs.World) -> Unit
 
-pub fn render3d_prepare_morphs(@ecs.World, @Milky2018/mgstudio/pbr/render.MorphIndices, @Milky2018/mgstudio/pbr/render.MorphUniforms) -> Unit
+pub fn render3d_prepare_morphs(@ecs.World, @ecs.World, @Milky2018/mgstudio/pbr/render.MorphIndices, @Milky2018/mgstudio/pbr/render.MorphUniforms) -> Unit
 
 pub fn render3d_prepare_morphs_system(@ecs.World) -> Unit
 
@@ -942,7 +945,7 @@ pub fn set_wireframe_3d_wide_bind_group_dynamic_offset(Wireframe3d, RenderMeshIn
 
 pub fn set_wireframe_3d_wide_immediates(Wireframe3d, RenderWireframeInstances, RenderWireframeAssets) -> Wireframe3dWideImmediates raise WireframeRenderCommandError
 
-pub fn specialize_wireframe_phase_items(@core.Entity, @Milky2018/mgstudio/render/view/visibility.RenderVisibleEntitiesClass, ViewPendingWireframeQueues, SpecializedWireframePipelineCache, SpecializedWireframeMeshPipelines, RenderWireframeInstances, DirtyWireframeSpecializations, Map[Int, RenderWireframeMaterial], RenderMeshInstances, @Milky2018/mgstudio/render/mesh.RenderMeshAssets, UInt64, @Milky2018/mgstudio/render/view/visibility.RenderVisibilityRanges, @lightmap.RenderLightmaps, Wireframe3dPipeline, MeshPipeline, @render_resource.PipelineCache) -> Unit
+pub fn specialize_wireframe_phase_items(@ecs.World, @core.Entity, @Milky2018/mgstudio/render/view/visibility.RenderVisibleEntitiesClass, ViewPendingWireframeQueues, SpecializedWireframePipelineCache, SpecializedWireframeMeshPipelines, RenderWireframeInstances, DirtyWireframeSpecializations, Map[Int, RenderWireframeMaterial], RenderMeshInstances, @Milky2018/mgstudio/render/mesh.RenderMeshAssets, UInt64, @Milky2018/mgstudio/render/view/visibility.RenderVisibilityRanges, @lightmap.RenderLightmaps, Wireframe3dPipeline, MeshPipeline, @render_resource.PipelineCache) -> Unit
 
 pub fn standard_material_add(@material.StandardMaterial) -> @asset.Handle[@material.StandardMaterial]
 
@@ -1046,11 +1049,13 @@ pub suberror WireframeRenderCommandError {
 pub(all) struct AreaLightLuts {
   image : @asset.Handle[@image.Image]
 }
+pub fn AreaLightLuts::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for AreaLightLuts
 
 pub(all) struct Bluenoise {
   texture : @asset.Handle[@image.Image]
 }
+pub fn Bluenoise::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Bluenoise
 
 pub struct Camera3dBundle {
@@ -1081,6 +1086,7 @@ pub struct Camera3dBundle {
   target : @camera.RenderTarget
   layers : @render_layers.RenderLayers
 }
+pub fn Camera3dBundle::insert_into(Self, @ecs.World, @core.Entity, loc~ : SourceLoc) -> Unit raise @ecs.EcsError
 pub fn Camera3dBundle::new(@camera.Camera, @transform.Transform) -> Self
 pub fn Camera3dBundle::new_with_projection(@camera.Camera, @projection3d.Projection, @transform.Transform) -> Self
 #callsite(autofill(loc))
@@ -1115,6 +1121,9 @@ pub struct CameraDecalConfig3d {
   clustered_requires_deferred_prepass : Bool
 } derive(ToJson, @json.FromJson)
 pub fn CameraDecalConfig3d::CameraDecalConfig3d() -> Self
+pub fn CameraDecalConfig3d::component() -> @ecs.ComponentKey[Self]
+pub fn CameraDecalConfig3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CameraDecalConfig3d::to_json(Self) -> Json
 pub fn CameraDecalConfig3d::with_clustered_requires_deferred_prepass(Self, Bool) -> Self
 pub fn CameraDecalConfig3d::with_mode(Self, DecalRenderMode3d) -> Self
 pub fn CameraDecalConfig3d::with_requires_depth_prepass(Self, Bool) -> Self
@@ -1125,6 +1134,9 @@ pub struct CameraDeferredConfig3d {
   requires_deferred_prepass : Bool
 } derive(ToJson, @json.FromJson)
 pub fn CameraDeferredConfig3d::CameraDeferredConfig3d() -> Self
+pub fn CameraDeferredConfig3d::component() -> @ecs.ComponentKey[Self]
+pub fn CameraDeferredConfig3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CameraDeferredConfig3d::to_json(Self) -> Json
 pub fn CameraDeferredConfig3d::with_mode(Self, CameraDeferredMode3d) -> Self
 pub fn CameraDeferredConfig3d::with_requires_deferred_prepass(Self, Bool) -> Self
 pub impl @ecs.Component for CameraDeferredConfig3d
@@ -1135,6 +1147,11 @@ pub(all) enum CameraDeferredMode3d {
   Deferred
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn CameraDeferredMode3d::default() -> Self
+pub fn CameraDeferredMode3d::equal(Self, Self) -> Bool
+pub fn CameraDeferredMode3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CameraDeferredMode3d::not_equal(Self, Self) -> Bool
+pub fn CameraDeferredMode3d::to_json(Self) -> Json
+pub fn CameraDeferredMode3d::to_repr(Self) -> @debug.Repr
 
 pub struct ClusterConfig3d {
   dimensions_x : Int
@@ -1144,6 +1161,11 @@ pub struct ClusterConfig3d {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn ClusterConfig3d::ClusterConfig3d() -> Self
 pub fn ClusterConfig3d::dimensions(Self) -> (Int, Int, Int)
+pub fn ClusterConfig3d::equal(Self, Self) -> Bool
+pub fn ClusterConfig3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ClusterConfig3d::not_equal(Self, Self) -> Bool
+pub fn ClusterConfig3d::to_json(Self) -> Json
+pub fn ClusterConfig3d::to_repr(Self) -> @debug.Repr
 pub fn ClusterConfig3d::with_dimensions(Self, Int, Int, Int) -> Self
 pub fn ClusterConfig3d::with_dynamic_resizing(Self, Bool) -> Self
 
@@ -1160,6 +1182,7 @@ pub struct ClusterMetadata {
 pub fn ClusterMetadata::ClusterMetadata() -> Self
 pub fn ClusterMetadata::clustered_light_count(Self) -> UInt
 pub fn ClusterMetadata::decal_count(Self) -> UInt
+pub fn ClusterMetadata::equal(Self, Self) -> Bool
 pub fn ClusterMetadata::farthest_z(Self) -> UInt
 pub fn ClusterMetadata::from_gpu_readback(ClusterRasterIndirectDrawParams, UInt, UInt, UInt, UInt, UInt, UInt, UInt) -> Self
 pub fn ClusterMetadata::from_readback_bytes(Bytes) -> Self?
@@ -1167,7 +1190,9 @@ pub fn ClusterMetadata::index_list_capacity(Self) -> UInt
 pub fn ClusterMetadata::indirect_draw_params(Self) -> ClusterRasterIndirectDrawParams
 pub fn ClusterMetadata::irradiance_volume_count(Self) -> UInt
 pub fn ClusterMetadata::new(UInt, UInt, UInt, UInt, UInt, UInt) -> Self
+pub fn ClusterMetadata::not_equal(Self, Self) -> Bool
 pub fn ClusterMetadata::reflection_probe_count(Self) -> UInt
+pub fn ClusterMetadata::to_repr(Self) -> @debug.Repr
 pub fn ClusterMetadata::z_slice_list_capacity(Self) -> UInt
 
 pub struct ClusterOffsetAndCountsPacked3d {
@@ -1175,9 +1200,14 @@ pub struct ClusterOffsetAndCountsPacked3d {
   point_lights : UInt
   spot_lights : UInt
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn ClusterOffsetAndCountsPacked3d::equal(Self, Self) -> Bool
+pub fn ClusterOffsetAndCountsPacked3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ClusterOffsetAndCountsPacked3d::not_equal(Self, Self) -> Bool
 pub fn ClusterOffsetAndCountsPacked3d::offset(Self) -> UInt
 pub fn ClusterOffsetAndCountsPacked3d::point_lights(Self) -> UInt
 pub fn ClusterOffsetAndCountsPacked3d::spot_lights(Self) -> UInt
+pub fn ClusterOffsetAndCountsPacked3d::to_json(Self) -> Json
+pub fn ClusterOffsetAndCountsPacked3d::to_repr(Self) -> @debug.Repr
 
 pub struct ClusterRasterIndirectDrawParams {
   index_count : UInt
@@ -1188,11 +1218,14 @@ pub struct ClusterRasterIndirectDrawParams {
 } derive(Eq, @debug.Debug)
 pub fn ClusterRasterIndirectDrawParams::ClusterRasterIndirectDrawParams() -> Self
 pub fn ClusterRasterIndirectDrawParams::base_vertex(Self) -> UInt
+pub fn ClusterRasterIndirectDrawParams::equal(Self, Self) -> Bool
 pub fn ClusterRasterIndirectDrawParams::first_index(Self) -> UInt
 pub fn ClusterRasterIndirectDrawParams::first_instance(Self) -> UInt
 pub fn ClusterRasterIndirectDrawParams::index_count(Self) -> UInt
 pub fn ClusterRasterIndirectDrawParams::instance_count(Self) -> UInt
 pub fn ClusterRasterIndirectDrawParams::new(UInt, UInt, UInt, UInt, UInt) -> Self
+pub fn ClusterRasterIndirectDrawParams::not_equal(Self, Self) -> Bool
+pub fn ClusterRasterIndirectDrawParams::to_repr(Self) -> @debug.Repr
 
 pub struct ClusterableObjectCounts3d {
   point_lights : UInt
@@ -1202,9 +1235,14 @@ pub struct ClusterableObjectCounts3d {
   decals : UInt
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn ClusterableObjectCounts3d::ClusterableObjectCounts3d() -> Self
+pub fn ClusterableObjectCounts3d::equal(Self, Self) -> Bool
+pub fn ClusterableObjectCounts3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ClusterableObjectCounts3d::new(UInt, UInt, UInt, UInt, UInt) -> Self
+pub fn ClusterableObjectCounts3d::not_equal(Self, Self) -> Bool
 pub fn ClusterableObjectCounts3d::point_lights(Self) -> UInt
 pub fn ClusterableObjectCounts3d::spot_lights(Self) -> UInt
+pub fn ClusterableObjectCounts3d::to_json(Self) -> Json
+pub fn ClusterableObjectCounts3d::to_repr(Self) -> @debug.Repr
 pub fn ClusterableObjectCounts3d::total(Self) -> UInt
 
 pub struct ClusterableObjectZSlice {
@@ -1213,6 +1251,14 @@ pub struct ClusterableObjectZSlice {
   z_slice : UInt
 } derive(Eq, @debug.Debug)
 pub fn ClusterableObjectZSlice::ClusterableObjectZSlice() -> Self
+pub fn ClusterableObjectZSlice::equal(Self, Self) -> Bool
+pub fn ClusterableObjectZSlice::not_equal(Self, Self) -> Bool
+pub fn ClusterableObjectZSlice::to_repr(Self) -> @debug.Repr
+
+pub struct ClusteredLightsGpuState {
+  buffer : @wgpu_mbt.Buffer?
+  capacity : UInt64
+}
 
 pub struct ClusteringAllocationPipeline {
   bind_group_layout : @render_resource.BindGroupLayoutDescriptor
@@ -1220,6 +1266,7 @@ pub struct ClusteringAllocationPipeline {
 }
 pub fn ClusteringAllocationPipeline::ClusteringAllocationPipeline() -> Self
 pub fn ClusteringAllocationPipeline::layout(Self) -> @render_resource.BindGroupLayoutDescriptor
+pub fn ClusteringAllocationPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn ClusteringAllocationPipeline::shader(Self) -> String
 pub fn ClusteringAllocationPipeline::specialize(Self, ClusteringAllocationPipelineKey) -> @render_resource.ComputePipelineDescriptor
 pub impl @app.Resource for ClusteringAllocationPipeline
@@ -1227,9 +1274,12 @@ pub impl @app.Resource for ClusteringAllocationPipeline
 pub struct ClusteringAllocationPipelineKey {
   global_pass : Bool
 } derive(Eq, @debug.Debug)
+pub fn ClusteringAllocationPipelineKey::equal(Self, Self) -> Bool
 pub fn ClusteringAllocationPipelineKey::global_pass(Self) -> Bool
 pub fn ClusteringAllocationPipelineKey::local_pass() -> Self
 pub fn ClusteringAllocationPipelineKey::new_global_pass() -> Self
+pub fn ClusteringAllocationPipelineKey::not_equal(Self, Self) -> Bool
+pub fn ClusteringAllocationPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct ClusteringRasterPipeline {
   bind_group_layout_count_pass : @render_resource.BindGroupLayoutDescriptor
@@ -1239,6 +1289,7 @@ pub struct ClusteringRasterPipeline {
 pub fn ClusteringRasterPipeline::ClusteringRasterPipeline() -> Self
 pub fn ClusteringRasterPipeline::count_pass_layout(Self) -> @render_resource.BindGroupLayoutDescriptor
 pub fn ClusteringRasterPipeline::populate_pass_layout(Self) -> @render_resource.BindGroupLayoutDescriptor
+pub fn ClusteringRasterPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn ClusteringRasterPipeline::shader(Self) -> String
 pub fn ClusteringRasterPipeline::specialize(Self, ClusteringRasterPipelineKey) -> @render_resource.RenderPipelineDescriptor
 pub impl @app.Resource for ClusteringRasterPipeline
@@ -1247,8 +1298,11 @@ pub struct ClusteringRasterPipelineKey {
   populate_pass : Bool
 } derive(Eq, @debug.Debug)
 pub fn ClusteringRasterPipelineKey::count_pass() -> Self
+pub fn ClusteringRasterPipelineKey::equal(Self, Self) -> Bool
 pub fn ClusteringRasterPipelineKey::new_populate_pass() -> Self
+pub fn ClusteringRasterPipelineKey::not_equal(Self, Self) -> Bool
 pub fn ClusteringRasterPipelineKey::populate_pass(Self) -> Bool
+pub fn ClusteringRasterPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct ClusteringZSlicingPipeline {
   bind_group_layout : @render_resource.BindGroupLayoutDescriptor
@@ -1256,6 +1310,7 @@ pub struct ClusteringZSlicingPipeline {
 }
 pub fn ClusteringZSlicingPipeline::ClusteringZSlicingPipeline() -> Self
 pub fn ClusteringZSlicingPipeline::layout(Self) -> @render_resource.BindGroupLayoutDescriptor
+pub fn ClusteringZSlicingPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn ClusteringZSlicingPipeline::shader(Self) -> String
 pub fn ClusteringZSlicingPipeline::specialize(Self) -> @render_resource.ComputePipelineDescriptor
 pub impl @app.Resource for ClusteringZSlicingPipeline
@@ -1266,7 +1321,10 @@ pub struct ContactShadows {
   length : Float
 } derive(ToJson, @json.FromJson)
 pub fn ContactShadows::ContactShadows() -> Self
+pub fn ContactShadows::component() -> @ecs.ComponentKey[Self]
+pub fn ContactShadows::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContactShadows::new(Int, Float, Float) -> Self
+pub fn ContactShadows::to_json(Self) -> Json
 pub fn ContactShadows::with_length(Self, Float) -> Self
 pub fn ContactShadows::with_linear_steps(Self, Int) -> Self
 pub fn ContactShadows::with_thickness(Self, Float) -> Self
@@ -1274,17 +1332,30 @@ pub impl @ecs.Component for ContactShadows
 
 pub struct ContactShadowsBuffer {
   uniforms : Array[ContactShadowsUniform]
+  mut alignment : Int
+  mut gpu_buffer : @wgpu_mbt.Buffer?
+  mut gpu_capacity : UInt64
 }
 pub fn ContactShadowsBuffer::ContactShadowsBuffer() -> Self
 pub fn ContactShadowsBuffer::clear(Self) -> Unit
 pub fn ContactShadowsBuffer::len(Self) -> Int
 pub fn ContactShadowsBuffer::push(Self, ContactShadowsUniform) -> UInt
+pub fn ContactShadowsBuffer::resource() -> @ecs.ResourceKey[Self]
+pub fn ContactShadowsBuffer::set_alignment(Self, UInt) -> Unit
+pub fn ContactShadowsBuffer::stride(Self) -> Int
 pub fn ContactShadowsBuffer::uniform_at(Self, UInt) -> ContactShadowsUniform?
+pub fn ContactShadowsBuffer::write_buffer(Self, @wgpu_mbt.Device, @wgpu_mbt.Queue) -> Unit
 pub impl @app.Resource for ContactShadowsBuffer
 
 pub struct ContactShadowsPlugin {
 }
 pub fn ContactShadowsPlugin::ContactShadowsPlugin() -> Self
+pub fn ContactShadowsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ContactShadowsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ContactShadowsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ContactShadowsPlugin::is_unique(Self) -> Bool
+pub fn ContactShadowsPlugin::name(Self) -> String
+pub fn ContactShadowsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ContactShadowsPlugin
 
 pub struct ContactShadowsUniform {
@@ -1294,10 +1365,12 @@ pub struct ContactShadowsUniform {
 } derive(ToJson, @json.FromJson)
 pub fn ContactShadowsUniform::ContactShadowsUniform() -> Self
 pub fn ContactShadowsUniform::disabled() -> Self
+pub fn ContactShadowsUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ContactShadowsUniform::from_settings(ContactShadows) -> Self
 pub fn ContactShadowsUniform::length(Self) -> Float
 pub fn ContactShadowsUniform::linear_steps(Self) -> UInt
 pub fn ContactShadowsUniform::thickness(Self) -> Float
+pub fn ContactShadowsUniform::to_json(Self) -> Json
 
 pub(all) enum DecalRenderMode3d {
   Disabled
@@ -1306,10 +1379,16 @@ pub(all) enum DecalRenderMode3d {
   ForwardAndClustered
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn DecalRenderMode3d::default() -> Self
+pub fn DecalRenderMode3d::equal(Self, Self) -> Bool
+pub fn DecalRenderMode3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DecalRenderMode3d::not_equal(Self, Self) -> Bool
+pub fn DecalRenderMode3d::to_json(Self) -> Json
+pub fn DecalRenderMode3d::to_repr(Self) -> @debug.Repr
 
 pub(all) struct DfgLut {
   texture : @asset.Handle[@image.Image]
 }
+pub fn DfgLut::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DfgLut
 
 pub struct DirtyWireframeSpecializations {
@@ -1331,6 +1410,7 @@ pub fn DirtyWireframeSpecializations::iter_to_specialize(Self, @core.Entity, @Mi
 pub fn DirtyWireframeSpecializations::must_wipe_specializations_for_view(Self, @core.Entity) -> Bool
 pub fn DirtyWireframeSpecializations::removed_contains(Self, @sync_world.MainEntity) -> Bool
 pub fn DirtyWireframeSpecializations::removed_len(Self) -> Int
+pub fn DirtyWireframeSpecializations::resource() -> @ecs.ResourceKey[Self]
 pub fn DirtyWireframeSpecializations::to_despecialize(Self) -> Array[@sync_world.MainEntity]
 pub fn DirtyWireframeSpecializations::views_len(Self) -> Int
 pub impl @app.Resource for DirtyWireframeSpecializations
@@ -1342,7 +1422,10 @@ pub struct DistanceFog {
   falloff : FogFalloff3d
 } derive(ToJson, @json.FromJson)
 pub fn DistanceFog::DistanceFog() -> Self
+pub fn DistanceFog::component() -> @ecs.ComponentKey[Self]
+pub fn DistanceFog::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn DistanceFog::new(@color.Color, FogFalloff3d) -> Self
+pub fn DistanceFog::to_json(Self) -> Json
 pub fn DistanceFog::with_color(Self, @color.Color) -> Self
 pub fn DistanceFog::with_directional_light_color(Self, @color.Color) -> Self
 pub fn DistanceFog::with_directional_light_exponent(Self, Float) -> Self
@@ -1357,8 +1440,11 @@ pub struct DrawWireframeMeshPulledDirectRange {
 } derive(Eq, @debug.Debug)
 pub fn DrawWireframeMeshPulledDirectRange::batch_end(Self) -> Int
 pub fn DrawWireframeMeshPulledDirectRange::batch_start(Self) -> Int
+pub fn DrawWireframeMeshPulledDirectRange::equal(Self, Self) -> Bool
 pub fn DrawWireframeMeshPulledDirectRange::first_vertex(Self) -> Int
 pub fn DrawWireframeMeshPulledDirectRange::new(Int, Int, Int, Int) -> Self
+pub fn DrawWireframeMeshPulledDirectRange::not_equal(Self, Self) -> Bool
+pub fn DrawWireframeMeshPulledDirectRange::to_repr(Self) -> @debug.Repr
 pub fn DrawWireframeMeshPulledDirectRange::vertex_end(Self) -> Int
 
 pub struct DrawWireframeMeshPulledIndirectPlan {
@@ -1367,9 +1453,12 @@ pub struct DrawWireframeMeshPulledIndirectPlan {
   batch_set_count_offset : Int?
 } derive(Eq, @debug.Debug)
 pub fn DrawWireframeMeshPulledIndirectPlan::batch_set_count_offset(Self) -> Int?
+pub fn DrawWireframeMeshPulledIndirectPlan::equal(Self, Self) -> Bool
 pub fn DrawWireframeMeshPulledIndirectPlan::indirect_parameters_count(Self) -> Int
 pub fn DrawWireframeMeshPulledIndirectPlan::indirect_parameters_offset(Self) -> Int
 pub fn DrawWireframeMeshPulledIndirectPlan::new(Int, Int, batch_set_count_offset? : Int?) -> Self
+pub fn DrawWireframeMeshPulledIndirectPlan::not_equal(Self, Self) -> Bool
+pub fn DrawWireframeMeshPulledIndirectPlan::to_repr(Self) -> @debug.Repr
 
 pub struct EntitiesNeedingSpecialization[M] {
   changed : Array[@core.Entity]
@@ -1381,15 +1470,19 @@ pub fn[M] EntitiesNeedingSpecialization::changed_contains(Self[M], @core.Entity)
 pub fn[M] EntitiesNeedingSpecialization::changed_len(Self[M]) -> Int
 pub fn[M] EntitiesNeedingSpecialization::removed_contains(Self[M], @core.Entity) -> Bool
 pub fn[M] EntitiesNeedingSpecialization::removed_len(Self[M]) -> Int
+pub fn[M : Material] EntitiesNeedingSpecialization::resource() -> @ecs.ResourceKey[Self[M]]
 pub impl[M : Material] @app.Resource for EntitiesNeedingSpecialization[M]
 
 pub struct EntitySpecializationTickPair {
   system_tick : Int64
   material_instances_tick : Int64
 } derive(Eq, @debug.Debug)
+pub fn EntitySpecializationTickPair::equal(Self, Self) -> Bool
 pub fn EntitySpecializationTickPair::material_instances_tick(Self) -> Int64
 pub fn EntitySpecializationTickPair::new(Int64, Int64) -> Self
+pub fn EntitySpecializationTickPair::not_equal(Self, Self) -> Bool
 pub fn EntitySpecializationTickPair::system_tick(Self) -> Int64
+pub fn EntitySpecializationTickPair::to_repr(Self) -> @debug.Repr
 
 pub struct EntitySpecializationTicks {
   entities : Map[UInt64, EntitySpecializationTickPair]
@@ -1407,11 +1500,42 @@ pub struct ExtendedMaterial[B, E] {
   extension : E
 }
 pub fn[B : Default, E : Default] ExtendedMaterial::ExtendedMaterial() -> Self[B, E]
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::alpha_mode(Self[@material.StandardMaterial, E]) -> @material.AlphaMode3d
+pub fn[E : StandardMaterialExtension] ExtendedMaterial::asset_as_image(Self[@material.StandardMaterial, E]) -> @image.Image?
+pub fn[E : StandardMaterialExtension] ExtendedMaterial::asset_debug_name() -> String
+pub fn[E : StandardMaterialExtension] ExtendedMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self[@material.StandardMaterial, E]]
 pub fn[B, E] ExtendedMaterial::base(Self[B, E]) -> B
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::bind_group(Self[@material.StandardMaterial, E], MaterialBindGroupContext) -> MaterialBindGroup
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::bind_group_data(Self[@material.StandardMaterial, E], MaterialBindGroupContext) -> MaterialBindGroupKey
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::bind_group_layout_descriptor(Self[@material.StandardMaterial, E], MaterialBindGroupContext) -> @render_resource.BindGroupLayoutDescriptor
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::bindless_slot_count() -> Int?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::bindless_supported(@renderer.RenderDevice) -> Bool
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::deferred_fragment_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::deferred_vertex_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::depth_bias(Self[@material.StandardMaterial, E]) -> Float
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::draw_data(Self[@material.StandardMaterial, E]) -> MaterialDrawData3d
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::enable_prepass() -> Bool
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::enable_shadows() -> Bool
 pub fn[B, E] ExtendedMaterial::extension(Self[B, E]) -> E
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::fragment_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::material_debug_name() -> String
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::material_extension_metadata(Self[@material.StandardMaterial, E]) -> @material.ExtendedMaterialMetadata3d?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::material_key(Self[@material.StandardMaterial, E], MaterialBindGroupContext) -> @material.ErasedMaterialKey
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::material_keys() -> MaterialKeys[Self[@material.StandardMaterial, E]]
 pub fn[B, E : MaterialExtension] ExtendedMaterial::material_pipeline_support(Self[B, E], MaterialExtensionPipeline) -> Bool
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::meshlet_deferred_fragment_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::meshlet_fragment_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::meshlet_prepass_fragment_shader() -> String?
 pub fn[B, E : MaterialExtension] ExtendedMaterial::metadata(Self[B, E]) -> @material.ExtendedMaterialMetadata3d
 pub fn[B, E] ExtendedMaterial::new(B, E) -> Self[B, E]
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::opaque_render_method(Self[@material.StandardMaterial, E]) -> @material.OpaqueRendererMethod
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::prepass_fragment_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::prepass_vertex_shader() -> String?
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::reads_view_transmission_texture(Self[@material.StandardMaterial, E]) -> Bool
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::register_shader_sources() -> Bool
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::renderer_extra_bind_group_data(Self[@material.StandardMaterial, E], MaterialBindGroupContext) -> @render_resource.MaterialBindGroupResolvedData
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::specialize(@render_resource.RenderPipelineDescriptor, @Milky2018/mgstudio/mesh.MeshVertexBufferLayoutRef, MaterialPipelineKey[Self[@material.StandardMaterial, E]]) -> @render_resource.RenderPipelineDescriptor raise @material.SpecializedMeshPipelineError
+pub fn[E : MaterialExtension + StandardMaterialExtension] ExtendedMaterial::vertex_shader() -> String?
 pub fn[B, E] ExtendedMaterial::with_base(Self[B, E], B) -> Self[B, E]
 pub fn[B, E] ExtendedMaterial::with_extension(Self[B, E], E) -> Self[B, E]
 pub impl[E : StandardMaterialExtension] @asset.Asset for ExtendedMaterial[@material.StandardMaterial, E]
@@ -1424,11 +1548,15 @@ pub struct ExtractedClusterConfig {
   dimensions_y : Int
   dimensions_z : Int
 } derive(Eq, @debug.Debug)
+pub fn ExtractedClusterConfig::component() -> @ecs.ComponentKey[Self]
 pub fn ExtractedClusterConfig::dimensions(Self) -> (Int, Int, Int)
+pub fn ExtractedClusterConfig::equal(Self, Self) -> Bool
 pub fn ExtractedClusterConfig::far(Self) -> Float
 pub fn ExtractedClusterConfig::from_clusters(@cluster.Clusters) -> Self
 pub fn ExtractedClusterConfig::near(Self) -> Float
 pub fn ExtractedClusterConfig::new(Float, Float, Int, Int, Int) -> Self
+pub fn ExtractedClusterConfig::not_equal(Self, Self) -> Bool
+pub fn ExtractedClusterConfig::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ExtractedClusterConfig
 
 pub(all) enum ExtractedClusterableObjectElement {
@@ -1438,12 +1566,19 @@ pub(all) enum ExtractedClusterableObjectElement {
   IrradianceVolume(@sync_world.MainEntity)
   Decal(@core.Entity)
 } derive(Eq, @debug.Debug)
+pub fn ExtractedClusterableObjectElement::equal(Self, Self) -> Bool
+pub fn ExtractedClusterableObjectElement::not_equal(Self, Self) -> Bool
+pub fn ExtractedClusterableObjectElement::to_repr(Self) -> @debug.Repr
 
 pub struct ExtractedClusterableObjects {
   data : Array[ExtractedClusterableObjectElement]
 } derive(Eq, @debug.Debug)
+pub fn ExtractedClusterableObjects::component() -> @ecs.ComponentKey[Self]
 pub fn ExtractedClusterableObjects::data(Self) -> Array[ExtractedClusterableObjectElement]
+pub fn ExtractedClusterableObjects::equal(Self, Self) -> Bool
 pub fn ExtractedClusterableObjects::new(Array[ExtractedClusterableObjectElement]) -> Self
+pub fn ExtractedClusterableObjects::not_equal(Self, Self) -> Bool
+pub fn ExtractedClusterableObjects::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for ExtractedClusterableObjects
 
 pub(all) struct FallbackBindlessResources {
@@ -1454,6 +1589,7 @@ pub(all) struct FallbackBindlessResources {
 pub fn FallbackBindlessResources::comparison_sampler(Self) -> @wgpu_mbt.Sampler
 pub fn FallbackBindlessResources::filtering_sampler(Self) -> @wgpu_mbt.Sampler
 pub fn FallbackBindlessResources::non_filtering_sampler(Self) -> @wgpu_mbt.Sampler
+pub fn FallbackBindlessResources::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for FallbackBindlessResources
 
 pub enum FogFalloff3d {
@@ -1465,6 +1601,7 @@ pub enum FogFalloff3d {
 pub fn FogFalloff3d::atmospheric(@math.Vec3, @math.Vec3) -> Self
 pub fn FogFalloff3d::exponential(Float) -> Self
 pub fn FogFalloff3d::exponential_squared(Float) -> Self
+pub fn FogFalloff3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn FogFalloff3d::from_visibility(Float) -> Self
 pub fn FogFalloff3d::from_visibility_color(Float, @color.Color) -> Self
 pub fn FogFalloff3d::from_visibility_colors(Float, @color.Color, @color.Color) -> Self
@@ -1476,14 +1613,44 @@ pub fn FogFalloff3d::from_visibility_squared(Float) -> Self
 pub fn FogFalloff3d::koschmieder(Float, Float) -> Float
 pub fn FogFalloff3d::linear(Float, Float) -> Self
 pub fn FogFalloff3d::revised_koschmieder_contrast_threshold() -> Float
+pub fn FogFalloff3d::to_json(Self) -> Json
 
 #alias(ForwardDecalMaterialExtension3d)
 pub struct ForwardDecalMaterialExtension {
   ext : @material.ForwardDecalMaterialExt
 }
 pub fn ForwardDecalMaterialExtension::ForwardDecalMaterialExtension() -> Self
+pub fn ForwardDecalMaterialExtension::alpha_mode(Self) -> @material.AlphaMode3d?
+pub fn ForwardDecalMaterialExtension::bind_group_bindings(Self) -> Array[@material.MaterialExtensionBinding3d]
+pub fn ForwardDecalMaterialExtension::bind_group_layout_entries(Self) -> Array[@render_resource.BindGroupLayoutEntry]
+pub fn ForwardDecalMaterialExtension::deferred_fragment_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::deferred_fragment_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::deferred_vertex_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::deferred_vertex_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::enable_prepass(Self) -> Bool
+pub fn ForwardDecalMaterialExtension::enable_prepass_ref() -> Bool
+pub fn ForwardDecalMaterialExtension::enable_shadows(Self) -> Bool
+pub fn ForwardDecalMaterialExtension::enable_shadows_ref() -> Bool
 pub fn ForwardDecalMaterialExtension::ext(Self) -> @material.ForwardDecalMaterialExt
+pub fn ForwardDecalMaterialExtension::extended_material_asset_debug_name() -> String
+pub fn ForwardDecalMaterialExtension::extended_material_asset_keys() -> @asset.AssetResourceKeys[ExtendedMaterial[@material.StandardMaterial, Self]]
+pub fn ForwardDecalMaterialExtension::extended_material_keys() -> MaterialKeys[ExtendedMaterial[@material.StandardMaterial, Self]]
+pub fn ForwardDecalMaterialExtension::extension_tag(Self) -> Int
+pub fn ForwardDecalMaterialExtension::fragment_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::fragment_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::meshlet_deferred_fragment_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::meshlet_fragment_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::meshlet_prepass_fragment_shader_ref() -> String?
 pub fn ForwardDecalMaterialExtension::new(@material.ForwardDecalMaterialExt) -> Self
+pub fn ForwardDecalMaterialExtension::opaque_render_method(Self) -> @material.OpaqueRendererMethod?
+pub fn ForwardDecalMaterialExtension::prepass_fragment_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::prepass_fragment_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::prepass_vertex_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::prepass_vertex_shader_ref() -> String?
+pub fn ForwardDecalMaterialExtension::specialize(Self) -> ((String, @render_resource.RenderPipelineDescriptor, @Milky2018/mgstudio/mesh.MeshVertexBufferLayoutRef, @material.ErasedMaterialPipelineKey) -> @render_resource.RenderPipelineDescriptor raise @material.SpecializedMeshPipelineError)?
+pub fn ForwardDecalMaterialExtension::specialize_ref() -> ((String, @render_resource.RenderPipelineDescriptor, @Milky2018/mgstudio/mesh.MeshVertexBufferLayoutRef, @material.ErasedMaterialPipelineKey) -> @render_resource.RenderPipelineDescriptor raise @material.SpecializedMeshPipelineError)?
+pub fn ForwardDecalMaterialExtension::vertex_shader(Self) -> String?
+pub fn ForwardDecalMaterialExtension::vertex_shader_ref() -> String?
 pub impl MaterialExtension for ForwardDecalMaterialExtension
 pub impl StandardMaterialExtension for ForwardDecalMaterialExtension
 
@@ -1504,11 +1671,20 @@ pub(all) struct FreeCamera {
   friction : Float
 } derive(ToJson, @json.FromJson)
 pub fn FreeCamera::FreeCamera() -> Self
+pub fn FreeCamera::component() -> @ecs.ComponentKey[Self]
+pub fn FreeCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FreeCamera::to_json(Self) -> Json
 pub impl @ecs.Component for FreeCamera
 
 pub struct FreeCameraPlugin {
 }
 pub fn FreeCameraPlugin::FreeCameraPlugin() -> Self
+pub fn FreeCameraPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn FreeCameraPlugin::is_unique(Self) -> Bool
+pub fn FreeCameraPlugin::name(Self) -> String
+pub fn FreeCameraPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for FreeCameraPlugin
 
 pub(all) struct FreeCameraState {
@@ -1520,10 +1696,14 @@ pub(all) struct FreeCameraState {
   velocity : @math.Vec3
 } derive(ToJson, @json.FromJson)
 pub fn FreeCameraState::FreeCameraState() -> Self
+pub fn FreeCameraState::component() -> @ecs.ComponentKey[Self]
+pub fn FreeCameraState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn FreeCameraState::to_json(Self) -> Json
 pub impl @ecs.Component for FreeCameraState
 
-pub(all) struct GlobalClusterableObjectMeta {
+pub struct GlobalClusterableObjectMeta {
   gpu_clustered_lights : GpuClusteredLights
+  gpu_state : @ref.Ref[ClusteredLightsGpuState]
   entity_to_index : Map[UInt64, Int]
 }
 pub fn GlobalClusterableObjectMeta::add_gpu_clustered_light(Self, GpuClusteredLight) -> Unit
@@ -1537,6 +1717,7 @@ pub fn GlobalClusterableObjectMeta::gpu_clustered_lights_binding(Self) -> @wgpu_
 pub fn GlobalClusterableObjectMeta::gpu_clustered_lights_gpu_capacity(Self) -> UInt64
 pub fn GlobalClusterableObjectMeta::insert_entity_index(Self, @core.Entity, Int) -> Unit
 pub fn GlobalClusterableObjectMeta::new(UInt) -> Self
+pub fn GlobalClusterableObjectMeta::resource() -> @ecs.ResourceKey[Self]
 pub fn GlobalClusterableObjectMeta::write_gpu_clustered_lights_buffer(Self, @renderer.RenderDevice, @renderer.RenderQueue) -> Unit
 pub impl @app.Resource for GlobalClusterableObjectMeta
 
@@ -1546,7 +1727,10 @@ pub struct GltfExtensionHandlerPbrState {
 } derive(Eq, @debug.Debug)
 pub fn GltfExtensionHandlerPbrState::GltfExtensionHandlerPbrState() -> Self
 pub fn GltfExtensionHandlerPbrState::default_material_label(Self) -> String
+pub fn GltfExtensionHandlerPbrState::equal(Self, Self) -> Bool
+pub fn GltfExtensionHandlerPbrState::not_equal(Self, Self) -> Bool
 pub fn GltfExtensionHandlerPbrState::standard_material_label(Self, String) -> String
+pub fn GltfExtensionHandlerPbrState::to_repr(Self) -> @debug.Repr
 
 pub struct GpuClusterOffsetAndCounts {
   offset : UInt
@@ -1577,19 +1761,14 @@ pub fn GpuClusteredLight::GpuClusteredLight() -> Self
 pub(all) struct GpuClusteredLights {
   data : Array[GpuClusteredLight]
   is_storage_buffer : Bool
-  mut gpu_buffer : @wgpu_mbt.Buffer?
-  mut gpu_capacity : UInt64
 }
 pub fn GpuClusteredLights::add(Self, GpuClusteredLight) -> Unit
-pub fn GpuClusteredLights::binding(Self) -> @wgpu_mbt.Buffer?
 pub fn GpuClusteredLights::binding_type(Self) -> UInt
 pub fn GpuClusteredLights::clear(Self) -> Unit
 pub fn GpuClusteredLights::from_binding_type(UInt) -> Self
-pub fn GpuClusteredLights::gpu_capacity(Self) -> UInt64
 pub fn GpuClusteredLights::is_storage_buffer(Self) -> Bool
 pub fn GpuClusteredLights::len(Self) -> Int
 pub fn GpuClusteredLights::max_clustered_lights(Self) -> Int?
-pub fn GpuClusteredLights::write_buffer(Self, @renderer.RenderDevice, @renderer.RenderQueue) -> Unit
 
 pub struct GpuClusteringMeshBuffers {
   vertex_buffer : @wgpu_mbt.Buffer
@@ -1597,12 +1776,19 @@ pub struct GpuClusteringMeshBuffers {
 }
 pub fn GpuClusteringMeshBuffers::GpuClusteringMeshBuffers(@renderer.RenderDevice) -> Self
 pub fn GpuClusteringMeshBuffers::index_buffer(Self) -> @wgpu_mbt.Buffer
+pub fn GpuClusteringMeshBuffers::resource() -> @ecs.ResourceKey[Self]
 pub fn GpuClusteringMeshBuffers::vertex_buffer(Self) -> @wgpu_mbt.Buffer
 pub impl @app.Resource for GpuClusteringMeshBuffers
 
 pub struct GpuClusteringPlugin {
 }
 pub fn GpuClusteringPlugin::GpuClusteringPlugin() -> Self
+pub fn GpuClusteringPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuClusteringPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuClusteringPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GpuClusteringPlugin::is_unique(Self) -> Bool
+pub fn GpuClusteringPlugin::name(Self) -> String
+pub fn GpuClusteringPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GpuClusteringPlugin
 
 pub struct GpuClusteringPluginState {
@@ -1610,8 +1796,11 @@ pub struct GpuClusteringPluginState {
   max_storage_buffers_per_shader_stage : Int
 } derive(Eq, @debug.Debug)
 pub fn GpuClusteringPluginState::enabled(Self) -> Bool
+pub fn GpuClusteringPluginState::equal(Self, Self) -> Bool
 pub fn GpuClusteringPluginState::max_storage_buffers_per_shader_stage(Self) -> Int
 pub fn GpuClusteringPluginState::new(Int) -> Self
+pub fn GpuClusteringPluginState::not_equal(Self, Self) -> Bool
+pub fn GpuClusteringPluginState::to_repr(Self) -> @debug.Repr
 
 pub struct GpuClusteringReadbackRequest {
   view_clustering_readback_data : ViewClusteringReadbackData
@@ -1625,6 +1814,9 @@ pub(all) enum GpuClusteringStep {
   GlobalAllocation
   PopulateRasterization
 } derive(Eq, @debug.Debug)
+pub fn GpuClusteringStep::equal(Self, Self) -> Bool
+pub fn GpuClusteringStep::not_equal(Self, Self) -> Bool
+pub fn GpuClusteringStep::to_repr(Self) -> @debug.Repr
 
 pub struct GpuScatteringMedium {
   terms : Array[@light.ScatteringTerm]
@@ -1734,14 +1926,24 @@ pub struct MaterialBindGroupEntry {
   binding_id : MaterialBindingId
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn MaterialBindGroupEntry::binding_id(Self) -> MaterialBindingId
+pub fn MaterialBindGroupEntry::equal(Self, Self) -> Bool
+pub fn MaterialBindGroupEntry::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MaterialBindGroupEntry::material_id(Self) -> Int
 pub fn MaterialBindGroupEntry::new(Int, MaterialBindingId) -> Self
+pub fn MaterialBindGroupEntry::not_equal(Self, Self) -> Bool
+pub fn MaterialBindGroupEntry::to_json(Self) -> Json
+pub fn MaterialBindGroupEntry::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialBindGroupIndex {
   value : Int
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn MaterialBindGroupIndex::equal(Self, Self) -> Bool
+pub fn MaterialBindGroupIndex::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MaterialBindGroupIndex::new(Int) -> Self
+pub fn MaterialBindGroupIndex::not_equal(Self, Self) -> Bool
 pub fn MaterialBindGroupIndex::to_int(Self) -> Int
+pub fn MaterialBindGroupIndex::to_json(Self) -> Json
+pub fn MaterialBindGroupIndex::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialBindGroupKey {
   bytes : Bytes
@@ -1768,8 +1970,13 @@ pub fn MaterialBindGroupNonBindlessAllocator::slabs_size(Self) -> Int
 pub struct MaterialBindGroupSlot {
   value : Int
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn MaterialBindGroupSlot::equal(Self, Self) -> Bool
+pub fn MaterialBindGroupSlot::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MaterialBindGroupSlot::new(Int) -> Self
+pub fn MaterialBindGroupSlot::not_equal(Self, Self) -> Bool
 pub fn MaterialBindGroupSlot::to_int(Self) -> Int
+pub fn MaterialBindGroupSlot::to_json(Self) -> Json
+pub fn MaterialBindGroupSlot::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialBindGroups {
   entries : Array[MaterialBindGroupEntry]
@@ -1792,9 +1999,14 @@ pub struct MaterialBindingId {
   slot : MaterialBindGroupSlot
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn MaterialBindingId::MaterialBindingId() -> Self
+pub fn MaterialBindingId::equal(Self, Self) -> Bool
+pub fn MaterialBindingId::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MaterialBindingId::group(Self) -> MaterialBindGroupIndex
 pub fn MaterialBindingId::new(MaterialBindGroupIndex, MaterialBindGroupSlot) -> Self
+pub fn MaterialBindingId::not_equal(Self, Self) -> Bool
 pub fn MaterialBindingId::slot(Self) -> MaterialBindGroupSlot
+pub fn MaterialBindingId::to_json(Self) -> Json
+pub fn MaterialBindingId::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MaterialBindingValue {
   Uniform(Bytes)
@@ -1839,7 +2051,12 @@ pub struct MaterialNonBindlessAllocatedBindGroup {
   bind_group_id : Int
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn MaterialNonBindlessAllocatedBindGroup::bind_group_id(Self) -> Int
+pub fn MaterialNonBindlessAllocatedBindGroup::equal(Self, Self) -> Bool
+pub fn MaterialNonBindlessAllocatedBindGroup::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MaterialNonBindlessAllocatedBindGroup::new(Int) -> Self
+pub fn MaterialNonBindlessAllocatedBindGroup::not_equal(Self, Self) -> Bool
+pub fn MaterialNonBindlessAllocatedBindGroup::to_json(Self) -> Json
+pub fn MaterialNonBindlessAllocatedBindGroup::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialPipeline[M] {
   vertex_shader : String?
@@ -1855,6 +2072,7 @@ pub struct MaterialPipeline[M] {
 }
 pub fn[M] MaterialPipeline::MaterialPipeline() -> Self[M]
 pub fn[M] MaterialPipeline::new(String?, String?, String?, String?, String?, String?, String?, String?, String?) -> Self[M]
+pub fn[M : Material] MaterialPipeline::resource() -> @ecs.ResourceKey[Self[M]]
 pub impl[M : Material] @app.Resource for MaterialPipeline[M]
 
 pub struct MaterialPipelineKey[_] {
@@ -1874,7 +2092,13 @@ pub struct MaterialPlugin[M] {
   asset_init : (() -> M)?
 }
 pub fn[M] MaterialPlugin::MaterialPlugin() -> Self[M]
+pub fn[M : Material + @asset.Asset] MaterialPlugin::build(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[M : Material + @asset.Asset] MaterialPlugin::cleanup(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn[M] MaterialPlugin::debug_flags(Self[M]) -> @Milky2018/mgstudio/render.RenderDebugFlags
+pub fn[M : Material + @asset.Asset] MaterialPlugin::finish(Self[M], @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn[M : Material + @asset.Asset] MaterialPlugin::is_unique(Self[M]) -> Bool
+pub fn[M : Material + @asset.Asset] MaterialPlugin::name(Self[M]) -> String
+pub fn[M : Material + @asset.Asset] MaterialPlugin::ready(Self[M], @app.App[@ecs.World]) -> Bool
 pub fn[M] MaterialPlugin::with_asset_init(Self[M], () -> M) -> Self[M]
 pub fn[M] MaterialPlugin::with_debug_flags(Self[M], @Milky2018/mgstudio/render.RenderDebugFlags) -> Self[M]
 pub impl[M : Material + @asset.Asset] @app.Plugin for MaterialPlugin[M]
@@ -1883,6 +2107,9 @@ pub(all) enum MaterialTextureSampleType {
   Float
   UInt
 } derive(Eq, @debug.Debug)
+pub fn MaterialTextureSampleType::equal(Self, Self) -> Bool
+pub fn MaterialTextureSampleType::not_equal(Self, Self) -> Bool
+pub fn MaterialTextureSampleType::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MaterialTextureViewDimension {
   D2
@@ -1891,12 +2118,21 @@ pub(all) enum MaterialTextureViewDimension {
   CubeArray
   D3
 } derive(Eq, @debug.Debug)
+pub fn MaterialTextureViewDimension::equal(Self, Self) -> Bool
+pub fn MaterialTextureViewDimension::not_equal(Self, Self) -> Bool
+pub fn MaterialTextureViewDimension::to_repr(Self) -> @debug.Repr
 
 pub struct MaterialsPlugin {
   debug_flags : @Milky2018/mgstudio/render.RenderDebugFlags
 }
 pub fn MaterialsPlugin::MaterialsPlugin() -> Self
+pub fn MaterialsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MaterialsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn MaterialsPlugin::debug_flags(Self) -> @Milky2018/mgstudio/render.RenderDebugFlags
+pub fn MaterialsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MaterialsPlugin::is_unique(Self) -> Bool
+pub fn MaterialsPlugin::name(Self) -> String
+pub fn MaterialsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn MaterialsPlugin::with_debug_flags(Self, @Milky2018/mgstudio/render.RenderDebugFlags) -> Self
 pub impl @app.Plugin for MaterialsPlugin
 
@@ -1911,8 +2147,11 @@ pub fn MaterialsPluginState::new() -> Self
 pub struct Mesh3dWireframe {
   material : @asset.Handle[WireframeMaterial]
 } derive(ToJson, @json.FromJson)
+pub fn Mesh3dWireframe::component() -> @ecs.ComponentKey[Self]
+pub fn Mesh3dWireframe::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Mesh3dWireframe::material(Self) -> @asset.Handle[WireframeMaterial]
 pub fn Mesh3dWireframe::new(@asset.Handle[WireframeMaterial]) -> Self
+pub fn Mesh3dWireframe::to_json(Self) -> Json
 pub impl @ecs.Component for Mesh3dWireframe
 
 pub struct MeshCullingData {
@@ -1921,7 +2160,9 @@ pub struct MeshCullingData {
 } derive(Eq)
 pub fn MeshCullingData::aabb_center(Self) -> @math.Vec4
 pub fn MeshCullingData::aabb_half_extents(Self) -> @math.Vec4
+pub fn MeshCullingData::equal(Self, Self) -> Bool
 pub fn MeshCullingData::new(@primitives.Aabb?) -> Self
+pub fn MeshCullingData::not_equal(Self, Self) -> Bool
 pub fn MeshCullingData::update(Self, MeshCullingDataBuffer, UInt) -> Unit
 
 pub struct MeshCullingDataBuffer {
@@ -1931,6 +2172,7 @@ pub fn MeshCullingDataBuffer::MeshCullingDataBuffer() -> Self
 pub fn MeshCullingDataBuffer::get(Self, UInt) -> MeshCullingData?
 pub fn MeshCullingDataBuffer::grow(Self, UInt) -> Unit
 pub fn MeshCullingDataBuffer::len(Self) -> Int
+pub fn MeshCullingDataBuffer::resource() -> @ecs.ResourceKey[Self]
 pub fn MeshCullingDataBuffer::set(Self, UInt, MeshCullingData) -> Unit
 pub impl @app.Resource for MeshCullingDataBuffer
 
@@ -1963,6 +2205,7 @@ pub struct MeshMaterial3dBundle {
   inherited_visibility : @Milky2018/mgstudio/visibility.InheritedVisibility
   view_visibility : @Milky2018/mgstudio/visibility.ViewVisibility
 }
+pub fn MeshMaterial3dBundle::insert_into(Self, @ecs.World, @core.Entity, loc~ : SourceLoc) -> Unit raise @ecs.EcsError
 pub fn MeshMaterial3dBundle::new(@Milky2018/mgstudio/mesh.Mesh3d, MeshMaterial3dTyped[@material.StandardMaterial], @transform.Transform) -> Self
 #callsite(autofill(loc))
 pub fn MeshMaterial3dBundle::spawn(Self, @ecs.World, loc~ : SourceLoc) -> @core.Entity
@@ -1971,8 +2214,11 @@ pub impl @ecs.Bundle for MeshMaterial3dBundle
 pub struct MeshMaterial3dTyped[M] {
   handle : @asset.Handle[M]
 }
+pub fn[M : Material] MeshMaterial3dTyped::component() -> @ecs.ComponentKey[Self[M]]
+pub fn[M] MeshMaterial3dTyped::from_json(Json, @json.JsonPath) -> Self[M] raise @json.JsonDecodeError
 pub fn[M] MeshMaterial3dTyped::handle(Self[M]) -> @asset.Handle[M]
 pub fn[M] MeshMaterial3dTyped::new(@asset.Handle[M]) -> Self[M]
+pub fn[M] MeshMaterial3dTyped::to_json(Self[M]) -> Json
 pub impl[M : Material] @ecs.Component for MeshMaterial3dTyped[M]
 pub impl[M] ToJson for MeshMaterial3dTyped[M]
 pub impl[M] @json.FromJson for MeshMaterial3dTyped[M]
@@ -1983,6 +2229,7 @@ pub struct MeshPipeline {
   standard_material_texture_features : StandardMaterialTextureFeatureSet
 }
 pub fn MeshPipeline::new(binding_arrays_are_usable? : Bool, clustered_decals_are_usable? : Bool, standard_material_texture_features? : StandardMaterialTextureFeatureSet) -> Self
+pub fn MeshPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn MeshPipeline::specialize(Self, @material.ErasedMeshPipelineKey, @Milky2018/mgstudio/mesh.MeshVertexBufferLayoutRef) -> @render_resource.RenderPipelineDescriptor raise @material.SpecializedMeshPipelineError
 pub impl @app.Resource for MeshPipeline
 
@@ -2011,6 +2258,12 @@ pub(all) struct MeshRenderPlugin {
   debug_flags : @Milky2018/mgstudio/render.RenderDebugFlags
 }
 pub fn MeshRenderPlugin::MeshRenderPlugin() -> Self
+pub fn MeshRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshRenderPlugin::is_unique(Self) -> Bool
+pub fn MeshRenderPlugin::name(Self) -> String
+pub fn MeshRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MeshRenderPlugin
 
 pub struct MeshRenderPluginState {
@@ -2039,11 +2292,15 @@ pub fn MeshesToReextractNextFrame::entities(Self) -> Array[@sync_world.MainEntit
 pub fn MeshesToReextractNextFrame::insert(Self, @sync_world.MainEntity) -> Unit
 pub fn MeshesToReextractNextFrame::insert_all(Self, Array[@sync_world.MainEntity]) -> Unit
 pub fn MeshesToReextractNextFrame::len(Self) -> Int
+pub fn MeshesToReextractNextFrame::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for MeshesToReextractNextFrame
 
 pub struct NoWireframe {
 } derive(ToJson, @json.FromJson)
 pub fn NoWireframe::NoWireframe() -> Self
+pub fn NoWireframe::component() -> @ecs.ComponentKey[Self]
+pub fn NoWireframe::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn NoWireframe::to_json(Self) -> Json
 pub impl @ecs.Component for NoWireframe
 
 pub struct OrderIndependentTransparencySettings {
@@ -2052,7 +2309,10 @@ pub struct OrderIndependentTransparencySettings {
   alpha_threshold : Float
 } derive(ToJson, @json.FromJson)
 pub fn OrderIndependentTransparencySettings::OrderIndependentTransparencySettings() -> Self
+pub fn OrderIndependentTransparencySettings::component() -> @ecs.ComponentKey[Self]
+pub fn OrderIndependentTransparencySettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn OrderIndependentTransparencySettings::new(Int, Float, Float) -> Self
+pub fn OrderIndependentTransparencySettings::to_json(Self) -> Json
 pub fn OrderIndependentTransparencySettings::with_alpha_threshold(Self, Float) -> Self
 pub fn OrderIndependentTransparencySettings::with_fragments_per_pixel_average(Self, Float) -> Self
 pub fn OrderIndependentTransparencySettings::with_sorted_fragment_max_count(Self, Int) -> Self
@@ -2091,6 +2351,12 @@ pub(all) struct PbrPlugin {
   standard_material_texture_features : StandardMaterialTextureFeatureSet
 }
 pub fn PbrPlugin::PbrPlugin() -> Self
+pub fn PbrPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PbrPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PbrPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PbrPlugin::is_unique(Self) -> Bool
+pub fn PbrPlugin::name(Self) -> String
+pub fn PbrPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn PbrPlugin::with_gpu_instance_buffer_builder(Self, Bool) -> Self
 pub fn PbrPlugin::with_standard_material_texture_features(Self, StandardMaterialTextureFeatureSet) -> Self
 pub impl @app.Plugin for PbrPlugin
@@ -2141,6 +2407,7 @@ pub fn PendingMeshMaterialQueues::expire_stale_views(Self, @hashset.HashSet[@vie
 pub fn PendingMeshMaterialQueues::prepare_for_new_frame(Self, @view.RetainedViewEntity) -> @Milky2018/mgstudio/render.ViewPendingQueues
 pub fn PendingMeshMaterialQueues::prev_len(Self, @view.RetainedViewEntity) -> Int
 pub fn PendingMeshMaterialQueues::queues(Self) -> @Milky2018/mgstudio/render.PendingQueues
+pub fn PendingMeshMaterialQueues::resource() -> @ecs.ResourceKey[Self]
 pub fn PendingMeshMaterialQueues::view_len(Self) -> Int
 pub impl @app.Resource for PendingMeshMaterialQueues
 
@@ -2154,6 +2421,7 @@ pub fn PendingWireframeQueues::expire_stale_views(Self, Map[UInt64, Bool]) -> Un
 pub fn PendingWireframeQueues::prepare_for_new_frame(Self, @core.Entity) -> ViewPendingWireframeQueues
 pub fn PendingWireframeQueues::prev_len(Self, @core.Entity) -> Int
 pub fn PendingWireframeQueues::push_current(Self, @core.Entity, @core.Entity, @sync_world.MainEntity) -> Unit
+pub fn PendingWireframeQueues::resource() -> @ecs.ResourceKey[Self]
 pub fn PendingWireframeQueues::view(Self, @core.Entity) -> ViewPendingWireframeQueues?
 pub fn PendingWireframeQueues::view_len(Self) -> Int
 pub fn PendingWireframeQueues::view_or_insert(Self, @core.Entity) -> ViewPendingWireframeQueues
@@ -2174,6 +2442,8 @@ pub fn[M : Material] PreparedMaterial::from_material(@asset.Handle[M], M, Materi
 pub fn[M] PreparedMaterial::material_draw_data(Self[M]) -> MaterialDrawData3d
 pub fn[M] PreparedMaterial::prepared_handle(@asset.Handle[M]) -> @asset.Handle[Self[M]]
 pub fn[M] PreparedMaterial::properties(Self[M]) -> @material.MaterialProperties
+pub fn[M : Material] PreparedMaterial::render_asset_resource_debug_name() -> String
+pub fn[M : Material] PreparedMaterial::render_asset_resource_keys() -> @Milky2018/mgstudio/render.RenderAssetResourceKeys[Self[M]]
 pub fn[M : Material] PreparedMaterial::resolved_material(Self[M]) -> Render3dResolvedMaterial
 pub impl[M : Material] @Milky2018/mgstudio/render.RenderAssetResource for PreparedMaterial[M]
 
@@ -2265,8 +2535,12 @@ pub fn Render3dShadowBatchSetKeyData::slabs(Self) -> @Milky2018/mgstudio/render/
 pub struct Render3dShadowBinKeyData {
   mesh_asset_id : Int
 } derive(Eq, Hash)
+pub fn Render3dShadowBinKeyData::equal(Self, Self) -> Bool
+pub fn Render3dShadowBinKeyData::hash(Self) -> Int
+pub fn Render3dShadowBinKeyData::hash_combine(Self, Hasher) -> Unit
 pub fn Render3dShadowBinKeyData::mesh_asset_id(Self) -> Int
 pub fn Render3dShadowBinKeyData::new(Int) -> Self
+pub fn Render3dShadowBinKeyData::not_equal(Self, Self) -> Bool
 
 pub(all) struct Render3dShadowMultidrawableBatchSetEntry {
   batch_set_key : Render3dShadowBatchSetKeyData
@@ -2277,12 +2551,14 @@ pub struct Render3dShadowPhaseBatchedInstanceBuffers {
   buffers : @batching.PhaseBatchedInstanceBuffers[Unit]
 }
 pub fn Render3dShadowPhaseBatchedInstanceBuffers::Render3dShadowPhaseBatchedInstanceBuffers() -> Self
+pub fn Render3dShadowPhaseBatchedInstanceBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Render3dShadowPhaseBatchedInstanceBuffers
 
 pub struct Render3dShadowPhaseIndirectParametersBuffers {
   buffers : @batching.PhaseIndirectParametersBuffers
 }
 pub fn Render3dShadowPhaseIndirectParametersBuffers::Render3dShadowPhaseIndirectParametersBuffers() -> Self
+pub fn Render3dShadowPhaseIndirectParametersBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Render3dShadowPhaseIndirectParametersBuffers
 
 pub struct Render3dShadowPhaseItemData {
@@ -2313,6 +2589,7 @@ pub fn Render3dShadowPhasesData::len(Self) -> Int
 pub fn Render3dShadowPhasesData::prepare_for_new_frame(Self, @view.RetainedViewEntity, gpu_preprocessing_mode? : @batching.GpuPreprocessingMode) -> Render3dShadowViewPhaseData
 pub fn Render3dShadowPhasesData::prepare_phase_buffers(Self, Bool, Bool, @batching.PhaseBatchedInstanceBuffers[Unit], @batching.PhaseIndirectParametersBuffers) -> Array[@render_phase.BinnedRenderPhaseBatchSet[Render3dShadowBinKeyData]]
 pub fn Render3dShadowPhasesData::remove(Self, @view.RetainedViewEntity) -> Unit
+pub fn Render3dShadowPhasesData::resource() -> @ecs.ResourceKey[Self]
 pub fn Render3dShadowPhasesData::retain(Self, @hashset.HashSet[@view.RetainedViewEntity]) -> Unit
 pub fn Render3dShadowPhasesData::view_or_insert(Self, @view.RetainedViewEntity, gpu_preprocessing_mode? : @batching.GpuPreprocessingMode) -> Render3dShadowViewPhaseData
 pub impl @app.Resource for Render3dShadowPhasesData
@@ -2380,6 +2657,7 @@ pub fn RenderGpuCulledEntities::contains(Self, @sync_world.MainEntity) -> Bool
 pub fn RenderGpuCulledEntities::prepare_for_new_frame(Self) -> Unit
 pub fn RenderGpuCulledEntities::remove(Self, @sync_world.MainEntity) -> Unit
 pub fn RenderGpuCulledEntities::removed_len(Self) -> Int
+pub fn RenderGpuCulledEntities::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderGpuCulledEntities::update(Self, @sync_world.MainEntity, @render_layers.RenderLayers, Bool) -> Unit
 pub impl @app.Resource for RenderGpuCulledEntities
 
@@ -2390,6 +2668,7 @@ pub fn[M] RenderMaterial3dInstances::clear(Self[M]) -> Unit
 pub fn[M] RenderMaterial3dInstances::get(Self[M], @core.Entity) -> @asset.Handle[M]?
 pub fn[M] RenderMaterial3dInstances::new() -> Self[M]
 pub fn[M] RenderMaterial3dInstances::remove(Self[M], @core.Entity) -> Unit
+pub fn[M : Material] RenderMaterial3dInstances::resource() -> @ecs.ResourceKey[Self[M]]
 pub fn[M] RenderMaterial3dInstances::set(Self[M], @core.Entity, @asset.Handle[M]) -> Unit
 pub impl[M : Material] @app.Resource for RenderMaterial3dInstances[M]
 
@@ -2405,6 +2684,7 @@ pub fn RenderMaterial3dResolvedSlots::contains(Self, @core.Entity) -> Bool
 pub fn RenderMaterial3dResolvedSlots::get(Self, @core.Entity) -> RenderMaterial3dResolvedSlot?
 pub fn RenderMaterial3dResolvedSlots::new() -> Self
 pub fn RenderMaterial3dResolvedSlots::remove(Self, @core.Entity) -> Unit
+pub fn RenderMaterial3dResolvedSlots::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderMaterial3dResolvedSlots::set_pending(Self, @core.Entity) -> Unit
 pub fn RenderMaterial3dResolvedSlots::set_resolved(Self, @core.Entity, Render3dResolvedMaterial) -> Unit
 pub impl @app.Resource for RenderMaterial3dResolvedSlots
@@ -2416,6 +2696,7 @@ pub fn RenderMaterialBindings::RenderMaterialBindings() -> Self
 pub fn RenderMaterialBindings::get(Self, Int) -> MaterialBindingId?
 pub fn RenderMaterialBindings::len(Self) -> Int
 pub fn RenderMaterialBindings::remove(Self, Int) -> MaterialBindingId?
+pub fn RenderMaterialBindings::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderMaterialBindings::set(Self, Int, MaterialBindingId) -> Unit
 pub impl @app.Resource for RenderMaterialBindings
 
@@ -2461,14 +2742,17 @@ pub fn RenderMeshInstanceFlags::automatic_batching() -> Self
 pub fn RenderMeshInstanceFlags::bits(Self) -> UInt
 pub fn RenderMeshInstanceFlags::contains(Self, Self) -> Bool
 pub fn RenderMeshInstanceFlags::empty() -> Self
+pub fn RenderMeshInstanceFlags::equal(Self, Self) -> Bool
 pub fn RenderMeshInstanceFlags::from_bits(UInt) -> Self
 pub fn RenderMeshInstanceFlags::from_extraction_components(Bool, Bool, Bool, Bool, Bool, Bool) -> Self
 pub fn RenderMeshInstanceFlags::has_previous_morph() -> Self
 pub fn RenderMeshInstanceFlags::has_previous_skin() -> Self
 pub fn RenderMeshInstanceFlags::has_previous_transform() -> Self
 pub fn RenderMeshInstanceFlags::no_cpu_culling() -> Self
+pub fn RenderMeshInstanceFlags::not_equal(Self, Self) -> Bool
 pub fn RenderMeshInstanceFlags::or(Self, Self) -> Self
 pub fn RenderMeshInstanceFlags::shadow_caster() -> Self
+pub fn RenderMeshInstanceFlags::to_repr(Self) -> @debug.Repr
 
 pub struct RenderMeshInstanceGpu {
   shared : RenderMeshInstanceSharedFlat
@@ -2485,6 +2769,7 @@ pub struct RenderMeshInstanceGpuBatchedInstanceBuffers {
 }
 pub fn RenderMeshInstanceGpuBatchedInstanceBuffers::RenderMeshInstanceGpuBatchedInstanceBuffers() -> Self
 pub fn RenderMeshInstanceGpuBatchedInstanceBuffers::current_input_len(Self) -> Int
+pub fn RenderMeshInstanceGpuBatchedInstanceBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderMeshInstanceGpuBatchedInstanceBuffers
 
 pub struct RenderMeshInstanceGpuBuilder {
@@ -2557,6 +2842,7 @@ pub fn RenderMeshInstanceGpuQueues::RenderMeshInstanceGpuQueues() -> Self
 pub fn RenderMeshInstanceGpuQueues::borrow_local_mut(Self) -> RenderMeshInstanceGpuQueue
 pub fn RenderMeshInstanceGpuQueues::init(Self, Bool) -> Unit
 pub fn RenderMeshInstanceGpuQueues::iter(Self) -> Array[RenderMeshInstanceGpuQueue]
+pub fn RenderMeshInstanceGpuQueues::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderMeshInstanceGpuQueues
 
 pub struct RenderMeshInstanceSharedFlat {
@@ -2590,6 +2876,7 @@ pub fn RenderMeshInstances::mesh_asset_id(Self, @sync_world.MainEntity) -> Int?
 pub fn RenderMeshInstances::new(use_gpu_instance_buffer_builder? : Bool) -> Self
 pub fn RenderMeshInstances::remove(Self, @sync_world.MainEntity) -> RenderMeshQueueData?
 pub fn RenderMeshInstances::render_mesh_queue_data(Self, @sync_world.MainEntity) -> RenderMeshQueueData?
+pub fn RenderMeshInstances::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderMeshInstances
 
 pub struct RenderMeshInstancesCpu {
@@ -2638,6 +2925,7 @@ pub struct RenderViewClusteringReadbackData {
 pub fn RenderViewClusteringReadbackData::RenderViewClusteringReadbackData() -> Self
 pub fn RenderViewClusteringReadbackData::contains_main_entity(Self, @sync_world.MainEntity) -> Bool
 pub fn RenderViewClusteringReadbackData::len(Self) -> Int
+pub fn RenderViewClusteringReadbackData::resource() -> @ecs.ResourceKey[Self]
 pub fn RenderViewClusteringReadbackData::view_data(Self, @sync_world.MainEntity) -> ViewClusteringReadbackData?
 pub impl @app.Resource for RenderViewClusteringReadbackData
 
@@ -2650,6 +2938,7 @@ pub fn RenderWireframeAssets::clear(Self) -> Unit
 pub fn RenderWireframeAssets::get(Self, Int) -> RenderWireframeMaterial?
 pub fn RenderWireframeAssets::insert(Self, Int, RenderWireframeMaterial) -> Unit
 pub fn RenderWireframeAssets::len(Self) -> Int
+pub fn RenderWireframeAssets::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderWireframeAssets
 
 pub struct RenderWireframeInstances {
@@ -2662,6 +2951,7 @@ pub fn RenderWireframeInstances::get(Self, @sync_world.MainEntity) -> Int?
 pub fn RenderWireframeInstances::insert(Self, @sync_world.MainEntity, Int) -> Unit
 pub fn RenderWireframeInstances::len(Self) -> Int
 pub fn RenderWireframeInstances::remove(Self, @sync_world.MainEntity) -> Bool
+pub fn RenderWireframeInstances::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderWireframeInstances
 
 pub struct RenderWireframeMaterial {
@@ -2669,14 +2959,22 @@ pub struct RenderWireframeMaterial {
   line_width : Float
   topology : WireframeTopology
 } derive(ToJson, @json.FromJson)
+pub fn RenderWireframeMaterial::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RenderWireframeMaterial::from_material(WireframeMaterial) -> Self
+pub fn RenderWireframeMaterial::to_json(Self) -> Json
 
 pub struct ScatteringMediumPlugin {
   enabled : Bool
   sampler : ScatteringMediumSampler
 }
 pub fn ScatteringMediumPlugin::ScatteringMediumPlugin() -> Self
+pub fn ScatteringMediumPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScatteringMediumPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn ScatteringMediumPlugin::disabled() -> Self
+pub fn ScatteringMediumPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScatteringMediumPlugin::is_unique(Self) -> Bool
+pub fn ScatteringMediumPlugin::name(Self) -> String
+pub fn ScatteringMediumPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn ScatteringMediumPlugin::with_sampler(Self, ScatteringMediumSampler) -> Self
 pub impl @app.Plugin for ScatteringMediumPlugin
 
@@ -2703,6 +3001,12 @@ pub fn ScatteringMediumSampler::with_filter(Self, @image.ImageFilterMode) -> Sel
 pub struct ScreenSpaceTransmissionPlugin {
 }
 pub fn ScreenSpaceTransmissionPlugin::ScreenSpaceTransmissionPlugin() -> Self
+pub fn ScreenSpaceTransmissionPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceTransmissionPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceTransmissionPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceTransmissionPlugin::is_unique(Self) -> Bool
+pub fn ScreenSpaceTransmissionPlugin::name(Self) -> String
+pub fn ScreenSpaceTransmissionPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ScreenSpaceTransmissionPlugin
 
 pub struct SpecializedClusteringAllocationPipelines {
@@ -2711,6 +3015,7 @@ pub struct SpecializedClusteringAllocationPipelines {
 pub fn SpecializedClusteringAllocationPipelines::SpecializedClusteringAllocationPipelines() -> Self
 pub fn SpecializedClusteringAllocationPipelines::len(Self) -> Int
 pub fn SpecializedClusteringAllocationPipelines::queue(Self, @render_resource.PipelineCache, ClusteringAllocationPipeline, ClusteringAllocationPipelineKey) -> @render_resource.CachedComputePipelineId
+pub fn SpecializedClusteringAllocationPipelines::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SpecializedClusteringAllocationPipelines
 
 pub struct SpecializedClusteringRasterPipelines {
@@ -2719,6 +3024,7 @@ pub struct SpecializedClusteringRasterPipelines {
 pub fn SpecializedClusteringRasterPipelines::SpecializedClusteringRasterPipelines() -> Self
 pub fn SpecializedClusteringRasterPipelines::len(Self) -> Int
 pub fn SpecializedClusteringRasterPipelines::queue(Self, @render_resource.PipelineCache, ClusteringRasterPipeline, ClusteringRasterPipelineKey) -> @render_resource.CachedRenderPipelineId
+pub fn SpecializedClusteringRasterPipelines::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SpecializedClusteringRasterPipelines
 
 pub struct SpecializedClusteringZSlicingPipelines {
@@ -2727,6 +3033,7 @@ pub struct SpecializedClusteringZSlicingPipelines {
 pub fn SpecializedClusteringZSlicingPipelines::SpecializedClusteringZSlicingPipelines() -> Self
 pub fn SpecializedClusteringZSlicingPipelines::len(Self) -> Int
 pub fn SpecializedClusteringZSlicingPipelines::queue(Self, @render_resource.PipelineCache, ClusteringZSlicingPipeline) -> @render_resource.CachedComputePipelineId
+pub fn SpecializedClusteringZSlicingPipelines::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SpecializedClusteringZSlicingPipelines
 
 pub struct SpecializedMaterialPipelineCache {
@@ -2770,6 +3077,7 @@ pub fn SpecializedWireframeMeshPipelines::SpecializedWireframeMeshPipelines() ->
 pub fn SpecializedWireframeMeshPipelines::insert(Self, WireframePipelineCacheKey, @render_resource.CachedRenderPipelineId) -> Unit
 pub fn SpecializedWireframeMeshPipelines::len(Self) -> Int
 pub fn SpecializedWireframeMeshPipelines::pipeline_id(Self, WireframePipelineCacheKey) -> @render_resource.CachedRenderPipelineId?
+pub fn SpecializedWireframeMeshPipelines::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SpecializedWireframeMeshPipelines
 
 pub struct SpecializedWireframePipelineCache {
@@ -2786,6 +3094,7 @@ pub fn SpecializedWireframePipelineCache::len(Self) -> Int
 pub fn SpecializedWireframePipelineCache::pipeline_id(Self, @core.Entity, @sync_world.MainEntity) -> @render_resource.CachedRenderPipelineId?
 pub fn SpecializedWireframePipelineCache::remove_entity_from_all_views(Self, @sync_world.MainEntity) -> Int
 pub fn SpecializedWireframePipelineCache::remove_from_view(Self, @core.Entity, @sync_world.MainEntity) -> Bool
+pub fn SpecializedWireframePipelineCache::resource() -> @ecs.ResourceKey[Self]
 pub fn SpecializedWireframePipelineCache::view_or_insert(Self, @core.Entity) -> SpecializedWireframeViewPipelineCache
 pub fn SpecializedWireframePipelineCache::wide_len(Self) -> Int
 pub fn SpecializedWireframePipelineCache::wide_pipeline_id(Self, WireframeWidePipelineCacheKey) -> @render_resource.CachedRenderPipelineId?
@@ -2808,7 +3117,10 @@ pub fn StandardMaterialKey::bits(Self) -> UInt64
 pub fn StandardMaterialKey::contains(Self, UInt64) -> Bool
 pub fn StandardMaterialKey::depth_bias(Self) -> UInt
 pub fn StandardMaterialKey::empty() -> Self
+pub fn StandardMaterialKey::equal(Self, Self) -> Bool
 pub fn StandardMaterialKey::from_bits(UInt64) -> Self
+pub fn StandardMaterialKey::not_equal(Self, Self) -> Bool
+pub fn StandardMaterialKey::to_repr(Self) -> @debug.Repr
 pub fn StandardMaterialKey::with_depth_bias(Self, UInt) -> Self
 pub fn StandardMaterialKey::with_flag(Self, UInt64) -> Self
 pub fn StandardMaterialKey::without_flag(Self, UInt64) -> Self
@@ -2819,7 +3131,13 @@ pub(all) struct StandardMaterialPlugin {
   standard_material_texture_features : StandardMaterialTextureFeatureSet
 }
 pub fn StandardMaterialPlugin::StandardMaterialPlugin() -> Self
+pub fn StandardMaterialPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn StandardMaterialPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn StandardMaterialPlugin::debug_flags(Self) -> @Milky2018/mgstudio/render.RenderDebugFlags
+pub fn StandardMaterialPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn StandardMaterialPlugin::is_unique(Self) -> Bool
+pub fn StandardMaterialPlugin::name(Self) -> String
+pub fn StandardMaterialPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn StandardMaterialPlugin::with_debug_flags(Self, @Milky2018/mgstudio/render.RenderDebugFlags) -> Self
 pub fn StandardMaterialPlugin::with_prepass_enabled(Self, Bool) -> Self
 pub fn StandardMaterialPlugin::with_standard_material_texture_features(Self, StandardMaterialTextureFeatureSet) -> Self
@@ -2862,10 +3180,13 @@ pub struct StandardMaterialTextureFeatureSet {
   pbr_specular_textures : Bool
 } derive(Eq, @debug.Debug)
 pub fn StandardMaterialTextureFeatureSet::StandardMaterialTextureFeatureSet(pbr_transmission_textures? : Bool, pbr_multi_layer_material_textures? : Bool, pbr_anisotropy_texture? : Bool, pbr_specular_textures? : Bool) -> Self
+pub fn StandardMaterialTextureFeatureSet::equal(Self, Self) -> Bool
+pub fn StandardMaterialTextureFeatureSet::not_equal(Self, Self) -> Bool
 pub fn StandardMaterialTextureFeatureSet::pbr_anisotropy_texture(Self) -> Bool
 pub fn StandardMaterialTextureFeatureSet::pbr_multi_layer_material_textures(Self) -> Bool
 pub fn StandardMaterialTextureFeatureSet::pbr_specular_textures(Self) -> Bool
 pub fn StandardMaterialTextureFeatureSet::pbr_transmission_textures(Self) -> Bool
+pub fn StandardMaterialTextureFeatureSet::to_repr(Self) -> @debug.Repr
 
 pub struct StandardMaterialUniform {
   base_color : @math.Vec4
@@ -2912,6 +3233,7 @@ pub fn ViewClusterBindings::cluster_offsets_len(Self) -> Int
 pub fn ViewClusterBindings::clusterable_object_index_lists_gpu_buffer(Self) -> @wgpu_mbt.Buffer?
 pub fn ViewClusterBindings::clusterable_object_index_lists_gpu_capacity(Self) -> UInt64
 pub fn ViewClusterBindings::clusterable_object_index_lists_len(Self) -> Int
+pub fn ViewClusterBindings::component() -> @ecs.ComponentKey[Self]
 pub fn ViewClusterBindings::n_indices(Self) -> Int
 pub fn ViewClusterBindings::n_offsets(Self) -> Int
 pub fn ViewClusterBindings::push_dummy_index(Self) -> Unit
@@ -2946,6 +3268,7 @@ pub struct ViewClusteringBindGroups {
   clustering_bind_group_populate_pass : @wgpu_mbt.BindGroup
 }
 pub fn ViewClusteringBindGroups::allocate_bind_group(Self) -> @wgpu_mbt.BindGroup
+pub fn ViewClusteringBindGroups::component() -> @ecs.ComponentKey[Self]
 pub fn ViewClusteringBindGroups::count_bind_group(Self) -> @wgpu_mbt.BindGroup
 pub fn ViewClusteringBindGroups::new(@wgpu_mbt.BindGroup, @wgpu_mbt.BindGroup, @wgpu_mbt.BindGroup, @wgpu_mbt.BindGroup) -> Self
 pub fn ViewClusteringBindGroups::populate_bind_group(Self) -> @wgpu_mbt.BindGroup
@@ -2955,6 +3278,7 @@ pub impl @ecs.Component for ViewClusteringBindGroups
 pub struct ViewClusteringDummyTexture {
   texture : @texture.CachedTexture
 }
+pub fn ViewClusteringDummyTexture::component() -> @ecs.ComponentKey[Self]
 pub fn ViewClusteringDummyTexture::new(@texture.CachedTexture) -> Self
 pub fn ViewClusteringDummyTexture::texture(Self) -> @texture.CachedTexture
 pub impl @ecs.Component for ViewClusteringDummyTexture
@@ -2963,9 +3287,12 @@ pub struct ViewClusteringLastFrameStatistics {
   index_list_size : UInt
   farthest_z : Float
 } derive(Eq, @debug.Debug)
+pub fn ViewClusteringLastFrameStatistics::equal(Self, Self) -> Bool
 pub fn ViewClusteringLastFrameStatistics::farthest_z(Self) -> Float
 pub fn ViewClusteringLastFrameStatistics::index_list_size(Self) -> UInt
 pub fn ViewClusteringLastFrameStatistics::new(UInt, Float) -> Self
+pub fn ViewClusteringLastFrameStatistics::not_equal(Self, Self) -> Bool
+pub fn ViewClusteringLastFrameStatistics::to_repr(Self) -> @debug.Repr
 
 pub struct ViewClusteringReadbackData {
   mut z_slice_list_capacity : Int
@@ -2987,8 +3314,11 @@ pub fn ViewClusteringReadbackData::z_slice_list_capacity(Self) -> Int
 pub struct ViewContactShadowsUniformOffset {
   offset : UInt
 } derive(ToJson, @json.FromJson)
+pub fn ViewContactShadowsUniformOffset::component() -> @ecs.ComponentKey[Self]
+pub fn ViewContactShadowsUniformOffset::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewContactShadowsUniformOffset::new(UInt) -> Self
 pub fn ViewContactShadowsUniformOffset::offset(Self) -> UInt
+pub fn ViewContactShadowsUniformOffset::to_json(Self) -> Json
 pub impl @ecs.Component for ViewContactShadowsUniformOffset
 
 pub struct ViewGpuClusteringBuffers {
@@ -3005,6 +3335,7 @@ pub struct ViewGpuClusteringBuffers {
 pub fn ViewGpuClusteringBuffers::ViewGpuClusteringBuffers() -> Self
 pub fn ViewGpuClusteringBuffers::cluster_metadata_gpu_buffer(Self) -> @wgpu_mbt.Buffer?
 pub fn ViewGpuClusteringBuffers::cluster_metadata_gpu_capacity(Self) -> UInt64
+pub fn ViewGpuClusteringBuffers::component() -> @ecs.ComponentKey[Self]
 pub fn ViewGpuClusteringBuffers::metadata(Self) -> ClusterMetadata
 pub fn ViewGpuClusteringBuffers::scratchpad_offsets_and_counts_gpu_buffer(Self) -> @wgpu_mbt.Buffer?
 pub fn ViewGpuClusteringBuffers::scratchpad_offsets_and_counts_gpu_capacity(Self) -> UInt64
@@ -3026,6 +3357,7 @@ pub fn ViewGpuClusteringPipelineIds::clustering_allocation_local_pipeline_id(Sel
 pub fn ViewGpuClusteringPipelineIds::clustering_count_pipeline_id(Self) -> @render_resource.CachedRenderPipelineId
 pub fn ViewGpuClusteringPipelineIds::clustering_populate_pipeline_id(Self) -> @render_resource.CachedRenderPipelineId
 pub fn ViewGpuClusteringPipelineIds::clustering_z_slicing_pipeline_id(Self) -> @render_resource.CachedComputePipelineId
+pub fn ViewGpuClusteringPipelineIds::component() -> @ecs.ComponentKey[Self]
 pub fn ViewGpuClusteringPipelineIds::new(@render_resource.CachedComputePipelineId, @render_resource.CachedRenderPipelineId, @render_resource.CachedComputePipelineId, @render_resource.CachedComputePipelineId, @render_resource.CachedRenderPipelineId) -> Self
 pub impl @ecs.Component for ViewGpuClusteringPipelineIds
 
@@ -3035,6 +3367,7 @@ pub struct ViewKeyCache {
 pub fn ViewKeyCache::ViewKeyCache() -> Self
 pub fn ViewKeyCache::get(Self, @view.RetainedViewEntity) -> @material.ErasedMeshPipelineKey?
 pub fn ViewKeyCache::len(Self) -> Int
+pub fn ViewKeyCache::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ViewKeyCache
 
 pub struct ViewKeyCacheEntry {
@@ -3042,6 +3375,8 @@ pub struct ViewKeyCacheEntry {
   binding_arrays_are_usable : Bool
   clustered_decals_are_usable : Bool
 } derive(Eq)
+pub fn ViewKeyCacheEntry::equal(Self, Self) -> Bool
+pub fn ViewKeyCacheEntry::not_equal(Self, Self) -> Bool
 
 pub struct ViewPendingWireframeQueues {
   mut current_frame : @hashset.HashSet[(@core.Entity, @sync_world.MainEntity)]
@@ -3057,6 +3392,9 @@ pub fn ViewPendingWireframeQueues::push_current(Self, @core.Entity, @sync_world.
 pub struct Wireframe {
 } derive(ToJson, @json.FromJson)
 pub fn Wireframe::Wireframe() -> Self
+pub fn Wireframe::component() -> @ecs.ComponentKey[Self]
+pub fn Wireframe::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Wireframe::to_json(Self) -> Json
 pub impl @ecs.Component for Wireframe
 
 pub struct Wireframe3d {
@@ -3086,9 +3424,11 @@ pub struct Wireframe3dBatchSetKey {
 }
 pub fn Wireframe3dBatchSetKey::asset_id(Self) -> Int
 pub fn Wireframe3dBatchSetKey::draw_function(Self) -> @material.DrawFunctionId
+pub fn Wireframe3dBatchSetKey::equal(Self, Self) -> Bool
 pub fn Wireframe3dBatchSetKey::indexed(Self) -> Bool
 pub fn Wireframe3dBatchSetKey::mesh_asset_id(Self) -> Int?
 pub fn Wireframe3dBatchSetKey::new(@render_resource.CachedRenderPipelineId, Int, @material.DrawFunctionId, @Milky2018/mgstudio/render/mesh.MeshSlabs, mesh_asset_id? : Int?) -> Self
+pub fn Wireframe3dBatchSetKey::not_equal(Self, Self) -> Bool
 pub fn Wireframe3dBatchSetKey::pipeline(Self) -> @render_resource.CachedRenderPipelineId
 pub fn Wireframe3dBatchSetKey::slabs(Self) -> @Milky2018/mgstudio/render/mesh.MeshSlabs
 pub impl Eq for Wireframe3dBatchSetKey
@@ -3097,13 +3437,19 @@ pub struct Wireframe3dBatchedInstanceBuffer {
   buffer : @batching.BatchedInstanceBuffer[Unit]
 }
 pub fn Wireframe3dBatchedInstanceBuffer::Wireframe3dBatchedInstanceBuffer() -> Self
+pub fn Wireframe3dBatchedInstanceBuffer::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Wireframe3dBatchedInstanceBuffer
 
 pub struct Wireframe3dBinKey {
   asset_id : Int
 } derive(Eq, Hash, @debug.Debug)
 pub fn Wireframe3dBinKey::asset_id(Self) -> Int
+pub fn Wireframe3dBinKey::equal(Self, Self) -> Bool
+pub fn Wireframe3dBinKey::hash(Self) -> Int
+pub fn Wireframe3dBinKey::hash_combine(Self, Hasher) -> Unit
 pub fn Wireframe3dBinKey::new(Int) -> Self
+pub fn Wireframe3dBinKey::not_equal(Self, Self) -> Bool
+pub fn Wireframe3dBinKey::to_repr(Self) -> @debug.Repr
 
 pub struct Wireframe3dDrawFunctions {
   draw_functions : @material.DrawFunctions
@@ -3112,6 +3458,7 @@ pub struct Wireframe3dDrawFunctions {
 }
 pub fn Wireframe3dDrawFunctions::Wireframe3dDrawFunctions() -> Self
 pub fn Wireframe3dDrawFunctions::len(Self) -> Int
+pub fn Wireframe3dDrawFunctions::resource() -> @ecs.ResourceKey[Self]
 pub fn Wireframe3dDrawFunctions::thin(Self) -> @material.DrawFunctionId
 pub fn Wireframe3dDrawFunctions::wide(Self) -> @material.DrawFunctionId
 pub impl @app.Resource for Wireframe3dDrawFunctions
@@ -3120,12 +3467,14 @@ pub struct Wireframe3dPhaseBatchedInstanceBuffers {
   buffers : @batching.PhaseBatchedInstanceBuffers[Unit]
 }
 pub fn Wireframe3dPhaseBatchedInstanceBuffers::Wireframe3dPhaseBatchedInstanceBuffers() -> Self
+pub fn Wireframe3dPhaseBatchedInstanceBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Wireframe3dPhaseBatchedInstanceBuffers
 
 pub struct Wireframe3dPhaseIndirectParametersBuffers {
   buffers : @batching.PhaseIndirectParametersBuffers
 }
 pub fn Wireframe3dPhaseIndirectParametersBuffers::Wireframe3dPhaseIndirectParametersBuffers() -> Self
+pub fn Wireframe3dPhaseIndirectParametersBuffers::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for Wireframe3dPhaseIndirectParametersBuffers
 
 pub struct Wireframe3dPhases {
@@ -3139,6 +3488,7 @@ pub fn Wireframe3dPhases::phase(Self, @core.Entity) -> Wireframe3dViewPhase?
 pub fn Wireframe3dPhases::prepare_for_new_frame(Self, @core.Entity, @batching.GpuPreprocessingMode) -> Unit
 pub fn Wireframe3dPhases::prepare_phase_buffers(Self, RenderMeshInstances, Map[UInt64, Bool], @batching.PhaseBatchedInstanceBuffers[Unit], @batching.PhaseIndirectParametersBuffers) -> Unit
 pub fn Wireframe3dPhases::remove(Self, @core.Entity, @sync_world.MainEntity) -> Unit
+pub fn Wireframe3dPhases::resource() -> @ecs.ResourceKey[Self]
 pub fn Wireframe3dPhases::retain_live_views(Self, Map[UInt64, Bool]) -> Unit
 pub fn Wireframe3dPhases::retained_view_entities(Self) -> Array[@core.Entity]
 pub impl @app.Resource for Wireframe3dPhases
@@ -3148,6 +3498,7 @@ pub struct Wireframe3dPipeline {
   wide_bind_group_layout_descriptor : @render_resource.BindGroupLayoutDescriptor
 }
 pub fn Wireframe3dPipeline::new(shader? : String, wide_bind_group_layout_descriptor? : @render_resource.BindGroupLayoutDescriptor) -> Self
+pub fn Wireframe3dPipeline::resource() -> @ecs.ResourceKey[Self]
 pub fn Wireframe3dPipeline::shader(Self) -> String
 pub fn Wireframe3dPipeline::specialize(Self, WireframePipelineKey, @render_resource.RenderPipelineDescriptor) -> @render_resource.RenderPipelineDescriptor raise WireframePipelineSpecializationError
 pub fn Wireframe3dPipeline::wide_bind_group_layout_descriptor(Self) -> @render_resource.BindGroupLayoutDescriptor
@@ -3162,6 +3513,9 @@ pub(all) enum Wireframe3dRenderCommandKind {
   Thin
   Wide
 } derive(Eq, @debug.Debug)
+pub fn Wireframe3dRenderCommandKind::equal(Self, Self) -> Bool
+pub fn Wireframe3dRenderCommandKind::not_equal(Self, Self) -> Bool
+pub fn Wireframe3dRenderCommandKind::to_repr(Self) -> @debug.Repr
 
 pub struct Wireframe3dRenderCommandPlan {
   kind : Wireframe3dRenderCommandKind
@@ -3201,10 +3555,13 @@ pub struct Wireframe3dRenderNodePlan {
 pub fn Wireframe3dRenderNodePlan::command_failure_count(Self) -> Int
 pub fn Wireframe3dRenderNodePlan::command_plan_count(Self) -> Int
 pub fn Wireframe3dRenderNodePlan::command_skip_count(Self) -> Int
+pub fn Wireframe3dRenderNodePlan::equal(Self, Self) -> Bool
 pub fn Wireframe3dRenderNodePlan::item_count(Self) -> Int
 pub fn Wireframe3dRenderNodePlan::label(Self) -> String
 pub fn Wireframe3dRenderNodePlan::new(@core.Entity, Int, Bool, command_plan_count? : Int, command_skip_count? : Int, command_failure_count? : Int) -> Self
+pub fn Wireframe3dRenderNodePlan::not_equal(Self, Self) -> Bool
 pub fn Wireframe3dRenderNodePlan::retained_view_entity(Self) -> @core.Entity
+pub fn Wireframe3dRenderNodePlan::to_repr(Self) -> @debug.Repr
 pub fn Wireframe3dRenderNodePlan::viewport_enabled(Self) -> Bool
 
 pub struct Wireframe3dThinImmediates {
@@ -3248,7 +3605,10 @@ pub struct WireframeColor {
   color : @color.Color
 } derive(ToJson, @json.FromJson)
 pub fn WireframeColor::WireframeColor() -> Self
+pub fn WireframeColor::component() -> @ecs.ComponentKey[Self]
+pub fn WireframeColor::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn WireframeColor::new(@color.Color) -> Self
+pub fn WireframeColor::to_json(Self) -> Json
 pub fn WireframeColor::with_color(Self, @color.Color) -> Self
 pub impl @ecs.Component for WireframeColor
 
@@ -3259,7 +3619,10 @@ pub struct WireframeConfig {
   default_topology : WireframeTopology
 } derive(ToJson, @json.FromJson)
 pub fn WireframeConfig::WireframeConfig() -> Self
+pub fn WireframeConfig::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn WireframeConfig::new(Bool, @color.Color, default_line_width? : Float, default_topology? : WireframeTopology) -> Self
+pub fn WireframeConfig::resource() -> @ecs.ResourceKey[Self]
+pub fn WireframeConfig::to_json(Self) -> Json
 pub fn WireframeConfig::with_default_color(Self, @color.Color) -> Self
 pub fn WireframeConfig::with_default_line_width(Self, Float) -> Self
 pub fn WireframeConfig::with_default_topology(Self, WireframeTopology) -> Self
@@ -3275,13 +3638,17 @@ pub fn WireframeEntitiesNeedingSpecialization::changed_contains(Self, @core.Enti
 pub fn WireframeEntitiesNeedingSpecialization::changed_len(Self) -> Int
 pub fn WireframeEntitiesNeedingSpecialization::removed_contains(Self, @core.Entity) -> Bool
 pub fn WireframeEntitiesNeedingSpecialization::removed_len(Self) -> Int
+pub fn WireframeEntitiesNeedingSpecialization::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for WireframeEntitiesNeedingSpecialization
 
 pub struct WireframeLineWidth {
   width : Float
 } derive(ToJson, @json.FromJson)
 pub fn WireframeLineWidth::WireframeLineWidth() -> Self
+pub fn WireframeLineWidth::component() -> @ecs.ComponentKey[Self]
+pub fn WireframeLineWidth::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn WireframeLineWidth::new(Float) -> Self
+pub fn WireframeLineWidth::to_json(Self) -> Json
 pub fn WireframeLineWidth::with_width(Self, Float) -> Self
 pub impl @ecs.Component for WireframeLineWidth
 
@@ -3291,7 +3658,12 @@ pub struct WireframeMaterial {
   topology : WireframeTopology
 } derive(ToJson, @json.FromJson)
 pub fn WireframeMaterial::WireframeMaterial() -> Self
+pub fn WireframeMaterial::asset_as_image(Self) -> @image.Image?
+pub fn WireframeMaterial::asset_debug_name() -> String
+pub fn WireframeMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
+pub fn WireframeMaterial::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn WireframeMaterial::new(@color.Color, Float, WireframeTopology) -> Self
+pub fn WireframeMaterial::to_json(Self) -> Json
 pub impl @asset.Asset for WireframeMaterial
 
 pub struct WireframePipelineCacheKey {
@@ -3306,16 +3678,25 @@ pub struct WireframePipelineKey {
   quads : Bool
   line_mode : Bool
 } derive(Eq, @debug.Debug)
+pub fn WireframePipelineKey::equal(Self, Self) -> Bool
 pub fn WireframePipelineKey::from_material(@material.ErasedMeshPipelineKey, RenderWireframeMaterial?) -> Self
 pub fn WireframePipelineKey::line_mode(Self) -> Bool
 pub fn WireframePipelineKey::mesh_key(Self) -> @material.ErasedMeshPipelineKey
 pub fn WireframePipelineKey::new(@material.ErasedMeshPipelineKey, Bool, Bool, Bool) -> Self
+pub fn WireframePipelineKey::not_equal(Self, Self) -> Bool
 pub fn WireframePipelineKey::quads(Self) -> Bool
+pub fn WireframePipelineKey::to_repr(Self) -> @debug.Repr
 pub fn WireframePipelineKey::wide(Self) -> Bool
 
 pub struct WireframePlugin {
 }
 pub fn WireframePlugin::WireframePlugin() -> Self
+pub fn WireframePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WireframePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WireframePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WireframePlugin::is_unique(Self) -> Bool
+pub fn WireframePlugin::name(Self) -> String
+pub fn WireframePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for WireframePlugin
 
 type WireframeThinPipelineCacheEntry
@@ -3324,7 +3705,13 @@ pub(all) enum WireframeTopology {
   Triangles
   Quads
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn WireframeTopology::component() -> @ecs.ComponentKey[Self]
 pub fn WireframeTopology::default() -> Self
+pub fn WireframeTopology::equal(Self, Self) -> Bool
+pub fn WireframeTopology::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn WireframeTopology::not_equal(Self, Self) -> Bool
+pub fn WireframeTopology::to_json(Self) -> Json
+pub fn WireframeTopology::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for WireframeTopology
 
 pub struct WireframeVertexPullParams {
@@ -3332,9 +3719,12 @@ pub struct WireframeVertexPullParams {
   vertex_stride_u32s : UInt
   position_offset_u32s : UInt
 } derive(Eq, @debug.Debug)
+pub fn WireframeVertexPullParams::equal(Self, Self) -> Bool
 pub fn WireframeVertexPullParams::index_offset(Self) -> UInt
 pub fn WireframeVertexPullParams::new(UInt, UInt, UInt) -> Self
+pub fn WireframeVertexPullParams::not_equal(Self, Self) -> Bool
 pub fn WireframeVertexPullParams::position_offset_u32s(Self) -> UInt
+pub fn WireframeVertexPullParams::to_repr(Self) -> @debug.Repr
 pub fn WireframeVertexPullParams::vertex_stride_u32s(Self) -> UInt
 
 pub struct WireframeViewKeyCache {
@@ -3344,21 +3734,25 @@ pub fn WireframeViewKeyCache::WireframeViewKeyCache() -> Self
 pub fn WireframeViewKeyCache::get(Self, @core.Entity) -> UInt64?
 pub fn WireframeViewKeyCache::insert(Self, @core.Entity, UInt64) -> Unit
 pub fn WireframeViewKeyCache::len(Self) -> Int
+pub fn WireframeViewKeyCache::resource() -> @ecs.ResourceKey[Self]
 pub fn WireframeViewKeyCache::retain_live_views(Self, Map[UInt64, Bool]) -> Unit
 pub impl @app.Resource for WireframeViewKeyCache
 
 pub struct WireframeWideBindGroups {
   params : Array[WireframeVertexPullParams]
   mesh_asset_dynamic_offsets : Map[Int, Int]
+  gpu_resources : @renderer.GpuWireframe3dWideResources
 }
 pub fn WireframeWideBindGroups::WireframeWideBindGroups() -> Self
 pub fn WireframeWideBindGroups::clear(Self) -> Unit
 pub fn WireframeWideBindGroups::dynamic_offset(Self, Int) -> Int?
+pub fn WireframeWideBindGroups::gpu_resources(Self) -> @renderer.GpuWireframe3dWideResources
 pub fn WireframeWideBindGroups::len(Self) -> Int
 pub fn WireframeWideBindGroups::mesh_asset_ids_in_param_order(Self) -> Array[Int]
 pub fn WireframeWideBindGroups::params(Self, Int) -> WireframeVertexPullParams?
 pub fn WireframeWideBindGroups::params_words(Self) -> Array[UInt]
 pub fn WireframeWideBindGroups::push(Self, Int, WireframeVertexPullParams) -> Int
+pub fn WireframeWideBindGroups::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for WireframeWideBindGroups
 
 type WireframeWidePipelineCacheEntry

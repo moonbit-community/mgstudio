@@ -323,7 +323,7 @@ impl @raw_windowing.DisplayHandleProvider for RendererUnavailableHandleProvider 
 
 ///|
 fn renderer_test_raw_handle(window : Int) -> @window_pkg.RawHandleWrapper {
-  let provider = RendererUnavailableHandleProvider::{  }
+  let provider = RendererUnavailableHandleProvider::{ }
   @window_pkg.RawHandleWrapper::new(
     window,
     @raw_windowing.WindowHandle::from_provider(
@@ -556,17 +556,17 @@ fn wbtest_mesh3d_preprocess_payload() -> HostMesh3dPreprocessCameraPayload {
     ],
     direct_work_items: [],
     indexed_work_items: [
-      { input_index: 0, output_or_indirect_parameters_index: 0 },
+      { input_index: 0, output_or_indirect_parameters_index: 0, },
     ],
     non_indexed_work_items: [],
     late_indexed_work_items: [],
     late_non_indexed_work_items: [],
-    indexed_cpu_metadata: [{ base_output_index: 0, batch_set_index: -1 }],
+    indexed_cpu_metadata: [{ base_output_index: 0, batch_set_index: -1, }],
     indexed_gpu_metadata: [
-      { mesh_index: 0, early_instance_count: 0, late_instance_count: 0 },
+      { mesh_index: 0, early_instance_count: 0, late_instance_count: 0, },
     ],
     indexed_batch_sets: [
-      { indirect_parameters_count: 0, indirect_parameters_base: 0 },
+      { indirect_parameters_count: 0, indirect_parameters_base: 0, },
     ],
     non_indexed_cpu_metadata: [],
     non_indexed_gpu_metadata: [],
@@ -2237,9 +2237,9 @@ test "renderer: replacing world backend owner shuts down previous owner" {
   defer world.close()
   let first = RenderContext::new()
   let second = RenderContext::new()
-  world.insert_resource(render_context_owner_resource_key, { backend: first })
+  world.insert_resource(render_context_owner_resource_key, { backend: first, })
   world.drop_resource(render_context_owner_resource_key) |> ignore
-  world.insert_resource(render_context_owner_resource_key, { backend: second })
+  world.insert_resource(render_context_owner_resource_key, { backend: second, })
   let first_released = first.shutdown_complete
   world.drop_resource(render_context_ref_resource_key) |> ignore
   world.drop_resource(render_context_owner_resource_key) |> ignore

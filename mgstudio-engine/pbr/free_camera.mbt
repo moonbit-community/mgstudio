@@ -193,7 +193,7 @@ pub fn run_freecamera_controller(world : @ecs.World) -> Unit {
 
   if !state.initialized {
     let (yaw, pitch) = free_camera_angles_from_transform(transform)
-    state = { ..state, initialized: true, pitch, yaw }
+    state = { ..state, initialized: true, pitch, yaw, }
   }
 
   if !state.enabled {
@@ -249,11 +249,11 @@ pub fn run_freecamera_controller(world : @ecs.World) -> Unit {
     cursor_grab_change = true
   }
   if @input.mouse_button_just_pressed(config.mouse_key_cursor_grab) {
-    system_state = { ..system_state, mouse_cursor_grab: true }
+    system_state = { ..system_state, mouse_cursor_grab: true, }
     cursor_grab_change = true
   }
   if @input.mouse_button_just_released(config.mouse_key_cursor_grab) {
-    system_state = { ..system_state, mouse_cursor_grab: false }
+    system_state = { ..system_state, mouse_cursor_grab: false, }
     cursor_grab_change = true
   }
   let cursor_grab = system_state.toggle_cursor_grab ||
@@ -326,13 +326,13 @@ pub fn run_freecamera_controller(world : @ecs.World) -> Unit {
             .mul(@math.Quat::from_rotation_x(pitch))
             .normalize()
           transform = transform.with_rotation(rotation)
-          state = { ..state, pitch, yaw }
+          state = { ..state, pitch, yaw, }
         }
       }
-      None => system_state = { ..system_state, last_mouse_position: None }
+      None => system_state = { ..system_state, last_mouse_position: None, }
     }
   } else {
-    system_state = { ..system_state, last_mouse_position: None }
+    system_state = { ..system_state, last_mouse_position: None, }
   }
 
   system_state_mut.set(system_state)
@@ -350,7 +350,7 @@ pub struct FreeCameraPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FreeCameraPlugin::FreeCameraPlugin() -> FreeCameraPlugin {
-  FreeCameraPlugin::{  }
+  FreeCameraPlugin::{ }
 }
 
 ///|
@@ -362,3 +362,25 @@ pub impl @app.Plugin for FreeCameraPlugin with fn name(_self) {
 pub impl @app.Plugin for FreeCameraPlugin with fn build(_self, app) {
   app.add_pre_update_system(run_freecamera_controller)
 }
+
+///|
+pub extend FreeCamera with @json.FromJson::{from_json}
+
+///|
+pub extend FreeCamera with ToJson::{to_json}
+
+///|
+pub extend FreeCameraPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend FreeCameraState with @json.FromJson::{from_json}
+
+///|
+pub extend FreeCameraState with ToJson::{to_json}

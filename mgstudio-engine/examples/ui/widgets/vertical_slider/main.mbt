@@ -166,7 +166,7 @@ fn spawn_vertical_slider_column(
   spawn_title(commands, column, font, "Vertical")
   let label = spawn_value_label(commands, column, font)
   let slider = spawn_vertical_slider(commands, column)
-  commands.entity(slider).insert_component(ValueLabel::{ entity: label })
+  commands.entity(slider).insert_component(ValueLabel::{ entity: label, })
   ignore(commands.entity(slider).observe3(@ui_widgets.slider_self_update))
 }
 
@@ -180,7 +180,7 @@ fn spawn_horizontal_slider_column(
   spawn_title(commands, column, font, "Horizontal")
   let label = spawn_value_label(commands, column, font)
   let slider = spawn_horizontal_slider(commands, column)
-  commands.entity(slider).insert_component(ValueLabel::{ entity: label })
+  commands.entity(slider).insert_component(ValueLabel::{ entity: label, })
   ignore(commands.entity(slider).observe3(@ui_widgets.slider_self_update))
 }
 
@@ -200,8 +200,8 @@ fn spawn_vertical_slider(
       .with_column_gap(Px(4.0F))
       .with_width(Px(12.0F))
       .with_height(Px(200.0F)),
-      DemoSlider::{  },
-      VerticalSlider::{  },
+      DemoSlider::{ },
+      VerticalSlider::{ },
       @ui_widgets.Slider::Slider().with_track_click(Snap),
       @ui_widgets.SliderValue::new(50.0F),
       @ui_widgets.SliderRange::new(0.0F, 100.0F),
@@ -233,7 +233,7 @@ fn spawn_vertical_slider(
   commands.spawn(
     (
       @hierarchy.Parent::new(thumb_container),
-      DemoSliderThumb::{  },
+      DemoSliderThumb::{ },
       @ui_widgets.SliderThumb::SliderThumb(),
       @ui.Node::Node()
       .with_display(Flex)
@@ -265,7 +265,7 @@ fn spawn_horizontal_slider(
       .with_column_gap(Px(4.0F))
       .with_height(Px(12.0F))
       .with_width(Px(200.0F)),
-      DemoSlider::{  },
+      DemoSlider::{ },
       @ui_widgets.Slider::Slider().with_track_click(Snap),
       @ui_widgets.SliderValue::new(50.0F),
       @ui_widgets.SliderRange::new(0.0F, 100.0F),
@@ -297,7 +297,7 @@ fn spawn_horizontal_slider(
   commands.spawn(
     (
       @hierarchy.Parent::new(thumb_container),
-      DemoSliderThumb::{  },
+      DemoSliderThumb::{ },
       @ui_widgets.SliderThumb::SliderThumb(),
       @ui.Node::Node()
       .with_display(Flex)

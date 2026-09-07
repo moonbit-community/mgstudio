@@ -5,14 +5,19 @@ import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/post_process",
+  "Milky2018/mgstudio/render/renderer",
 }
 
 // Values
+pub fn draw_screen_space_reflections(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, source_texture_id~ : Int, ping_target_id~ : Int, atmosphere~ : Bool) -> Unit
+
 pub fn pbr_ssr_default() -> @post_process.ScreenSpaceReflections
 
 pub fn pbr_ssr_uniform_with_bisection_steps(ScreenSpaceReflectionsUniform, Int) -> ScreenSpaceReflectionsUniform
 
 pub fn pbr_ssr_uniform_with_linear_steps(ScreenSpaceReflectionsUniform, Int) -> ScreenSpaceReflectionsUniform
+
+pub fn prepare_screen_space_reflections_settings(@ecs.World, min_perceptual_roughness_start~ : Float, min_perceptual_roughness_end~ : Float, max_perceptual_roughness_start~ : Float, max_perceptual_roughness_end~ : Float, edge_fadeout_start~ : Float, edge_fadeout_end~ : Float, thickness~ : Float, linear_steps~ : Int, linear_march_exponent~ : Float, bisection_steps~ : Int, use_secant~ : Bool) -> @renderer.GpuScreenSpaceReflectionsResources?
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -38,6 +43,12 @@ pub fn ScreenSpaceReflectionsPipelineKey::ScreenSpaceReflectionsPipelineKey() ->
 pub struct ScreenSpaceReflectionsPlugin {
 }
 pub fn ScreenSpaceReflectionsPlugin::ScreenSpaceReflectionsPlugin() -> Self
+pub fn ScreenSpaceReflectionsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceReflectionsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceReflectionsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceReflectionsPlugin::is_unique(Self) -> Bool
+pub fn ScreenSpaceReflectionsPlugin::name(Self) -> String
+pub fn ScreenSpaceReflectionsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ScreenSpaceReflectionsPlugin
 
 pub struct ScreenSpaceReflectionsPluginState {
@@ -45,6 +56,7 @@ pub struct ScreenSpaceReflectionsPluginState {
   pipeline_id : ScreenSpaceReflectionsPipelineId
 }
 pub fn ScreenSpaceReflectionsPluginState::ScreenSpaceReflectionsPluginState() -> Self
+pub fn ScreenSpaceReflectionsPluginState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ScreenSpaceReflectionsPluginState
 
 pub struct ScreenSpaceReflectionsUniform {
@@ -66,4 +78,3 @@ pub fn ScreenSpaceReflectionsUniform::ScreenSpaceReflectionsUniform() -> Self
 pub using @post_process {type ScreenSpaceReflections}
 
 // Traits
-

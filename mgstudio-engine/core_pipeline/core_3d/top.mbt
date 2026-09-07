@@ -53,7 +53,7 @@ pub struct Core3dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Core3dPlugin::Core3dPlugin() -> Core3dPlugin {
-  Core3dPlugin::{  }
+  Core3dPlugin::{ }
 }
 
 ///|
@@ -382,7 +382,7 @@ pub struct Transparent3dDrawFunctions {
 
 ///|
 pub fn Transparent3dDrawFunctions::Transparent3dDrawFunctions() -> Transparent3dDrawFunctions {
-  { draw_functions: @material.DrawFunctions::new(), commands: [] }
+  { draw_functions: @material.DrawFunctions::new(), commands: [], }
 }
 
 ///|
@@ -518,7 +518,7 @@ pub struct Opaque3dPhase {
 
 ///|
 pub fn Opaque3dPhase::Opaque3dPhase() -> Opaque3dPhase {
-  { items: [] }
+  { items: [], }
 }
 
 ///|
@@ -543,7 +543,7 @@ pub struct AlphaMask3dPhase {
 
 ///|
 pub fn AlphaMask3dPhase::AlphaMask3dPhase() -> AlphaMask3dPhase {
-  { items: [] }
+  { items: [], }
 }
 
 ///|
@@ -572,7 +572,7 @@ pub struct Transparent3dViewPhase {
 
 ///|
 pub fn Transparent3dViewPhase::Transparent3dViewPhase() -> Transparent3dViewPhase {
-  { items: [], transient_items: [] }
+  { items: [], transient_items: [], }
 }
 
 ///|
@@ -661,7 +661,7 @@ pub struct Transparent3dPhase {
 
 ///|
 pub fn Transparent3dPhase::Transparent3dPhase() -> Transparent3dPhase {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -823,3 +823,69 @@ pub impl @app.Resource for Transparent3dPhase with fn resource() {
 pub impl @app.Resource for Transparent3dDrawFunctions with fn resource() {
   ecs_key_transparent3d_draw_functions
 }
+
+///|
+pub extend AlphaMask3d with Debug::{to_repr}
+
+///|
+pub extend AlphaMask3d with Eq::{not_equal, equal}
+
+///|
+pub extend AlphaMask3dPhase with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Core3dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend Opaque3d with Debug::{to_repr}
+
+///|
+pub extend Opaque3d with Eq::{not_equal, equal}
+
+///|
+pub extend Opaque3dBatchSetKey with Debug::{to_repr}
+
+///|
+pub extend Opaque3dBatchSetKey with Eq::{not_equal, equal}
+
+///|
+pub extend Opaque3dBinKey with Debug::{to_repr}
+
+///|
+pub extend Opaque3dBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend Opaque3dPhase with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend OpaqueNoLightmap3dBatchSetKey with Debug::{to_repr}
+
+///|
+pub extend OpaqueNoLightmap3dBatchSetKey with Eq::{not_equal, equal}
+
+///|
+pub extend OpaqueNoLightmap3dBinKey with Debug::{to_repr}
+
+///|
+pub extend OpaqueNoLightmap3dBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend Transparent3dDrawFunctions with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend Transparent3dPhase with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Transparent3dRenderCommandResult with Debug::{to_repr}
+
+///|
+pub extend Transparent3dRenderCommandResult with Eq::{not_equal, equal}

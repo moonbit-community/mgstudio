@@ -191,7 +191,7 @@ test "pbr volumetric fog execute: pre-main prepare state consumes prepared rende
   let prepared = render3d_prepare_camera_volumetric_fog_state(
     render_world,
     source_world,
-    { entity: phase_entity_ref3d(main_entity, view_entity), payload: camera },
+    { entity: phase_entity_ref3d(main_entity, view_entity), payload: camera, },
     camera,
     render3d_volumetric_fog_wbtest_pass_projection(),
     0,

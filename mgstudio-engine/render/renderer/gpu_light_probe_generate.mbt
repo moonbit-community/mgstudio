@@ -557,7 +557,7 @@ fn light_probe_generate_create_intermediate_texture(
   let view = light_probe_generate_sample_array_view(
     texture, format, 0, mip_count, "mgstudio_light_probe_intermediate_environment_map_view",
   )
-  { source_texture_id, base_size, mip_count, texture, view }
+  { source_texture_id, base_size, mip_count, texture, view, }
 }
 
 ///|

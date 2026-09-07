@@ -31,4 +31,3 @@ pub impl @app.Resource for CursorImageExampleState
 // Type aliases
 
 // Traits
-

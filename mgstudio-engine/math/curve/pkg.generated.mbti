@@ -132,8 +132,12 @@ pub(all) enum EaseFunction {
   Steps(Int, JumpAt)
   Elastic(Float)
 } derive(ToJson, @debug.Debug, @json.FromJson)
+pub fn EaseFunction::default() -> Self
+pub fn EaseFunction::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn EaseFunction::sample(Self, Float) -> Float?
 pub fn EaseFunction::sample_clamped(Self, Float) -> Float
+pub fn EaseFunction::to_json(Self) -> Json
+pub fn EaseFunction::to_repr(Self) -> @debug.Repr
 pub impl Default for EaseFunction
 
 pub struct EasingCurve[T] {
@@ -181,7 +185,9 @@ pub fn Interval::clamp(Self, Float) -> Float
 pub fn Interval::contains(Self, Float) -> Bool
 pub fn Interval::contains_interval(Self, Self) -> Bool
 pub fn Interval::end_(Self) -> Float
+pub fn Interval::equal(Self, Self) -> Bool
 pub fn Interval::everywhere() -> Self
+pub fn Interval::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Interval::has_finite_end(Self) -> Bool
 pub fn Interval::has_finite_start(Self) -> Bool
 pub fn Interval::intersect(Self, Self) -> Self raise InvalidIntervalError
@@ -189,8 +195,11 @@ pub fn Interval::is_bounded(Self) -> Bool
 pub fn Interval::length(Self) -> Float
 pub fn Interval::linear_map_value_to(Self, Self, Float) -> Float raise LinearMapError
 pub fn Interval::new(Float, Float) -> Self raise InvalidIntervalError
+pub fn Interval::not_equal(Self, Self) -> Bool
 pub fn Interval::spaced_points(Self, Int) -> Array[Float] raise SpacedPointsError
 pub fn Interval::start(Self) -> Float
+pub fn Interval::to_json(Self) -> Json
+pub fn Interval::to_repr(Self) -> @debug.Repr
 pub fn Interval::unit() -> Self
 
 pub struct IterableCurve[T] {
@@ -209,6 +218,12 @@ pub(all) enum JumpAt {
   None
   Both
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn JumpAt::default() -> Self
+pub fn JumpAt::equal(Self, Self) -> Bool
+pub fn JumpAt::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn JumpAt::not_equal(Self, Self) -> Bool
+pub fn JumpAt::to_json(Self) -> Json
+pub fn JumpAt::to_repr(Self) -> @debug.Repr
 pub impl Default for JumpAt
 
 pub struct SampleAutoCurve[T] {
@@ -262,4 +277,3 @@ pub impl Ease for @math.Quat
 pub impl Ease for @math.Vec2
 pub impl Ease for @math.Vec3
 pub impl Ease for @math.Vec4
-

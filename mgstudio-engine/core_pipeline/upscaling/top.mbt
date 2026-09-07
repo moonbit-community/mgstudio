@@ -25,7 +25,7 @@ pub struct UpscalingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UpscalingPlugin::UpscalingPlugin() -> UpscalingPlugin {
-  UpscalingPlugin::{  }
+  UpscalingPlugin::{ }
 }
 
 ///|
@@ -59,7 +59,7 @@ pub struct ViewUpscalingPipeline {
 
 ///|
 pub fn ViewUpscalingPipeline::ViewUpscalingPipeline() -> ViewUpscalingPipeline {
-  { pipeline_id: -1 }
+  { pipeline_id: -1, }
 }
 
 ///|
@@ -113,4 +113,19 @@ pub fn upscaling_should_force_alpha_blending(
 ) -> Bool {
   state.output_texture_seen_before &&
   !state.camera_has_explicit_output_blend_state
+}
+
+///|
+pub extend UpscalingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ViewUpscalingPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

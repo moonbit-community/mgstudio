@@ -32,7 +32,7 @@ pub struct Slider {
 
 ///|
 pub fn Slider::Slider() -> Slider {
-  { track_click: TrackClick::default() }
+  { track_click: TrackClick::default(), }
 }
 
 ///|
@@ -50,7 +50,7 @@ pub struct SliderThumb {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SliderThumb::SliderThumb() -> SliderThumb {
-  SliderThumb::{  }
+  SliderThumb::{ }
 }
 
 ///|
@@ -60,7 +60,7 @@ pub struct SliderValue {
 
 ///|
 pub fn SliderValue::SliderValue() -> SliderValue {
-  { value: 0.0F }
+  { value: 0.0F, }
 }
 
 ///|
@@ -81,12 +81,12 @@ pub struct SliderRange {
 
 ///|
 pub fn SliderRange::SliderRange() -> SliderRange {
-  { start: 0.0F, end: 1.0F }
+  { start: 0.0F, end: 1.0F, }
 }
 
 ///|
 pub fn SliderRange::new(start : Float, end : Float) -> SliderRange {
-  { start, end }
+  { start, end, }
 }
 
 ///|
@@ -130,7 +130,7 @@ pub struct SliderStep {
 
 ///|
 pub fn SliderStep::SliderStep() -> SliderStep {
-  { value: 1.0F }
+  { value: 1.0F, }
 }
 
 ///|
@@ -156,7 +156,7 @@ pub struct SliderDragState {
 
 ///|
 pub fn SliderPrecision::SliderPrecision() -> SliderPrecision {
-  { digits: 0 }
+  { digits: 0, }
 }
 
 ///|
@@ -172,7 +172,7 @@ pub fn SliderPrecision::round(self : SliderPrecision, value : Float) -> Float {
 
 ///|
 pub fn SliderDragState::SliderDragState() -> SliderDragState {
-  { dragging: false, offset: 0.0F }
+  { dragging: false, offset: 0.0F, }
 }
 
 ///|
@@ -276,7 +276,7 @@ pub impl @ecs.TriggerEvent for SetSliderValue with fn set_observer_entity(
   self,
   entity,
 ) {
-  { entity, value: self.value }
+  { entity, value: self.value, }
 }
 
 ///|
@@ -361,7 +361,7 @@ fn slider_on_pointer_down(
     layout_comp.value(),
     pointer.position(),
   )
-  commands.trigger(ValueChange::{ source: entity, value: next_value })
+  commands.trigger(ValueChange::{ source: entity, value: next_value, })
 }
 
 ///|
@@ -395,7 +395,7 @@ fn slider_on_pointer_click(
     layout_comp.value(),
     pointer.position(),
   )
-  commands.trigger(ValueChange::{ source: entity, value: next_value })
+  commands.trigger(ValueChange::{ source: entity, value: next_value, })
 }
 
 ///|
@@ -437,7 +437,7 @@ fn slider_on_drag_start(
   if disabled.present() {
     return
   }
-  drag_state.set({ dragging: true, offset: value_comp.value().value() })
+  drag_state.set({ dragging: true, offset: value_comp.value().value(), })
 }
 
 ///|
@@ -465,7 +465,7 @@ fn emit_slider_drag_value_change(
     None => next_value
   }
   ignore(slider)
-  commands.trigger(ValueChange::{ source: entity, value: range.clamp(rounded) })
+  commands.trigger(ValueChange::{ source: entity, value: range.clamp(rounded), })
 }
 
 ///|
@@ -558,7 +558,7 @@ fn slider_on_drag_end(
     )
   }
   if drag_state.dragging {
-    drag_state_mut.set({ ..drag_state, dragging: false })
+    drag_state_mut.set({ ..drag_state, dragging: false, })
   }
   commands.entity(entity).remove_component(ecs_key_pressed)
 }
@@ -608,7 +608,7 @@ fn slider_on_key_input(
   } else {
     return
   }
-  commands.trigger(ValueChange::{ source: entity, value: next })
+  commands.trigger(ValueChange::{ source: entity, value: next, })
 }
 
 ///|
@@ -639,7 +639,7 @@ fn slider_on_set_value(
     Some(precision) => precision.value().round(clamped)
     None => clamped
   }
-  commands.trigger(ValueChange::{ source: entity, value: rounded })
+  commands.trigger(ValueChange::{ source: entity, value: rounded, })
 }
 
 ///|
@@ -693,3 +693,93 @@ pub fn slider_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   .add_pointer_observer3(slider_on_drag_end)
   .add_observer3(slider_on_set_value)
 }
+
+///|
+pub extend SetSliderValue with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend SetSliderValue with @json.FromJson::{from_json}
+
+///|
+pub extend SetSliderValue with ToJson::{to_json}
+
+///|
+pub extend Slider with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Slider with @json.FromJson::{from_json}
+
+///|
+pub extend Slider with ToJson::{to_json}
+
+///|
+pub extend SliderDragState with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderDragState with @json.FromJson::{from_json}
+
+///|
+pub extend SliderDragState with ToJson::{to_json}
+
+///|
+pub extend SliderPrecision with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderPrecision with @json.FromJson::{from_json}
+
+///|
+pub extend SliderPrecision with ToJson::{to_json}
+
+///|
+pub extend SliderRange with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderRange with @json.FromJson::{from_json}
+
+///|
+pub extend SliderRange with ToJson::{to_json}
+
+///|
+pub extend SliderStep with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderStep with @json.FromJson::{from_json}
+
+///|
+pub extend SliderStep with ToJson::{to_json}
+
+///|
+pub extend SliderThumb with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderThumb with @json.FromJson::{from_json}
+
+///|
+pub extend SliderThumb with ToJson::{to_json}
+
+///|
+pub extend SliderValue with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SliderValue with @json.FromJson::{from_json}
+
+///|
+pub extend SliderValue with ToJson::{to_json}
+
+///|
+pub extend TrackClick with @json.FromJson::{from_json}
+
+///|
+pub extend TrackClick with Debug::{to_repr}
+
+///|
+pub extend TrackClick with Eq::{not_equal, equal}
+
+///|
+pub extend TrackClick with ToJson::{to_json}

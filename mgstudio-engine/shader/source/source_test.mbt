@@ -47,8 +47,7 @@ test "embedded shader source clear removes only persistent source handles" {
 test "embedded shader source generation changes with registrations" {
   let before = embedded_shader_sources_generation()
   load_embedded_shader_source_with_import_path(
-    "shader/source/generation.wgsl",
-    "#define_import_path shader_source_test::generation\nfn generation() {}",
+    "shader/source/generation.wgsl", "#define_import_path shader_source_test::generation\nfn generation() {}",
     "shader_source_test::generation",
   )
   debug_inspect(embedded_shader_sources_generation() > before, content="true")

@@ -125,7 +125,7 @@ fn setup(world : @ecs.World) -> Unit {
   world.insert_resource(GameStateTimer::resource(), {
     timer: @time.Timer::from_seconds(STATE_CHANGE_SECONDS, Repeating),
   })
-  world.insert_resource(TrackChangePending::resource(), { changed: true })
+  world.insert_resource(TrackChangePending::resource(), { changed: true, })
 
   let asset_server = @asset.AssetServer::new()
   let track_1 : @asset.Handle[@audio.AudioSource] = asset_server.load(
@@ -150,7 +150,7 @@ fn cycle_game_state(world : @ecs.World) -> Unit {
     None => abort("Missing Time<Unit> resource in soundtrack example")
   }
   let next_timer = timer_state.timer.tick(time.delta())
-  world.insert_resource(GameStateTimer::resource(), { timer: next_timer })
+  world.insert_resource(GameStateTimer::resource(), { timer: next_timer, })
   if !next_timer.just_finished() {
     return
   }
@@ -163,7 +163,7 @@ fn cycle_game_state(world : @ecs.World) -> Unit {
     Peaceful => Battle
   }
   world.insert_resource(GameState::resource(), next_state)
-  world.insert_resource(TrackChangePending::resource(), { changed: true })
+  world.insert_resource(TrackChangePending::resource(), { changed: true, })
 }
 
 ///|
@@ -176,14 +176,14 @@ fn change_track(world : @ecs.World) -> Unit {
     return
   }
 
-  world.insert_resource(TrackChangePending::resource(), { changed: false })
+  world.insert_resource(TrackChangePending::resource(), { changed: false, })
 
   world.for_each_component(@audio.ecs_key_audio_sink, fn(
     entity : @core.Entity,
     _sink : @audio.AudioSink,
   ) {
     if !(try! world.contains_by_key(entity, fade_out_component_key)) {
-      try! world.set_by_key(entity, fade_out_component_key, FadeOut::{  })
+      try! world.set_by_key(entity, fade_out_component_key, FadeOut::{ })
     }
     if (try! world.contains_by_key(entity, fade_in_component_key)) {
       try! (world.take(entity, fade_in_component_key) |> ignore)
@@ -212,7 +212,7 @@ fn change_track(world : @ecs.World) -> Unit {
     @audio.ecs_key_playback_settings,
     @audio.PlaybackSettings::looped().with_volume(@audio.Volume::silent()),
   )
-  try! world.set_by_key(entity, fade_in_component_key, FadeIn::{  })
+  try! world.set_by_key(entity, fade_in_component_key, FadeIn::{ })
 }
 
 ///|

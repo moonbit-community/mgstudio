@@ -31,7 +31,7 @@ pub fn HitData::new(
   position : @math.Vec3?,
   normal : @math.Vec3?,
 ) -> HitData {
-  { camera, depth, position, normal }
+  { camera, depth, position, normal, }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn PointerHits::new(
   picks : Array[(@core.Entity, HitData)],
   order : Float,
 ) -> PointerHits {
-  { pointer, picks, order }
+  { pointer, picks, order, }
 }
 
 ///|
@@ -797,7 +797,7 @@ priv struct PickingEntitySearchState {
 /// Window hit backend (`bevy_picking::window::update_window_hits` shape).
 pub fn picking_window_hit_test_system(world : @ecs.World) -> Unit {
   let inputs = pointer_inputs_for_backend(world)
-  let primary_window = PickingEntitySearchState::{ entity: None }
+  let primary_window = PickingEntitySearchState::{ entity: None, }
   world.for_each_component(@window.ecs_key_primary_window, fn(
     entity,
     _primary,
@@ -830,3 +830,18 @@ pub fn picking_window_hit_test_system(world : @ecs.World) -> Unit {
     )
   }
 }
+
+///|
+pub extend HitData with @json.FromJson::{from_json}
+
+///|
+pub extend HitData with ToJson::{to_json}
+
+///|
+pub extend PointerHits with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend PointerHits with @json.FromJson::{from_json}
+
+///|
+pub extend PointerHits with ToJson::{to_json}

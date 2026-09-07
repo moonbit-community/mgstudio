@@ -76,7 +76,7 @@ fn family_description(font_source : @text.FontSource) -> String {
 
 ///|
 fn generic_font_text(font_source : @text.FontSource) -> @text.TextFont {
-  { ..@text.TextFont::from_font_size(font_size()), font: font_source }
+  { ..@text.TextFont::from_font_size(font_size()), font: font_source, }
 }
 
 ///|

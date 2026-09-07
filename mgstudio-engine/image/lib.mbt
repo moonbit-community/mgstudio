@@ -687,3 +687,51 @@ pub fn image_sampler_is_nearest(sampler : ImageSampler) -> Bool {
       descriptor.mag_filter == Nearest && descriptor.min_filter == Nearest
   }
 }
+
+///|
+pub extend ImageAddressMode with Debug::{to_repr}
+
+///|
+pub extend ImageAddressMode with Eq::{not_equal, equal}
+
+///|
+pub extend ImageArrayLayout with Debug::{to_repr}
+
+///|
+pub extend ImageArrayLayout with Eq::{not_equal, equal}
+
+///|
+pub extend ImageCompareFunction with Debug::{to_repr}
+
+///|
+pub extend ImageCompareFunction with Eq::{not_equal, equal}
+
+///|
+pub extend ImageFilterMode with Debug::{to_repr}
+
+///|
+pub extend ImageFilterMode with Eq::{not_equal, equal}
+
+///|
+pub extend ImageKind with Debug::{to_repr}
+
+///|
+pub extend ImageKind with Eq::{not_equal, equal}
+
+///|
+pub extend ImageSamplerBorderColor with Debug::{to_repr}
+
+///|
+pub extend ImageSamplerBorderColor with Eq::{not_equal, equal}
+
+///|
+pub extend ImageTextureViewDimension with Debug::{to_repr}
+
+///|
+pub extend ImageTextureViewDimension with Eq::{not_equal, equal}
+
+///|
+pub extend TextureFormat with Debug::{to_repr}
+
+///|
+pub extend TextureFormat with Eq::{not_equal, equal}

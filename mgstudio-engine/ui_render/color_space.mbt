@@ -28,3 +28,18 @@ pub let ecs_key_ui_anti_alias : @ecs.ComponentKey[UiAntiAlias] = @ecs.register_c
 pub impl @ecs.Component for UiAntiAlias with fn component() {
   ecs_key_ui_anti_alias
 }
+
+///|
+pub extend UiAntiAlias with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend UiAntiAlias with @json.FromJson::{from_json}
+
+///|
+pub extend UiAntiAlias with Debug::{to_repr}
+
+///|
+pub extend UiAntiAlias with Eq::{not_equal, equal}
+
+///|
+pub extend UiAntiAlias with ToJson::{to_json}

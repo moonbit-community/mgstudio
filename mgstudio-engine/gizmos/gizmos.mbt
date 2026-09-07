@@ -26,7 +26,7 @@ pub struct Isometry2d {
 
 ///|
 pub fn Isometry2d::identity() -> Isometry2d {
-  { translation: @math.Vec2::new(0.0F, 0.0F), rotation: 0.0F }
+  { translation: @math.Vec2::new(0.0F, 0.0F), rotation: 0.0F, }
 }
 
 ///|
@@ -34,7 +34,7 @@ pub fn Isometry2d::new(
   translation : @math.Vec2,
   rotation : Float,
 ) -> Isometry2d {
-  { translation, rotation }
+  { translation, rotation, }
 }
 
 ///|
@@ -626,7 +626,7 @@ pub struct GizmoStorage[Config] {
 
 ///|
 pub fn[Config] GizmoStorage::new() -> GizmoStorage[Config] {
-  { state: GizmoState::new(), phantom: None }
+  { state: GizmoState::new(), phantom: None, }
 }
 
 ///|
@@ -716,7 +716,7 @@ fn[Config : GizmoConfigGroup] register_gizmo_storage_drain(
             let drained = GizmoState::new()
             drained.append_from(storage.state)
             storage.state.clear()
-            { group_type_name: type_name, config, state: drained }
+            { group_type_name: type_name, config, state: drained, }
           }),
         )
       None => None
@@ -1320,10 +1320,7 @@ pub fn gizmos_draw_lines(world : @ecs.World, layers : RenderLayers) -> Unit {
 }
 
 ///|
-pub fn gizmos_mesh_id_3d(
-  world : @ecs.World,
-  layers : RenderLayers,
-) -> Int? {
+pub fn gizmos_mesh_id_3d(world : @ecs.World, layers : RenderLayers) -> Int? {
   let positions : Array[@math.Vec3] = []
   let uvs : Array[@math.Vec2] = []
   let colors : Array[@math.Vec4] = []
@@ -1641,7 +1638,7 @@ pub fn[Config] Gizmos::rounded_rect_2d(
   }
   let id = self.state.val.pending_rounded_rects.length()
   self.state.val.pending_rounded_rects.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -1677,7 +1674,7 @@ pub fn[Config] Gizmos::circle_2d(
   }
   let id = self.state.val.pending_ellipses.length()
   self.state.val.pending_ellipses.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -1696,7 +1693,7 @@ pub fn[Config] Gizmos::ellipse_2d(
   }
   let id = self.state.val.pending_ellipses.length()
   self.state.val.pending_ellipses.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -1736,7 +1733,7 @@ pub fn[Config] Gizmos::arc_2d(
   }
   let id = self.state.val.pending_arcs.length()
   self.state.val.pending_arcs.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -1818,7 +1815,7 @@ pub fn[Config] Gizmos::arrow_2d(
   }
   let id = self.state.val.pending_arrows.length()
   self.state.val.pending_arrows.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -2090,7 +2087,7 @@ pub fn[Config] Gizmos::grid_2d(
   }
   let id = self.state.val.pending_grids.length()
   self.state.val.pending_grids.push(entry)
-  { id, state: self.state }
+  { id, state: self.state, }
 }
 
 ///|
@@ -3234,4 +3231,21 @@ pub fn GizmoAsset::cube(
   color : @color.Color,
 ) -> Unit {
   self.buffer.cube(transform, color)
+}
+
+///|
+pub extend GizmoBuffer with Default::{default}
+
+///|
+pub extend GizmoStorage with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GizmoStorage with Default::{default}
+
+///|
+pub extend Gizmos with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
 }

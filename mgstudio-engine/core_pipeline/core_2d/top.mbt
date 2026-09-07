@@ -31,7 +31,7 @@ pub struct Core2dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Core2dPlugin::Core2dPlugin() -> Core2dPlugin {
-  Core2dPlugin::{  }
+  Core2dPlugin::{ }
 }
 
 ///|
@@ -259,7 +259,7 @@ pub fn Opaque2dBinKey::new(
   asset_id~ : Int,
   material_bind_group_id? : Int? = None,
 ) -> Opaque2dBinKey {
-  { pipeline_id, draw_function_id, asset_id, material_bind_group_id }
+  { pipeline_id, draw_function_id, asset_id, material_bind_group_id, }
 }
 
 ///|
@@ -277,7 +277,7 @@ pub fn AlphaMask2dBinKey::new(
   asset_id~ : Int,
   material_bind_group_id? : Int? = None,
 ) -> AlphaMask2dBinKey {
-  { pipeline_id, draw_function_id, asset_id, material_bind_group_id }
+  { pipeline_id, draw_function_id, asset_id, material_bind_group_id, }
 }
 
 ///|
@@ -435,7 +435,7 @@ pub struct Opaque2dViewPhase {
 pub fn Opaque2dViewPhase::new(
   retained_view : @render_view.RetainedViewEntity,
 ) -> Opaque2dViewPhase {
-  { retained_view, items: [] }
+  { retained_view, items: [], }
 }
 
 ///|
@@ -460,7 +460,7 @@ pub struct AlphaMask2dViewPhase {
 pub fn AlphaMask2dViewPhase::new(
   retained_view : @render_view.RetainedViewEntity,
 ) -> AlphaMask2dViewPhase {
-  { retained_view, items: [] }
+  { retained_view, items: [], }
 }
 
 ///|
@@ -487,7 +487,7 @@ pub struct Transparent2dViewPhase {
 pub fn Transparent2dViewPhase::new(
   retained_view : @render_view.RetainedViewEntity,
 ) -> Transparent2dViewPhase {
-  { retained_view, items: [] }
+  { retained_view, items: [], }
 }
 
 ///|
@@ -511,7 +511,7 @@ pub struct Opaque2dPhase {
 
 ///|
 pub fn Opaque2dPhase::Opaque2dPhase() -> Opaque2dPhase {
-  { view_phases: [] }
+  { view_phases: [], }
 }
 
 ///|
@@ -630,7 +630,7 @@ pub struct AlphaMask2dPhase {
 
 ///|
 pub fn AlphaMask2dPhase::AlphaMask2dPhase() -> AlphaMask2dPhase {
-  { view_phases: [] }
+  { view_phases: [], }
 }
 
 ///|
@@ -749,7 +749,7 @@ pub struct Transparent2dPhase {
 
 ///|
 pub fn Transparent2dPhase::Transparent2dPhase() -> Transparent2dPhase {
-  { view_phases: [] }
+  { view_phases: [], }
 }
 
 ///|
@@ -929,3 +929,58 @@ pub impl @app.Resource for AlphaMask2dPhase with fn resource() {
 pub impl @app.Resource for Transparent2dPhase with fn resource() {
   ecs_key_transparent2d_phase
 }
+
+///|
+pub extend AlphaMask2d with Debug::{to_repr}
+
+///|
+pub extend AlphaMask2d with Eq::{not_equal, equal}
+
+///|
+pub extend AlphaMask2dBinKey with Debug::{to_repr}
+
+///|
+pub extend AlphaMask2dBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend AlphaMask2dPhase with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend BatchSetKey2d with Debug::{to_repr}
+
+///|
+pub extend BatchSetKey2d with Eq::{not_equal, equal}
+
+///|
+pub extend Core2dPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend Opaque2d with Debug::{to_repr}
+
+///|
+pub extend Opaque2d with Eq::{not_equal, equal}
+
+///|
+pub extend Opaque2dBinKey with Debug::{to_repr}
+
+///|
+pub extend Opaque2dBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend Opaque2dPhase with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Transparent2d with Debug::{to_repr}
+
+///|
+pub extend Transparent2d with Eq::{not_equal, equal}
+
+///|
+pub extend Transparent2dPhase with @Milky2018/mgstudio/app.Resource::{resource}

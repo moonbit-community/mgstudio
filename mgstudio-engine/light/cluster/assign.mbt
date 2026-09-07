@@ -678,7 +678,7 @@ fn cluster_assign_compute_cluster_aabb_sphere(
   }
   let center = cluster_min.add(cluster_max).mul_scalar(0.5F)
   let half_extents = cluster_max.sub(cluster_min).mul_scalar(0.5F)
-  { center, radius: half_extents.length() }
+  { center, radius: half_extents.length(), }
 }
 
 ///|
@@ -1349,3 +1349,9 @@ pub fn cluster_assign_lights_system(world : @ecs.World) -> Unit {
     )
   }
 }
+
+///|
+pub extend ClusterableObjectType with Debug::{to_repr}
+
+///|
+pub extend ClusterableObjectType with Eq::{not_equal, equal}

@@ -22,6 +22,12 @@ pub fn register_embedded_wgsl_sources() -> Unit
 pub struct OrderIndependentTransparencyPlugin {
 }
 pub fn OrderIndependentTransparencyPlugin::OrderIndependentTransparencyPlugin() -> Self
+pub fn OrderIndependentTransparencyPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OrderIndependentTransparencyPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OrderIndependentTransparencyPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn OrderIndependentTransparencyPlugin::is_unique(Self) -> Bool
+pub fn OrderIndependentTransparencyPlugin::name(Self) -> String
+pub fn OrderIndependentTransparencyPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for OrderIndependentTransparencyPlugin
 
 pub struct OrderIndependentTransparencySettings {
@@ -30,9 +36,11 @@ pub struct OrderIndependentTransparencySettings {
   sorted_fragment_max_count : Int
 } derive(ToJson, @json.FromJson)
 pub fn OrderIndependentTransparencySettings::OrderIndependentTransparencySettings() -> Self
+pub fn OrderIndependentTransparencySettings::component() -> @ecs.ComponentKey[Self]
+pub fn OrderIndependentTransparencySettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn OrderIndependentTransparencySettings::to_json(Self) -> Json
 pub impl @ecs.Component for OrderIndependentTransparencySettings
 
 // Type aliases
 
 // Traits
-

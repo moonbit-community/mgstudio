@@ -447,7 +447,7 @@ fn spawn_car(
   ).spawn(world)
   try! world.set_by_key(body, Moves::component(), { phase, })
   if tracked {
-    try! world.set_by_key(body, CameraTracked::component(), CameraTracked::{  })
+    try! world.set_by_key(body, CameraTracked::component(), CameraTracked::{ })
   }
 
   let cabin = @pbr.MeshMaterial3dBundle::new(
@@ -482,7 +482,7 @@ fn spawn_car(
       @hierarchy.ecs_key_parent,
       @hierarchy.Parent::new(body),
     )
-    try! world.set_by_key(wheel, Rotates::component(), Rotates::{  })
+    try! world.set_by_key(wheel, Rotates::component(), Rotates::{ })
   }
 }
 

@@ -64,9 +64,9 @@ fn gizmo_systems_test_scene() -> GizmoSystemsTestScene {
   )
   let window = world.spawn_empty()
   try! world.set_by_key(window, @window.ecs_key_window, Window())
-  let primary_window = @window.PrimaryWindow::{  }
+  let primary_window = @window.PrimaryWindow::{ }
   try! world.set_by_key(window, @window.ecs_key_primary_window, primary_window)
-  { app, focus, window }
+  { app, focus, window, }
 }
 
 ///|

@@ -39,7 +39,7 @@ pub(all) struct ColorGradingRange {
 
 ///|
 pub fn ColorGradingRange::ColorGradingRange() -> ColorGradingRange {
-  { start: 0.2F, end_: 0.7F }
+  { start: 0.2F, end_: 0.7F, }
 }
 
 ///|
@@ -97,7 +97,7 @@ pub(all) struct ColorGradingSection {
 
 ///|
 pub fn ColorGradingSection::ColorGradingSection() -> ColorGradingSection {
-  { saturation: 1.0F, contrast: 1.0F, gamma: 1.0F, gain: 1.0F, lift: 0.0F }
+  { saturation: 1.0F, contrast: 1.0F, gamma: 1.0F, gain: 1.0F, lift: 0.0F, }
 }
 
 ///|
@@ -265,3 +265,30 @@ pub fn host_color_grading_from_post_process(
     post_saturation: grading.global.post_saturation,
   }
 }
+
+///|
+pub extend ColorGrading with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ColorGrading with @json.FromJson::{from_json}
+
+///|
+pub extend ColorGrading with ToJson::{to_json}
+
+///|
+pub extend ColorGradingGlobal with @json.FromJson::{from_json}
+
+///|
+pub extend ColorGradingGlobal with ToJson::{to_json}
+
+///|
+pub extend ColorGradingRange with @json.FromJson::{from_json}
+
+///|
+pub extend ColorGradingRange with ToJson::{to_json}
+
+///|
+pub extend ColorGradingSection with @json.FromJson::{from_json}
+
+///|
+pub extend ColorGradingSection with ToJson::{to_json}

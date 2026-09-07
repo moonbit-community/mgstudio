@@ -40,7 +40,7 @@ pub struct VolumetricFogBindGroupLayoutKey {
 
 ///|
 pub fn VolumetricFogBindGroupLayoutKey::VolumetricFogBindGroupLayoutKey() -> VolumetricFogBindGroupLayoutKey {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
@@ -107,7 +107,7 @@ pub fn VolumetricFogBindGroupLayoutKey::description(
 fn volumetric_fog_bind_group_layout_key_from_bits(
   bits : Int,
 ) -> VolumetricFogBindGroupLayoutKey {
-  { bits: bits.reinterpret_as_uint() }
+  { bits: bits.reinterpret_as_uint(), }
 }
 
 ///|
@@ -420,7 +420,7 @@ pub fn VolumetricFogRenderWorldEntity::new(
   render_entity : @core.Entity,
   main_entity : @render.MainEntity,
 ) -> VolumetricFogRenderWorldEntity {
-  { render_entity, main_entity }
+  { render_entity, main_entity, }
 }
 
 ///|
@@ -537,7 +537,7 @@ pub fn volumetric_fog_render_world_storage_counts(
   ) {
     light_count = light_count + 1
   })
-  { view_count, volume_count, transformed_volume_count, light_count }
+  { view_count, volume_count, transformed_volume_count, light_count, }
 }
 
 ///|
@@ -767,7 +767,7 @@ pub fn VolumetricFogMat4::from_cols(
   z_axis : @math.Vec4,
   w_axis : @math.Vec4,
 ) -> VolumetricFogMat4 {
-  { x_axis, y_axis, z_axis, w_axis }
+  { x_axis, y_axis, z_axis, w_axis, }
 }
 
 ///|
@@ -1070,7 +1070,7 @@ pub impl @ecs.Component for ViewVolumetricFog with fn component() {
 
 ///|
 fn ViewVolumetricFog::ViewVolumetricFog() -> ViewVolumetricFog {
-  { volumes: [] }
+  { volumes: [], }
 }
 
 ///|
@@ -1115,7 +1115,7 @@ pub impl @app.Resource for VolumetricFogUniformBuffer with fn resource() {
 
 ///|
 pub fn VolumetricFogUniformBuffer::VolumetricFogUniformBuffer() -> VolumetricFogUniformBuffer {
-  { uniforms: [], gpu_buffer: None, gpu_capacity: 0UL }
+  { uniforms: [], gpu_buffer: None, gpu_capacity: 0UL, }
 }
 
 ///|
@@ -1272,4 +1272,28 @@ pub fn prepare_volumetric_fog_view_uniforms(
     })
   }
   view_fog
+}
+
+///|
+pub extend ViewVolumetricFog with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ViewVolumetricFogPipelines with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend VolumetricFogBindGroupLayoutKey with Debug::{to_repr}
+
+///|
+pub extend VolumetricFogBindGroupLayoutKey with Eq::{not_equal, equal}
+
+///|
+pub extend VolumetricFogPipeline with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend VolumetricFogUniformBuffer with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

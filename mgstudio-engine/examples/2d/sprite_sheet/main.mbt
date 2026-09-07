@@ -124,7 +124,7 @@ fn setup(
           @math.Vec3::splat(6.0F),
         ),
         animation_indices,
-        AnimationTimer::{ timer: @time.Timer::from_seconds(0.1F, Repeating) },
+        AnimationTimer::{ timer: @time.Timer::from_seconds(0.1F, Repeating), },
       ),
     ),
   )

@@ -28,7 +28,7 @@ pub struct PrepassPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn PrepassPlugin::PrepassPlugin() -> PrepassPlugin {
-  PrepassPlugin::{  }
+  PrepassPlugin::{ }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub struct DepthPrepass {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DepthPrepass::DepthPrepass() -> DepthPrepass {
-  DepthPrepass::{  }
+  DepthPrepass::{ }
 }
 
 ///|
@@ -72,7 +72,7 @@ pub struct NormalPrepass {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NormalPrepass::NormalPrepass() -> NormalPrepass {
-  NormalPrepass::{  }
+  NormalPrepass::{ }
 }
 
 ///|
@@ -82,7 +82,7 @@ pub struct MotionVectorPrepass {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MotionVectorPrepass::MotionVectorPrepass() -> MotionVectorPrepass {
-  MotionVectorPrepass::{  }
+  MotionVectorPrepass::{ }
 }
 
 ///|
@@ -124,3 +124,45 @@ pub let ecs_key_prepass_view_state : @ecs.ResourceKey[PrepassViewState] = @ecs.r
 pub impl @app.Resource for PrepassViewState with fn resource() {
   ecs_key_prepass_view_state
 }
+
+///|
+pub extend DepthPrepass with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DepthPrepass with @json.FromJson::{from_json}
+
+///|
+pub extend DepthPrepass with ToJson::{to_json}
+
+///|
+pub extend MotionVectorPrepass with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend MotionVectorPrepass with @json.FromJson::{from_json}
+
+///|
+pub extend MotionVectorPrepass with ToJson::{to_json}
+
+///|
+pub extend NormalPrepass with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NormalPrepass with @json.FromJson::{from_json}
+
+///|
+pub extend NormalPrepass with ToJson::{to_json}
+
+///|
+pub extend PrepassPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PrepassViewState with @Milky2018/mgstudio/app.Resource::{resource}

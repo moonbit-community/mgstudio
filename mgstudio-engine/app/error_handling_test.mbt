@@ -42,8 +42,8 @@ pub impl @ecs.Component for ErrorHandlingMarker with fn component() {
 
 ///|
 fn touch_error_handling_types() -> Unit {
-  ignore(ErrorHandlingResource::{ value: 0 })
-  ignore(ErrorHandlingMarker::{  })
+  ignore(ErrorHandlingResource::{ value: 0, })
+  ignore(ErrorHandlingMarker::{ })
 }
 
 ///|

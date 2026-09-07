@@ -24,7 +24,7 @@ pub struct FileWatcher {
 
 ///|
 pub fn FileWatcher::new(root_path : String) -> FileWatcher {
-  { root_path, recursive: true, enabled: true }
+  { root_path, recursive: true, enabled: true, }
 }
 
 ///|

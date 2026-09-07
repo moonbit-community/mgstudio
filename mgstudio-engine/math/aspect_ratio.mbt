@@ -26,17 +26,17 @@ pub struct AspectRatio {
 
 ///|
 pub fn AspectRatio::sixteen_nine() -> AspectRatio {
-  { value: 16.0F / 9.0F }
+  { value: 16.0F / 9.0F, }
 }
 
 ///|
 pub fn AspectRatio::four_three() -> AspectRatio {
-  { value: 4.0F / 3.0F }
+  { value: 4.0F / 3.0F, }
 }
 
 ///|
 pub fn AspectRatio::ultrawide() -> AspectRatio {
-  { value: 21.0F / 9.0F }
+  { value: 21.0F / 9.0F, }
 }
 
 ///|
@@ -53,7 +53,7 @@ pub fn AspectRatio::try_new(
   if width.is_inf() || height.is_inf() {
     raise Infinite
   }
-  { value: width / height }
+  { value: width / height, }
 }
 
 ///|
@@ -74,7 +74,7 @@ pub fn AspectRatio::ratio(self : AspectRatio) -> Float {
 
 ///|
 pub fn AspectRatio::inverse(self : AspectRatio) -> AspectRatio {
-  { value: 1.0F / self.value }
+  { value: 1.0F / self.value, }
 }
 
 ///|

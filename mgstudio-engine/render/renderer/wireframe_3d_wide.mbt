@@ -221,7 +221,7 @@ fn RenderContext::prepare_wireframe_3d_wide_bind_groups(
       layout,
       label="wireframe_3d_wide_bind_group",
     )
-    resources.bind_groups.push({ mesh_id, bind_group })
+    resources.bind_groups.push({ mesh_id, bind_group, })
   }
   true
 }

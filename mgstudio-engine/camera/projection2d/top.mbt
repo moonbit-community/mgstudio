@@ -25,7 +25,7 @@ pub struct OrthographicProjection {
 ///|
 pub fn OrthographicProjection::new(scale : Float) -> OrthographicProjection {
   let safe = if scale == 0.0F { 1.0F } else { scale }
-  { scale: safe }
+  { scale: safe, }
 }
 
 ///|
@@ -87,3 +87,18 @@ pub impl ToJson for Projection with fn to_json(self) {
 pub impl @json.FromJson for Projection with fn from_json(json, _path) {
   decode_projection(json)
 }
+
+///|
+pub extend OrthographicProjection with @json.FromJson::{from_json}
+
+///|
+pub extend OrthographicProjection with ToJson::{to_json}
+
+///|
+pub extend Projection with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Projection with @json.FromJson::{from_json}
+
+///|
+pub extend Projection with ToJson::{to_json}

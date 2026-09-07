@@ -173,7 +173,7 @@ fn setup(
         @transform.Transform::identity()
         .with_scale(@math.Vec3::splat(SPRITE_SCALE))
         .with_translation(@math.Vec3::new(LEFT_SPRITE_X, 0.0F, 0.0F)),
-        LeftSprite::{  },
+        LeftSprite::{ },
         animation_config_1,
       ),
     ),
@@ -197,7 +197,7 @@ fn setup(
         @transform.Transform::identity()
         .with_scale(@math.Vec3::splat(SPRITE_SCALE))
         .with_translation(@math.Vec3::new(RIGHT_SPRITE_X, 0.0F, 0.0F)),
-        RightSprite::{  },
+        RightSprite::{ },
         animation_config_2,
       ),
     ),

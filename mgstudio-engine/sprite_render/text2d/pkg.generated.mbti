@@ -4,18 +4,19 @@ package "Milky2018/mgstudio/sprite_render/text2d"
 import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/ecs",
+  "Milky2018/mgstudio/sprite_render/render",
 }
 
 // Values
 pub fn text2d_render_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
-pub fn text_diagnostic_render_cpu_ms() -> Float
+pub fn text_diagnostic_render_cpu_ms(@ecs.World) -> Float
 
-pub fn text_diagnostic_render_culled_text_count() -> Int
+pub fn text_diagnostic_render_culled_text_count(@ecs.World) -> Int
 
-pub fn text_diagnostic_render_submitted_item_count() -> Int
+pub fn text_diagnostic_render_submitted_item_count(@ecs.World) -> Int
 
-pub fn text_diagnostic_render_visible_text_count() -> Int
+pub fn text_diagnostic_render_visible_text_count(@ecs.World) -> Int
 
 pub fn text_render_system(@ecs.World) -> Unit
 
@@ -39,7 +40,32 @@ pub let text_set_render_transparent_ui : String
 pub struct Text2dRenderPlugin {
 }
 pub fn Text2dRenderPlugin::Text2dRenderPlugin() -> Self
+pub fn Text2dRenderPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Text2dRenderPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Text2dRenderPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Text2dRenderPlugin::is_unique(Self) -> Bool
+pub fn Text2dRenderPlugin::name(Self) -> String
+pub fn Text2dRenderPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Text2dRenderPlugin
+
+pub struct Text2dRenderResources {
+  mut diagnostic_render_cpu_ms : Float
+  mut diagnostic_render_visible_text_count : Int
+  mut diagnostic_render_culled_text_count : Int
+  mut diagnostic_render_submitted_item_count : Int
+  overlay_sprites_cache : Array[@render.OverlaySpriteUvScissor]
+  overlay_sprite_slices_batches_cache : Array[@render.OverlaySpriteUvScissorSlices]
+  mut prepared_scene_overlay_sprites : Array[@render.OverlaySpriteUvScissor]
+  mut prepared_ui_overlay_sprites : Array[@render.OverlaySpriteUvScissor]
+  mut prepared_scene_overlay_sprite_slices_batches : Array[@render.OverlaySpriteUvScissorSlices]
+  mut prepared_ui_overlay_sprite_slices_batches : Array[@render.OverlaySpriteUvScissorSlices]
+}
+pub fn Text2dRenderResources::culled_text_count(Self) -> Int
+pub fn Text2dRenderResources::render_cpu_ms(Self) -> Float
+pub fn Text2dRenderResources::resource() -> @ecs.ResourceKey[Self]
+pub fn Text2dRenderResources::submitted_item_count(Self) -> Int
+pub fn Text2dRenderResources::visible_text_count(Self) -> Int
+pub impl @app.Resource for Text2dRenderResources
 
 // Type aliases
 

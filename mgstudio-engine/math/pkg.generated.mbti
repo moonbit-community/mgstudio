@@ -194,7 +194,11 @@ pub struct Annulus {
   vertices : Int
 }
 pub fn Annulus::Annulus() -> Self
+pub fn Annulus::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Annulus::area(Self) -> Float
+pub fn Annulus::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Annulus::new(Float, Float) -> Self
+pub fn Annulus::perimeter(Self) -> Float
 pub fn Annulus::with_vertices(Self, Int) -> Self
 pub impl Bounded2d for Annulus
 pub impl Measured2d for Annulus
@@ -204,7 +208,9 @@ pub struct Arc2d {
   radius : Float
   half_angle : Float
 }
+pub fn Arc2d::aabb_2d(Self, Isometry2d) -> Aabb2d
 pub fn Arc2d::angle(Self) -> Float
+pub fn Arc2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Arc2d::endpoints(Self) -> Array[Vec2]
 pub fn Arc2d::from_degrees(Float, Float) -> Self
 pub fn Arc2d::from_radians(Float, Float) -> Self
@@ -279,7 +285,11 @@ pub struct Capsule2d {
   segments : Int
 }
 pub fn Capsule2d::Capsule2d() -> Self
+pub fn Capsule2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Capsule2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
+pub fn Capsule2d::inset(Self, Float) -> Self
 pub fn Capsule2d::new(Float, Float) -> Self
+pub fn Capsule2d::to_ring(Self, Float) -> Ring[Self]
 pub fn Capsule2d::with_segments(Self, Int) -> Self
 pub impl Bounded2d for Capsule2d
 pub impl Inset for Capsule2d
@@ -291,11 +301,18 @@ pub(all) struct Capsule3d {
   half_length : Float
 } derive(ToJson, @json.FromJson)
 pub fn Capsule3d::Capsule3d() -> Self
+pub fn Capsule3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Capsule3d::area(Self) -> Float
 pub fn Capsule3d::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Capsule3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Capsule3d::default() -> Self
+pub fn Capsule3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Capsule3d::interior_dist(Self) -> SamplingDistribution[Vec3]
 pub fn Capsule3d::new(Float, Float) -> Self
 pub fn Capsule3d::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Capsule3d::sample_interior(Self, @random.Rand) -> Vec3
+pub fn Capsule3d::to_json(Self) -> Json
+pub fn Capsule3d::volume(Self) -> Float
 pub impl Bounded3d for Capsule3d
 pub impl Measured3d for Capsule3d
 pub impl Primitive3d for Capsule3d
@@ -307,8 +324,14 @@ pub struct Circle {
   vertices : Int
 }
 pub fn Circle::Circle() -> Self
+pub fn Circle::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Circle::area(Self) -> Float
+pub fn Circle::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Circle::diameter(Self) -> Float
+pub fn Circle::inset(Self, Float) -> Self
 pub fn Circle::new(Float) -> Self
+pub fn Circle::perimeter(Self) -> Float
+pub fn Circle::to_ring(Self, Float) -> Ring[Self]
 pub fn Circle::with_vertices(Self, Int) -> Self
 pub impl Bounded2d for Circle
 pub impl Inset for Circle
@@ -319,6 +342,10 @@ pub impl ToRing for Circle
 pub(all) enum CircularMeshUvMode {
   Mask(Float)
 } derive(Eq, ToJson, @json.FromJson)
+pub fn CircularMeshUvMode::equal(Self, Self) -> Bool
+pub fn CircularMeshUvMode::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CircularMeshUvMode::not_equal(Self, Self) -> Bool
+pub fn CircularMeshUvMode::to_json(Self) -> Json
 
 pub struct CircularSector {
   radius : Float
@@ -327,10 +354,14 @@ pub struct CircularSector {
   uv_mode : CircularMeshUvMode
 }
 pub fn CircularSector::CircularSector() -> Self
+pub fn CircularSector::aabb_2d(Self, Isometry2d) -> Aabb2d
 pub fn CircularSector::angle(Self) -> Float
+pub fn CircularSector::area(Self) -> Float
+pub fn CircularSector::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn CircularSector::from_turns(Float, Float) -> Self
 pub fn CircularSector::half_angle(Self) -> Float
 pub fn CircularSector::new(Float, Float) -> Self
+pub fn CircularSector::perimeter(Self) -> Float
 pub fn CircularSector::with_uv_mask_angle(Self, Float) -> Self
 pub fn CircularSector::with_uv_mode(Self, CircularMeshUvMode) -> Self
 pub fn CircularSector::with_vertices(Self, Int) -> Self
@@ -345,10 +376,16 @@ pub struct CircularSegment {
   uv_mode : CircularMeshUvMode
 }
 pub fn CircularSegment::CircularSegment() -> Self
+pub fn CircularSegment::aabb_2d(Self, Isometry2d) -> Aabb2d
 pub fn CircularSegment::angle(Self) -> Float
+pub fn CircularSegment::area(Self) -> Float
+pub fn CircularSegment::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn CircularSegment::from_turns(Float, Float) -> Self
 pub fn CircularSegment::half_angle(Self) -> Float
+pub fn CircularSegment::inset(Self, Float) -> Self
 pub fn CircularSegment::new(Float, Float) -> Self
+pub fn CircularSegment::perimeter(Self) -> Float
+pub fn CircularSegment::to_ring(Self, Float) -> Ring[Self]
 pub fn CircularSegment::with_uv_mask_angle(Self, Float) -> Self
 pub fn CircularSegment::with_uv_mode(Self, CircularMeshUvMode) -> Self
 pub fn CircularSegment::with_vertices(Self, Int) -> Self
@@ -368,6 +405,9 @@ pub(all) enum CompassOctant {
   West
   NorthWest
 } derive(Eq, @debug.Debug)
+pub fn CompassOctant::equal(Self, Self) -> Bool
+pub fn CompassOctant::not_equal(Self, Self) -> Bool
+pub fn CompassOctant::to_repr(Self) -> @debug.Repr
 
 pub(all) enum CompassQuadrant {
   NorthEast
@@ -375,13 +415,22 @@ pub(all) enum CompassQuadrant {
   SouthWest
   NorthWest
 } derive(Eq, @debug.Debug)
+pub fn CompassQuadrant::equal(Self, Self) -> Bool
+pub fn CompassQuadrant::not_equal(Self, Self) -> Bool
+pub fn CompassQuadrant::to_repr(Self) -> @debug.Repr
 
 pub struct Cone {
   radius : Float
   height : Float
 } derive(ToJson, @json.FromJson)
 pub fn Cone::Cone() -> Self
+pub fn Cone::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Cone::area(Self) -> Float
+pub fn Cone::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Cone::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Cone::new(Float, Float) -> Self
+pub fn Cone::to_json(Self) -> Json
+pub fn Cone::volume(Self) -> Float
 pub impl Bounded3d for Cone
 pub impl Measured3d for Cone
 pub impl Primitive3d for Cone
@@ -392,7 +441,13 @@ pub struct ConicalFrustum {
   height : Float
 } derive(ToJson, @json.FromJson)
 pub fn ConicalFrustum::ConicalFrustum() -> Self
+pub fn ConicalFrustum::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn ConicalFrustum::area(Self) -> Float
+pub fn ConicalFrustum::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn ConicalFrustum::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ConicalFrustum::new(Float, Float, Float) -> Self
+pub fn ConicalFrustum::to_json(Self) -> Json
+pub fn ConicalFrustum::volume(Self) -> Float
 pub impl Bounded3d for ConicalFrustum
 pub impl Measured3d for ConicalFrustum
 pub impl Primitive3d for ConicalFrustum
@@ -411,6 +466,8 @@ pub fn[T] ConstantCurve::to_curve(Self[T]) -> Curve[T]
 pub struct ConvexPolygon {
   vertices : Array[Vec2]
 }
+pub fn ConvexPolygon::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn ConvexPolygon::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn ConvexPolygon::new(Array[Vec2]) -> Self
 pub impl Bounded2d for ConvexPolygon
 pub impl Primitive2d for ConvexPolygon
@@ -479,8 +536,13 @@ pub(all) struct Cuboid {
   half_size : Vec3
 }
 pub fn Cuboid::Cuboid() -> Self
+pub fn Cuboid::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Cuboid::area(Self) -> Float
 pub fn Cuboid::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Cuboid::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Cuboid::default() -> Self
 pub fn Cuboid::from_corners(Vec3, Vec3) -> Self
+pub fn Cuboid::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Cuboid::from_length(Float) -> Self
 pub fn Cuboid::from_size(Vec3) -> Self
 pub fn Cuboid::interior_dist(Self) -> SamplingDistribution[Vec3]
@@ -488,6 +550,8 @@ pub fn Cuboid::new(Float, Float, Float) -> Self
 pub fn Cuboid::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Cuboid::sample_interior(Self, @random.Rand) -> Vec3
 pub fn Cuboid::size(Self) -> Vec3
+pub fn Cuboid::to_json(Self) -> Json
+pub fn Cuboid::volume(Self) -> Float
 pub impl Bounded3d for Cuboid
 pub impl Measured3d for Cuboid
 pub impl Primitive3d for Cuboid
@@ -521,11 +585,18 @@ pub(all) struct Cylinder {
   half_height : Float
 } derive(ToJson, @json.FromJson)
 pub fn Cylinder::Cylinder() -> Self
+pub fn Cylinder::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Cylinder::area(Self) -> Float
 pub fn Cylinder::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Cylinder::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Cylinder::default() -> Self
+pub fn Cylinder::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Cylinder::interior_dist(Self) -> SamplingDistribution[Vec3]
 pub fn Cylinder::new(Float, Float) -> Self
 pub fn Cylinder::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Cylinder::sample_interior(Self, @random.Rand) -> Vec3
+pub fn Cylinder::to_json(Self) -> Json
+pub fn Cylinder::volume(Self) -> Float
 pub impl Bounded3d for Cylinder
 pub impl Measured3d for Cylinder
 pub impl Primitive3d for Cylinder
@@ -538,6 +609,7 @@ pub struct Dir2 {
 pub fn Dir2::as_vec2(Self) -> Vec2
 pub fn Dir2::dot(Self, Self) -> Float
 pub fn Dir2::from_angle(Float) -> Self
+pub fn Dir2::from_rng(@random.Rand) -> Self
 pub fn Dir2::from_xy(Float, Float) -> Self raise InvalidDirectionError
 pub fn Dir2::from_xy_unchecked(Float, Float) -> Self
 pub fn Dir2::new(Vec2) -> Self raise InvalidDirectionError
@@ -552,6 +624,7 @@ pub struct Dir3 {
 }
 pub fn Dir3::as_vec3(Self) -> Vec3
 pub fn Dir3::dot(Self, Self) -> Float
+pub fn Dir3::from_rng(@random.Rand) -> Self
 pub fn Dir3::from_xyz(Float, Float, Float) -> Self raise InvalidDirectionError
 pub fn Dir3::from_xyz_unchecked(Float, Float, Float) -> Self
 pub fn Dir3::new(Vec3) -> Self raise InvalidDirectionError
@@ -603,8 +676,12 @@ pub(all) enum EaseFunction {
   Steps(Int, JumpAt)
   Elastic(Float)
 } derive(ToJson, @debug.Debug, @json.FromJson)
+pub fn EaseFunction::default() -> Self
+pub fn EaseFunction::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn EaseFunction::sample(Self, Float) -> Float?
 pub fn EaseFunction::sample_clamped(Self, Float) -> Float
+pub fn EaseFunction::to_json(Self) -> Json
+pub fn EaseFunction::to_repr(Self) -> @debug.Repr
 pub impl Default for EaseFunction
 
 pub struct EasingCurve[T] {
@@ -623,7 +700,11 @@ pub struct Ellipse {
   vertices : Int
 }
 pub fn Ellipse::Ellipse() -> Self
+pub fn Ellipse::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Ellipse::area(Self) -> Float
+pub fn Ellipse::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Ellipse::new(Float, Float) -> Self
+pub fn Ellipse::perimeter(Self) -> Float
 pub fn Ellipse::with_vertices(Self, Int) -> Self
 pub impl Bounded2d for Ellipse
 pub impl Measured2d for Ellipse
@@ -643,6 +724,11 @@ pub(all) enum EulerRot {
   XYZEx
   XZYEx
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn EulerRot::equal(Self, Self) -> Bool
+pub fn EulerRot::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EulerRot::not_equal(Self, Self) -> Bool
+pub fn EulerRot::to_json(Self) -> Json
+pub fn EulerRot::to_repr(Self) -> @debug.Repr
 
 pub struct EvenCore[T] {
   domain_ : Interval
@@ -657,14 +743,19 @@ pub(all) struct Extrusion[T] {
   base_shape : T
   half_depth : Float
 }
+pub fn[P : Measured2d] Extrusion::area(Self[P]) -> Float
 pub fn[T] Extrusion::new(T, Float) -> Self[T]
+pub fn[P : Measured2d] Extrusion::volume(Self[P]) -> Float
 pub impl[P : Measured2d] Measured3d for Extrusion[P]
 pub impl[P] Primitive3d for Extrusion[P]
 
 pub struct FloatOrd {
   value : Float
 } derive(Eq, @debug.Debug)
+pub fn FloatOrd::equal(Self, Self) -> Bool
 pub fn FloatOrd::new(Float) -> Self
+pub fn FloatOrd::not_equal(Self, Self) -> Bool
+pub fn FloatOrd::to_repr(Self) -> @debug.Repr
 pub fn FloatOrd::value(Self) -> Float
 
 pub struct FunctionCurve[T] {
@@ -682,18 +773,24 @@ pub struct HalfSpace {
   normal_d : Vec4
 } derive(Eq, ToJson, @json.FromJson)
 pub fn HalfSpace::d(Self) -> Float
+pub fn HalfSpace::equal(Self, Self) -> Bool
+pub fn HalfSpace::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn HalfSpace::intersection_point(Self, Self, Self) -> Vec3?
 pub fn HalfSpace::new(Vec4) -> Self
 pub fn HalfSpace::normal(Self) -> Vec3
 pub fn HalfSpace::normal_d(Self) -> Vec4
+pub fn HalfSpace::not_equal(Self, Self) -> Bool
+pub fn HalfSpace::to_json(Self) -> Json
 
 pub struct IRect {
   min : IVec2
   max : IVec2
 }
 pub fn IRect::as_rect(Self) -> Rect
+pub fn IRect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn IRect::new(IVec2, IVec2) -> Self
 pub fn IRect::size(Self) -> IVec2
+pub fn IRect::to_json(Self) -> Json
 pub impl ToJson for IRect
 pub impl @json.FromJson for IRect
 
@@ -702,10 +799,12 @@ pub struct IVec2 {
   y : Int
 }
 pub fn IVec2::add(Self, Self) -> Self
+pub fn IVec2::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn IVec2::max(Self, Self) -> Self
 pub fn IVec2::min(Self, Self) -> Self
 pub fn IVec2::new(Int, Int) -> Self
 pub fn IVec2::saturating_sub(Self, Self) -> Self
+pub fn IVec2::to_json(Self) -> Json
 pub fn IVec2::to_vec2(Self) -> Vec2
 pub impl ToJson for IVec2
 pub impl @json.FromJson for IVec2
@@ -714,6 +813,8 @@ pub struct InfinitePlane3d {
   normal : Dir3
 }
 pub fn InfinitePlane3d::InfinitePlane3d() -> Self
+pub fn InfinitePlane3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn InfinitePlane3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
 pub fn InfinitePlane3d::new(Vec3) -> Self
 pub fn InfinitePlane3d::project_point(Self, Isometry3d, Vec3) -> Vec3
 pub fn InfinitePlane3d::signed_distance(Self, Isometry3d, Vec3) -> Float
@@ -736,7 +837,9 @@ pub fn Interval::clamp(Self, Float) -> Float
 pub fn Interval::contains(Self, Float) -> Bool
 pub fn Interval::contains_interval(Self, Self) -> Bool
 pub fn Interval::end_(Self) -> Float
+pub fn Interval::equal(Self, Self) -> Bool
 pub fn Interval::everywhere() -> Self
+pub fn Interval::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Interval::has_finite_end(Self) -> Bool
 pub fn Interval::has_finite_start(Self) -> Bool
 pub fn Interval::intersect(Self, Self) -> Self raise InvalidIntervalError
@@ -744,8 +847,11 @@ pub fn Interval::is_bounded(Self) -> Bool
 pub fn Interval::length(Self) -> Float
 pub fn Interval::linear_map_value_to(Self, Self, Float) -> Float raise LinearMapError
 pub fn Interval::new(Float, Float) -> Self raise InvalidIntervalError
+pub fn Interval::not_equal(Self, Self) -> Bool
 pub fn Interval::spaced_points(Self, Int) -> Array[Float] raise SpacedPointsError
 pub fn Interval::start(Self) -> Float
+pub fn Interval::to_json(Self) -> Json
+pub fn Interval::to_repr(Self) -> @debug.Repr
 pub fn Interval::unit() -> Self
 
 pub struct Isometry2d {
@@ -784,11 +890,19 @@ pub(all) enum JumpAt {
   None
   Both
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn JumpAt::default() -> Self
+pub fn JumpAt::equal(Self, Self) -> Bool
+pub fn JumpAt::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn JumpAt::not_equal(Self, Self) -> Bool
+pub fn JumpAt::to_json(Self) -> Json
+pub fn JumpAt::to_repr(Self) -> @debug.Repr
 pub impl Default for JumpAt
 
 pub struct Line2d {
   direction : Dir2
 }
+pub fn Line2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Line2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Line2d::from_dir(Dir2) -> Self
 pub fn Line2d::new(Vec2) -> Self
 pub impl Bounded2d for Line2d
@@ -797,6 +911,8 @@ pub impl Primitive2d for Line2d
 pub struct Line3d {
   direction : Dir3
 }
+pub fn Line3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Line3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
 pub fn Line3d::from_dir(Dir3) -> Self
 pub fn Line3d::new(Vec3) -> Self
 pub impl Bounded3d for Line3d
@@ -829,14 +945,18 @@ pub struct Mat4 {
   z_axis : Vec4
   w_axis : Vec4
 } derive(Eq)
+pub fn Mat4::equal(Self, Self) -> Bool
 pub fn Mat4::from_affine3(Affine3) -> Self
 pub fn Mat4::from_cols(Vec4, Vec4, Vec4, Vec4) -> Self
+pub fn Mat4::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Mat4::from_quat(Quat) -> Self
 pub fn Mat4::identity() -> Self
 pub fn Mat4::mul(Self, Self) -> Self
 pub fn Mat4::mul_vec4(Self, Vec4) -> Vec4
+pub fn Mat4::not_equal(Self, Self) -> Bool
 pub fn Mat4::perspective_infinite_reverse_rh(Float, Float, Float) -> Self
 pub fn Mat4::row(Self, Int) -> Vec4
+pub fn Mat4::to_json(Self) -> Json
 pub fn Mat4::transform_point3(Self, Vec3) -> Vec3
 pub fn Mat4::transpose(Self) -> Self
 pub fn Mat4::w_axis(Self) -> Vec4
@@ -849,6 +969,8 @@ pub impl @json.FromJson for Mat4
 pub struct Plane2d {
   normal : Dir2
 }
+pub fn Plane2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Plane2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Plane2d::from_normal(Dir2) -> Self
 pub fn Plane2d::new(Vec2) -> Self
 pub impl Bounded2d for Plane2d
@@ -859,15 +981,19 @@ pub struct Plane3d {
   half_size : Vec2
 }
 pub fn Plane3d::Plane3d() -> Self
+pub fn Plane3d::area(Self) -> Float
 pub fn Plane3d::half_size(Self) -> Vec2
 pub fn Plane3d::new(Vec3, Vec2) -> Self
 pub fn Plane3d::normal(Self) -> Dir3
+pub fn Plane3d::perimeter(Self) -> Float
 pub impl Measured2d for Plane3d
 pub impl Primitive3d for Plane3d
 
 pub struct Polygon {
   vertices : Array[Vec2]
 }
+pub fn Polygon::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Polygon::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Polygon::new(Array[Vec2]) -> Self
 pub impl Bounded2d for Polygon
 pub impl Primitive2d for Polygon
@@ -876,6 +1002,8 @@ pub struct Polyline2d {
   points : Array[Vec2]
   half_thickness : Float
 }
+pub fn Polyline2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Polyline2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Polyline2d::new(Array[Vec2]) -> Self
 pub fn Polyline2d::with_half_thickness(Self, Float) -> Self
 pub impl Bounded2d for Polyline2d
@@ -885,7 +1013,12 @@ pub struct Polyline3d {
   vertices : Array[Vec3]
 } derive(ToJson, @json.FromJson)
 pub fn Polyline3d::Polyline3d() -> Self
+pub fn Polyline3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Polyline3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Polyline3d::default() -> Self
+pub fn Polyline3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Polyline3d::new(Array[Vec3]) -> Self
+pub fn Polyline3d::to_json(Self) -> Json
 pub impl Bounded3d for Polyline3d
 pub impl Primitive3d for Polyline3d
 pub impl Default for Polyline3d
@@ -898,11 +1031,14 @@ pub(all) struct Quat {
 }
 pub fn Quat::from_axis_angle(Vec3, Float) -> Self
 pub fn Quat::from_euler(EulerRot, Float, Float, Float) -> Self
+pub fn Quat::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Quat::from_rng(@random.Rand) -> Self
 pub fn Quat::from_rotation_arc(Vec3, Vec3) -> Self
 pub fn Quat::from_rotation_x(Float) -> Self
 pub fn Quat::from_rotation_y(Float) -> Self
 pub fn Quat::from_rotation_z(Float) -> Self
 pub fn Quat::identity() -> Self
+pub fn Quat::interpolate(Self, Self, Float) -> Self
 pub fn Quat::inverse(Self) -> Self
 pub fn Quat::lerp(Self, Self, Float) -> Self
 pub fn Quat::mul(Self, Self) -> Self
@@ -910,8 +1046,10 @@ pub fn Quat::mul_vec3(Self, Vec3) -> Vec3
 pub fn Quat::new(Float, Float, Float, Float) -> Self
 pub fn Quat::normalize(Self) -> Self
 pub fn Quat::slerp(Self, Self, Float) -> Self
+pub fn Quat::stable_interpolate(Self, Self, Float) -> Self
 pub fn Quat::to_axis_angle(Self) -> (Vec3, Float)
 pub fn Quat::to_euler(Self, EulerRot) -> (Float, Float, Float)
+pub fn Quat::to_json(Self) -> Json
 pub fn Quat::to_rotation_z_angle(Self) -> Float
 pub impl Ease for Quat
 pub impl FromRng for Quat
@@ -964,10 +1102,12 @@ pub struct Rect {
 }
 pub fn Rect::center(Self) -> Vec2
 pub fn Rect::contains(Self, Vec2) -> Bool
+pub fn Rect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Rect::max(Self) -> Vec2
 pub fn Rect::min(Self) -> Vec2
 pub fn Rect::new(Vec2, Vec2) -> Self
 pub fn Rect::size(Self) -> Vec2
+pub fn Rect::to_json(Self) -> Json
 pub fn Rect::translate(Self, Vec2) -> Self
 pub impl ToJson for Rect
 pub impl @json.FromJson for Rect
@@ -976,8 +1116,14 @@ pub struct Rectangle {
   half_size : Vec2
 }
 pub fn Rectangle::Rectangle() -> Self
+pub fn Rectangle::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Rectangle::area(Self) -> Float
+pub fn Rectangle::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Rectangle::from_size(Vec2) -> Self
+pub fn Rectangle::inset(Self, Float) -> Self
 pub fn Rectangle::new(Float, Float) -> Self
+pub fn Rectangle::perimeter(Self) -> Float
+pub fn Rectangle::to_ring(Self, Float) -> Ring[Self]
 pub impl Bounded2d for Rectangle
 pub impl Inset for Rectangle
 pub impl Measured2d for Rectangle
@@ -989,7 +1135,13 @@ pub struct RegularPolygon {
   sides : Int
 }
 pub fn RegularPolygon::RegularPolygon() -> Self
+pub fn RegularPolygon::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn RegularPolygon::area(Self) -> Float
+pub fn RegularPolygon::bounding_circle(Self, Isometry2d) -> BoundingCircle
+pub fn RegularPolygon::inset(Self, Float) -> Self
 pub fn RegularPolygon::new(Float, Int) -> Self
+pub fn RegularPolygon::perimeter(Self) -> Float
+pub fn RegularPolygon::to_ring(Self, Float) -> Ring[Self]
 pub impl Bounded2d for RegularPolygon
 pub impl Inset for RegularPolygon
 pub impl Measured2d for RegularPolygon
@@ -1000,7 +1152,13 @@ pub struct Rhombus {
   half_diagonal : Vec2
 }
 pub fn Rhombus::Rhombus() -> Self
+pub fn Rhombus::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Rhombus::area(Self) -> Float
+pub fn Rhombus::bounding_circle(Self, Isometry2d) -> BoundingCircle
+pub fn Rhombus::inset(Self, Float) -> Self
 pub fn Rhombus::new(Float, Float) -> Self
+pub fn Rhombus::perimeter(Self) -> Float
+pub fn Rhombus::to_ring(Self, Float) -> Ring[Self]
 pub impl Bounded2d for Rhombus
 pub impl Inset for Rhombus
 pub impl Measured2d for Rhombus
@@ -1011,8 +1169,10 @@ pub struct Ring[P] {
   outer_shape : P
   inner_shape : P
 }
+pub fn[P : Measured2d] Ring::area(Self[P]) -> Float
 pub fn[P : Inset] Ring::from_primitive_and_thickness(P, Float) -> Self[P]
 pub fn[P] Ring::new(P, P) -> Self[P]
+pub fn[P : Measured2d] Ring::perimeter(Self[P]) -> Float
 pub impl[P : Measured2d] Measured2d for Ring[P]
 pub impl[P : Primitive2d] Primitive2d for Ring[P]
 
@@ -1022,6 +1182,7 @@ pub struct Rot2 {
 }
 pub fn Rot2::as_radians(Self) -> Float
 pub fn Rot2::degrees(Float) -> Self
+pub fn Rot2::from_rng(@random.Rand) -> Self
 pub fn Rot2::identity() -> Self
 pub fn Rot2::inverse(Self) -> Self
 pub fn Rot2::mul(Self, Self) -> Self
@@ -1062,6 +1223,8 @@ pub struct Segment2d {
   end : Vec2
   half_thickness : Float
 }
+pub fn Segment2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Segment2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
 pub fn Segment2d::new(Vec2, Vec2) -> Self
 pub fn Segment2d::with_half_thickness(Self, Float) -> Self
 pub impl Bounded2d for Segment2d
@@ -1072,11 +1235,16 @@ pub struct Segment3d {
   point_b : Vec3
 } derive(ToJson, @json.FromJson)
 pub fn Segment3d::Segment3d() -> Self
+pub fn Segment3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Segment3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
 pub fn Segment3d::center(Self) -> Vec3
+pub fn Segment3d::default() -> Self
+pub fn Segment3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Segment3d::length(Self) -> Float
 pub fn Segment3d::new(Vec3, Vec3) -> Self
 pub fn Segment3d::point1(Self) -> Vec3
 pub fn Segment3d::point2(Self) -> Vec3
+pub fn Segment3d::to_json(Self) -> Json
 pub impl Bounded3d for Segment3d
 pub impl Primitive3d for Segment3d
 pub impl Default for Segment3d
@@ -1085,12 +1253,19 @@ pub(all) struct Sphere {
   radius : Float
 } derive(ToJson, @json.FromJson)
 pub fn Sphere::Sphere() -> Self
+pub fn Sphere::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Sphere::area(Self) -> Float
 pub fn Sphere::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Sphere::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Sphere::default() -> Self
 pub fn Sphere::diameter(Self) -> Float
+pub fn Sphere::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Sphere::interior_dist(Self) -> SamplingDistribution[Vec3]
 pub fn Sphere::new(Float) -> Self
 pub fn Sphere::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Sphere::sample_interior(Self, @random.Rand) -> Vec3
+pub fn Sphere::to_json(Self) -> Json
+pub fn Sphere::volume(Self) -> Float
 pub impl Bounded3d for Sphere
 pub impl Measured3d for Sphere
 pub impl Primitive3d for Sphere
@@ -1101,12 +1276,19 @@ pub(all) struct Tetrahedron {
   vertices : Array[Vec3]
 } derive(ToJson, @json.FromJson)
 pub fn Tetrahedron::Tetrahedron() -> Self
+pub fn Tetrahedron::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Tetrahedron::area(Self) -> Float
 pub fn Tetrahedron::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Tetrahedron::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Tetrahedron::default() -> Self
 pub fn Tetrahedron::faces(Self) -> Array[Triangle3d]
+pub fn Tetrahedron::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Tetrahedron::interior_dist(Self) -> SamplingDistribution[Vec3]
 pub fn Tetrahedron::new(Vec3, Vec3, Vec3, Vec3) -> Self
 pub fn Tetrahedron::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Tetrahedron::sample_interior(Self, @random.Rand) -> Vec3
+pub fn Tetrahedron::to_json(Self) -> Json
+pub fn Tetrahedron::volume(Self) -> Float
 pub impl Bounded3d for Tetrahedron
 pub impl Measured3d for Tetrahedron
 pub impl Primitive3d for Tetrahedron
@@ -1118,8 +1300,14 @@ pub struct Torus {
   minor_radius : Float
 } derive(ToJson, @json.FromJson)
 pub fn Torus::Torus() -> Self
+pub fn Torus::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Torus::area(Self) -> Float
+pub fn Torus::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Torus::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Torus::new(Float, Float) -> Self
 pub fn Torus::outer_radius(Self) -> Float
+pub fn Torus::to_json(Self) -> Json
+pub fn Torus::volume(Self) -> Float
 pub impl Bounded3d for Torus
 pub impl Measured3d for Torus
 pub impl Primitive3d for Torus
@@ -1130,7 +1318,13 @@ pub struct Triangle2d {
   c : Vec2
 }
 pub fn Triangle2d::Triangle2d() -> Self
+pub fn Triangle2d::aabb_2d(Self, Isometry2d) -> Aabb2d
+pub fn Triangle2d::area(Self) -> Float
+pub fn Triangle2d::bounding_circle(Self, Isometry2d) -> BoundingCircle
+pub fn Triangle2d::inset(Self, Float) -> Self
 pub fn Triangle2d::new(Vec2, Vec2, Vec2) -> Self
+pub fn Triangle2d::perimeter(Self) -> Float
+pub fn Triangle2d::to_ring(Self, Float) -> Ring[Self]
 pub impl Bounded2d for Triangle2d
 pub impl Inset for Triangle2d
 pub impl Measured2d for Triangle2d
@@ -1141,11 +1335,18 @@ pub(all) struct Triangle3d {
   vertices : Array[Vec3]
 } derive(ToJson, @json.FromJson)
 pub fn Triangle3d::Triangle3d() -> Self
+pub fn Triangle3d::aabb_3d(Self, Isometry3d) -> Aabb3d
+pub fn Triangle3d::area(Self) -> Float
 pub fn Triangle3d::boundary_dist(Self) -> SamplingDistribution[Vec3]
+pub fn Triangle3d::bounding_sphere(Self, Isometry3d) -> BoundingSphere
+pub fn Triangle3d::default() -> Self
+pub fn Triangle3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Triangle3d::interior_dist(Self) -> SamplingDistribution[Vec3]
 pub fn Triangle3d::new(Vec3, Vec3, Vec3) -> Self
+pub fn Triangle3d::perimeter(Self) -> Float
 pub fn Triangle3d::sample_boundary(Self, @random.Rand) -> Vec3
 pub fn Triangle3d::sample_interior(Self, @random.Rand) -> Vec3
+pub fn Triangle3d::to_json(Self) -> Json
 pub impl Bounded3d for Triangle3d
 pub impl Measured2d for Triangle3d
 pub impl Primitive3d for Triangle3d
@@ -1157,8 +1358,10 @@ pub struct URect {
   max : UVec2
 }
 pub fn URect::as_rect(Self) -> Rect
+pub fn URect::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn URect::new(UVec2, UVec2) -> Self
 pub fn URect::size(Self) -> UVec2
+pub fn URect::to_json(Self) -> Json
 pub impl ToJson for URect
 pub impl @json.FromJson for URect
 
@@ -1167,9 +1370,11 @@ pub struct UVec2 {
   y : Int
 }
 pub fn UVec2::add(Self, Self) -> Self
+pub fn UVec2::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UVec2::new(Int, Int) -> Self
 pub fn UVec2::saturating_sub(Self, Self) -> Self
 pub fn UVec2::splat(Int) -> Self
+pub fn UVec2::to_json(Self) -> Json
 pub fn UVec2::to_vec2(Self) -> Vec2
 pub fn UVec2::zero() -> Self
 pub impl ToJson for UVec2
@@ -1210,18 +1415,24 @@ pub(all) struct Vec2 {
 pub fn Vec2::add(Self, Self) -> Self
 pub fn Vec2::angle_to(Self, Self) -> Float
 pub fn Vec2::distance(Self, Self) -> Float
+pub fn Vec2::div_scalar(Self, Float) -> Self
 pub fn Vec2::dot(Self, Self) -> Float
 pub fn Vec2::from_angle(Float) -> Self
+pub fn Vec2::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Vec2::interpolate(Self, Self, Float) -> Self
 pub fn Vec2::length(Self) -> Float
 pub fn Vec2::length_squared(Self) -> Float
 pub fn Vec2::mul_scalar(Self, Float) -> Self
+pub fn Vec2::neg(Self) -> Self
 pub fn Vec2::new(Float, Float) -> Self
 pub fn Vec2::normalize(Self) -> Self
 pub fn Vec2::normalize_or_zero(Self) -> Self
 pub fn Vec2::perp_dot(Self, Self) -> Float
 pub fn Vec2::splat(Float) -> Self
+pub fn Vec2::stable_interpolate(Self, Self, Float) -> Self
 pub fn Vec2::sub(Self, Self) -> Self
 pub fn Vec2::to_angle(Self) -> Float
+pub fn Vec2::to_json(Self) -> Json
 pub fn Vec2::zero() -> Self
 pub impl Ease for Vec2
 pub impl SplinePoint for Vec2
@@ -1240,8 +1451,11 @@ pub fn Vec3::any_orthonormal_vector(Self) -> Self
 pub fn Vec3::ceil(Self) -> Self
 pub fn Vec3::cross(Self, Self) -> Self
 pub fn Vec3::distance(Self, Self) -> Float
+pub fn Vec3::div_scalar(Self, Float) -> Self
 pub fn Vec3::dot(Self, Self) -> Float
 pub fn Vec3::floor(Self) -> Self
+pub fn Vec3::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Vec3::interpolate(Self, Self, Float) -> Self
 pub fn Vec3::length(Self) -> Float
 pub fn Vec3::length_squared(Self) -> Float
 pub fn Vec3::max(Self, Self) -> Self
@@ -1256,7 +1470,9 @@ pub fn Vec3::normalize(Self) -> Self
 pub fn Vec3::normalize_or_zero(Self) -> Self
 pub fn Vec3::smooth_nudge(Self, Self, Float, Float) -> Unit
 pub fn Vec3::splat(Float) -> Self
+pub fn Vec3::stable_interpolate(Self, Self, Float) -> Self
 pub fn Vec3::sub(Self, Self) -> Self
+pub fn Vec3::to_json(Self) -> Json
 pub fn Vec3::zero() -> Self
 pub fn Vec3::zxy(Self) -> Self
 pub impl Ease for Vec3
@@ -1273,10 +1489,19 @@ pub(all) struct Vec4 {
   mut w : Float
 } derive(Eq)
 pub fn Vec4::add(Self, Self) -> Self
+pub fn Vec4::div_scalar(Self, Float) -> Self
+pub fn Vec4::equal(Self, Self) -> Bool
+pub fn Vec4::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Vec4::interpolate(Self, Self, Float) -> Self
 pub fn Vec4::mul_scalar(Self, Float) -> Self
+pub fn Vec4::neg(Self) -> Self
 pub fn Vec4::new(Float, Float, Float, Float) -> Self
+pub fn Vec4::not_equal(Self, Self) -> Bool
 pub fn Vec4::splat(Float) -> Self
+pub fn Vec4::stable_interpolate(Self, Self, Float) -> Self
 pub fn Vec4::sub(Self, Self) -> Self
+pub fn Vec4::to_json(Self) -> Json
+pub fn Vec4::zero() -> Self
 pub impl Ease for Vec4
 pub impl SplinePoint for Vec4
 pub impl StableInterpolate for Vec4
@@ -1288,15 +1513,24 @@ pub struct ViewFrustum {
   half_spaces : Array[HalfSpace]
 } derive(Eq, ToJson, @json.FromJson)
 pub fn ViewFrustum::corners(Self) -> Array[Vec3]?
+pub fn ViewFrustum::equal(Self, Self) -> Bool
 pub fn ViewFrustum::from_clip_from_world(Mat4) -> Self
 pub fn ViewFrustum::from_clip_from_world_custom_far(Mat4, Vec3, Vec3, Float) -> Self
+pub fn ViewFrustum::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewFrustum::new(Array[HalfSpace]) -> Self
+pub fn ViewFrustum::not_equal(Self, Self) -> Bool
+pub fn ViewFrustum::to_json(Self) -> Json
 
 pub(all) enum WindingOrder {
   Clockwise
   CounterClockwise
   Invalid
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn WindingOrder::equal(Self, Self) -> Bool
+pub fn WindingOrder::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn WindingOrder::not_equal(Self, Self) -> Bool
+pub fn WindingOrder::to_json(Self) -> Json
+pub fn WindingOrder::to_repr(Self) -> @debug.Repr
 
 pub(all) struct WithDerivative[T] {
   value : T
@@ -1380,4 +1614,3 @@ pub(open) trait VectorSpace {
   fn div_scalar(Self, Float) -> Self
 }
 pub impl VectorSpace for Float
-

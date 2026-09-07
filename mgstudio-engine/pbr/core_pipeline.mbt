@@ -85,7 +85,7 @@ pub struct CameraDeferredConfig3d {
 
 ///|
 pub fn CameraDeferredConfig3d::CameraDeferredConfig3d() -> CameraDeferredConfig3d {
-  { mode: Auto, requires_deferred_prepass: false }
+  { mode: Auto, requires_deferred_prepass: false, }
 }
 
 ///|
@@ -275,7 +275,7 @@ pub fn OrderIndependentTransparencySettings::with_alpha_threshold(
   self : OrderIndependentTransparencySettings,
   alpha_threshold : Float,
 ) -> OrderIndependentTransparencySettings {
-  { ..self, alpha_threshold: oit_safe_alpha_threshold(alpha_threshold) }
+  { ..self, alpha_threshold: oit_safe_alpha_threshold(alpha_threshold), }
 }
 
 ///|
@@ -352,3 +352,45 @@ pub type ScreenSpaceTransmission = @transmission.ScreenSpaceTransmission
 
 ///|
 pub type ScreenSpaceReflections = @post_process.ScreenSpaceReflections
+
+///|
+pub extend CameraDecalConfig3d with @json.FromJson::{from_json}
+
+///|
+pub extend CameraDecalConfig3d with ToJson::{to_json}
+
+///|
+pub extend CameraDeferredConfig3d with @json.FromJson::{from_json}
+
+///|
+pub extend CameraDeferredConfig3d with ToJson::{to_json}
+
+///|
+pub extend CameraDeferredMode3d with @json.FromJson::{from_json}
+
+///|
+pub extend CameraDeferredMode3d with Debug::{to_repr}
+
+///|
+pub extend CameraDeferredMode3d with Eq::{not_equal, equal}
+
+///|
+pub extend CameraDeferredMode3d with ToJson::{to_json}
+
+///|
+pub extend DecalRenderMode3d with @json.FromJson::{from_json}
+
+///|
+pub extend DecalRenderMode3d with Debug::{to_repr}
+
+///|
+pub extend DecalRenderMode3d with Eq::{not_equal, equal}
+
+///|
+pub extend DecalRenderMode3d with ToJson::{to_json}
+
+///|
+pub extend OrderIndependentTransparencySettings with @json.FromJson::{from_json}
+
+///|
+pub extend OrderIndependentTransparencySettings with ToJson::{to_json}

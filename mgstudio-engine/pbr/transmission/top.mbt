@@ -36,7 +36,7 @@ pub struct ScreenSpaceTransmission {
 
 ///|
 pub fn ScreenSpaceTransmission::ScreenSpaceTransmission() -> ScreenSpaceTransmission {
-  { quality: ScreenSpaceTransmissionQuality::default(), steps: 1 }
+  { quality: ScreenSpaceTransmissionQuality::default(), steps: 1, }
 }
 
 ///|
@@ -44,7 +44,7 @@ pub fn ScreenSpaceTransmission::new(
   quality : ScreenSpaceTransmissionQuality,
   steps : Int,
 ) -> ScreenSpaceTransmission {
-  { quality, steps: if steps < 0 { 0 } else if steps > 4 { 4 } else { steps } }
+  { quality, steps: if steps < 0 { 0 } else if steps > 4 { 4 } else { steps }, }
 }
 
 ///|
@@ -84,3 +84,26 @@ pub let ecs_key_screen_space_transmission : @ecs.ComponentKey[
 pub impl @ecs.Component for ScreenSpaceTransmission with fn component() {
   ecs_key_screen_space_transmission
 }
+
+///|
+pub extend ScreenSpaceTransmission with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ScreenSpaceTransmission with @json.FromJson::{from_json}
+
+///|
+pub extend ScreenSpaceTransmission with ToJson::{to_json}
+
+///|
+pub extend ScreenSpaceTransmissionQuality with @json.FromJson::{from_json}
+
+///|
+pub extend ScreenSpaceTransmissionQuality with Debug::{to_repr}
+
+///|
+pub extend ScreenSpaceTransmissionQuality with Eq::{not_equal, equal}
+
+///|
+pub extend ScreenSpaceTransmissionQuality with ToJson::{to_json}

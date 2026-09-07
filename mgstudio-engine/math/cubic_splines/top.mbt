@@ -29,7 +29,7 @@ pub struct CubicSegment[P] {
 pub fn[P] CubicSegment::from_math(
   segment : @math.CubicSegment[P],
 ) -> CubicSegment[P] {
-  { inner: segment }
+  { inner: segment, }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn[P : @math.SplinePoint] CubicSegment::new_bezier(
   p2 : P,
   p3 : P,
 ) -> CubicSegment[P] {
-  { inner: @math.CubicSegment::new_bezier(p0, p1, p2, p3) }
+  { inner: @math.CubicSegment::new_bezier(p0, p1, p2, p3), }
 }
 
 ///|
@@ -104,7 +104,7 @@ pub struct CubicCurve[P] {
 
 ///|
 pub fn[P] CubicCurve::from_math(curve : @math.CubicCurve[P]) -> CubicCurve[P] {
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -121,7 +121,7 @@ pub fn[P] CubicCurve::from_segments(
     raw.push(segment.to_math())
   }
   match @math.CubicCurve::from_segments(raw) {
-    Some(curve) => Some({ inner: curve })
+    Some(curve) => Some({ inner: curve, })
     None => None
   }
 }
@@ -130,7 +130,7 @@ pub fn[P] CubicCurve::from_segments(
 pub fn[P] CubicCurve::segments(self : CubicCurve[P]) -> Array[CubicSegment[P]] {
   let values : Array[CubicSegment[P]] = []
   for segment in self.inner.segments() {
-    values.push({ inner: segment })
+    values.push({ inner: segment, })
   }
   values
 }
@@ -198,7 +198,7 @@ pub struct LinearSpline[P] {
 
 ///|
 pub fn[P] LinearSpline::new(control_points : Array[P]) -> LinearSpline[P] {
-  { inner: @math.LinearSpline::new(control_points) }
+  { inner: @math.LinearSpline::new(control_points), }
 }
 
 ///|
@@ -209,7 +209,7 @@ pub fn[P : @math.SplinePoint] LinearSpline::to_curve(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -220,7 +220,7 @@ pub fn[P : @math.SplinePoint] LinearSpline::to_curve_cyclic(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -233,7 +233,7 @@ pub fn[P] CubicHermite::new(
   control_points : Array[P],
   tangents : Array[P],
 ) -> CubicHermite[P] {
-  { inner: @math.CubicHermite::new(control_points, tangents) }
+  { inner: @math.CubicHermite::new(control_points, tangents), }
 }
 
 ///|
@@ -244,7 +244,7 @@ pub fn[P : @math.SplinePoint] CubicHermite::to_curve(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -255,7 +255,7 @@ pub fn[P : @math.SplinePoint] CubicHermite::to_curve_cyclic(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -268,14 +268,14 @@ pub fn[P] CubicCardinalSpline::new(
   tension : Float,
   control_points : Array[P],
 ) -> CubicCardinalSpline[P] {
-  { inner: @math.CubicCardinalSpline::new(tension, control_points) }
+  { inner: @math.CubicCardinalSpline::new(tension, control_points), }
 }
 
 ///|
 pub fn[P] CubicCardinalSpline::new_catmull_rom(
   control_points : Array[P],
 ) -> CubicCardinalSpline[P] {
-  { inner: @math.CubicCardinalSpline::new_catmull_rom(control_points) }
+  { inner: @math.CubicCardinalSpline::new_catmull_rom(control_points), }
 }
 
 ///|
@@ -286,7 +286,7 @@ pub fn[P : @math.SplinePoint] CubicCardinalSpline::to_curve(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -297,7 +297,7 @@ pub fn[P : @math.SplinePoint] CubicCardinalSpline::to_curve_cyclic(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -307,7 +307,7 @@ pub struct CubicBSpline[P] {
 
 ///|
 pub fn[P] CubicBSpline::new(control_points : Array[P]) -> CubicBSpline[P] {
-  { inner: @math.CubicBSpline::new(control_points) }
+  { inner: @math.CubicBSpline::new(control_points), }
 }
 
 ///|
@@ -318,7 +318,7 @@ pub fn[P : @math.SplinePoint] CubicBSpline::to_curve(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }
 
 ///|
@@ -329,5 +329,5 @@ pub fn[P : @math.SplinePoint] CubicBSpline::to_curve_cyclic(
     InsufficientData(required, actual) =>
       raise InsufficientData(required, actual)
   }
-  { inner: curve }
+  { inner: curve, }
 }

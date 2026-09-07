@@ -20,13 +20,13 @@ pub(all) struct PhaseEntityRef {
 
 ///|
 pub fn phase_entity_ref_for_main(main_entity : @core.Entity) -> PhaseEntityRef {
-  { render_entity: main_entity, main_entity }
+  { render_entity: main_entity, main_entity, }
 }
 
 ///|
 pub fn phase_entity_ref_placeholder() -> PhaseEntityRef {
   let placeholder = @core.Entity::placeholder()
-  { render_entity: placeholder, main_entity: placeholder }
+  { render_entity: placeholder, main_entity: placeholder, }
 }
 
 ///|

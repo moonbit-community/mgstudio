@@ -91,28 +91,56 @@ pub let ui_widgets_set_interaction : String
 pub struct Activate {
   entity : @core.Entity
 } derive(ToJson, @json.FromJson)
+pub fn Activate::auto_propagate(Self) -> Bool
+pub fn Activate::debug_name() -> String
+pub fn Activate::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Activate::observer_entity(Self) -> @core.Entity?
+pub fn Activate::observer_event() -> @ecs.EventKey[Self]
+pub fn Activate::set_observer_entity(Self, @core.Entity) -> Self
+pub fn Activate::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for Activate
 
 pub struct ButtonWidgetPlugin {
 }
 pub fn ButtonWidgetPlugin::ButtonWidgetPlugin() -> Self
+pub fn ButtonWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ButtonWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ButtonWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ButtonWidgetPlugin::is_unique(Self) -> Bool
+pub fn ButtonWidgetPlugin::name(Self) -> String
+pub fn ButtonWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ButtonWidgetPlugin
 
 pub struct Checkable {
 } derive(ToJson, @json.FromJson)
+pub fn Checkable::component() -> @ecs.ComponentKey[Self]
+pub fn Checkable::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Checkable::to_json(Self) -> Json
 pub impl @ecs.Component for Checkable
 
 pub struct Checkbox {
 } derive(ToJson, @json.FromJson)
+pub fn Checkbox::component() -> @ecs.ComponentKey[Self]
+pub fn Checkbox::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Checkbox::to_json(Self) -> Json
 pub impl @ecs.Component for Checkbox
 
 pub struct CheckboxWidgetPlugin {
 }
 pub fn CheckboxWidgetPlugin::CheckboxWidgetPlugin() -> Self
+pub fn CheckboxWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CheckboxWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CheckboxWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn CheckboxWidgetPlugin::is_unique(Self) -> Bool
+pub fn CheckboxWidgetPlugin::name(Self) -> String
+pub fn CheckboxWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for CheckboxWidgetPlugin
 
 pub struct Checked {
 } derive(ToJson, @json.FromJson)
+pub fn Checked::component() -> @ecs.ComponentKey[Self]
+pub fn Checked::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Checked::to_json(Self) -> Json
 pub impl @ecs.Component for Checked
 
 pub(all) enum ControlOrientation {
@@ -120,20 +148,34 @@ pub(all) enum ControlOrientation {
   Vertical
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn ControlOrientation::default() -> Self
+pub fn ControlOrientation::equal(Self, Self) -> Bool
+pub fn ControlOrientation::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ControlOrientation::not_equal(Self, Self) -> Bool
+pub fn ControlOrientation::to_json(Self) -> Json
+pub fn ControlOrientation::to_repr(Self) -> @debug.Repr
 
 pub struct CoreScrollbarDragState {
   dragging : Bool
   drag_origin : Float
 } derive(ToJson, @json.FromJson)
 pub fn CoreScrollbarDragState::CoreScrollbarDragState() -> Self
+pub fn CoreScrollbarDragState::component() -> @ecs.ComponentKey[Self]
+pub fn CoreScrollbarDragState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CoreScrollbarDragState::to_json(Self) -> Json
 pub impl @ecs.Component for CoreScrollbarDragState
 
 pub struct CoreScrollbarThumb {
 } derive(ToJson, @json.FromJson)
+pub fn CoreScrollbarThumb::component() -> @ecs.ComponentKey[Self]
+pub fn CoreScrollbarThumb::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CoreScrollbarThumb::to_json(Self) -> Json
 pub impl @ecs.Component for CoreScrollbarThumb
 
 pub struct InteractionDisabled {
 } derive(ToJson, @json.FromJson)
+pub fn InteractionDisabled::component() -> @ecs.ComponentKey[Self]
+pub fn InteractionDisabled::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn InteractionDisabled::to_json(Self) -> Json
 pub impl @ecs.Component for InteractionDisabled
 
 pub(all) enum MenuAction {
@@ -143,15 +185,30 @@ pub(all) enum MenuAction {
   CloseAll
   FocusRoot
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn MenuAction::equal(Self, Self) -> Bool
+pub fn MenuAction::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MenuAction::not_equal(Self, Self) -> Bool
+pub fn MenuAction::to_json(Self) -> Json
+pub fn MenuAction::to_repr(Self) -> @debug.Repr
 
 pub struct MenuEvent {
   source : @core.Entity
   action : MenuAction
 } derive(ToJson, @json.FromJson)
+pub fn MenuEvent::auto_propagate(Self) -> Bool
+pub fn MenuEvent::debug_name() -> String
+pub fn MenuEvent::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MenuEvent::observer_entity(Self) -> @core.Entity?
+pub fn MenuEvent::observer_event() -> @ecs.EventKey[Self]
+pub fn MenuEvent::set_observer_entity(Self, @core.Entity) -> Self
+pub fn MenuEvent::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for MenuEvent
 
 pub struct MenuItem {
 } derive(ToJson, @json.FromJson)
+pub fn MenuItem::component() -> @ecs.ComponentKey[Self]
+pub fn MenuItem::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MenuItem::to_json(Self) -> Json
 pub impl @ecs.Component for MenuItem
 
 pub(all) enum MenuLayout {
@@ -160,16 +217,30 @@ pub(all) enum MenuLayout {
   Grid
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn MenuLayout::default() -> Self
+pub fn MenuLayout::equal(Self, Self) -> Bool
+pub fn MenuLayout::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MenuLayout::not_equal(Self, Self) -> Bool
+pub fn MenuLayout::to_json(Self) -> Json
+pub fn MenuLayout::to_repr(Self) -> @debug.Repr
 
 pub struct MenuPopup {
   layout : MenuLayout
 } derive(ToJson, @json.FromJson)
 pub fn MenuPopup::MenuPopup() -> Self
+pub fn MenuPopup::component() -> @ecs.ComponentKey[Self]
+pub fn MenuPopup::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MenuPopup::to_json(Self) -> Json
 pub impl @ecs.Component for MenuPopup
 
 pub struct MenuWidgetPlugin {
 }
 pub fn MenuWidgetPlugin::MenuWidgetPlugin() -> Self
+pub fn MenuWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MenuWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MenuWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MenuWidgetPlugin::is_unique(Self) -> Bool
+pub fn MenuWidgetPlugin::name(Self) -> String
+pub fn MenuWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MenuWidgetPlugin
 
 pub struct Popover {
@@ -177,6 +248,9 @@ pub struct Popover {
   window_margin : Float
 } derive(ToJson, @json.FromJson)
 pub fn Popover::Popover() -> Self
+pub fn Popover::component() -> @ecs.ComponentKey[Self]
+pub fn Popover::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Popover::to_json(Self) -> Json
 pub impl @ecs.Component for Popover
 
 pub(all) enum PopoverAlign {
@@ -185,6 +259,11 @@ pub(all) enum PopoverAlign {
   End
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PopoverAlign::default() -> Self
+pub fn PopoverAlign::equal(Self, Self) -> Bool
+pub fn PopoverAlign::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PopoverAlign::not_equal(Self, Self) -> Bool
+pub fn PopoverAlign::to_json(Self) -> Json
+pub fn PopoverAlign::to_repr(Self) -> @debug.Repr
 
 pub struct PopoverPlacement {
   side : PopoverSide
@@ -192,6 +271,8 @@ pub struct PopoverPlacement {
   gap : Float
 } derive(ToJson, @json.FromJson)
 pub fn PopoverPlacement::PopoverPlacement() -> Self
+pub fn PopoverPlacement::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PopoverPlacement::to_json(Self) -> Json
 
 pub(all) enum PopoverSide {
   Top
@@ -200,28 +281,54 @@ pub(all) enum PopoverSide {
   Right
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PopoverSide::default() -> Self
+pub fn PopoverSide::equal(Self, Self) -> Bool
+pub fn PopoverSide::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PopoverSide::mirror(Self) -> Self
+pub fn PopoverSide::not_equal(Self, Self) -> Bool
+pub fn PopoverSide::to_json(Self) -> Json
+pub fn PopoverSide::to_repr(Self) -> @debug.Repr
 
 pub struct PopoverWidgetPlugin {
 }
 pub fn PopoverWidgetPlugin::PopoverWidgetPlugin() -> Self
+pub fn PopoverWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PopoverWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PopoverWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PopoverWidgetPlugin::is_unique(Self) -> Bool
+pub fn PopoverWidgetPlugin::name(Self) -> String
+pub fn PopoverWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PopoverWidgetPlugin
 
 pub struct Pressed {
 } derive(ToJson, @json.FromJson)
+pub fn Pressed::component() -> @ecs.ComponentKey[Self]
+pub fn Pressed::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Pressed::to_json(Self) -> Json
 pub impl @ecs.Component for Pressed
 
 pub struct RadioButton {
 } derive(ToJson, @json.FromJson)
+pub fn RadioButton::component() -> @ecs.ComponentKey[Self]
+pub fn RadioButton::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RadioButton::to_json(Self) -> Json
 pub impl @ecs.Component for RadioButton
 
 pub struct RadioGroup {
 } derive(ToJson, @json.FromJson)
+pub fn RadioGroup::component() -> @ecs.ComponentKey[Self]
+pub fn RadioGroup::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RadioGroup::to_json(Self) -> Json
 pub impl @ecs.Component for RadioGroup
 
 pub struct RadioGroupWidgetPlugin {
 }
 pub fn RadioGroupWidgetPlugin::RadioGroupWidgetPlugin() -> Self
+pub fn RadioGroupWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RadioGroupWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RadioGroupWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RadioGroupWidgetPlugin::is_unique(Self) -> Bool
+pub fn RadioGroupWidgetPlugin::name(Self) -> String
+pub fn RadioGroupWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for RadioGroupWidgetPlugin
 
 pub struct Scrollbar {
@@ -229,30 +336,56 @@ pub struct Scrollbar {
   orientation : ControlOrientation
   min_thumb_length : Float
 } derive(ToJson, @json.FromJson)
+pub fn Scrollbar::component() -> @ecs.ComponentKey[Self]
+pub fn Scrollbar::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Scrollbar::new(@core.Entity, ControlOrientation, Float) -> Self
+pub fn Scrollbar::to_json(Self) -> Json
 pub impl @ecs.Component for Scrollbar
 
 pub struct ScrollbarWidgetPlugin {
 }
 pub fn ScrollbarWidgetPlugin::ScrollbarWidgetPlugin() -> Self
+pub fn ScrollbarWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScrollbarWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScrollbarWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScrollbarWidgetPlugin::is_unique(Self) -> Bool
+pub fn ScrollbarWidgetPlugin::name(Self) -> String
+pub fn ScrollbarWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ScrollbarWidgetPlugin
 
 pub struct SetChecked {
   entity : @core.Entity
   checked : Bool
 } derive(ToJson, @json.FromJson)
+pub fn SetChecked::auto_propagate(Self) -> Bool
+pub fn SetChecked::debug_name() -> String
+pub fn SetChecked::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SetChecked::observer_entity(Self) -> @core.Entity?
+pub fn SetChecked::observer_event() -> @ecs.EventKey[Self]
+pub fn SetChecked::set_observer_entity(Self, @core.Entity) -> Self
+pub fn SetChecked::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for SetChecked
 
 pub struct SetSliderValue {
   entity : @core.Entity
   value : Float
 } derive(ToJson, @json.FromJson)
+pub fn SetSliderValue::auto_propagate(Self) -> Bool
+pub fn SetSliderValue::debug_name() -> String
+pub fn SetSliderValue::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SetSliderValue::observer_entity(Self) -> @core.Entity?
+pub fn SetSliderValue::observer_event() -> @ecs.EventKey[Self]
+pub fn SetSliderValue::set_observer_entity(Self, @core.Entity) -> Self
+pub fn SetSliderValue::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for SetSliderValue
 
 pub struct Slider {
   track_click : TrackClick
 } derive(ToJson, @json.FromJson)
 pub fn Slider::Slider() -> Self
+pub fn Slider::component() -> @ecs.ComponentKey[Self]
+pub fn Slider::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Slider::to_json(Self) -> Json
 pub fn Slider::with_track_click(Self, TrackClick) -> Self
 pub impl @ecs.Component for Slider
 
@@ -261,15 +394,21 @@ pub struct SliderDragState {
   offset : Float
 } derive(ToJson, @json.FromJson)
 pub fn SliderDragState::SliderDragState() -> Self
+pub fn SliderDragState::component() -> @ecs.ComponentKey[Self]
 pub fn SliderDragState::dragging(Self) -> Bool
+pub fn SliderDragState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SliderDragState::to_json(Self) -> Json
 pub impl @ecs.Component for SliderDragState
 
 pub struct SliderPrecision {
   digits : Int
 } derive(ToJson, @json.FromJson)
 pub fn SliderPrecision::SliderPrecision() -> Self
+pub fn SliderPrecision::component() -> @ecs.ComponentKey[Self]
+pub fn SliderPrecision::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SliderPrecision::new(Int) -> Self
 pub fn SliderPrecision::round(Self, Float) -> Float
+pub fn SliderPrecision::to_json(Self) -> Json
 pub impl @ecs.Component for SliderPrecision
 
 pub struct SliderRange {
@@ -279,42 +418,67 @@ pub struct SliderRange {
 pub fn SliderRange::SliderRange() -> Self
 pub fn SliderRange::center(Self) -> Float
 pub fn SliderRange::clamp(Self, Float) -> Float
+pub fn SliderRange::component() -> @ecs.ComponentKey[Self]
 pub fn SliderRange::end(Self) -> Float
+pub fn SliderRange::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SliderRange::new(Float, Float) -> Self
 pub fn SliderRange::span(Self) -> Float
 pub fn SliderRange::start(Self) -> Float
 pub fn SliderRange::thumb_position(Self, Float) -> Float
+pub fn SliderRange::to_json(Self) -> Json
 pub impl @ecs.Component for SliderRange
 
 pub struct SliderStep {
   value : Float
 } derive(ToJson, @json.FromJson)
 pub fn SliderStep::SliderStep() -> Self
+pub fn SliderStep::component() -> @ecs.ComponentKey[Self]
+pub fn SliderStep::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SliderStep::new(Float) -> Self
+pub fn SliderStep::to_json(Self) -> Json
 pub fn SliderStep::value(Self) -> Float
 pub impl @ecs.Component for SliderStep
 
 pub struct SliderThumb {
 } derive(ToJson, @json.FromJson)
 pub fn SliderThumb::SliderThumb() -> Self
+pub fn SliderThumb::component() -> @ecs.ComponentKey[Self]
+pub fn SliderThumb::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SliderThumb::to_json(Self) -> Json
 pub impl @ecs.Component for SliderThumb
 
 pub struct SliderValue {
   value : Float
 } derive(ToJson, @json.FromJson)
 pub fn SliderValue::SliderValue() -> Self
+pub fn SliderValue::component() -> @ecs.ComponentKey[Self]
+pub fn SliderValue::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SliderValue::new(Float) -> Self
+pub fn SliderValue::to_json(Self) -> Json
 pub fn SliderValue::value(Self) -> Float
 pub impl @ecs.Component for SliderValue
 
 pub struct SliderWidgetPlugin {
 }
 pub fn SliderWidgetPlugin::SliderWidgetPlugin() -> Self
+pub fn SliderWidgetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SliderWidgetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SliderWidgetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SliderWidgetPlugin::is_unique(Self) -> Bool
+pub fn SliderWidgetPlugin::name(Self) -> String
+pub fn SliderWidgetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SliderWidgetPlugin
 
 pub struct ToggleChecked {
   entity : @core.Entity
 } derive(ToJson, @json.FromJson)
+pub fn ToggleChecked::auto_propagate(Self) -> Bool
+pub fn ToggleChecked::debug_name() -> String
+pub fn ToggleChecked::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ToggleChecked::observer_entity(Self) -> @core.Entity?
+pub fn ToggleChecked::observer_event() -> @ecs.EventKey[Self]
+pub fn ToggleChecked::set_observer_entity(Self, @core.Entity) -> Self
+pub fn ToggleChecked::to_json(Self) -> Json
 pub impl @ecs.TriggerEvent for ToggleChecked
 
 pub(all) enum TrackClick {
@@ -323,21 +487,39 @@ pub(all) enum TrackClick {
   Snap
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn TrackClick::default() -> Self
+pub fn TrackClick::equal(Self, Self) -> Bool
+pub fn TrackClick::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TrackClick::not_equal(Self, Self) -> Bool
+pub fn TrackClick::to_json(Self) -> Json
+pub fn TrackClick::to_repr(Self) -> @debug.Repr
 
 pub struct UiWidgetsPluginMarker {
 }
+pub fn UiWidgetsPluginMarker::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for UiWidgetsPluginMarker
 
 pub struct UiWidgetsPlugins {
 }
 pub fn UiWidgetsPlugins::UiWidgetsPlugins() -> Self
 pub fn UiWidgetsPlugins::build() -> @app.PluginGroupBuilder[@ecs.World]
+pub fn UiWidgetsPlugins::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UiWidgetsPlugins::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn UiWidgetsPlugins::is_unique(Self) -> Bool
+pub fn UiWidgetsPlugins::name(Self) -> String
+pub fn UiWidgetsPlugins::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for UiWidgetsPlugins
 
 pub struct ValueChange[T] {
   source : @core.Entity
   value : T
 } derive(ToJson, @json.FromJson)
+pub fn[T : ValueChangeValue] ValueChange::auto_propagate(Self[T]) -> Bool
+pub fn[T : ValueChangeValue] ValueChange::debug_name() -> String
+pub fn[T : @json.FromJson] ValueChange::from_json(Json, @json.JsonPath) -> Self[T] raise @json.JsonDecodeError
+pub fn[T : ValueChangeValue] ValueChange::observer_entity(Self[T]) -> @core.Entity?
+pub fn[T : ValueChangeValue] ValueChange::observer_event() -> @ecs.EventKey[Self[T]]
+pub fn[T : ValueChangeValue] ValueChange::set_observer_entity(Self[T], @core.Entity) -> Self[T]
+pub fn[T : ToJson] ValueChange::to_json(Self[T]) -> Json
 pub impl[T : ValueChangeValue] @ecs.TriggerEvent for ValueChange[T]
 
 // Type aliases
@@ -355,4 +537,3 @@ pub(open) trait ValueChangeValue {
 pub impl ValueChangeValue for Bool
 pub impl ValueChangeValue for Float
 pub impl ValueChangeValue for @core.Entity
-

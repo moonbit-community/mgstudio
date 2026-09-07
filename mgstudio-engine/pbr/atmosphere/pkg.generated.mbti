@@ -9,6 +9,7 @@ import {
   "Milky2018/mgstudio/light",
   "Milky2018/mgstudio/math",
   "Milky2018/mgstudio/render",
+  "Milky2018/mgstudio/render/renderer",
   "moonbitlang/core/debug",
 }
 
@@ -18,6 +19,12 @@ pub fn atmosphere_plugin() -> AtmospherePlugin
 pub fn atmosphere_plugin_install(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
 pub fn atmosphere_plugin_install_with(@app.App[@ecs.World], AtmospherePlugin) -> @app.App[@ecs.World]
+
+pub fn dispatch_atmosphere_environment(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int, environment_texture_id~ : Int, environment_width~ : Int, environment_height~ : Int) -> Unit
+
+pub fn dispatch_atmosphere_luts(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
+
+pub fn draw_atmosphere_sky(@ecs.World, camera_key_hi~ : Int, camera_key_lo~ : Int) -> Unit
 
 pub let ecs_key_atmosphere_environment_map : @ecs.ComponentKey[AtmosphereEnvironmentMap]
 
@@ -55,9 +62,13 @@ pub fn pbr_gpu_atmosphere_settings(@light.AtmosphereSettings) -> GpuAtmosphereSe
 
 pub fn pbr_validate_atmosphere_environment_map_size(@math.UVec2) -> @math.UVec2
 
+pub fn prepare_atmosphere_gpu_resource(@ecs.World, atmosphere_uniform_bytes~ : Bytes, atmosphere_transform_bytes~ : Bytes, atmosphere_settings_bytes~ : Bytes, transmittance_width~ : Int, transmittance_height~ : Int, multiscattering_width~ : Int, multiscattering_height~ : Int, sky_view_width~ : Int, sky_view_height~ : Int, aerial_view_width~ : Int, aerial_view_height~ : Int, aerial_view_depth~ : Int) -> @renderer.GpuAtmosphereResources?
+
 pub fn prepare_atmosphere_probe_components(@ecs.World) -> Unit
 
 pub fn prepare_atmosphere_uniforms(@ecs.World) -> Unit
+
+pub fn prepare_scattering_medium_gpu_resource(@ecs.World, density_width~ : Int, density_height~ : Int, density_bytes~ : Bytes, scattering_width~ : Int, scattering_height~ : Int, scattering_bytes~ : Bytes) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -69,6 +80,7 @@ pub struct AtmosphereEnvironmentMap {
   size : @math.UVec2
 }
 pub fn AtmosphereEnvironmentMap::AtmosphereEnvironmentMap() -> Self
+pub fn AtmosphereEnvironmentMap::component() -> @ecs.ComponentKey[Self]
 pub fn AtmosphereEnvironmentMap::environment_map(Self) -> @asset.Handle[@image.Image]?
 pub fn AtmosphereEnvironmentMap::size(Self) -> @math.UVec2
 pub impl @ecs.Component for AtmosphereEnvironmentMap
@@ -76,6 +88,12 @@ pub impl @ecs.Component for AtmosphereEnvironmentMap
 pub struct AtmospherePlugin {
 }
 pub fn AtmospherePlugin::AtmospherePlugin() -> Self
+pub fn AtmospherePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AtmospherePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AtmospherePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AtmospherePlugin::is_unique(Self) -> Bool
+pub fn AtmospherePlugin::name(Self) -> String
+pub fn AtmospherePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AtmospherePlugin
 
 pub struct AtmosphereTextureDescriptor {
@@ -93,10 +111,16 @@ pub(all) enum AtmosphereTextureDimension {
   D2
   D3
 } derive(Eq, @debug.Debug)
+pub fn AtmosphereTextureDimension::equal(Self, Self) -> Bool
+pub fn AtmosphereTextureDimension::not_equal(Self, Self) -> Bool
+pub fn AtmosphereTextureDimension::to_repr(Self) -> @debug.Repr
 
 pub(all) enum AtmosphereTextureFormat {
   Rgba16Float
 } derive(Eq, @debug.Debug)
+pub fn AtmosphereTextureFormat::equal(Self, Self) -> Bool
+pub fn AtmosphereTextureFormat::not_equal(Self, Self) -> Bool
+pub fn AtmosphereTextureFormat::to_repr(Self) -> @debug.Repr
 
 pub struct AtmosphereTextures {
   transmittance_lut : AtmosphereTextureDescriptor
@@ -120,6 +144,7 @@ pub struct ExtractedAtmosphere {
   world_to_atmosphere : @math.Affine3
 }
 pub fn ExtractedAtmosphere::ExtractedAtmosphere(Float, Float, @math.Vec3, @asset.Handle[@light.ScatteringMedium], @math.Affine3) -> Self
+pub fn ExtractedAtmosphere::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ExtractedAtmosphere
 
 pub struct GpuAtmosphere {
@@ -130,6 +155,9 @@ pub struct GpuAtmosphere {
 }
 pub fn GpuAtmosphere::GpuAtmosphere() -> Self
 pub fn GpuAtmosphere::as_uniform_bytes(Self) -> Bytes
+pub fn GpuAtmosphere::component() -> @ecs.ComponentKey[Self]
+pub fn GpuAtmosphere::uniform_component_debug_name() -> String
+pub fn GpuAtmosphere::uniform_component_keys() -> @render.UniformComponentKeys[Self]
 pub impl @ecs.Component for GpuAtmosphere
 pub impl @render.UniformComponent for GpuAtmosphere
 
@@ -149,6 +177,9 @@ pub struct GpuAtmosphereSettings {
 }
 pub fn GpuAtmosphereSettings::GpuAtmosphereSettings() -> Self
 pub fn GpuAtmosphereSettings::as_uniform_bytes(Self, AtmosphereTextures) -> Bytes
+pub fn GpuAtmosphereSettings::component() -> @ecs.ComponentKey[Self]
+pub fn GpuAtmosphereSettings::uniform_component_debug_name() -> String
+pub fn GpuAtmosphereSettings::uniform_component_keys() -> @render.UniformComponentKeys[Self]
 pub impl @ecs.Component for GpuAtmosphereSettings
 pub impl @render.UniformComponent for GpuAtmosphereSettings
 
@@ -164,4 +195,3 @@ pub using @light {type AtmosphereSettings}
 pub using @light {type GeneratedEnvironmentMapLight}
 
 // Traits
-

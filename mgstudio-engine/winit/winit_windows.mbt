@@ -23,7 +23,7 @@ pub fn WinitWindowEntry::new(
   entity : @core.Entity,
   window : @window.HostWindow,
 ) -> WinitWindowEntry {
-  { entity, window }
+  { entity, window, }
 }
 
 ///|
@@ -33,7 +33,7 @@ pub struct WinitWindows {
 
 ///|
 pub fn WinitWindows::new() -> WinitWindows {
-  { windows: [] }
+  { windows: [], }
 }
 
 ///|
@@ -150,3 +150,12 @@ pub fn winit_sync_windows_resource_system(world : @ecs.World) -> Unit {
   windows.sync_windows(world)
   world.insert_resource(WinitWindows::resource(), windows)
 }
+
+///|
+pub extend WinitWindowEntry with Eq::{not_equal, equal}
+
+///|
+pub extend WinitWindows with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend WinitWindows with Eq::{not_equal, equal}

@@ -24,7 +24,9 @@ pub struct ClearColor {
   color : @color.Color
 }
 pub fn ClearColor::ClearColor() -> Self
+pub fn ClearColor::default() -> Self
 pub fn ClearColor::new(@color.Color) -> Self
+pub fn ClearColor::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ClearColor
 pub impl Default for ClearColor
 
@@ -33,8 +35,11 @@ pub(all) enum ClearColorConfig {
   Custom(@color.Color)
   None
 }
+pub fn ClearColorConfig::component() -> @ecs.ComponentKey[Self]
 pub fn ClearColorConfig::default() -> Self
+pub fn ClearColorConfig::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ClearColorConfig::resolve(Self) -> (Bool, @color.Color)
+pub fn ClearColorConfig::to_json(Self) -> Json
 pub impl @ecs.Component for ClearColorConfig
 pub impl ToJson for ClearColorConfig
 pub impl @json.FromJson for ClearColorConfig
@@ -42,4 +47,3 @@ pub impl @json.FromJson for ClearColorConfig
 // Type aliases
 
 // Traits
-

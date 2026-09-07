@@ -29,7 +29,7 @@ pub struct EnvironmentMapIds {
 
 ///|
 pub fn EnvironmentMapIds::EnvironmentMapIds() -> EnvironmentMapIds {
-  { diffuse: None, specular: None }
+  { diffuse: None, specular: None, }
 }
 
 ///|
@@ -238,7 +238,7 @@ pub fn pbr_environment_map_bind_group_entries(
     diffuse_textures.push(None)
     specular_textures.push(None)
   }
-  Multiple({ diffuse_textures, specular_textures })
+  Multiple({ diffuse_textures, specular_textures, })
 }
 
 ///|

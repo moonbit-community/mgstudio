@@ -15,4 +15,3 @@ type CustomText derive(Eq, @debug.Debug)
 // Type aliases
 
 // Traits
-

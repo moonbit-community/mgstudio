@@ -23,17 +23,17 @@ pub struct InheritableFont {
 
 ///|
 pub fn InheritableFont::InheritableFont() -> InheritableFont {
-  { font: Path(FONT_REGULAR), font_size_px: 16.0 }
+  { font: Path(FONT_REGULAR), font_size_px: 16.0, }
 }
 
 ///|
 pub fn InheritableFont::from_handle(handle : String) -> InheritableFont {
-  { font: Handle(handle), font_size_px: 16.0 }
+  { font: Handle(handle), font_size_px: 16.0, }
 }
 
 ///|
 pub fn InheritableFont::from_path(path : String) -> InheritableFont {
-  { font: Path(path), font_size_px: 16.0 }
+  { font: Path(path), font_size_px: 16.0, }
 }
 
 ///|
@@ -45,3 +45,6 @@ let inheritable_font_component_key : @ecs.ComponentKey[InheritableFont] = @ecs.r
 pub impl @ecs.Component for InheritableFont with fn component() {
   inheritable_font_component_key
 }
+
+///|
+pub extend InheritableFont with @Milky2018/mgstudio/ecs.Component::{component}

@@ -21,7 +21,7 @@ pub struct ToggleSwitch {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn toggle_switch() -> ToggleSwitch {
-  ToggleSwitch::{  }
+  ToggleSwitch::{ }
 }
 
 ///|
@@ -30,7 +30,7 @@ pub struct ToggleSwitchPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ToggleSwitchPlugin::ToggleSwitchPlugin() -> ToggleSwitchPlugin {
-  ToggleSwitchPlugin::{  }
+  ToggleSwitchPlugin::{ }
 }
 
 ///|

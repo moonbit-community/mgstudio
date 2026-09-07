@@ -25,7 +25,7 @@ pub struct MipGenerationPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MipGenerationPlugin::MipGenerationPlugin() -> MipGenerationPlugin {
-  MipGenerationPlugin::{  }
+  MipGenerationPlugin::{ }
 }
 
 ///|
@@ -301,7 +301,7 @@ pub fn DownsampleShaders::new(
   depth~ : @asset.Handle[@shader.Shader],
   general~ : Map[String, @asset.Handle[@shader.Shader]],
 ) -> DownsampleShaders {
-  { depth, general }
+  { depth, general, }
 }
 
 ///|
@@ -356,7 +356,7 @@ pub struct MipGenerationPhase {
 
 ///|
 pub fn MipGenerationPhase::MipGenerationPhase() -> MipGenerationPhase {
-  { image_asset_ids: [] }
+  { image_asset_ids: [], }
 }
 
 ///|
@@ -383,7 +383,7 @@ pub fn MipGenerationPhase::push(
 ) -> MipGenerationPhase {
   let next = self.image_asset_ids.copy()
   next.push(image_asset_id)
-  { image_asset_ids: next }
+  { image_asset_ids: next, }
 }
 
 ///|
@@ -393,7 +393,7 @@ pub struct MipGenerationJobs {
 
 ///|
 pub fn MipGenerationJobs::MipGenerationJobs() -> MipGenerationJobs {
-  { phases: Map([]) }
+  { phases: Map([]), }
 }
 
 ///|
@@ -451,7 +451,7 @@ pub fn MipGenerationJobs::remove_phase(
   let removed = self.phases.get(key)
   let next = self.phases.copy()
   next.remove(key) |> ignore
-  ({ phases: next }, removed)
+  ({ phases: next, }, removed)
 }
 
 ///|
@@ -535,7 +535,7 @@ pub struct MipGenerationPipelines {
 
 ///|
 pub fn MipGenerationPipelines::MipGenerationPipelines() -> MipGenerationPipelines {
-  { pipelines: HashMap([]), bind_groups: HashMap([]) }
+  { pipelines: HashMap([]), bind_groups: HashMap([]), }
 }
 
 ///|
@@ -580,4 +580,36 @@ pub fn mip_generation_job_should_run(
 ) -> Bool {
   image_mip_level_count > 1 &&
   mip_generation_supports_downsample(max_storage_textures_per_shader_stage)
+}
+
+///|
+pub extend DownsampleShaders with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MipGenerationJobs with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MipGenerationPhaseId with Debug::{to_repr}
+
+///|
+pub extend MipGenerationPhaseId with Eq::{not_equal, equal}
+
+///|
+pub extend MipGenerationPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend MipGenerationPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MipGenerationResources with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

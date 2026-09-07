@@ -112,12 +112,12 @@ pub struct RenderMorphTargetAllocatorState {
 
 ///|
 pub fn RenderMorphTargetAllocatorState::image() -> RenderMorphTargetAllocatorState {
-  { mode: Image, mesh_ids: [] }
+  { mode: Image, mesh_ids: [], }
 }
 
 ///|
 pub fn RenderMorphTargetAllocatorState::storage() -> RenderMorphTargetAllocatorState {
-  { mode: Storage, mesh_ids: [] }
+  { mode: Storage, mesh_ids: [], }
 }
 
 ///|
@@ -191,7 +191,7 @@ pub fn render_morph_lowest_2d(
   if best_width == 0 {
     None
   } else {
-    Some({ width: best_width, height: best_height, padding: best_padding })
+    Some({ width: best_width, height: best_height, padding: best_padding, })
   }
 }
 
@@ -247,3 +247,24 @@ fn render_morph_div_ceil(value : Int, divisor : Int) -> Int {
     (value + divisor - 1) / divisor
   }
 }
+
+///|
+pub extend MorphTargetImagePlan with Debug::{to_repr}
+
+///|
+pub extend MorphTargetImagePlan with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMorphTargetAllocatorMode with Debug::{to_repr}
+
+///|
+pub extend RenderMorphTargetAllocatorMode with Eq::{not_equal, equal}
+
+///|
+pub extend RenderMorphTargetAllocatorState with Debug::{to_repr}
+
+///|
+pub extend RenderMorphTextureRect with Debug::{to_repr}
+
+///|
+pub extend RenderMorphTextureRect with Eq::{not_equal, equal}

@@ -33,7 +33,7 @@ impl @app.Resource for Config with fn resource() {
 
 ///|
 fn Config::Config() -> Config {
-  { line_count: 50000, fancy: false }
+  { line_count: 50000, fancy: false, }
 }
 
 ///|

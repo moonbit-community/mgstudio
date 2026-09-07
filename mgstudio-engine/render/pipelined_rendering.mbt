@@ -22,7 +22,7 @@ pub struct RenderAppChannels {
 
 ///|
 pub fn RenderAppChannels::new() -> RenderAppChannels {
-  { render_app_in_render_thread: false }
+  { render_app_in_render_thread: false, }
 }
 
 ///|
@@ -96,3 +96,6 @@ pub fn pipelined_rendering_plugin(
 pub fn render_extract_app_label() -> @app.AppLabel {
   RenderExtractApp
 }
+
+///|
+pub extend RenderAppChannels with @Milky2018/mgstudio/app.Resource::{resource}

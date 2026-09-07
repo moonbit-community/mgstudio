@@ -63,7 +63,7 @@ impl @app.Resource for BirdCounter with fn resource() {
 
 ///|
 fn BirdCounter::BirdCounter() -> BirdCounter {
-  { count: 0, print_timer: 0.0F }
+  { count: 0, print_timer: 0.0F, }
 }
 
 ///|
@@ -121,7 +121,7 @@ fn spawn_birds(
             py,
             float_from_int(idx % 200) / 200.0F,
           ),
-          Bird::{ velocity: @math.Vec3::new(vx, vy, 0.0F) },
+          Bird::{ velocity: @math.Vec3::new(vx, vy, 0.0F), },
         ),
       ),
     )

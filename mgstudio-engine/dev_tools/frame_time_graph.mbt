@@ -21,7 +21,7 @@ pub struct FrameTimeGraphPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FrameTimeGraphPlugin::FrameTimeGraphPlugin() -> FrameTimeGraphPlugin {
-  FrameTimeGraphPlugin::{  }
+  FrameTimeGraphPlugin::{ }
 }
 
 ///|
@@ -41,7 +41,7 @@ priv struct FrameTimeGraphValues {
 
 ///|
 fn FrameTimeGraphValues::FrameTimeGraphValues() -> FrameTimeGraphValues {
-  { values: [] }
+  { values: [], }
 }
 
 ///|
@@ -71,7 +71,7 @@ pub fn FrametimeGraphMaterial::new(
   values : @asset.Handle[@render_resource.StorageBuffer[Float]],
   config : FrameTimeGraphConfigUniform,
 ) -> FrametimeGraphMaterial {
-  { values, config }
+  { values, config, }
 }
 
 ///|
@@ -278,4 +278,21 @@ fn frame_time_graph_update_material_buffers(
       }
     })
   })
+}
+
+///|
+pub extend FrameTimeGraphPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend FrametimeGraphMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

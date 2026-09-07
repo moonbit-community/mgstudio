@@ -27,7 +27,7 @@ pub struct GlobalsPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GlobalsPlugin::GlobalsPlugin() -> GlobalsPlugin {
-  GlobalsPlugin::{  }
+  GlobalsPlugin::{ }
 }
 
 ///|
@@ -63,7 +63,7 @@ pub struct GlobalsUniform {
 
 ///|
 pub fn GlobalsUniform::GlobalsUniform() -> GlobalsUniform {
-  { time: 0.0F, delta_time: 0.0F, frame_count: 0U }
+  { time: 0.0F, delta_time: 0.0F, frame_count: 0U, }
 }
 
 ///|
@@ -72,7 +72,7 @@ pub fn GlobalsUniform::new(
   delta_time : Float,
   frame_count : UInt,
 ) -> GlobalsUniform {
-  { time, delta_time, frame_count }
+  { time, delta_time, frame_count, }
 }
 
 ///|
@@ -122,7 +122,7 @@ pub struct GlobalsBuffer {
 
 ///|
 pub fn GlobalsBuffer::GlobalsBuffer() -> GlobalsBuffer {
-  { value: GlobalsUniform(), gpu_buffer: None, gpu_capacity: 0UL }
+  { value: GlobalsUniform(), gpu_buffer: None, gpu_capacity: 0UL, }
 }
 
 ///|
@@ -263,4 +263,17 @@ pub fn prepare_globals_buffer(render_world : @ecs.World) -> Unit {
   buffer.write_buffer(render_device, render_queue)
   // Replacing this finalizable resource would release the same live GPU handle.
   buffer_ref.set_changed()
+}
+
+///|
+pub extend GlobalsBuffer with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GlobalsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

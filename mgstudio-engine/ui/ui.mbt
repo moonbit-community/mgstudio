@@ -61,7 +61,7 @@ pub struct Overflow {
 
 ///|
 pub fn Overflow::new(x : OverflowAxis, y : OverflowAxis) -> Overflow {
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub struct OverflowClipMargin {
 
 ///|
 pub fn OverflowClipMargin::OverflowClipMargin() -> OverflowClipMargin {
-  { visual_box: ContentBox, margin: 0.0F }
+  { visual_box: ContentBox, margin: 0.0F, }
 }
 
 ///|
@@ -92,7 +92,7 @@ pub fn OverflowClipMargin::new(
   visual_box : OverflowClipBox,
   margin : Float,
 ) -> OverflowClipMargin {
-  { visual_box, margin }
+  { visual_box, margin, }
 }
 
 ///|
@@ -249,12 +249,12 @@ pub fn RepeatedGridTrack::new(
   repetition : GridTrackRepetition,
   tracks : Array[GridTrack],
 ) -> RepeatedGridTrack {
-  { repetition, tracks }
+  { repetition, tracks, }
 }
 
 ///|
 pub fn RepeatedGridTrack::RepeatedGridTrack() -> RepeatedGridTrack {
-  { repetition: Count(1), tracks: [Auto] }
+  { repetition: Count(1), tracks: [Auto], }
 }
 
 ///|
@@ -266,7 +266,7 @@ pub struct GridPlacement {
 
 ///|
 pub fn GridPlacement::GridPlacement() -> GridPlacement {
-  { start: None, span: Some(1), end: None }
+  { start: None, span: Some(1), end: None, }
 }
 
 ///|
@@ -279,7 +279,7 @@ pub fn GridPlacement::span(span : Int) -> GridPlacement {
   if span == 0 {
     GridPlacement()
   } else {
-    { start: None, end: None, span: Some(span) }
+    { start: None, end: None, span: Some(span), }
   }
 }
 
@@ -288,7 +288,7 @@ pub fn GridPlacement::start(start : Int) -> GridPlacement {
   if start == 0 {
     GridPlacement()
   } else {
-    { ..GridPlacement(), start: Some(start) }
+    { ..GridPlacement(), start: Some(start), }
   }
 }
 
@@ -297,7 +297,7 @@ pub fn GridPlacement::end(end : Int) -> GridPlacement {
   if end == 0 {
     GridPlacement()
   } else {
-    { ..GridPlacement(), end: Some(end) }
+    { ..GridPlacement(), end: Some(end), }
   }
 }
 
@@ -306,7 +306,7 @@ pub fn GridPlacement::start_span(start : Int, span : Int) -> GridPlacement {
   if start == 0 || span == 0 {
     GridPlacement()
   } else {
-    { start: Some(start), end: None, span: Some(span) }
+    { start: Some(start), end: None, span: Some(span), }
   }
 }
 
@@ -315,7 +315,7 @@ pub fn GridPlacement::start_end(start : Int, end : Int) -> GridPlacement {
   if start == 0 || end == 0 {
     GridPlacement()
   } else {
-    { start: Some(start), end: Some(end), span: None }
+    { start: Some(start), end: Some(end), span: None, }
   }
 }
 
@@ -324,7 +324,7 @@ pub fn GridPlacement::end_span(end : Int, span : Int) -> GridPlacement {
   if end == 0 || span == 0 {
     GridPlacement()
   } else {
-    { start: None, end: Some(end), span: Some(span) }
+    { start: None, end: Some(end), span: Some(span), }
   }
 }
 
@@ -578,7 +578,7 @@ pub struct GhostNode {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GhostNode::GhostNode() -> GhostNode {
-  GhostNode::{  }
+  GhostNode::{ }
 }
 
 ///|
@@ -587,7 +587,7 @@ pub struct UiRoot {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UiRoot::UiRoot() -> UiRoot {
-  UiRoot::{  }
+  UiRoot::{ }
 }
 
 ///|
@@ -627,12 +627,12 @@ pub fn UiImage::with_texture_atlas(
 
 ///|
 pub fn UiImage::with_flip_x(self : UiImage) -> UiImage {
-  { ..self, flip_x: true }
+  { ..self, flip_x: true, }
 }
 
 ///|
 pub fn UiImage::with_flip_y(self : UiImage) -> UiImage {
-  { ..self, flip_y: true }
+  { ..self, flip_y: true, }
 }
 
 ///|
@@ -663,12 +663,12 @@ pub fn BorderRect::new(
   top : Float,
   bottom : Float,
 ) -> BorderRect {
-  { left, right, top, bottom }
+  { left, right, top, bottom, }
 }
 
 ///|
 pub fn BorderRect::square(value : Float) -> BorderRect {
-  { left: value, right: value, top: value, bottom: value }
+  { left: value, right: value, top: value, bottom: value, }
 }
 
 ///|
@@ -676,7 +676,7 @@ pub fn BorderRect::rectangle(
   horizontal : Float,
   vertical : Float,
 ) -> BorderRect {
-  { left: horizontal, right: horizontal, top: vertical, bottom: vertical }
+  { left: horizontal, right: horizontal, top: vertical, bottom: vertical, }
 }
 
 ///|
@@ -826,12 +826,12 @@ pub fn ImageNode::with_texture_atlas(
 
 ///|
 pub fn ImageNode::with_flip_x(self : ImageNode) -> ImageNode {
-  { ..self, flip_x: true }
+  { ..self, flip_x: true, }
 }
 
 ///|
 pub fn ImageNode::with_flip_y(self : ImageNode) -> ImageNode {
-  { ..self, flip_y: true }
+  { ..self, flip_y: true, }
 }
 
 ///|
@@ -862,7 +862,7 @@ pub struct Button {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Button::Button() -> Button {
-  Button::{  }
+  Button::{ }
 }
 
 ///|
@@ -872,7 +872,7 @@ pub struct Label {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Label::Label() -> Label {
-  Label::{  }
+  Label::{ }
 }
 
 ///|
@@ -888,7 +888,7 @@ pub fn ButtonColors::new(
   hovered : @color.Color,
   pressed : @color.Color,
 ) -> ButtonColors {
-  { normal, hovered, pressed }
+  { normal, hovered, pressed, }
 }
 
 ///|
@@ -1639,7 +1639,7 @@ pub fn ui_image_content_size_system(world : @ecs.World) -> Unit {
     entity : @core.Entity,
     size_px : @math.Vec2,
   ) -> Unit {
-    let next = ImageNodeSize::{ size: uvec2_from_size_px(size_px) }
+    let next = ImageNodeSize::{ size: uvec2_from_size_px(size_px), }
     match (try! world.get_by_key(entity, ecs_key_image_node_size)) {
       Some(prev) =>
         if prev.size.x == next.size.x && prev.size.y == next.size.y {
@@ -2706,7 +2706,7 @@ pub fn ui_scroll_system(world : @ecs.World) -> Unit {
   if next_y > max_offset_y {
     next_y = max_offset_y
   }
-  let next = ScrollPosition::{ offset_x: next_x, offset_y: next_y }
+  let next = ScrollPosition::{ offset_x: next_x, offset_y: next_y, }
   if (try! world.contains_by_key(target_e, ecs_key_scroll_position)) {
     try! (world.replace(target_e, ecs_key_scroll_position, next) |> ignore)
   } else {
@@ -2769,7 +2769,7 @@ pub fn ui_clip_system(world : @ecs.World) -> Unit {
     }
     // Default to viewport clip if this node does not have layout yet.
     let self_clip = inherited_clip
-    let calc = CalculatedClip::{ clip: self_clip }
+    let calc = CalculatedClip::{ clip: self_clip, }
     if (try! world.contains_by_key(entity, ecs_key_calculated_clip)) {
       try! (world.replace(entity, ecs_key_calculated_clip, calc) |> ignore)
     } else {
@@ -3047,7 +3047,7 @@ pub fn ui_build_a11y_tree_update(
       @moon_accesskit.TreeId::root(),
       root,
     )
-    update.set_tree(Tree(root))
+    update.set_tree(@moon_accesskit.TreeInfo(root))
     update
   }
   // Build the set of required nodes (focusables + their ancestor chain), so
@@ -3114,7 +3114,7 @@ pub fn ui_build_a11y_tree_update(
     if parts.length() == 0 {
       return ""
     }
-    let sb = StringBuilder::new(size_hint=0)
+    let sb = StringBuilder(size_hint=0)
     for i in 0..<parts.length() {
       if i > 0 {
         sb.write_char(' ')
@@ -3173,7 +3173,7 @@ pub fn ui_build_a11y_tree_update(
     }
   }
   let update = @moon_accesskit.TreeUpdate::TreeUpdate(tree_id, focus_id)
-  update.set_tree(Tree(root_id))
+  update.set_tree(@moon_accesskit.TreeInfo(root_id))
   let root_node = @moon_accesskit.Node::Node(Window)
   let mut root_min_x = 0.0
   let mut root_min_y = 0.0
@@ -3632,3 +3632,309 @@ pub fn ui_interaction_system(world : @ecs.World) -> Unit {
     }
   }
 }
+
+///|
+pub extend AlignContent with @json.FromJson::{from_json}
+
+///|
+pub extend AlignContent with Debug::{to_repr}
+
+///|
+pub extend AlignContent with Eq::{not_equal, equal}
+
+///|
+pub extend AlignContent with ToJson::{to_json}
+
+///|
+pub extend AlignItems with @json.FromJson::{from_json}
+
+///|
+pub extend AlignItems with Debug::{to_repr}
+
+///|
+pub extend AlignItems with Eq::{not_equal, equal}
+
+///|
+pub extend AlignItems with ToJson::{to_json}
+
+///|
+pub extend AlignSelf with @json.FromJson::{from_json}
+
+///|
+pub extend AlignSelf with Debug::{to_repr}
+
+///|
+pub extend AlignSelf with Eq::{not_equal, equal}
+
+///|
+pub extend AlignSelf with ToJson::{to_json}
+
+///|
+pub extend BorderRect with @json.FromJson::{from_json}
+
+///|
+pub extend BorderRect with ToJson::{to_json}
+
+///|
+pub extend BoxSizing with @json.FromJson::{from_json}
+
+///|
+pub extend BoxSizing with Debug::{to_repr}
+
+///|
+pub extend BoxSizing with Eq::{not_equal, equal}
+
+///|
+pub extend BoxSizing with ToJson::{to_json}
+
+///|
+pub extend Button with @json.FromJson::{from_json}
+
+///|
+pub extend Button with ToJson::{to_json}
+
+///|
+pub extend ButtonColors with @json.FromJson::{from_json}
+
+///|
+pub extend ButtonColors with ToJson::{to_json}
+
+///|
+pub extend Display with @json.FromJson::{from_json}
+
+///|
+pub extend Display with Debug::{to_repr}
+
+///|
+pub extend Display with Eq::{not_equal, equal}
+
+///|
+pub extend Display with ToJson::{to_json}
+
+///|
+pub extend FlexDirection with @json.FromJson::{from_json}
+
+///|
+pub extend FlexDirection with Debug::{to_repr}
+
+///|
+pub extend FlexDirection with Eq::{not_equal, equal}
+
+///|
+pub extend FlexDirection with ToJson::{to_json}
+
+///|
+pub extend FlexWrap with @json.FromJson::{from_json}
+
+///|
+pub extend FlexWrap with Debug::{to_repr}
+
+///|
+pub extend FlexWrap with Eq::{not_equal, equal}
+
+///|
+pub extend FlexWrap with ToJson::{to_json}
+
+///|
+pub extend GhostNode with @json.FromJson::{from_json}
+
+///|
+pub extend GhostNode with ToJson::{to_json}
+
+///|
+pub extend GridAutoFlow with @json.FromJson::{from_json}
+
+///|
+pub extend GridAutoFlow with Debug::{to_repr}
+
+///|
+pub extend GridAutoFlow with Eq::{not_equal, equal}
+
+///|
+pub extend GridAutoFlow with ToJson::{to_json}
+
+///|
+pub extend GridPlacement with @json.FromJson::{from_json}
+
+///|
+pub extend GridPlacement with ToJson::{to_json}
+
+///|
+pub extend GridTrack with @json.FromJson::{from_json}
+
+///|
+pub extend GridTrack with Debug::{to_repr}
+
+///|
+pub extend GridTrack with Eq::{not_equal, equal}
+
+///|
+pub extend GridTrack with ToJson::{to_json}
+
+///|
+pub extend GridTrackRepetition with @json.FromJson::{from_json}
+
+///|
+pub extend GridTrackRepetition with Debug::{to_repr}
+
+///|
+pub extend GridTrackRepetition with Eq::{not_equal, equal}
+
+///|
+pub extend GridTrackRepetition with ToJson::{to_json}
+
+///|
+pub extend ImageNode with @json.FromJson::{from_json}
+
+///|
+pub extend ImageNode with ToJson::{to_json}
+
+///|
+pub extend Interaction with @json.FromJson::{from_json}
+
+///|
+pub extend Interaction with Debug::{to_repr}
+
+///|
+pub extend Interaction with Eq::{not_equal, equal}
+
+///|
+pub extend Interaction with ToJson::{to_json}
+
+///|
+pub extend JustifyContent with @json.FromJson::{from_json}
+
+///|
+pub extend JustifyContent with Debug::{to_repr}
+
+///|
+pub extend JustifyContent with Eq::{not_equal, equal}
+
+///|
+pub extend JustifyContent with ToJson::{to_json}
+
+///|
+pub extend JustifyItems with @json.FromJson::{from_json}
+
+///|
+pub extend JustifyItems with Debug::{to_repr}
+
+///|
+pub extend JustifyItems with Eq::{not_equal, equal}
+
+///|
+pub extend JustifyItems with ToJson::{to_json}
+
+///|
+pub extend JustifySelf with @json.FromJson::{from_json}
+
+///|
+pub extend JustifySelf with Debug::{to_repr}
+
+///|
+pub extend JustifySelf with Eq::{not_equal, equal}
+
+///|
+pub extend JustifySelf with ToJson::{to_json}
+
+///|
+pub extend Label with @json.FromJson::{from_json}
+
+///|
+pub extend Label with ToJson::{to_json}
+
+///|
+pub extend Node with @json.FromJson::{from_json}
+
+///|
+pub extend Node with ToJson::{to_json}
+
+///|
+pub extend NodeImageMode with @json.FromJson::{from_json}
+
+///|
+pub extend NodeImageMode with ToJson::{to_json}
+
+///|
+pub extend Overflow with @json.FromJson::{from_json}
+
+///|
+pub extend Overflow with ToJson::{to_json}
+
+///|
+pub extend OverflowAxis with @json.FromJson::{from_json}
+
+///|
+pub extend OverflowAxis with Debug::{to_repr}
+
+///|
+pub extend OverflowAxis with Eq::{not_equal, equal}
+
+///|
+pub extend OverflowAxis with ToJson::{to_json}
+
+///|
+pub extend OverflowClipBox with @json.FromJson::{from_json}
+
+///|
+pub extend OverflowClipBox with Debug::{to_repr}
+
+///|
+pub extend OverflowClipBox with Eq::{not_equal, equal}
+
+///|
+pub extend OverflowClipBox with ToJson::{to_json}
+
+///|
+pub extend OverflowClipMargin with @json.FromJson::{from_json}
+
+///|
+pub extend OverflowClipMargin with ToJson::{to_json}
+
+///|
+pub extend PositionType with @json.FromJson::{from_json}
+
+///|
+pub extend PositionType with Debug::{to_repr}
+
+///|
+pub extend PositionType with Eq::{not_equal, equal}
+
+///|
+pub extend PositionType with ToJson::{to_json}
+
+///|
+pub extend RepeatedGridTrack with @json.FromJson::{from_json}
+
+///|
+pub extend RepeatedGridTrack with ToJson::{to_json}
+
+///|
+pub extend SliceScaleMode with @json.FromJson::{from_json}
+
+///|
+pub extend SliceScaleMode with Debug::{to_repr}
+
+///|
+pub extend SliceScaleMode with Eq::{not_equal, equal}
+
+///|
+pub extend SliceScaleMode with ToJson::{to_json}
+
+///|
+pub extend TextureSlicer with @json.FromJson::{from_json}
+
+///|
+pub extend TextureSlicer with ToJson::{to_json}
+
+///|
+pub extend UiImage with @json.FromJson::{from_json}
+
+///|
+pub extend UiImage with ToJson::{to_json}
+
+///|
+pub extend UiRoot with @json.FromJson::{from_json}
+
+///|
+pub extend UiRoot with ToJson::{to_json}

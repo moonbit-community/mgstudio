@@ -1006,7 +1006,7 @@ pub impl ToJson for RigidBody2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RigidBody2d with fn from_json(json, path) {
-  { body_type: rigid_body_type_from_json(json, path) }
+  { body_type: rigid_body_type_from_json(json, path), }
 }
 
 ///|
@@ -1027,7 +1027,7 @@ pub impl ToJson for Collider2d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Collider2d with fn from_json(json, path) {
   let (shape_json, sensor) : (Json, Bool) = @json.from_json(json, path~)
-  { shape: @json.from_json(shape_json, path~), sensor }
+  { shape: @json.from_json(shape_json, path~), sensor, }
 }
 
 ///|
@@ -1037,7 +1037,7 @@ pub impl ToJson for ColliderParent2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ColliderParent2d with fn from_json(json, path) {
-  { parent: entity_from_json(json, path) }
+  { parent: entity_from_json(json, path), }
 }
 
 ///|
@@ -1048,7 +1048,7 @@ pub impl ToJson for Velocity2d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Velocity2d with fn from_json(json, path) {
   let (linvel, angvel) : (@math.Vec2, Float) = @json.from_json(json, path~)
-  { linvel, angvel }
+  { linvel, angvel, }
 }
 
 ///|
@@ -1059,7 +1059,7 @@ pub impl ToJson for Damping2d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Damping2d with fn from_json(json, path) {
   let (linear, angular) : (Float, Float) = @json.from_json(json, path~)
-  { linear, angular }
+  { linear, angular, }
 }
 
 ///|
@@ -1069,7 +1069,7 @@ pub impl ToJson for GravityScale2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for GravityScale2d with fn from_json(json, path) {
-  { scale: @json.from_json(json, path~) }
+  { scale: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1083,7 +1083,7 @@ pub impl @json.FromJson for LockedAxes2d with fn from_json(json, path) {
     json,
     path~,
   )
-  { lock_translations, lock_rotations }
+  { lock_translations, lock_rotations, }
 }
 
 ///|
@@ -1094,7 +1094,7 @@ pub impl ToJson for Ccd2d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for Ccd2d with fn from_json(json, path) {
   let (enabled, soft_prediction) : (Bool, Float) = @json.from_json(json, path~)
-  { enabled, soft_prediction }
+  { enabled, soft_prediction, }
 }
 
 ///|
@@ -1104,7 +1104,7 @@ pub impl ToJson for Dominance2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for Dominance2d with fn from_json(json, path) {
-  { group: @json.from_json(json, path~) }
+  { group: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1114,7 +1114,7 @@ pub impl ToJson for Sleeping2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for Sleeping2d with fn from_json(json, path) {
-  { sleeping: @json.from_json(json, path~) }
+  { sleeping: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1125,7 +1125,7 @@ pub impl ToJson for ExternalForce2d with fn to_json(self) {
 ///|
 pub impl @json.FromJson for ExternalForce2d with fn from_json(json, path) {
   let (force, torque) : (@math.Vec2, Float) = @json.from_json(json, path~)
-  { force, torque }
+  { force, torque, }
 }
 
 ///|
@@ -1139,7 +1139,7 @@ pub impl @json.FromJson for ExternalImpulse2d with fn from_json(json, path) {
     json,
     path~,
   )
-  { impulse, torque_impulse }
+  { impulse, torque_impulse, }
 }
 
 ///|
@@ -1152,7 +1152,7 @@ pub impl @json.FromJson for ContactForceEventThreshold2d with fn from_json(
   json,
   path,
 ) {
-  { threshold: @json.from_json(json, path~) }
+  { threshold: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1162,7 +1162,7 @@ pub impl ToJson for ColliderDensity2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ColliderDensity2d with fn from_json(json, path) {
-  { density: @json.from_json(json, path~) }
+  { density: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1172,7 +1172,7 @@ pub impl ToJson for Friction2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for Friction2d with fn from_json(json, path) {
-  { coefficient: @json.from_json(json, path~) }
+  { coefficient: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1182,7 +1182,7 @@ pub impl ToJson for FrictionCombineRule2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for FrictionCombineRule2d with fn from_json(json, path) {
-  { rule: combine_rule_from_json(json, path) }
+  { rule: combine_rule_from_json(json, path), }
 }
 
 ///|
@@ -1192,7 +1192,7 @@ pub impl ToJson for Restitution2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for Restitution2d with fn from_json(json, path) {
-  { coefficient: @json.from_json(json, path~) }
+  { coefficient: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1205,7 +1205,7 @@ pub impl @json.FromJson for RestitutionCombineRule2d with fn from_json(
   json,
   path,
 ) {
-  { rule: combine_rule_from_json(json, path) }
+  { rule: combine_rule_from_json(json, path), }
 }
 
 ///|
@@ -1253,7 +1253,7 @@ pub impl ToJson for ColliderEnabled2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ColliderEnabled2d with fn from_json(json, path) {
-  { enabled: @json.from_json(json, path~) }
+  { enabled: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1263,7 +1263,7 @@ pub impl ToJson for ActiveCollisionTypes2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveCollisionTypes2d with fn from_json(json, path) {
-  { types: active_collision_types_from_json(json, path) }
+  { types: active_collision_types_from_json(json, path), }
 }
 
 ///|
@@ -1273,7 +1273,7 @@ pub impl ToJson for ActiveEvents2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveEvents2d with fn from_json(json, path) {
-  { events: active_events_from_json(json, path) }
+  { events: active_events_from_json(json, path), }
 }
 
 ///|
@@ -1283,7 +1283,7 @@ pub impl ToJson for ActiveHooks2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ActiveHooks2d with fn from_json(json, path) {
-  { hooks: active_hooks_from_json(json, path) }
+  { hooks: active_hooks_from_json(json, path), }
 }
 
 ///|
@@ -1293,7 +1293,7 @@ pub impl ToJson for ContactSkin2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for ContactSkin2d with fn from_json(json, path) {
-  { skin: @json.from_json(json, path~) }
+  { skin: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1306,7 +1306,7 @@ pub impl @json.FromJson for ColliderMassProperties2d with fn from_json(
   json,
   path,
 ) {
-  { mass_properties: rapier_mass_properties_from_json(json, path) }
+  { mass_properties: rapier_mass_properties_from_json(json, path), }
 }
 
 ///|
@@ -1316,7 +1316,7 @@ pub impl ToJson for RigidBodyEnabled2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RigidBodyEnabled2d with fn from_json(json, path) {
-  { enabled: @json.from_json(json, path~) }
+  { enabled: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1329,7 +1329,7 @@ pub impl @json.FromJson for AdditionalMassProperties2d with fn from_json(
   json,
   path,
 ) {
-  { props: rigid_body_additional_mass_props_from_json(json, path) }
+  { props: rigid_body_additional_mass_props_from_json(json, path), }
 }
 
 ///|
@@ -1342,7 +1342,7 @@ pub impl @json.FromJson for AdditionalSolverIterations2d with fn from_json(
   json,
   path,
 ) {
-  { iterations: @json.from_json(json, path~) }
+  { iterations: @json.from_json(json, path~), }
 }
 
 ///|
@@ -1352,7 +1352,7 @@ pub impl ToJson for RapierBodyHandle2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RapierBodyHandle2d with fn from_json(json, path) {
-  { handle: rigid_body_handle_from_json(json, path) }
+  { handle: rigid_body_handle_from_json(json, path), }
 }
 
 ///|
@@ -1362,7 +1362,7 @@ pub impl ToJson for RapierColliderHandle2d with fn to_json(self) {
 
 ///|
 pub impl @json.FromJson for RapierColliderHandle2d with fn from_json(json, path) {
-  { handle: collider_handle_from_json(json, path) }
+  { handle: collider_handle_from_json(json, path), }
 }
 
 ///|
@@ -1444,7 +1444,7 @@ pub impl @json.FromJson for KinematicCharacterControllerOutput2d with fn from_js
     Bool,
     Array[CharacterCollision2d],
   ) = @json.from_json(json, path~)
-  { effective_translation, grounded, sliding_down_slope, collisions }
+  { effective_translation, grounded, sliding_down_slope, collisions, }
 }
 
 ///|
@@ -1591,3 +1591,255 @@ pub impl @json.FromJson for Physics2dContext with fn from_json(json, path) {
   let id : Int = @json.from_json(json, path~)
   physics2d_context_serde_values.get(id).unwrap_or(Physics2dContext::new())
 }
+
+///|
+pub extend ActiveCollisionTypes2d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveCollisionTypes2d with ToJson::{to_json}
+
+///|
+pub extend ActiveEvents2d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveEvents2d with ToJson::{to_json}
+
+///|
+pub extend ActiveHooks2d with @json.FromJson::{from_json}
+
+///|
+pub extend ActiveHooks2d with ToJson::{to_json}
+
+///|
+pub extend AdditionalMassProperties2d with @json.FromJson::{from_json}
+
+///|
+pub extend AdditionalMassProperties2d with ToJson::{to_json}
+
+///|
+pub extend AdditionalSolverIterations2d with @json.FromJson::{from_json}
+
+///|
+pub extend AdditionalSolverIterations2d with ToJson::{to_json}
+
+///|
+pub extend Ccd2d with @json.FromJson::{from_json}
+
+///|
+pub extend Ccd2d with ToJson::{to_json}
+
+///|
+pub extend CharacterCollision2d with @json.FromJson::{from_json}
+
+///|
+pub extend CharacterCollision2d with ToJson::{to_json}
+
+///|
+pub extend Collider2d with @json.FromJson::{from_json}
+
+///|
+pub extend Collider2d with ToJson::{to_json}
+
+///|
+pub extend ColliderDensity2d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderDensity2d with ToJson::{to_json}
+
+///|
+pub extend ColliderEnabled2d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderEnabled2d with ToJson::{to_json}
+
+///|
+pub extend ColliderMassProperties2d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderMassProperties2d with ToJson::{to_json}
+
+///|
+pub extend ColliderParent2d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderParent2d with ToJson::{to_json}
+
+///|
+pub extend ColliderShape2d with @json.FromJson::{from_json}
+
+///|
+pub extend ColliderShape2d with ToJson::{to_json}
+
+///|
+pub extend CollisionGroups2d with @json.FromJson::{from_json}
+
+///|
+pub extend CollisionGroups2d with ToJson::{to_json}
+
+///|
+pub extend ContactForceEventThreshold2d with @json.FromJson::{from_json}
+
+///|
+pub extend ContactForceEventThreshold2d with ToJson::{to_json}
+
+///|
+pub extend ContactSkin2d with @json.FromJson::{from_json}
+
+///|
+pub extend ContactSkin2d with ToJson::{to_json}
+
+///|
+pub extend Damping2d with @json.FromJson::{from_json}
+
+///|
+pub extend Damping2d with ToJson::{to_json}
+
+///|
+pub extend Dominance2d with @json.FromJson::{from_json}
+
+///|
+pub extend Dominance2d with ToJson::{to_json}
+
+///|
+pub extend ExternalForce2d with @json.FromJson::{from_json}
+
+///|
+pub extend ExternalForce2d with ToJson::{to_json}
+
+///|
+pub extend ExternalImpulse2d with @json.FromJson::{from_json}
+
+///|
+pub extend ExternalImpulse2d with ToJson::{to_json}
+
+///|
+pub extend Friction2d with @json.FromJson::{from_json}
+
+///|
+pub extend Friction2d with ToJson::{to_json}
+
+///|
+pub extend FrictionCombineRule2d with @json.FromJson::{from_json}
+
+///|
+pub extend FrictionCombineRule2d with ToJson::{to_json}
+
+///|
+pub extend GravityScale2d with @json.FromJson::{from_json}
+
+///|
+pub extend GravityScale2d with ToJson::{to_json}
+
+///|
+pub extend ImpulseJoint2d with @json.FromJson::{from_json}
+
+///|
+pub extend ImpulseJoint2d with ToJson::{to_json}
+
+///|
+pub extend KinematicCharacterController2d with @json.FromJson::{from_json}
+
+///|
+pub extend KinematicCharacterController2d with ToJson::{to_json}
+
+///|
+pub extend KinematicCharacterControllerOutput2d with @json.FromJson::{from_json}
+
+///|
+pub extend KinematicCharacterControllerOutput2d with ToJson::{to_json}
+
+///|
+pub extend LockedAxes2d with @json.FromJson::{from_json}
+
+///|
+pub extend LockedAxes2d with ToJson::{to_json}
+
+///|
+pub extend MultibodyJoint2d with @json.FromJson::{from_json}
+
+///|
+pub extend MultibodyJoint2d with ToJson::{to_json}
+
+///|
+pub extend Physics2dConfig with @json.FromJson::{from_json}
+
+///|
+pub extend Physics2dConfig with ToJson::{to_json}
+
+///|
+pub extend Physics2dContext with @json.FromJson::{from_json}
+
+///|
+pub extend Physics2dContext with ToJson::{to_json}
+
+///|
+pub extend Physics2dEvents with @json.FromJson::{from_json}
+
+///|
+pub extend Physics2dEvents with ToJson::{to_json}
+
+///|
+pub extend RapierBodyHandle2d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierBodyHandle2d with ToJson::{to_json}
+
+///|
+pub extend RapierColliderHandle2d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierColliderHandle2d with ToJson::{to_json}
+
+///|
+pub extend RapierImpulseJointHandle2d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierImpulseJointHandle2d with ToJson::{to_json}
+
+///|
+pub extend RapierMultibodyJointHandle2d with @json.FromJson::{from_json}
+
+///|
+pub extend RapierMultibodyJointHandle2d with ToJson::{to_json}
+
+///|
+pub extend Restitution2d with @json.FromJson::{from_json}
+
+///|
+pub extend Restitution2d with ToJson::{to_json}
+
+///|
+pub extend RestitutionCombineRule2d with @json.FromJson::{from_json}
+
+///|
+pub extend RestitutionCombineRule2d with ToJson::{to_json}
+
+///|
+pub extend RigidBody2d with @json.FromJson::{from_json}
+
+///|
+pub extend RigidBody2d with ToJson::{to_json}
+
+///|
+pub extend RigidBodyEnabled2d with @json.FromJson::{from_json}
+
+///|
+pub extend RigidBodyEnabled2d with ToJson::{to_json}
+
+///|
+pub extend Sleeping2d with @json.FromJson::{from_json}
+
+///|
+pub extend Sleeping2d with ToJson::{to_json}
+
+///|
+pub extend SolverGroups2d with @json.FromJson::{from_json}
+
+///|
+pub extend SolverGroups2d with ToJson::{to_json}
+
+///|
+pub extend Velocity2d with @json.FromJson::{from_json}
+
+///|
+pub extend Velocity2d with ToJson::{to_json}

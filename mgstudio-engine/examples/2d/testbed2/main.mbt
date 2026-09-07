@@ -18,7 +18,7 @@ priv struct TestbedState {
 }
 
 ///|
-let testbed_state : Ref[TestbedState] = Ref({ spawned: [] })
+let testbed_state : Ref[TestbedState] = Ref({ spawned: [], })
 
 ///|
 fn main {
@@ -48,7 +48,7 @@ fn rapier2d_testbed2_setup(world : @ecs.World) -> Unit {
     ),
   )
   |> ignore)
-  testbed_state.val = { spawned: [] }
+  testbed_state.val = { spawned: [], }
   rapier2d_testbed2_spawn_mode(world, texture, 0)
 }
 

@@ -135,7 +135,7 @@ pub struct SpecializedMeshPipelines {
 
 ///|
 pub fn SpecializedMeshPipelines::new() -> SpecializedMeshPipelines {
-  { mesh_layout_cache: [], vertex_layout_cache: [] }
+  { mesh_layout_cache: [], vertex_layout_cache: [], }
 }
 
 ///|
@@ -242,6 +242,9 @@ pub fn SpecializedMeshPipelines::specialize(
       id
     }
   }
-  self.mesh_layout_cache.push({ layout, key, pipeline_id })
+  self.mesh_layout_cache.push({ layout, key, pipeline_id, })
   pipeline_id
 }
+
+///|
+pub extend SpecializedMeshPipelines with Default::{default}

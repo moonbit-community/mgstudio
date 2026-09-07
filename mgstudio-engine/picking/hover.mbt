@@ -26,14 +26,14 @@ pub struct HoverMap {
 
 ///|
 pub fn HoverMap::HoverMap() -> HoverMap {
-  { inner: HashMap([]) }
+  { inner: HashMap([]), }
 }
 
 ///|
 pub fn HoverMap::from_array(
   entries : Array[(@pointer_events.PointerId, Array[(@core.Entity, HitData)])],
 ) -> HoverMap {
-  { inner: @hashmap.HashMap::from_array(entries) }
+  { inner: @hashmap.HashMap::from_array(entries), }
 }
 
 ///|
@@ -84,7 +84,7 @@ pub struct PreviousHoverMap {
 
 ///|
 pub fn PreviousHoverMap::PreviousHoverMap() -> PreviousHoverMap {
-  { inner: HashMap([]) }
+  { inner: HashMap([]), }
 }
 
 ///|
@@ -116,7 +116,7 @@ priv struct PickingPointerHitsReaderState {
 
 ///|
 fn PickingPointerHitsReaderState::PickingPointerHitsReaderState() -> PickingPointerHitsReaderState {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -210,7 +210,7 @@ pub fn picking_generate_hovermap_system(world : @ecs.World) -> Unit {
   let previous_res = get_previous_hover_map_resource(world)
   let hover_res = get_hover_map_resource(world)
   let previous = match hover_res.get() {
-    Some(current) => PreviousHoverMap::{ inner: current.inner.copy() }
+    Some(current) => PreviousHoverMap::{ inner: current.inner.copy(), }
     None => PreviousHoverMap()
   }
   let flat_hits : Array[
@@ -252,7 +252,7 @@ pub fn picking_generate_hovermap_system(world : @ecs.World) -> Unit {
     }
   }
   previous_res.insert(previous)
-  hover_res.insert({ inner: next })
+  hover_res.insert({ inner: next, })
 }
 
 ///|
@@ -276,7 +276,7 @@ pub fn picking_update_pointer_interactions_system(world : @ecs.World) -> Unit {
   for pointer in pointers {
     let entries = hover_map.get(pointer.1.value())
     entries.sort_by(picking_hit_depth_cmp)
-    let interaction = PointerInteraction::{ sorted_entities: entries }
+    let interaction = PointerInteraction::{ sorted_entities: entries, }
     if (try! world.contains_by_key(pointer.0, ecs_key_pointer_interaction)) {
       try! (world.replace(pointer.0, ecs_key_pointer_interaction, interaction)
       |> ignore)
@@ -529,3 +529,18 @@ fn picking_option_entity_eq(a : @core.Entity?, b : @core.Entity?) -> Bool {
     _ => false
   }
 }
+
+///|
+pub extend HoverMap with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PickingState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PickingState with @json.FromJson::{from_json}
+
+///|
+pub extend PickingState with ToJson::{to_json}
+
+///|
+pub extend PreviousHoverMap with @Milky2018/mgstudio/app.Resource::{resource}

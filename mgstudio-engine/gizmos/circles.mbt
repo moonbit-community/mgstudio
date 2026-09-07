@@ -180,7 +180,7 @@ pub fn GizmoBuffer::ellipse(
     color,
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|
@@ -202,7 +202,7 @@ pub fn GizmoBuffer::ellipse_2d(
     color,
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|
@@ -242,7 +242,7 @@ pub fn GizmoBuffer::sphere(
     color,
     resolution: RETAINED_DEFAULT_CIRCLE_RESOLUTION,
   })
-  { id, buffer: self }
+  { id, buffer: self, }
 }
 
 ///|

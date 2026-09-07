@@ -88,8 +88,8 @@ pub fn[T] BufferedChannel::unbounded(
   self : BufferedChannel[T],
 ) -> (BufferedReceiver[T], BufferedSender[T]) {
   (
-    { channel: self },
-    { channel: self, buffer: buffered_channel_take_chunk_buffer(self) },
+    { channel: self, },
+    { channel: self, buffer: buffered_channel_take_chunk_buffer(self), },
   )
 }
 

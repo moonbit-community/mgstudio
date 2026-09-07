@@ -31,7 +31,7 @@ pub fn ManualTextureView::new(
   size : @math.UVec2,
   view_format : @wgpu.TextureFormat,
 ) -> ManualTextureView {
-  { texture_view, size, view_format }
+  { texture_view, size, view_format, }
 }
 
 ///|
@@ -72,7 +72,7 @@ pub struct ManualTextureViews {
 
 ///|
 pub fn ManualTextureViews::ManualTextureViews() -> ManualTextureViews {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -134,3 +134,6 @@ pub let manual_texture_views_resource_key : @ecs.ResourceKey[ManualTextureViews]
 pub impl @app.Resource for ManualTextureViews with fn resource() {
   manual_texture_views_resource_key
 }
+
+///|
+pub extend ManualTextureViews with @Milky2018/mgstudio/app.Resource::{resource}

@@ -48,6 +48,7 @@ pub fn DownsampleShaders::depth(Self) -> @asset.Handle[@shader.Shader]
 pub fn DownsampleShaders::general_shader(Self, String) -> @asset.Handle[@shader.Shader]?
 pub fn DownsampleShaders::general_shader_count(Self) -> Int
 pub fn DownsampleShaders::new(depth~ : @asset.Handle[@shader.Shader], general~ : Map[String, @asset.Handle[@shader.Shader]]) -> Self
+pub fn DownsampleShaders::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for DownsampleShaders
 
 pub(all) struct MipGenerationJobBindGroups {
@@ -73,6 +74,7 @@ pub fn MipGenerationJobs::job_count(Self) -> Int
 pub fn MipGenerationJobs::phase(Self, MipGenerationPhaseId) -> MipGenerationPhase?
 pub fn MipGenerationJobs::phase_count(Self) -> Int
 pub fn MipGenerationJobs::remove_phase(Self, MipGenerationPhaseId) -> (Self, MipGenerationPhase?)
+pub fn MipGenerationJobs::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for MipGenerationJobs
 
 pub struct MipGenerationPhase {
@@ -87,7 +89,10 @@ pub fn MipGenerationPhase::to_array(Self) -> Array[@asset.AssetId[@image.Image]]
 pub struct MipGenerationPhaseId {
   value : UInt
 } derive(Eq, @debug.Debug)
+pub fn MipGenerationPhaseId::equal(Self, Self) -> Bool
 pub fn MipGenerationPhaseId::new(value~ : UInt) -> Self
+pub fn MipGenerationPhaseId::not_equal(Self, Self) -> Bool
+pub fn MipGenerationPhaseId::to_repr(Self) -> @debug.Repr
 pub fn MipGenerationPhaseId::value(Self) -> UInt
 
 pub struct MipGenerationPipelines {
@@ -97,11 +102,18 @@ pub struct MipGenerationPipelines {
 pub fn MipGenerationPipelines::MipGenerationPipelines() -> Self
 pub fn MipGenerationPipelines::clear(Self) -> Self
 pub fn MipGenerationPipelines::reset_bind_group_cache(Self) -> Self
+pub fn MipGenerationPipelines::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for MipGenerationPipelines
 
 pub struct MipGenerationPlugin {
 }
 pub fn MipGenerationPlugin::MipGenerationPlugin() -> Self
+pub fn MipGenerationPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MipGenerationPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MipGenerationPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MipGenerationPlugin::is_unique(Self) -> Bool
+pub fn MipGenerationPlugin::name(Self) -> String
+pub fn MipGenerationPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MipGenerationPlugin
 
 pub struct MipGenerationResources {
@@ -115,6 +127,7 @@ pub fn MipGenerationResources::MipGenerationResources() -> Self
 pub fn MipGenerationResources::mag_filter(Self) -> String
 pub fn MipGenerationResources::min_filter(Self) -> String
 pub fn MipGenerationResources::mipmap_filter(Self) -> String
+pub fn MipGenerationResources::resource() -> @ecs.ResourceKey[Self]
 pub fn MipGenerationResources::sampler_label(Self) -> String
 pub impl @app.Resource for MipGenerationResources
 
@@ -136,4 +149,3 @@ pub(all) struct MipGenerationTextureFormatPipelines {
 // Type aliases
 
 // Traits
-

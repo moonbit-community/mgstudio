@@ -54,8 +54,8 @@ fn main {
     Startup,
     @app.system_config_world(fn(world) {
       let entity = world.spawn()
-      try! world.set_by_key(entity, comp_position, { x: 0.0, y: 0.0 })
-      try! world.set_by_key(entity, comp_velocity, { x: 1.0, y: 0.5 })
+      try! world.set_by_key(entity, comp_position, { x: 0.0, y: 0.0, })
+      try! world.set_by_key(entity, comp_velocity, { x: 1.0, y: 0.5, })
     }),
   )
   .add_systems_param(Update, move_system)

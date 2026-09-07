@@ -148,6 +148,8 @@ pub fn update_pointer_map_system(@ecs.World) -> Unit
 pub struct DefaultPickingPlugins {
 }
 pub fn DefaultPickingPlugins::DefaultPickingPlugins() -> Self
+pub fn DefaultPickingPlugins::build(Self) -> @app.PluginGroupBuilder[@ecs.World]
+pub fn DefaultPickingPlugins::name(Self) -> String
 pub impl @app.PluginGroup for DefaultPickingPlugins
 
 pub struct HitData {
@@ -156,7 +158,9 @@ pub struct HitData {
   position : @math.Vec3?
   normal : @math.Vec3?
 } derive(ToJson, @json.FromJson)
+pub fn HitData::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn HitData::new(@core.Entity, Float, @math.Vec3?, @math.Vec3?) -> Self
+pub fn HitData::to_json(Self) -> Json
 
 pub struct HoverMap {
   inner : @hashmap.HashMap[Int, Array[(@core.Entity, HitData)]]
@@ -165,11 +169,18 @@ pub fn HoverMap::HoverMap() -> Self
 pub fn HoverMap::from_array(Array[(Int, Array[(@core.Entity, HitData)])]) -> Self
 pub fn HoverMap::get(Self, Int) -> Array[(@core.Entity, HitData)]
 pub fn HoverMap::is_hovering(Self, Int, @core.Entity) -> Bool
+pub fn HoverMap::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for HoverMap
 
 pub struct InteractionPlugin {
 }
 pub fn InteractionPlugin::InteractionPlugin() -> Self
+pub fn InteractionPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InteractionPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InteractionPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn InteractionPlugin::is_unique(Self) -> Bool
+pub fn InteractionPlugin::name(Self) -> String
+pub fn InteractionPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for InteractionPlugin
 
 pub struct Pickable {
@@ -177,12 +188,24 @@ pub struct Pickable {
   is_hoverable : Bool
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn Pickable::Pickable() -> Self
+pub fn Pickable::component() -> @ecs.ComponentKey[Self]
+pub fn Pickable::equal(Self, Self) -> Bool
+pub fn Pickable::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Pickable::new(Bool, Bool) -> Self
+pub fn Pickable::not_equal(Self, Self) -> Bool
+pub fn Pickable::to_json(Self) -> Json
+pub fn Pickable::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for Pickable
 
 pub struct PickingPlugin {
 }
 pub fn PickingPlugin::PickingPlugin() -> Self
+pub fn PickingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PickingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PickingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PickingPlugin::is_unique(Self) -> Bool
+pub fn PickingPlugin::name(Self) -> String
+pub fn PickingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PickingPlugin
 
 pub struct PickingSettings {
@@ -192,6 +215,12 @@ pub struct PickingSettings {
   is_window_picking_enabled : Bool
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PickingSettings::PickingSettings() -> Self
+pub fn PickingSettings::equal(Self, Self) -> Bool
+pub fn PickingSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PickingSettings::not_equal(Self, Self) -> Bool
+pub fn PickingSettings::resource() -> @ecs.ResourceKey[Self]
+pub fn PickingSettings::to_json(Self) -> Json
+pub fn PickingSettings::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for PickingSettings
 
 pub struct PickingState {
@@ -207,10 +236,12 @@ pub fn PickingState::PickingState() -> Self
 pub fn PickingState::drag_latest_position(Self, Int) -> @math.Vec2?
 pub fn PickingState::drag_start_position(Self, Int) -> @math.Vec2?
 pub fn PickingState::dragging(Self, Int) -> @core.Entity?
+pub fn PickingState::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PickingState::hovered(Self, Int) -> @core.Entity?
 pub fn PickingState::last_position(Self, Int) -> @math.Vec2?
 pub fn PickingState::pressed(Self, Int) -> @core.Entity?
 pub fn PickingState::pressed_position(Self, Int) -> @math.Vec2?
+pub fn PickingState::resource() -> @ecs.ResourceKey[Self]
 pub fn PickingState::set_drag_latest_position(Self, Int, @math.Vec2?) -> Unit
 pub fn PickingState::set_drag_start_position(Self, Int, @math.Vec2?) -> Unit
 pub fn PickingState::set_dragging(Self, Int, @core.Entity?) -> Unit
@@ -218,6 +249,7 @@ pub fn PickingState::set_hovered(Self, Int, @core.Entity?) -> Unit
 pub fn PickingState::set_last_position(Self, Int, @math.Vec2?) -> Unit
 pub fn PickingState::set_pressed(Self, Int, @core.Entity?) -> Unit
 pub fn PickingState::set_pressed_position(Self, Int, @math.Vec2?) -> Unit
+pub fn PickingState::to_json(Self) -> Json
 pub impl @app.Resource for PickingState
 
 pub(all) enum PointerButton {
@@ -225,23 +257,35 @@ pub(all) enum PointerButton {
   Secondary
   Middle
 } derive(Eq, @debug.Debug)
+pub fn PointerButton::equal(Self, Self) -> Bool
+pub fn PointerButton::not_equal(Self, Self) -> Bool
+pub fn PointerButton::to_repr(Self) -> @debug.Repr
 
 pub struct PointerHits {
   pointer : Int
   picks : Array[(@core.Entity, HitData)]
   order : Float
 } derive(ToJson, @json.FromJson)
+pub fn PointerHits::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PointerHits::message() -> @ecs.MessageKey[Self]
 pub fn PointerHits::new(Int, Array[(@core.Entity, HitData)], Float) -> Self
+pub fn PointerHits::to_json(Self) -> Json
 pub impl @ecs.Message for PointerHits
 
 pub struct PointerId {
   value : Int
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn PointerId::component() -> @ecs.ComponentKey[Self]
+pub fn PointerId::equal(Self, Self) -> Bool
+pub fn PointerId::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerId::get_touch_id(Self) -> Int?
 pub fn PointerId::is_mouse(Self) -> Bool
 pub fn PointerId::is_touch(Self) -> Bool
 pub fn PointerId::mouse() -> Self
 pub fn PointerId::new(Int) -> Self
+pub fn PointerId::not_equal(Self, Self) -> Bool
+pub fn PointerId::to_json(Self) -> Json
+pub fn PointerId::to_repr(Self) -> @debug.Repr
 pub fn PointerId::touch(Int) -> Self
 pub fn PointerId::value(Self) -> Int
 pub impl @ecs.Component for PointerId
@@ -253,12 +297,21 @@ pub struct PointerInput {
   just_pressed : Bool
   just_released : Bool
 } derive(ToJson, @json.FromJson)
+pub fn PointerInput::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn PointerInput::message() -> @ecs.MessageKey[Self]
 pub fn PointerInput::new(Int, @math.Vec2?, Bool, Bool, Bool) -> Self
+pub fn PointerInput::to_json(Self) -> Json
 pub impl @ecs.Message for PointerInput
 
 pub struct PointerInputPlugin {
 }
 pub fn PointerInputPlugin::PointerInputPlugin() -> Self
+pub fn PointerInputPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PointerInputPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PointerInputPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PointerInputPlugin::is_unique(Self) -> Bool
+pub fn PointerInputPlugin::name(Self) -> String
+pub fn PointerInputPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PointerInputPlugin
 
 pub struct PointerInputSettings {
@@ -266,22 +319,34 @@ pub struct PointerInputSettings {
   is_mouse_enabled : Bool
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PointerInputSettings::PointerInputSettings() -> Self
+pub fn PointerInputSettings::equal(Self, Self) -> Bool
+pub fn PointerInputSettings::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerInputSettings::new(Bool, Bool) -> Self
+pub fn PointerInputSettings::not_equal(Self, Self) -> Bool
+pub fn PointerInputSettings::resource() -> @ecs.ResourceKey[Self]
+pub fn PointerInputSettings::to_json(Self) -> Json
+pub fn PointerInputSettings::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for PointerInputSettings
 
 pub struct PointerInteraction {
   sorted_entities : Array[(@core.Entity, HitData)]
 } derive(ToJson, @json.FromJson)
 pub fn PointerInteraction::PointerInteraction() -> Self
+pub fn PointerInteraction::component() -> @ecs.ComponentKey[Self]
+pub fn PointerInteraction::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerInteraction::get_nearest_hit(Self) -> (@core.Entity, HitData)?
+pub fn PointerInteraction::to_json(Self) -> Json
 pub impl @ecs.Component for PointerInteraction
 
 pub struct PointerLocation {
   location : @math.Vec2?
 } derive(ToJson, @json.FromJson)
 pub fn PointerLocation::PointerLocation() -> Self
+pub fn PointerLocation::component() -> @ecs.ComponentKey[Self]
+pub fn PointerLocation::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerLocation::location(Self) -> @math.Vec2?
 pub fn PointerLocation::new(@math.Vec2) -> Self
+pub fn PointerLocation::to_json(Self) -> Json
 pub impl @ecs.Component for PointerLocation
 
 pub struct PointerMap {
@@ -289,6 +354,7 @@ pub struct PointerMap {
 }
 pub fn PointerMap::PointerMap() -> Self
 pub fn PointerMap::get_entity(Self, Int) -> @core.Entity?
+pub fn PointerMap::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for PointerMap
 
 pub struct PointerPress {
@@ -297,26 +363,40 @@ pub struct PointerPress {
   middle : Bool
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn PointerPress::PointerPress() -> Self
+pub fn PointerPress::component() -> @ecs.ComponentKey[Self]
+pub fn PointerPress::equal(Self, Self) -> Bool
+pub fn PointerPress::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn PointerPress::is_any_pressed(Self) -> Bool
 pub fn PointerPress::is_middle_pressed(Self) -> Bool
 pub fn PointerPress::is_primary_pressed(Self) -> Bool
 pub fn PointerPress::is_secondary_pressed(Self) -> Bool
+pub fn PointerPress::not_equal(Self, Self) -> Bool
+pub fn PointerPress::to_json(Self) -> Json
+pub fn PointerPress::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for PointerPress
 
 pub struct PreviousHoverMap {
   inner : @hashmap.HashMap[Int, Array[(@core.Entity, HitData)]]
 }
 pub fn PreviousHoverMap::PreviousHoverMap() -> Self
+pub fn PreviousHoverMap::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for PreviousHoverMap
 
 pub struct SpritePickingCamera {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn SpritePickingCamera::component() -> @ecs.ComponentKey[Self]
+pub fn SpritePickingCamera::equal(Self, Self) -> Bool
+pub fn SpritePickingCamera::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SpritePickingCamera::not_equal(Self, Self) -> Bool
+pub fn SpritePickingCamera::to_json(Self) -> Json
+pub fn SpritePickingCamera::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for SpritePickingCamera
 
 pub(all) enum SpritePickingMode {
   BoundingBox
   AlphaThreshold(Float)
 } derive(@debug.Debug)
+pub fn SpritePickingMode::to_repr(Self) -> @debug.Repr
 
 pub struct SpritePickingSettings {
   require_markers : Bool
@@ -324,9 +404,10 @@ pub struct SpritePickingSettings {
 } derive(@debug.Debug)
 pub fn SpritePickingSettings::SpritePickingSettings() -> Self
 pub fn SpritePickingSettings::new(Bool, SpritePickingMode) -> Self
+pub fn SpritePickingSettings::resource() -> @ecs.ResourceKey[Self]
+pub fn SpritePickingSettings::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for SpritePickingSettings
 
 // Type aliases
 
 // Traits
-

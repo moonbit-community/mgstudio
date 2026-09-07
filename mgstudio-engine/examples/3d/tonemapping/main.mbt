@@ -62,7 +62,7 @@ struct ColorGradientMaterial {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ColorGradientMaterial::ColorGradientMaterial() -> ColorGradientMaterial {
-  ColorGradientMaterial::{  }
+  ColorGradientMaterial::{ }
 }
 
 ///|
@@ -331,12 +331,12 @@ fn CameraTransform::CameraTransform() -> CameraTransform {
 
 ///|
 fn CurrentScene::CurrentScene() -> CurrentScene {
-  { value: 1 }
+  { value: 1, }
 }
 
 ///|
 fn SelectedParameter::SelectedParameter() -> SelectedParameter {
-  { value: 0, max: PARAMETER_COUNT }
+  { value: 0, max: PARAMETER_COUNT, }
 }
 
 ///|
@@ -385,13 +385,16 @@ fn PerMethodSettings::basic_scene_recommendation(
 ) -> @post_process.ColorGrading {
   match tonemapper {
     Reinhard | ReinhardLuminance =>
-      { ..ColorGrading(), global: { ..ColorGradingGlobal(), exposure: 0.5F } }
+      { ..ColorGrading(), global: { ..ColorGradingGlobal(), exposure: 0.5F, }, }
     AcesFitted =>
-      { ..ColorGrading(), global: { ..ColorGradingGlobal(), exposure: 0.35F } }
+      {
+        ..ColorGrading(),
+        global: { ..ColorGradingGlobal(), exposure: 0.35F, },
+      }
     AgX =>
       @post_process.ColorGrading::with_identical_sections(
-        { ..ColorGradingGlobal(), exposure: -0.2F, post_saturation: 1.1F },
-        { ..ColorGradingSection(), saturation: 1.1F },
+        { ..ColorGradingGlobal(), exposure: -0.2F, post_saturation: 1.1F, },
+        { ..ColorGradingSection(), saturation: 1.1F, },
       )
     _ => ColorGrading()
   }
@@ -508,7 +511,7 @@ fn setup_basic_scene(
             ),
           ),
         ),
-        SceneNumber::{ value: 1 },
+        SceneNumber::{ value: 1, },
         @visibility.Visibility::Inherited,
       ),
     ),
@@ -528,7 +531,7 @@ fn setup_basic_scene(
         @transform.Transform::from_xyz(0.5F, 0.0F, -0.5F).with_rotation(
           @math.Quat::from_rotation_y(-0.15F * PI),
         ),
-        SceneNumber::{ value: 1 },
+        SceneNumber::{ value: 1, },
         @visibility.Visibility::Inherited,
       ),
     ),
@@ -545,7 +548,7 @@ fn setup_basic_scene(
         @transform.Transform::from_rotation(
           @math.Quat::from_euler(ZYX, 0.0F, PI * -0.15F, PI * -0.15F),
         ),
-        SceneNumber::{ value: 1 },
+        SceneNumber::{ value: 1, },
         @visibility.Visibility::Inherited,
       ),
     ),
@@ -576,7 +579,7 @@ fn setup_color_gradient_scene(
         @pbr.MeshMaterial3dTyped::new(material_handle),
         transform,
         @visibility.Visibility::Hidden,
-        SceneNumber::{ value: 2 },
+        SceneNumber::{ value: 2, },
       ),
     ),
   )
@@ -610,8 +613,8 @@ fn setup_image_viewer_scene(
         @pbr.MeshMaterial3dTyped::new(material_handle),
         transform,
         @visibility.Visibility::Hidden,
-        SceneNumber::{ value: 3 },
-        HDRViewer::{  },
+        SceneNumber::{ value: 3, },
+        HDRViewer::{ },
       ),
     ),
   )
@@ -628,7 +631,7 @@ fn setup_image_viewer_scene(
         @text.TextFont::TextFont().with_font_size(36.0F),
         @text.TextColor::new(@color.Color::black()),
         @text.TextLayout::new_with_justify(Center),
-        SceneNumber::{ value: 3 },
+        SceneNumber::{ value: 3, },
         @visibility.Visibility::Hidden,
       ),
     ),
@@ -652,7 +655,7 @@ fn toggle_scene(
     None
   }
   guard next_scene is Some(scene) else { return }
-  current_scene.set({ value: scene })
+  current_scene.set({ value: scene, })
 
   try! scene_query.view(fn(entity, scene_number) {
     let visibility = if scene_number.value().value == scene {

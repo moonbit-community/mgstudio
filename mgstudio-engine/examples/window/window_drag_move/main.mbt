@@ -241,7 +241,7 @@ fn setup(world : @ecs.World) -> Unit {
     @text.ecs_key_text_layout,
     @text.TextLayout::new_with_justify(Left),
   )
-  try! world.set_by_key(text_entity, example_text_key, ExampleText::{  })
+  try! world.set_by_key(text_entity, example_text_key, ExampleText::{ })
 }
 
 ///|
@@ -306,7 +306,7 @@ fn move_or_resize_windows(
 ///|
 fn main {
   @app.App::new(@ecs.World::new())
-  .insert_resource(ResizeDir::{ index: 7 })
+  .insert_resource(ResizeDir::{ index: 7, })
   .insert_resource(LeftClickAction::Move)
   .add_plugins(
     @mgstudio.DefaultPlugins::set(@window.WindowPlugin::{

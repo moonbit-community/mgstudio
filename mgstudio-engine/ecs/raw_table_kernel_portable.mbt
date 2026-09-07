@@ -19,7 +19,7 @@ priv struct RawTableRowKernel {
 
 ///|
 fn raw_table_row_kernel_new() -> RawTableRowKernel {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|

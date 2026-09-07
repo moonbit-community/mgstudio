@@ -97,7 +97,7 @@ fn setup(
         @pbr.MeshMaterial3d::new(cube_material).with_extension_fragment_shader_path(
           Some(SHADER_ASSET_PATH),
         ),
-        Rotates::{  },
+        Rotates::{ },
         @transform.Transform::from_xyz(0.0F, 0.8F, 0.0F),
       ),
     ),

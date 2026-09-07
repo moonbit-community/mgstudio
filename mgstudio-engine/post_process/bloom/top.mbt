@@ -24,7 +24,7 @@ pub struct BloomPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn BloomPlugin::BloomPlugin() -> BloomPlugin {
-  BloomPlugin::{  }
+  BloomPlugin::{ }
 }
 
 ///|
@@ -56,7 +56,7 @@ pub struct BloomPrefilter {
 
 ///|
 pub fn BloomPrefilter::BloomPrefilter() -> BloomPrefilter {
-  { threshold: 0.0F, threshold_softness: 0.0F }
+  { threshold: 0.0F, threshold_softness: 0.0F, }
 }
 
 ///|
@@ -174,12 +174,12 @@ pub fn Bloom::screen_blur() -> Bloom {
 
 ///|
 pub fn Bloom::new(intensity : Float) -> Bloom {
-  { ..Bloom(), intensity: if intensity < 0.0F { 0.0F } else { intensity } }
+  { ..Bloom(), intensity: if intensity < 0.0F { 0.0F } else { intensity }, }
 }
 
 ///|
 pub fn Bloom::with_intensity(self : Bloom, intensity : Float) -> Bloom {
-  { ..self, intensity: if intensity < 0.0F { 0.0F } else { intensity } }
+  { ..self, intensity: if intensity < 0.0F { 0.0F } else { intensity }, }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub fn Bloom::with_prefilter(
   threshold : Float,
   threshold_softness : Float,
 ) -> Bloom {
-  { ..self, prefilter: BloomPrefilter::new(threshold, threshold_softness) }
+  { ..self, prefilter: BloomPrefilter::new(threshold, threshold_softness), }
 }
 
 ///|
@@ -317,3 +317,40 @@ pub let ecs_key_bloom : @ecs.ComponentKey[Bloom] = @ecs.register_component(
 pub impl @ecs.Component for Bloom with fn component() {
   ecs_key_bloom
 }
+
+///|
+pub extend Bloom with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Bloom with @json.FromJson::{from_json}
+
+///|
+pub extend Bloom with ToJson::{to_json}
+
+///|
+pub extend BloomCompositeMode with @json.FromJson::{from_json}
+
+///|
+pub extend BloomCompositeMode with Debug::{to_repr}
+
+///|
+pub extend BloomCompositeMode with Eq::{not_equal, equal}
+
+///|
+pub extend BloomCompositeMode with ToJson::{to_json}
+
+///|
+pub extend BloomPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend BloomPrefilter with @json.FromJson::{from_json}
+
+///|
+pub extend BloomPrefilter with ToJson::{to_json}

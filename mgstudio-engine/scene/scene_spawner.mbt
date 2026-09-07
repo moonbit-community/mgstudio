@@ -273,7 +273,7 @@ fn scene_runtime_queue_instance_ready(
   instance_id : Int,
 ) -> Unit {
   scene_runtime_state_mut_or_abort(world).modify(fn(state) {
-    state.instances_ready.push({ root_entity, instance_id })
+    state.instances_ready.push({ root_entity, instance_id, })
   })
 }
 
@@ -334,7 +334,6 @@ fn scene_mark_root_respawn_requested(
   entity : @core.Entity,
 ) -> Unit {
   try! world.set_by_key(entity, ecs_key_scene_root_respawn_requested, SceneRootRespawnRequested::{
-
   })
 }
 
@@ -1162,7 +1161,7 @@ const SCENE_PLUGIN_NAME : String = "mgstudio.scene.ScenePlugin"
 
 ///|
 pub fn ScenePlugin::ScenePlugin() -> ScenePlugin {
-  { lod_visibility_policy: GltfLodVisibilityPolicy() }
+  { lod_visibility_policy: GltfLodVisibilityPolicy(), }
 }
 
 ///|
@@ -1171,7 +1170,7 @@ pub fn ScenePlugin::with_gltf_lod_visibility_policy(
   policy : GltfLodVisibilityPolicy,
 ) -> ScenePlugin {
   ignore(self)
-  { lod_visibility_policy: policy }
+  { lod_visibility_policy: policy, }
 }
 
 ///|
@@ -1209,4 +1208,14 @@ pub fn scene_plugin_with(
       },
     ),
   )
+}
+
+///|
+pub extend ScenePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -88,7 +88,7 @@ fn setup(
         @text.TextLayout::new_with_justify(text_justification),
         @text.TextBackgroundColor::new(@color.Color::black().with_alpha(0.5F)),
         @sprite.Text2dShadow::Text2dShadow(),
-        AnimateTranslation::{  },
+        AnimateTranslation::{ },
       ),
     ),
   )
@@ -101,7 +101,7 @@ fn setup(
         @text.TextLayout::new_with_justify(text_justification),
         @text.TextBackgroundColor::new(@color.Color::black().with_alpha(0.5F)),
         @sprite.Text2dShadow::Text2dShadow(),
-        AnimateRotation::{  },
+        AnimateRotation::{ },
       ),
     ),
   )
@@ -115,7 +115,7 @@ fn setup(
         @transform.Transform::from_xyz(400.0F, 0.0F, 0.0F),
         @text.TextBackgroundColor::new(@color.Color::black().with_alpha(0.5F)),
         @sprite.Text2dShadow::Text2dShadow(),
-        AnimateScale::{  },
+        AnimateScale::{ },
       ),
     ),
   )

@@ -30,4 +30,3 @@ pub using @dev_tools {type FrameTimeGraphConfigUniform}
 pub using @dev_tools {type FrameTimeGraphPlugin}
 
 // Traits
-

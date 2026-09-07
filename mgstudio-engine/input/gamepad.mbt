@@ -365,7 +365,7 @@ pub fn GamepadConnectionInfo::new(
   vendor_id : Int?,
   product_id : Int?,
 ) -> GamepadConnectionInfo {
-  { name, vendor_id, product_id }
+  { name, vendor_id, product_id, }
 }
 
 ///|
@@ -385,7 +385,7 @@ pub fn GamepadConnectionEvent::new(
   gamepad : @core.Entity,
   connection : GamepadConnection,
 ) -> GamepadConnectionEvent {
-  { gamepad, connection }
+  { gamepad, connection, }
 }
 
 ///|
@@ -416,7 +416,7 @@ pub fn RawGamepadButtonChangedEvent::new(
   button : GamepadButton,
   value : Float,
 ) -> RawGamepadButtonChangedEvent {
-  { gamepad, button, value }
+  { gamepad, button, value, }
 }
 
 ///|
@@ -432,7 +432,7 @@ pub fn RawGamepadAxisChangedEvent::new(
   axis : GamepadAxis,
   value : Float,
 ) -> RawGamepadAxisChangedEvent {
-  { gamepad, axis, value }
+  { gamepad, axis, value, }
 }
 
 ///|
@@ -457,7 +457,7 @@ pub fn GamepadButtonChangedEvent::new(
   state : ButtonState,
   value : Float,
 ) -> GamepadButtonChangedEvent {
-  { entity, button, state, value }
+  { entity, button, state, value, }
 }
 
 ///|
@@ -473,7 +473,7 @@ pub fn GamepadAxisChangedEvent::new(
   axis : GamepadAxis,
   value : Float,
 ) -> GamepadAxisChangedEvent {
-  { entity, axis, value }
+  { entity, axis, value, }
 }
 
 ///|
@@ -489,7 +489,7 @@ pub fn GamepadButtonStateChangedEvent::new(
   button : GamepadButton,
   state : ButtonState,
 ) -> GamepadButtonStateChangedEvent {
-  { entity, button, state }
+  { entity, button, state, }
 }
 
 ///|
@@ -507,31 +507,31 @@ pub(all) struct GamepadRumbleIntensity {
 
 ///|
 pub fn GamepadRumbleIntensity::max() -> GamepadRumbleIntensity {
-  { strong_motor: 1.0F, weak_motor: 1.0F }
+  { strong_motor: 1.0F, weak_motor: 1.0F, }
 }
 
 ///|
 pub fn GamepadRumbleIntensity::weak_max() -> GamepadRumbleIntensity {
-  { strong_motor: 0.0F, weak_motor: 1.0F }
+  { strong_motor: 0.0F, weak_motor: 1.0F, }
 }
 
 ///|
 pub fn GamepadRumbleIntensity::strong_max() -> GamepadRumbleIntensity {
-  { strong_motor: 1.0F, weak_motor: 0.0F }
+  { strong_motor: 1.0F, weak_motor: 0.0F, }
 }
 
 ///|
 pub fn GamepadRumbleIntensity::weak_motor(
   intensity : Float,
 ) -> GamepadRumbleIntensity {
-  { strong_motor: 0.0F, weak_motor: intensity }
+  { strong_motor: 0.0F, weak_motor: intensity, }
 }
 
 ///|
 pub fn GamepadRumbleIntensity::strong_motor(
   intensity : Float,
 ) -> GamepadRumbleIntensity {
-  { strong_motor: intensity, weak_motor: 0.0F }
+  { strong_motor: intensity, weak_motor: 0.0F, }
 }
 
 ///|
@@ -580,7 +580,7 @@ pub struct ButtonSettings {
 
 ///|
 pub fn ButtonSettings::ButtonSettings() -> ButtonSettings {
-  { press_threshold: 0.75F, release_threshold: 0.65F }
+  { press_threshold: 0.75F, release_threshold: 0.65F, }
 }
 
 ///|
@@ -602,7 +602,7 @@ pub fn ButtonSettings::new(
       press_threshold, release_threshold,
     )
   } else {
-    { press_threshold, release_threshold }
+    { press_threshold, release_threshold, }
   }
 }
 
@@ -917,7 +917,7 @@ pub struct ButtonAxisSettings {
 
 ///|
 pub fn ButtonAxisSettings::ButtonAxisSettings() -> ButtonAxisSettings {
-  { high: 0.95F, low: 0.05F, threshold: 0.01F }
+  { high: 0.95F, low: 0.05F, threshold: 0.01F, }
 }
 
 ///|
@@ -1302,7 +1302,7 @@ struct RunningRumbleEffects {
 
 ///|
 fn RunningRumbleEffects::RunningRumbleEffects() -> RunningRumbleEffects {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -1590,7 +1590,7 @@ fn ensure_running_rumble_entry_index(
   match running_rumble_entry_index(effects, entity) {
     Some(index) => index
     None => {
-      effects.entries.push({ entity, rumbles: [], last_applied: None })
+      effects.entries.push({ entity, rumbles: [], last_applied: None, })
       effects.entries.length() - 1
     }
   }
@@ -1626,7 +1626,7 @@ fn desired_rumble(entry : RunningRumbleEntry) -> AppliedRumble? {
     }
   }
 
-  Some({ strong_motor, weak_motor, deadline_ms })
+  Some({ strong_motor, weak_motor, deadline_ms, })
 }
 
 ///|
@@ -2243,3 +2243,272 @@ pub fn input_poll_gamepad_system(world : @ecs.World) -> Unit {
 pub fn input_gamepad_finish_frame() -> Unit {
   gamepad_input_runtime_state.previous_gamepads = gamepad_input_runtime_state.current_gamepads.copy()
 }
+
+///|
+pub extend AxisSettings with @json.FromJson::{from_json}
+
+///|
+pub extend AxisSettings with Default::{default}
+
+///|
+pub extend AxisSettings with Eq::{not_equal, equal}
+
+///|
+pub extend AxisSettings with ToJson::{to_json}
+
+///|
+pub extend ButtonAxisSettings with @json.FromJson::{from_json}
+
+///|
+pub extend ButtonAxisSettings with Default::{default}
+
+///|
+pub extend ButtonAxisSettings with Eq::{not_equal, equal}
+
+///|
+pub extend ButtonAxisSettings with ToJson::{to_json}
+
+///|
+pub extend ButtonSettings with @json.FromJson::{from_json}
+
+///|
+pub extend ButtonSettings with Default::{default}
+
+///|
+pub extend ButtonSettings with Eq::{not_equal, equal}
+
+///|
+pub extend ButtonSettings with ToJson::{to_json}
+
+///|
+pub extend Gamepad with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Gamepad with @json.FromJson::{from_json}
+
+///|
+pub extend Gamepad with Default::{default}
+
+///|
+pub extend Gamepad with ToJson::{to_json}
+
+///|
+pub extend GamepadAxis with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadAxis with Debug::{to_repr}
+
+///|
+pub extend GamepadAxis with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadAxis with IntoGamepadInput::{into_gamepad_input}
+
+///|
+pub extend GamepadAxis with ToJson::{to_json}
+
+///|
+pub extend GamepadAxisChangedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend GamepadAxisChangedEvent with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadAxisChangedEvent with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadAxisChangedEvent with ToJson::{to_json}
+
+///|
+pub extend GamepadButton with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadButton with ButtonInputButton::{button_id}
+
+///|
+pub extend GamepadButton with Debug::{to_repr}
+
+///|
+pub extend GamepadButton with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadButton with IntoGamepadInput::{into_gamepad_input}
+
+///|
+pub extend GamepadButton with ToJson::{to_json}
+
+///|
+pub extend GamepadButtonChangedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend GamepadButtonChangedEvent with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadButtonChangedEvent with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadButtonChangedEvent with ToJson::{to_json}
+
+///|
+pub extend GamepadButtonStateChangedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend GamepadButtonStateChangedEvent with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadButtonStateChangedEvent with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadButtonStateChangedEvent with ToJson::{to_json}
+
+///|
+pub extend GamepadConnection with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadConnection with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadConnection with ToJson::{to_json}
+
+///|
+pub extend GamepadConnectionEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend GamepadConnectionEvent with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadConnectionEvent with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadConnectionEvent with ToJson::{to_json}
+
+///|
+pub extend GamepadConnectionInfo with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadConnectionInfo with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadConnectionInfo with ToJson::{to_json}
+
+///|
+pub extend GamepadEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend GamepadEvent with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadEvent with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadEvent with ToJson::{to_json}
+
+///|
+pub extend GamepadInput with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadInput with Debug::{to_repr}
+
+///|
+pub extend GamepadInput with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadInput with IntoGamepadInput::{into_gamepad_input}
+
+///|
+pub extend GamepadInput with ToJson::{to_json}
+
+///|
+pub extend GamepadRumbleIntensity with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadRumbleIntensity with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadRumbleIntensity with ToJson::{to_json}
+
+///|
+pub extend GamepadRumbleRequest with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend GamepadRumbleRequest with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadRumbleRequest with Eq::{not_equal, equal}
+
+///|
+pub extend GamepadRumbleRequest with ToJson::{to_json}
+
+///|
+pub extend GamepadSettings with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GamepadSettings with @json.FromJson::{from_json}
+
+///|
+pub extend GamepadSettings with Default::{default}
+
+///|
+pub extend GamepadSettings with ToJson::{to_json}
+
+///|
+pub extend RawGamepadAxisChangedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend RawGamepadAxisChangedEvent with @json.FromJson::{from_json}
+
+///|
+pub extend RawGamepadAxisChangedEvent with Eq::{not_equal, equal}
+
+///|
+pub extend RawGamepadAxisChangedEvent with ToJson::{to_json}
+
+///|
+pub extend RawGamepadButtonChangedEvent with @Milky2018/mgstudio/ecs.Message::{
+  message,
+}
+
+///|
+pub extend RawGamepadButtonChangedEvent with @json.FromJson::{from_json}
+
+///|
+pub extend RawGamepadButtonChangedEvent with Eq::{not_equal, equal}
+
+///|
+pub extend RawGamepadButtonChangedEvent with ToJson::{to_json}
+
+///|
+pub extend RawGamepadEvent with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend RawGamepadEvent with @json.FromJson::{from_json}
+
+///|
+pub extend RawGamepadEvent with Eq::{not_equal, equal}
+
+///|
+pub extend RawGamepadEvent with ToJson::{to_json}
+
+///|
+pub extend RunningRumbleEffects with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RunningRumbleEffects with @json.FromJson::{from_json}
+
+///|
+pub extend RunningRumbleEffects with Eq::{not_equal, equal}
+
+///|
+pub extend RunningRumbleEffects with ToJson::{to_json}

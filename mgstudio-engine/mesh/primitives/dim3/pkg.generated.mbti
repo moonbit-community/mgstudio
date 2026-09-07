@@ -129,7 +129,10 @@ pub enum CapsuleUvProfile {
   Fixed
 } derive(Eq, @debug.Debug)
 pub fn CapsuleUvProfile::default() -> Self
+pub fn CapsuleUvProfile::equal(Self, Self) -> Bool
 pub fn CapsuleUvProfile::fixed() -> Self
+pub fn CapsuleUvProfile::not_equal(Self, Self) -> Bool
+pub fn CapsuleUvProfile::to_repr(Self) -> @debug.Repr
 pub fn CapsuleUvProfile::uniform() -> Self
 
 pub enum ConeAnchor {
@@ -137,6 +140,10 @@ pub enum ConeAnchor {
   Tip
   Base
 } derive(Eq, @debug.Debug)
+pub fn ConeAnchor::default() -> Self
+pub fn ConeAnchor::equal(Self, Self) -> Bool
+pub fn ConeAnchor::not_equal(Self, Self) -> Bool
+pub fn ConeAnchor::to_repr(Self) -> @debug.Repr
 pub impl Default for ConeAnchor
 
 pub(all) struct ConeMeshBuilder {
@@ -180,6 +187,10 @@ pub enum CylinderAnchor {
   Top
   Bottom
 } derive(Eq, @debug.Debug)
+pub fn CylinderAnchor::default() -> Self
+pub fn CylinderAnchor::equal(Self, Self) -> Bool
+pub fn CylinderAnchor::not_equal(Self, Self) -> Bool
+pub fn CylinderAnchor::to_repr(Self) -> @debug.Repr
 pub impl Default for CylinderAnchor
 
 pub(all) struct CylinderMeshBuilder {
@@ -234,7 +245,10 @@ pub enum SphereKind {
   Uv(Int, Int)
 } derive(Eq, @debug.Debug)
 pub fn SphereKind::default() -> Self
+pub fn SphereKind::equal(Self, Self) -> Bool
 pub fn SphereKind::ico(Int) -> Self
+pub fn SphereKind::not_equal(Self, Self) -> Bool
+pub fn SphereKind::to_repr(Self) -> @debug.Repr
 pub fn SphereKind::uv(Int, Int) -> Self
 
 pub(all) struct SphereMeshBuilder {
@@ -331,4 +345,3 @@ pub impl Meshable for @math.Sphere
 pub impl Meshable for @math.Tetrahedron
 pub impl Meshable for @math.Torus
 pub impl Meshable for @math.Triangle3d
-

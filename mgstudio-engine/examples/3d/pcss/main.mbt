@@ -78,7 +78,7 @@ priv struct AppStatus {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { light_type: Directional, shadow_filter: NonTemporal, soft_shadows: true }
+  { light_type: Directional, shadow_filter: NonTemporal, soft_shadows: true, }
 }
 
 ///|
@@ -242,7 +242,7 @@ fn spawn_camera(
   let camera = commands.spawn(
     @pbr.Camera3dBundle::new(Camera(), camera_transform),
   )
-  commands.entity(camera).insert_component(PcssCamera::{  })
+  commands.entity(camera).insert_component(PcssCamera::{ })
   commands.entity(camera).insert_component(@pbr.ShadowFilteringMethod::Gaussian)
   commands
   .entity(camera)
@@ -266,7 +266,7 @@ fn spawn_camera(
 fn spawn_light(commands : @app.Commands, app_status : AppStatus) -> Unit {
   let light = commands.spawn(
     (
-      PcssLight::{  },
+      PcssLight::{ },
       @transform.Transform::from_rotation(
         @math.Quat::new(0.6539259F, -0.34646285F, 0.36505926F, -0.5648683F),
       ).with_translation(@math.Vec3::new(57.693F, 34.334F, -6.422F)),

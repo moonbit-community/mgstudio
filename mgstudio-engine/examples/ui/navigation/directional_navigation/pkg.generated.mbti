@@ -29,4 +29,3 @@ pub impl @app.Resource for NavigationStatus
 // Type aliases
 
 // Traits
-

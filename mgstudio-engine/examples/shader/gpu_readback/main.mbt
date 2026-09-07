@@ -54,7 +54,7 @@ fn setup(
   meshes : @app.ResMut[@asset.Assets[@mesh.Mesh]],
   materials : @app.ResMut[@asset.Assets[@pbr.StandardMaterial]],
 ) -> Unit {
-  commands.insert_resource(ReadbackState::{ average_height: 0.0F })
+  commands.insert_resource(ReadbackState::{ average_height: 0.0F, })
 
   let mesh = meshes.peek()
     |> @pbr.add_mesh(@math.Cuboid::new(0.25F, 0.25F, 0.25F))
@@ -130,7 +130,7 @@ fn emulate_gpu_readback(
     count = count + 1
   })
   if count > 0 {
-    readback_state.set({ average_height: total / Float::from_int(count) })
+    readback_state.set({ average_height: total / Float::from_int(count), })
   }
 }
 

@@ -82,7 +82,7 @@ pub fn SubCameraView3d::with_offset(
 
 ///|
 pub fn Sphere::Sphere() -> Sphere {
-  { center_x: 0.0F, center_y: 0.0F, center_z: 0.0F, radius: 0.0F }
+  { center_x: 0.0F, center_y: 0.0F, center_z: 0.0F, radius: 0.0F, }
 }
 
 ///|
@@ -97,7 +97,7 @@ pub fn Sphere::from_xyz(
   center_z : Float,
   radius : Float,
 ) -> Sphere {
-  { center_x, center_y, center_z, radius }
+  { center_x, center_y, center_z, radius, }
 }
 
 ///|
@@ -158,14 +158,14 @@ pub struct ViewFrustum {
 
 ///|
 pub fn ViewFrustum::new(half_spaces : Array[HalfSpace]) -> ViewFrustum {
-  { inner: @math.ViewFrustum::new(half_spaces) }
+  { inner: @math.ViewFrustum::new(half_spaces), }
 }
 
 ///|
 pub fn ViewFrustum::from_clip_from_world(
   clip_from_world : @math.Mat4,
 ) -> ViewFrustum {
-  { inner: @math.ViewFrustum::from_clip_from_world(clip_from_world) }
+  { inner: @math.ViewFrustum::from_clip_from_world(clip_from_world), }
 }
 
 ///|
@@ -199,12 +199,12 @@ pub struct Frustum {
 
 ///|
 pub fn Frustum::new(view_frustum : ViewFrustum) -> Frustum {
-  { half_spaces: view_frustum.half_spaces() }
+  { half_spaces: view_frustum.half_spaces(), }
 }
 
 ///|
 pub fn Frustum::Frustum() -> Frustum {
-  { half_spaces: [] }
+  { half_spaces: [], }
 }
 
 ///|
@@ -240,7 +240,7 @@ pub struct CubeMapFace {
 
 ///|
 pub fn CubeMapFace::new(target : @math.Vec3, up : @math.Vec3) -> CubeMapFace {
-  { target, up }
+  { target, up, }
 }
 
 ///|
@@ -316,7 +316,9 @@ pub struct CubemapFrusta {
 
 ///|
 pub fn CubemapFrusta::CubemapFrusta() -> CubemapFrusta {
-  { frusta: [Frustum(), Frustum(), Frustum(), Frustum(), Frustum(), Frustum()] }
+  {
+    frusta: [Frustum(), Frustum(), Frustum(), Frustum(), Frustum(), Frustum()],
+  }
 }
 
 ///|
@@ -352,7 +354,7 @@ pub struct CascadesFrusta {
 
 ///|
 pub fn CascadesFrusta::CascadesFrusta() -> CascadesFrusta {
-  { frusta: HashMap([]) }
+  { frusta: HashMap([]), }
 }
 
 ///|
@@ -944,3 +946,48 @@ pub fn update_skinned_mesh_bounds_system(world : @ecs.World) -> Unit {
   )
   skinned_mesh_bounds_trace_emit(counters)
 }
+
+///|
+pub extend Aabb with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Aabb with Debug::{to_repr}
+
+///|
+pub extend Aabb with Eq::{not_equal, equal}
+
+///|
+pub extend CascadesFrusta with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CubemapFrusta with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Frustum with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Frustum with @json.FromJson::{from_json}
+
+///|
+pub extend Frustum with Eq::{not_equal, equal}
+
+///|
+pub extend Frustum with ToJson::{to_json}
+
+///|
+pub extend Sphere with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SubCameraView3d with @json.FromJson::{from_json}
+
+///|
+pub extend SubCameraView3d with ToJson::{to_json}
+
+///|
+pub extend ViewFrustum with @json.FromJson::{from_json}
+
+///|
+pub extend ViewFrustum with Eq::{not_equal, equal}
+
+///|
+pub extend ViewFrustum with ToJson::{to_json}

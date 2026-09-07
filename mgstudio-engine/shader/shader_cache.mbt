@@ -190,7 +190,7 @@ fn ShaderResolver::new(
   ],
   shaders : @hashmap.HashMap[Int, Shader],
 ) -> ShaderResolver {
-  { module_path_to_asset_id, shaders }
+  { module_path_to_asset_id, shaders, }
 }
 
 ///|
@@ -584,4 +584,17 @@ pub fn[ShaderModule, RenderDevice] ShaderCache::remove(
   }
   self.shaders.remove(shader_cache_asset_key(asset_id))
   pipelines_to_queue
+}
+
+///|
+pub extend ShaderCacheSource with Debug::{to_repr}
+
+///|
+pub extend ShaderCacheSource with Eq::{not_equal, equal}
+
+///|
+pub extend ShaderResolver with @Milky2018/moon_wesl.Resolver::{
+  display_name,
+  resolve_module,
+  resolve_source,
 }

@@ -29,18 +29,18 @@ pub struct HotPatchChanges {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn HotPatchPlugin::HotPatchPlugin() -> HotPatchPlugin {
-  HotPatchPlugin::{  }
+  HotPatchPlugin::{ }
 }
 
 ///|
 #warnings("-unnecessary_annotation")
 pub fn HotPatched::HotPatched() -> HotPatched {
-  HotPatched::{  }
+  HotPatched::{ }
 }
 
 ///|
 pub fn HotPatchChanges::HotPatchChanges() -> HotPatchChanges {
-  { revision: 0 }
+  { revision: 0, }
 }
 
 ///|
@@ -105,3 +105,9 @@ pub fn hotpatch_reset_runtime() -> Unit {
 pub fn hotpatch_restart_runtime() -> Unit {
   app_runtime_reset()
 }
+
+///|
+pub extend HotPatchChanges with Resource::{resource}
+
+///|
+pub extend HotPatched with @Milky2018/mgstudio/ecs.Message::{message}

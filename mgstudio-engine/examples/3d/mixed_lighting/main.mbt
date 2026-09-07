@@ -84,7 +84,7 @@ impl @app.Resource for AppStatus with fn resource() {
 
 ///|
 fn AppStatus::AppStatus() -> AppStatus {
-  { lighting_mode: MixedIndirect }
+  { lighting_mode: MixedIndirect, }
 }
 
 ///|
@@ -235,7 +235,7 @@ fn send_lighting_mode_changed_when_scene_ready(
   _event : @ecs.On[@scene.SceneInstanceReady],
   writer : @ecs.MessageWriter[LightingModeChanged],
 ) -> Unit {
-  ignore(writer.write(LightingModeChanged::{  }))
+  ignore(writer.write(LightingModeChanged::{ }))
 }
 
 ///|
@@ -313,7 +313,7 @@ fn spawn_help_text(
       @text.FontHinting::default(),
     ),
   )
-  commands.entity(help_text).insert_component(HelpText::{  })
+  commands.entity(help_text).insert_component(HelpText::{ })
 }
 
 ///|
@@ -493,7 +493,7 @@ fn handle_lighting_mode_change(
     }
   })
   if changed {
-    ignore(writer.write(LightingModeChanged::{  }))
+    ignore(writer.write(LightingModeChanged::{ }))
   }
 }
 

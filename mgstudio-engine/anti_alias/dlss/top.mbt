@@ -60,7 +60,7 @@ pub struct DlssInitPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DlssInitPlugin::DlssInitPlugin() -> DlssInitPlugin {
-  DlssInitPlugin::{  }
+  DlssInitPlugin::{ }
 }
 
 ///|
@@ -69,7 +69,7 @@ pub struct DlssPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DlssPlugin::DlssPlugin() -> DlssPlugin {
-  DlssPlugin::{  }
+  DlssPlugin::{ }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub struct Dlss {
 
 ///|
 pub fn Dlss::Dlss() -> Dlss {
-  { perf_quality_mode: DlssPerfQualityMode::default(), reset: false }
+  { perf_quality_mode: DlssPerfQualityMode::default(), reset: false, }
 }
 
 ///|
@@ -93,7 +93,7 @@ pub fn Dlss::new(
   perf_quality_mode? : DlssPerfQualityMode = DlssPerfQualityMode::default(),
   reset? : Bool = false,
 ) -> Dlss {
-  { perf_quality_mode, reset }
+  { perf_quality_mode, reset, }
 }
 
 ///|
@@ -253,7 +253,6 @@ pub fn dlss_init_plugin_with(
     )
   }
   app.insert_world_resource(dlss_init_plugin_marker_resource_key, DlssInitPluginMarker::{
-
   })
 }
 
@@ -271,7 +270,6 @@ pub fn dlss_plugin_with(
   let app = if DLSS_RUNTIME_SUPPORTED &&
     !app.contains_resource(dlss_super_resolution_supported_resource_key) {
     app.insert_world_resource(dlss_super_resolution_supported_resource_key, DlssSuperResolutionSupported::{
-
     })
   } else {
     app
@@ -279,7 +277,6 @@ pub fn dlss_plugin_with(
   let app = if DLSS_RUNTIME_SUPPORTED &&
     !app.contains_resource(dlss_ray_reconstruction_supported_resource_key) {
     app.insert_world_resource(dlss_ray_reconstruction_supported_resource_key, DlssRayReconstructionSupported::{
-
     })
   } else {
     app
@@ -330,3 +327,78 @@ pub fn dlss_update_runtime_state(world : @ecs.World) -> Unit {
     None => world.insert_resource(dlss_runtime_state_resource_key, next)
   }
 }
+
+///|
+pub extend Dlss with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Dlss with Default::{default}
+
+///|
+pub extend DlssInitPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DlssPerfQualityMode with Debug::{to_repr}
+
+///|
+pub extend DlssPerfQualityMode with Default::{default}
+
+///|
+pub extend DlssPerfQualityMode with Eq::{not_equal, equal}
+
+///|
+pub extend DlssPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DlssProjectId with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend DlssRayReconstructionSupported with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DlssRayReconstructionSupported with Debug::{to_repr}
+
+///|
+pub extend DlssRayReconstructionSupported with Default::{default}
+
+///|
+pub extend DlssRayReconstructionSupported with Eq::{not_equal, equal}
+
+///|
+pub extend DlssRuntimeState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend DlssRuntimeState with Debug::{to_repr}
+
+///|
+pub extend DlssRuntimeState with Eq::{not_equal, equal}
+
+///|
+pub extend DlssSuperResolutionSupported with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DlssSuperResolutionSupported with Debug::{to_repr}
+
+///|
+pub extend DlssSuperResolutionSupported with Default::{default}
+
+///|
+pub extend DlssSuperResolutionSupported with Eq::{not_equal, equal}

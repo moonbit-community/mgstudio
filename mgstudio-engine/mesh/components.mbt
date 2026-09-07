@@ -137,7 +137,7 @@ pub fn SkinnedMeshInverseBindposes::new(
   for value in values {
     affines.push(skinning_mat4_to_affine3(value))
   }
-  { values, affines }
+  { values, affines, }
 }
 
 ///|
@@ -337,7 +337,7 @@ pub struct DynamicSkinnedMeshBounds {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DynamicSkinnedMeshBounds::new() -> DynamicSkinnedMeshBounds {
-  DynamicSkinnedMeshBounds::{  }
+  DynamicSkinnedMeshBounds::{ }
 }
 
 ///|
@@ -410,4 +410,52 @@ pub impl @ecs.Component for MorphWeights with fn component() {
 ///|
 pub impl @ecs.Component for DynamicSkinnedMeshBounds with fn component() {
   ecs_key_dynamic_skinned_mesh_bounds
+}
+
+///|
+pub extend DynamicSkinnedMeshBounds with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Mesh2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Mesh2d with @json.FromJson::{from_json}
+
+///|
+pub extend Mesh2d with ToJson::{to_json}
+
+///|
+pub extend Mesh3d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Mesh3d with @json.FromJson::{from_json}
+
+///|
+pub extend Mesh3d with ToJson::{to_json}
+
+///|
+pub extend MeshTag with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MeshTag with @json.FromJson::{from_json}
+
+///|
+pub extend MeshTag with ToJson::{to_json}
+
+///|
+pub extend MorphTargetMesh with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MorphWeights with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SkinnedMesh with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SkinnedMeshInverseBindposes with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

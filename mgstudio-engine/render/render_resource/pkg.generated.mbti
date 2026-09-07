@@ -5,6 +5,7 @@ import {
   "Milky2018/mgstudio/asset",
   "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/mesh",
+  "Milky2018/mgstudio/shader",
   "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
 }
@@ -54,12 +55,15 @@ pub suberror PipelineCacheAccessError {
 pub struct AtomicPodBlob {
   words : Array[UInt]
 } derive(Eq, @debug.Debug)
+pub fn AtomicPodBlob::equal(Self, Self) -> Bool
 pub fn AtomicPodBlob::field_words(Self, Int, Int) -> Array[UInt]
 pub fn AtomicPodBlob::from_words(Array[UInt]) -> Self
 pub fn AtomicPodBlob::new(Int) -> Self
+pub fn AtomicPodBlob::not_equal(Self, Self) -> Bool
 pub fn AtomicPodBlob::read_word(Self, Int) -> UInt
 pub fn AtomicPodBlob::read_words(Self) -> Array[UInt]
 pub fn AtomicPodBlob::set_field_words(Self, Int, Array[UInt]) -> Unit
+pub fn AtomicPodBlob::to_repr(Self) -> @debug.Repr
 pub fn AtomicPodBlob::word_count(Self) -> Int
 pub fn AtomicPodBlob::write_word(Self, Int, UInt) -> Unit
 pub fn AtomicPodBlob::write_words(Self, Array[UInt]) -> Unit
@@ -90,6 +94,7 @@ pub fn AtomicSparseBufferVecState::push(Self) -> Int
 pub fn AtomicSparseBufferVecState::reserve(Self, Int) -> Unit
 pub fn AtomicSparseBufferVecState::should_perform_full_reupload(Self, max_storage_buffers_per_shader_stage~ : Int) -> Bool
 pub fn AtomicSparseBufferVecState::sparse_update_scheduled(Self) -> Bool
+pub fn AtomicSparseBufferVecState::to_repr(Self) -> @debug.Repr
 pub fn AtomicSparseBufferVecState::truncate(Self, Int) -> Unit
 pub fn AtomicSparseBufferVecState::upload_plan(Self, max_storage_buffers_per_shader_stage~ : Int) -> SparseBufferUploadPlan
 
@@ -146,6 +151,7 @@ pub struct BindGroupLayoutDescriptor {
   entries : Array[BindGroupLayoutEntry]
 }
 pub fn BindGroupLayoutDescriptor::BindGroupLayoutDescriptor() -> Self
+pub fn BindGroupLayoutDescriptor::default() -> Self
 pub fn BindGroupLayoutDescriptor::entries(Self) -> Array[BindGroupLayoutEntry]
 pub fn BindGroupLayoutDescriptor::label(Self) -> String
 pub fn BindGroupLayoutDescriptor::new(String, Array[BindGroupLayoutEntry]) -> Self
@@ -315,6 +321,7 @@ pub fn ComputePipeline::get_bind_group_layout(Self, UInt) -> BindGroupLayout
 pub fn ComputePipeline::id(Self) -> UInt64
 pub fn ComputePipeline::into_inner(Self) -> @wgpu_mbt.ComputePipeline
 pub fn ComputePipeline::new(@wgpu_mbt.ComputePipeline) -> Self
+pub fn ComputePipeline::release(Self) -> Unit
 pub fn ComputePipeline::set_label(Self, String) -> Unit
 
 pub struct ComputePipelineDescriptor {
@@ -327,6 +334,7 @@ pub struct ComputePipelineDescriptor {
   zero_initialize_workgroup_memory : Bool
 }
 pub fn ComputePipelineDescriptor::ComputePipelineDescriptor() -> Self
+pub fn ComputePipelineDescriptor::default() -> Self
 pub fn ComputePipelineDescriptor::entry_point(Self) -> String?
 pub fn ComputePipelineDescriptor::label(Self) -> String?
 pub fn ComputePipelineDescriptor::layout(Self) -> Array[BindGroupLayoutDescriptor]
@@ -356,6 +364,7 @@ pub struct DepthStencilState {
   bias_clamp : Float
 }
 pub fn DepthStencilState::DepthStencilState() -> Self
+pub fn DepthStencilState::default() -> Self
 pub fn DepthStencilState::new(UInt, Bool, UInt) -> Self
 pub fn DepthStencilState::with_bias_clamp(Self, Float) -> Self
 pub fn DepthStencilState::with_bias_constant(Self, Int) -> Self
@@ -373,20 +382,24 @@ pub fn[T] DynamicUniformBuffer::values(Self[T]) -> Array[T]
 
 pub struct FragmentState {
   shader : String?
+  shader_handle : @asset.Handle[@shader.Shader]?
   shader_defs : Array[ShaderDefVal]
   entry_point : String?
   targets : Array[ColorTargetState?]
 }
 pub fn FragmentState::FragmentState() -> Self
+pub fn FragmentState::default() -> Self
 pub fn FragmentState::entry_point(Self) -> String?
 pub fn FragmentState::new(String?, Array[ShaderDefVal], String?, Array[ColorTargetState?]) -> Self
 pub fn FragmentState::set_target(Self, Int, ColorTargetState) -> Self
 pub fn FragmentState::shader(Self) -> String?
 pub fn FragmentState::shader_defs(Self) -> Array[ShaderDefVal]
+pub fn FragmentState::shader_handle(Self) -> @asset.Handle[@shader.Shader]?
 pub fn FragmentState::targets(Self) -> Array[ColorTargetState?]
 pub fn FragmentState::with_entry_point(Self, String?) -> Self
 pub fn FragmentState::with_shader(Self, String?) -> Self
 pub fn FragmentState::with_shader_defs(Self, Array[ShaderDefVal]) -> Self
+pub fn FragmentState::with_shader_handle(Self, @asset.Handle[@shader.Shader]?) -> Self
 pub impl Default for FragmentState
 
 pub struct GpuArrayBuffer[T] {
@@ -406,14 +419,18 @@ pub struct GpuSparseBufferUpdateMetadata {
   page_size_log2 : Int
 } derive(Eq, @debug.Debug)
 pub fn GpuSparseBufferUpdateMetadata::element_size(Self) -> Int
+pub fn GpuSparseBufferUpdateMetadata::equal(Self, Self) -> Bool
 pub fn GpuSparseBufferUpdateMetadata::new(element_size~ : Int, updated_page_count~ : Int, page_size_log2~ : Int) -> Self
+pub fn GpuSparseBufferUpdateMetadata::not_equal(Self, Self) -> Bool
 pub fn GpuSparseBufferUpdateMetadata::page_size_log2(Self) -> Int
+pub fn GpuSparseBufferUpdateMetadata::to_repr(Self) -> @debug.Repr
 pub fn GpuSparseBufferUpdateMetadata::updated_page_count(Self) -> Int
 
 pub struct MaterialBindGroupResolvedData {
   entries : Array[MaterialBindGroupResolvedEntry]
 }
 pub fn MaterialBindGroupResolvedData::MaterialBindGroupResolvedData() -> Self
+pub fn MaterialBindGroupResolvedData::default() -> Self
 pub fn MaterialBindGroupResolvedData::entries(Self) -> Array[MaterialBindGroupResolvedEntry]
 pub fn MaterialBindGroupResolvedData::equals(Self, Self) -> Bool
 pub fn MaterialBindGroupResolvedData::is_empty(Self) -> Bool
@@ -425,6 +442,8 @@ pub struct MaterialBindGroupResolvedEntry {
   resource : MaterialBindGroupResolvedResource
 } derive(Eq)
 pub fn MaterialBindGroupResolvedEntry::binding(Self) -> Int
+pub fn MaterialBindGroupResolvedEntry::equal(Self, Self) -> Bool
+pub fn MaterialBindGroupResolvedEntry::not_equal(Self, Self) -> Bool
 pub fn MaterialBindGroupResolvedEntry::resource(Self) -> MaterialBindGroupResolvedResource
 pub fn MaterialBindGroupResolvedEntry::sampler(Int, Int) -> Self
 pub fn MaterialBindGroupResolvedEntry::texture(Int, Int) -> Self
@@ -435,6 +454,8 @@ pub(all) enum MaterialBindGroupResolvedResource {
   Sampler(Int)
   Uniform(Bytes)
 } derive(Eq)
+pub fn MaterialBindGroupResolvedResource::equal(Self, Self) -> Bool
+pub fn MaterialBindGroupResolvedResource::not_equal(Self, Self) -> Bool
 
 pub struct MultisampleState {
   count : UInt
@@ -443,6 +464,7 @@ pub struct MultisampleState {
 }
 pub fn MultisampleState::MultisampleState() -> Self
 pub fn MultisampleState::count(Self) -> UInt
+pub fn MultisampleState::default() -> Self
 pub fn MultisampleState::new(UInt, mask? : UInt64, alpha_to_coverage_enabled? : Bool) -> Self
 pub impl Default for MultisampleState
 
@@ -455,6 +477,7 @@ pub struct PipelineCache {
   pipelines : Array[CachedPipeline]
   waiting_pipelines : Array[UInt64]
   new_pipelines : Array[CachedPipeline]
+  mut released : Bool
 }
 pub fn PipelineCache::get_compute_pipeline(Self, CachedComputePipelineId) -> ComputePipeline?
 pub fn PipelineCache::get_compute_pipeline_descriptor(Self, CachedComputePipelineId) -> ComputePipelineDescriptor raise PipelineCacheAccessError
@@ -473,6 +496,7 @@ pub fn PipelineCache::process_queue(Self) -> Unit
 pub fn PipelineCache::queue_compute_pipeline(Self, ComputePipelineDescriptor) -> CachedComputePipelineId
 pub fn PipelineCache::queue_render_pipeline(Self, RenderPipelineDescriptor) -> CachedRenderPipelineId
 pub fn PipelineCache::queued_pipeline_count(Self) -> Int
+pub fn PipelineCache::release(Self) -> Unit
 pub fn PipelineCache::waiting_pipelines(Self) -> Array[UInt64]
 
 pub(all) enum PipelineDescriptor {
@@ -498,6 +522,7 @@ pub struct PrimitiveState {
   unclipped_depth : Bool
 }
 pub fn PrimitiveState::PrimitiveState() -> Self
+pub fn PrimitiveState::default() -> Self
 pub fn PrimitiveState::with_cull_mode(Self, UInt?) -> Self
 pub fn PrimitiveState::with_front_face(Self, UInt) -> Self
 pub fn PrimitiveState::with_polygon_mode(Self, UInt?) -> Self
@@ -515,11 +540,13 @@ pub fn RenderPipeline::get_bind_group_layout(Self, UInt) -> BindGroupLayout
 pub fn RenderPipeline::id(Self) -> UInt64
 pub fn RenderPipeline::into_inner(Self) -> @wgpu_mbt.RenderPipeline
 pub fn RenderPipeline::new(@wgpu_mbt.RenderPipeline) -> Self
+pub fn RenderPipeline::release(Self) -> Unit
 pub fn RenderPipeline::set_label(Self, String) -> Unit
 
 pub struct RenderPipelineDescriptor {
   label : String?
   layout : Array[BindGroupLayoutDescriptor]
+  native_layout : Array[@wgpu_mbt.BindGroupLayout]?
   immediate_size : UInt
   vertex : VertexState
   primitive : PrimitiveState
@@ -529,10 +556,12 @@ pub struct RenderPipelineDescriptor {
   zero_initialize_workgroup_memory : Bool
 }
 pub fn RenderPipelineDescriptor::RenderPipelineDescriptor() -> Self
+pub fn RenderPipelineDescriptor::default() -> Self
 pub fn RenderPipelineDescriptor::fragment(Self) -> FragmentState?
 pub fn RenderPipelineDescriptor::fragment_or_error(Self) -> FragmentState raise NoFragmentStateError
 pub fn RenderPipelineDescriptor::label(Self) -> String?
 pub fn RenderPipelineDescriptor::layout(Self) -> Array[BindGroupLayoutDescriptor]
+pub fn RenderPipelineDescriptor::native_layout(Self) -> Array[@wgpu_mbt.BindGroupLayout]?
 pub fn RenderPipelineDescriptor::set_layout(Self, Int, BindGroupLayoutDescriptor) -> Self
 pub fn RenderPipelineDescriptor::vertex(Self) -> VertexState
 pub fn RenderPipelineDescriptor::with_depth_stencil(Self, DepthStencilState?) -> Self
@@ -541,6 +570,7 @@ pub fn RenderPipelineDescriptor::with_immediate_size(Self, UInt) -> Self
 pub fn RenderPipelineDescriptor::with_label(Self, String?) -> Self
 pub fn RenderPipelineDescriptor::with_layout(Self, Array[BindGroupLayoutDescriptor]) -> Self
 pub fn RenderPipelineDescriptor::with_multisample(Self, MultisampleState) -> Self
+pub fn RenderPipelineDescriptor::with_native_layout(Self, Array[@wgpu_mbt.BindGroupLayout]) -> Self
 pub fn RenderPipelineDescriptor::with_primitive(Self, PrimitiveState) -> Self
 pub fn RenderPipelineDescriptor::with_vertex(Self, VertexState) -> Self
 pub impl Default for RenderPipelineDescriptor
@@ -572,8 +602,11 @@ pub(all) enum ShaderDefVal {
 pub struct SparseBufferId {
   id : UInt64
 } derive(Eq, @debug.Debug)
+pub fn SparseBufferId::equal(Self, Self) -> Bool
 pub fn SparseBufferId::id(Self) -> UInt64
 pub fn SparseBufferId::new(UInt64) -> Self
+pub fn SparseBufferId::not_equal(Self, Self) -> Bool
+pub fn SparseBufferId::to_repr(Self) -> @debug.Repr
 
 pub struct SparseBufferUpdateJob {
   updated_page_count : Int
@@ -581,9 +614,12 @@ pub struct SparseBufferUpdateJob {
   element_word_size : Int
   label : String
 } derive(Eq, @debug.Debug)
+pub fn SparseBufferUpdateJob::equal(Self, Self) -> Bool
 pub fn SparseBufferUpdateJob::label(Self) -> String
 pub fn SparseBufferUpdateJob::new(updated_page_count~ : Int, page_size_log2~ : Int, element_word_size~ : Int, label~ : String) -> Self
+pub fn SparseBufferUpdateJob::not_equal(Self, Self) -> Bool
 pub fn SparseBufferUpdateJob::page_size(Self) -> Int
+pub fn SparseBufferUpdateJob::to_repr(Self) -> @debug.Repr
 pub fn SparseBufferUpdateJob::words_to_update(Self) -> Int
 pub fn SparseBufferUpdateJob::workgroup_count(Self) -> Int
 
@@ -592,6 +628,9 @@ pub(all) enum SparseBufferUploadKind {
   SparseUpload
   NoUpload
 } derive(Eq, @debug.Debug)
+pub fn SparseBufferUploadKind::equal(Self, Self) -> Bool
+pub fn SparseBufferUploadKind::not_equal(Self, Self) -> Bool
+pub fn SparseBufferUploadKind::to_repr(Self) -> @debug.Repr
 
 pub struct SparseBufferUploadPlan {
   kind : SparseBufferUploadKind
@@ -599,9 +638,12 @@ pub struct SparseBufferUploadPlan {
   metadata : GpuSparseBufferUpdateMetadata
   workgroup_count : Int
 } derive(Eq, @debug.Debug)
+pub fn SparseBufferUploadPlan::equal(Self, Self) -> Bool
 pub fn SparseBufferUploadPlan::kind(Self) -> SparseBufferUploadKind
 pub fn SparseBufferUploadPlan::metadata(Self) -> GpuSparseBufferUpdateMetadata
+pub fn SparseBufferUploadPlan::not_equal(Self, Self) -> Bool
 pub fn SparseBufferUploadPlan::pages(Self) -> Array[Int]
+pub fn SparseBufferUploadPlan::to_repr(Self) -> @debug.Repr
 pub fn SparseBufferUploadPlan::workgroup_count(Self) -> Int
 
 pub struct Specializer[T] {
@@ -616,6 +658,9 @@ pub struct StorageBuffer[T] {
   data : BufferVec[T]
   label : String?
 }
+pub fn StorageBuffer::asset_as_image(Self[Float]) -> @image.Image?
+pub fn StorageBuffer::asset_debug_name() -> String
+pub fn StorageBuffer::asset_resource_keys() -> @asset.AssetResourceKeys[Self[Float]]
 pub fn[T] StorageBuffer::clear(Self[T]) -> Unit
 pub fn[T] StorageBuffer::label(Self[T]) -> String?
 pub fn[T] StorageBuffer::len(Self[T]) -> Int
@@ -691,16 +736,20 @@ pub fn[T] UniformBuffer::with_value(T) -> Self[T]
 
 pub struct VertexState {
   shader : String?
+  shader_handle : @asset.Handle[@shader.Shader]?
   shader_defs : Array[ShaderDefVal]
   entry_point : String?
   buffers : Array[@mesh.VertexBufferLayout]
 }
 pub fn VertexState::VertexState() -> Self
 pub fn VertexState::buffers(Self) -> Array[@mesh.VertexBufferLayout]
+pub fn VertexState::default() -> Self
 pub fn VertexState::entry_point(Self) -> String?
 pub fn VertexState::new(String?, Array[ShaderDefVal], String?, Array[@mesh.VertexBufferLayout]) -> Self
 pub fn VertexState::shader(Self) -> String?
 pub fn VertexState::shader_defs(Self) -> Array[ShaderDefVal]
+pub fn VertexState::shader_handle(Self) -> @asset.Handle[@shader.Shader]?
+pub fn VertexState::with_shader_handle(Self, @asset.Handle[@shader.Shader]?) -> Self
 pub impl Default for VertexState
 
 // Type aliases
@@ -729,4 +778,3 @@ pub type TextureViewId = UInt64
 pub using @mesh {type VertexBufferLayout}
 
 // Traits
-

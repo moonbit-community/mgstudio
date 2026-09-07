@@ -520,3 +520,9 @@ fn render_adapter_info_adreno_model_from_name(name : String) -> Int? {
     None
   }
 }
+
+///|
+pub extend RenderDevice with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderQueue with @Milky2018/mgstudio/app.Resource::{resource}

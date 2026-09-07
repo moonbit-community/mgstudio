@@ -3,17 +3,25 @@ package "Milky2018/mgstudio/post_process"
 
 import {
   "Milky2018/mgstudio/app",
+  "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/post_process/bloom",
   "Milky2018/mgstudio/post_process/effect_stack",
   "Milky2018/mgstudio/post_process/motion_blur",
   "Milky2018/mgstudio/render",
+  "Milky2018/mgstudio/render/render_resource",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
 pub const POST_PROCESS_RUNTIME_ROOT : String = "Milky2018/mgstudio/post_process"
+
+pub fn custom_post_process3d_begin_prepare(@ecs.World) -> Unit
+
+pub fn custom_post_process3d_finish_prepare(@ecs.World) -> Unit
+
+pub fn draw_custom_post_process3d(@ecs.World, @core.Entity, Int, CustomPostProcess3d) -> Bool
 
 pub let ecs_key_bloom : @ecs.ComponentKey[@bloom.Bloom]
 
@@ -43,6 +51,8 @@ pub let ecs_key_temporal_jitter : @ecs.ComponentKey[@render.TemporalJitter]
 
 pub let ecs_key_tonemapping : @ecs.ComponentKey[Tonemapping]
 
+pub let ecs_key_view_custom_post_process3d_pipeline : @ecs.ComponentKey[ViewCustomPostProcess3dPipeline]
+
 pub let ecs_key_vignette : @ecs.ComponentKey[@effect_stack.Vignette]
 
 pub fn ensure_post_process_required_components(@ecs.World) -> Unit
@@ -52,6 +62,8 @@ pub fn msaa_writeback_required(MsaaWriteback?, Int, sorted_camera_index_for_targ
 pub fn post_process_effect_count(@bloom.Bloom?, @effect_stack.Vignette?, @motion_blur.MotionBlur?, @effect_stack.ChromaticAberration?, MsaaWriteback?) -> Int
 
 pub fn post_process_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
+
+pub fn prepare_view_custom_post_process3d_pipeline(@ecs.World, @core.Entity, CustomPostProcess3d) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -70,7 +82,10 @@ pub struct CustomPostProcess3d {
   uniform_w : Float
 } derive(ToJson, @json.FromJson)
 pub fn CustomPostProcess3d::CustomPostProcess3d() -> Self
+pub fn CustomPostProcess3d::component() -> @ecs.ComponentKey[Self]
+pub fn CustomPostProcess3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn CustomPostProcess3d::new(String) -> Self
+pub fn CustomPostProcess3d::to_json(Self) -> Json
 pub fn CustomPostProcess3d::with_enabled(Self, Bool) -> Self
 pub fn CustomPostProcess3d::with_fragment_entry(Self, String) -> Self
 pub fn CustomPostProcess3d::with_intensity(Self, Float) -> Self
@@ -82,7 +97,13 @@ pub(all) enum DebandDither {
   Disabled
   Enabled
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+pub fn DebandDither::component() -> @ecs.ComponentKey[Self]
 pub fn DebandDither::default() -> Self
+pub fn DebandDither::equal(Self, Self) -> Bool
+pub fn DebandDither::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DebandDither::not_equal(Self, Self) -> Bool
+pub fn DebandDither::to_json(Self) -> Json
+pub fn DebandDither::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for DebandDither
 
 pub struct Fxaa {
@@ -91,8 +112,11 @@ pub struct Fxaa {
   edge_threshold_min : FxaaSensitivity
 } derive(ToJson, @json.FromJson)
 pub fn Fxaa::Fxaa() -> Self
+pub fn Fxaa::component() -> @ecs.ComponentKey[Self]
+pub fn Fxaa::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Fxaa::new(Bool) -> Self
 pub fn Fxaa::new_with_sensitivity(Bool, FxaaSensitivity, FxaaSensitivity) -> Self
+pub fn Fxaa::to_json(Self) -> Json
 pub fn Fxaa::with_edge_threshold(Self, FxaaSensitivity) -> Self
 pub fn Fxaa::with_edge_threshold_min(Self, FxaaSensitivity) -> Self
 pub fn Fxaa::with_enabled(Self, Bool) -> Self
@@ -107,13 +131,23 @@ pub(all) enum FxaaSensitivity {
   Extreme
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn FxaaSensitivity::default() -> Self
+pub fn FxaaSensitivity::equal(Self, Self) -> Bool
+pub fn FxaaSensitivity::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn FxaaSensitivity::get_str(Self) -> String
+pub fn FxaaSensitivity::not_equal(Self, Self) -> Bool
+pub fn FxaaSensitivity::to_json(Self) -> Json
+pub fn FxaaSensitivity::to_repr(Self) -> @debug.Repr
 
 pub struct MipBias {
   bias : Float
 } derive(Eq, ToJson, @json.FromJson)
 pub fn MipBias::MipBias() -> Self
+pub fn MipBias::component() -> @ecs.ComponentKey[Self]
+pub fn MipBias::equal(Self, Self) -> Bool
+pub fn MipBias::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn MipBias::new(Float) -> Self
+pub fn MipBias::not_equal(Self, Self) -> Bool
+pub fn MipBias::to_json(Self) -> Json
 pub fn MipBias::value(Self) -> Float
 pub fn MipBias::with_bias(Self, Float) -> Self
 pub impl @ecs.Component for MipBias
@@ -125,13 +159,25 @@ pub(all) enum MsaaWriteback {
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn MsaaWriteback::always() -> Self
 pub fn MsaaWriteback::auto() -> Self
+pub fn MsaaWriteback::component() -> @ecs.ComponentKey[Self]
 pub fn MsaaWriteback::default() -> Self
+pub fn MsaaWriteback::equal(Self, Self) -> Bool
+pub fn MsaaWriteback::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MsaaWriteback::not_equal(Self, Self) -> Bool
 pub fn MsaaWriteback::off() -> Self
+pub fn MsaaWriteback::to_json(Self) -> Json
+pub fn MsaaWriteback::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for MsaaWriteback
 
 pub struct PostProcessPlugin {
 }
 pub fn PostProcessPlugin::PostProcessPlugin() -> Self
+pub fn PostProcessPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PostProcessPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PostProcessPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PostProcessPlugin::is_unique(Self) -> Bool
+pub fn PostProcessPlugin::name(Self) -> String
+pub fn PostProcessPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PostProcessPlugin
 
 pub struct ScreenSpaceAmbientOcclusion {
@@ -139,6 +185,9 @@ pub struct ScreenSpaceAmbientOcclusion {
   constant_object_thickness : Float
 } derive(ToJson, @json.FromJson)
 pub fn ScreenSpaceAmbientOcclusion::ScreenSpaceAmbientOcclusion() -> Self
+pub fn ScreenSpaceAmbientOcclusion::component() -> @ecs.ComponentKey[Self]
+pub fn ScreenSpaceAmbientOcclusion::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScreenSpaceAmbientOcclusion::to_json(Self) -> Json
 pub fn ScreenSpaceAmbientOcclusion::with_constant_object_thickness(Self, Float) -> Self
 pub fn ScreenSpaceAmbientOcclusion::with_quality_level(Self, ScreenSpaceAmbientOcclusionQualityLevel) -> Self
 pub impl @ecs.Component for ScreenSpaceAmbientOcclusion
@@ -151,6 +200,11 @@ pub(all) enum ScreenSpaceAmbientOcclusionQualityLevel {
   Custom(Int, Int)
 } derive(Eq, ToJson, @debug.Debug, @json.FromJson)
 pub fn ScreenSpaceAmbientOcclusionQualityLevel::default() -> Self
+pub fn ScreenSpaceAmbientOcclusionQualityLevel::equal(Self, Self) -> Bool
+pub fn ScreenSpaceAmbientOcclusionQualityLevel::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScreenSpaceAmbientOcclusionQualityLevel::not_equal(Self, Self) -> Bool
+pub fn ScreenSpaceAmbientOcclusionQualityLevel::to_json(Self) -> Json
+pub fn ScreenSpaceAmbientOcclusionQualityLevel::to_repr(Self) -> @debug.Repr
 
 pub struct ScreenSpaceReflections {
   min_perceptual_roughness_start : Float
@@ -166,6 +220,9 @@ pub struct ScreenSpaceReflections {
   use_secant : Bool
 } derive(ToJson, @json.FromJson)
 pub fn ScreenSpaceReflections::ScreenSpaceReflections() -> Self
+pub fn ScreenSpaceReflections::component() -> @ecs.ComponentKey[Self]
+pub fn ScreenSpaceReflections::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ScreenSpaceReflections::to_json(Self) -> Json
 pub fn ScreenSpaceReflections::with_bisection_steps(Self, Int) -> Self
 pub fn ScreenSpaceReflections::with_edge_fadeout(Self, Float, Float) -> Self
 pub fn ScreenSpaceReflections::with_linear_march_exponent(Self, Float) -> Self
@@ -180,7 +237,10 @@ pub struct TemporalAntiAliasing {
   reset : Bool
 } derive(ToJson, @json.FromJson)
 pub fn TemporalAntiAliasing::TemporalAntiAliasing() -> Self
+pub fn TemporalAntiAliasing::component() -> @ecs.ComponentKey[Self]
+pub fn TemporalAntiAliasing::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn TemporalAntiAliasing::new(Bool) -> Self
+pub fn TemporalAntiAliasing::to_json(Self) -> Json
 pub fn TemporalAntiAliasing::with_reset(Self, Bool) -> Self
 pub impl @ecs.Component for TemporalAntiAliasing
 
@@ -195,8 +255,21 @@ pub(all) enum Tonemapping {
   BlenderFilmic
   PbrNeutral
 } derive(Eq, Hash, ToJson, @debug.Debug, @json.FromJson)
+pub fn Tonemapping::component() -> @ecs.ComponentKey[Self]
 pub fn Tonemapping::default() -> Self
+pub fn Tonemapping::equal(Self, Self) -> Bool
+pub fn Tonemapping::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Tonemapping::hash(Self) -> Int
+pub fn Tonemapping::hash_combine(Self, Hasher) -> Unit
+pub fn Tonemapping::not_equal(Self, Self) -> Bool
+pub fn Tonemapping::to_json(Self) -> Json
+pub fn Tonemapping::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for Tonemapping
+
+pub struct ViewCustomPostProcess3dPipeline {
+  pipeline_id : @render_resource.CachedRenderPipelineId
+}
+pub fn ViewCustomPostProcess3dPipeline::pipeline_id(Self) -> @render_resource.CachedRenderPipelineId
 
 // Type aliases
 pub using @bloom {type Bloom}

@@ -22,7 +22,7 @@ fn TableRow::from_index(index : Int) -> TableRow? {
   if index < 0 {
     None
   } else {
-    Some({ raw: index })
+    Some({ raw: index, })
   }
 }
 

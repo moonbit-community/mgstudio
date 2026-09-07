@@ -53,3 +53,9 @@ pub fn bloom_upsample_passes(
   }
   passes
 }
+
+///|
+pub extend BloomUpsamplePass with @json.FromJson::{from_json}
+
+///|
+pub extend BloomUpsamplePass with ToJson::{to_json}

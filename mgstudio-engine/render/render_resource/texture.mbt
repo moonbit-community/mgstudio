@@ -46,7 +46,7 @@ pub struct DefaultImageSampler {
 
 ///|
 pub fn Texture::new(value : @wgpu.Texture) -> Texture {
-  { id: next_texture_id(), value }
+  { id: next_texture_id(), value, }
 }
 
 ///|
@@ -61,7 +61,7 @@ pub fn Texture::id(self : Texture) -> TextureId {
 
 ///|
 pub fn Texture::create_view(self : Texture) -> TextureView {
-  { id: next_texture_view_id(), value: self.value.create_view() }
+  { id: next_texture_view_id(), value: self.value.create_view(), }
 }
 
 ///|
@@ -105,7 +105,7 @@ pub fn TextureView::id(self : TextureView) -> TextureViewId {
 
 ///|
 pub fn TextureView::new(value : @wgpu.TextureView) -> TextureView {
-  { id: next_texture_view_id(), value }
+  { id: next_texture_view_id(), value, }
 }
 
 ///|
@@ -130,7 +130,7 @@ pub fn SurfaceTexture::from_wgpu(
 ) -> SurfaceTexture {
   let texture = value.take_texture()
   value.release()
-  { surface: surface.add_ref(), texture }
+  { surface: surface.add_ref(), texture, }
 }
 
 ///|
@@ -147,7 +147,7 @@ pub fn SurfaceTexture::take_texture(self : SurfaceTexture) -> Texture {
 
 ///|
 pub fn Sampler::new(value : @wgpu.Sampler) -> Sampler {
-  { id: next_sampler_id(), value }
+  { id: next_sampler_id(), value, }
 }
 
 ///|

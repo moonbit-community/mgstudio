@@ -25,4 +25,3 @@ pub using @sprite {type TextureSlice}
 pub using @sprite {type TextureSlicer}
 
 // Traits
-

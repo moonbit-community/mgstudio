@@ -28,12 +28,12 @@ pub fn PointerId::new(value : @pointer_events.PointerId) -> PointerId {
 
 ///|
 pub fn PointerId::mouse() -> PointerId {
-  { value: 0 }
+  { value: 0, }
 }
 
 ///|
 pub fn PointerId::touch(touch_id : Int) -> PointerId {
-  { value: if touch_id >= 0 { touch_id + 1 } else { 1 } }
+  { value: if touch_id >= 0 { touch_id + 1 } else { 1 }, }
 }
 
 ///|
@@ -72,12 +72,12 @@ pub struct PointerLocation {
 
 ///|
 pub fn PointerLocation::PointerLocation() -> PointerLocation {
-  { location: None }
+  { location: None, }
 }
 
 ///|
 pub fn PointerLocation::new(location : @math.Vec2) -> PointerLocation {
-  { location: Some(location) }
+  { location: Some(location), }
 }
 
 ///|
@@ -99,7 +99,7 @@ pub struct PointerPress {
 
 ///|
 pub fn PointerPress::PointerPress() -> PointerPress {
-  { primary: false, secondary: false, middle: false }
+  { primary: false, secondary: false, middle: false, }
 }
 
 ///|
@@ -134,7 +134,7 @@ pub struct PointerInteraction {
 
 ///|
 pub fn PointerInteraction::PointerInteraction() -> PointerInteraction {
-  { sorted_entities: [] }
+  { sorted_entities: [], }
 }
 
 ///|
@@ -160,7 +160,7 @@ pub struct PointerMap {
 
 ///|
 pub fn PointerMap::PointerMap() -> PointerMap {
-  { inner: HashMap([]) }
+  { inner: HashMap([]), }
 }
 
 ///|
@@ -190,7 +190,7 @@ pub fn update_pointer_map_system(world : @ecs.World) -> Unit {
   world.for_each_component(ecs_key_pointer_id, fn(entity, id) {
     map.set(id.value(), entity)
   })
-  get_pointer_map_resource(world).insert({ inner: map })
+  get_pointer_map_resource(world).insert({ inner: map, })
 }
 
 ///|
@@ -203,7 +203,7 @@ fn pointer_entity_for_id(
       match map.get_entity(pointer_id) {
         Some(entity) => Some(entity)
         None => {
-          let found = PickingEntitySearchState::{ entity: None }
+          let found = PickingEntitySearchState::{ entity: None, }
           world.for_each_component(ecs_key_pointer_id, fn(entity, id) {
             if found.entity is None && id.value() == pointer_id {
               found.entity = Some(entity)
@@ -213,7 +213,7 @@ fn pointer_entity_for_id(
         }
       }
     None => {
-      let found = PickingEntitySearchState::{ entity: None }
+      let found = PickingEntitySearchState::{ entity: None, }
       world.for_each_component(ecs_key_pointer_id, fn(entity, id) {
         if found.entity is None && id.value() == pointer_id {
           found.entity = Some(entity)
@@ -270,7 +270,7 @@ priv struct PointerInputReaderState {
 
 ///|
 fn PointerInputReaderState::PointerInputReaderState() -> PointerInputReaderState {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -316,7 +316,7 @@ pub fn pointer_input_receive_system(world : @ecs.World) -> Unit {
       input.pointer,
       input.window_position,
     )
-    let location = PointerLocation::{ location: input.window_position }
+    let location = PointerLocation::{ location: input.window_position, }
     if (try! world.contains_by_key(entity, ecs_key_pointer_location)) {
       try! (world.replace(entity, ecs_key_pointer_location, location) |> ignore)
     } else {
@@ -403,7 +403,7 @@ pub fn PointerInput::new(
   just_pressed : Bool,
   just_released : Bool,
 ) -> PointerInput {
-  { pointer, window_position, down, just_pressed, just_released }
+  { pointer, window_position, down, just_pressed, just_released, }
 }
 
 ///|
@@ -422,3 +422,71 @@ pub(all) enum PointerButton {
   Secondary
   Middle
 } derive(Eq, Debug)
+
+///|
+pub extend PointerButton with Debug::{to_repr}
+
+///|
+pub extend PointerButton with Eq::{not_equal, equal}
+
+///|
+pub extend PointerId with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PointerId with @json.FromJson::{from_json}
+
+///|
+pub extend PointerId with Debug::{to_repr}
+
+///|
+pub extend PointerId with Eq::{not_equal, equal}
+
+///|
+pub extend PointerId with ToJson::{to_json}
+
+///|
+pub extend PointerInput with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend PointerInput with @json.FromJson::{from_json}
+
+///|
+pub extend PointerInput with ToJson::{to_json}
+
+///|
+pub extend PointerInteraction with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend PointerInteraction with @json.FromJson::{from_json}
+
+///|
+pub extend PointerInteraction with ToJson::{to_json}
+
+///|
+pub extend PointerLocation with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PointerLocation with @json.FromJson::{from_json}
+
+///|
+pub extend PointerLocation with ToJson::{to_json}
+
+///|
+pub extend PointerMap with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PointerPress with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PointerPress with @json.FromJson::{from_json}
+
+///|
+pub extend PointerPress with Debug::{to_repr}
+
+///|
+pub extend PointerPress with Eq::{not_equal, equal}
+
+///|
+pub extend PointerPress with ToJson::{to_json}

@@ -30,7 +30,7 @@ pub struct SyncWorldPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SyncWorldPlugin::SyncWorldPlugin() -> SyncWorldPlugin {
-  SyncWorldPlugin::{  }
+  SyncWorldPlugin::{ }
 }
 
 ///|
@@ -49,7 +49,7 @@ pub struct SyncToRenderWorld {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SyncToRenderWorld::SyncToRenderWorld() -> SyncToRenderWorld {
-  SyncToRenderWorld::{  }
+  SyncToRenderWorld::{ }
 }
 
 ///|
@@ -98,7 +98,7 @@ pub struct TemporaryRenderEntity {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TemporaryRenderEntity::TemporaryRenderEntity() -> TemporaryRenderEntity {
-  TemporaryRenderEntity::{  }
+  TemporaryRenderEntity::{ }
 }
 
 ///|
@@ -123,7 +123,7 @@ pub struct PendingSyncEntity {
 
 ///|
 pub fn PendingSyncEntity::PendingSyncEntity() -> PendingSyncEntity {
-  { records: [] }
+  { records: [], }
 }
 
 ///|
@@ -332,4 +332,31 @@ pub fn sync_world(
   render_world : @ecs.World,
 ) -> (@ecs.World, @ecs.World) {
   entity_sync_system(main_world, render_world)
+}
+
+///|
+pub extend PendingSyncEntity with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderEntity with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SyncToRenderWorld with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SyncToRenderWorld with Default::{default}
+
+///|
+pub extend SyncWorldPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TemporaryRenderEntity with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

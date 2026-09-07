@@ -32,7 +32,7 @@ test "winit: runner excludes closing windows before releasing their surfaces" {
   let entity = world.spawn()
   let entry = @window.WindowHostEntry::new(entity, 17)
   debug_inspect(runner_host_entry_is_closing(world, entry), content="false")
-  try! (world.entity_mut(entity).insert_component(@window.ClosingWindow::{  })
+  try! (world.entity_mut(entity).insert_component(@window.ClosingWindow::{ })
   |> ignore)
   debug_inspect(runner_host_entry_is_closing(world, entry), content="true")
 }

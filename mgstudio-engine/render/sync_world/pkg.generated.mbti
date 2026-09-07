@@ -20,8 +20,14 @@ pub fn render_source_world(@ecs.World) -> @ecs.World
 pub struct MainEntity {
   entity : @core.Entity
 } derive(Eq, Hash, @debug.Debug)
+pub fn MainEntity::component() -> @ecs.ComponentKey[Self]
+pub fn MainEntity::equal(Self, Self) -> Bool
+pub fn MainEntity::hash(Self) -> Int
+pub fn MainEntity::hash_combine(Self, Hasher) -> Unit
 pub fn MainEntity::id(Self) -> @core.Entity
 pub fn MainEntity::new(@core.Entity) -> Self
+pub fn MainEntity::not_equal(Self, Self) -> Bool
+pub fn MainEntity::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for MainEntity
 
 // Type aliases

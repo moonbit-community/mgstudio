@@ -26,15 +26,15 @@ pub fn render_asset_diagnostic_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.Wor
 
 pub fn render_asset_diagnostic_plugin_with(@app.App[@ecs.World], RenderAssetDiagnosticPlugin) -> @app.App[@ecs.World]
 
-pub fn render_diagnostics_commit_current_frame_snapshot() -> Unit
+pub fn render_diagnostics_commit_current_frame_snapshot(@ecs.World) -> Unit
 
 pub fn render_diagnostics_module_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
-pub fn render_diagnostics_module_snapshot() -> @renderer.RenderDiagnosticsSnapshot
+pub fn render_diagnostics_module_snapshot(@ecs.World) -> @renderer.RenderDiagnosticsSnapshot
 
-pub fn render_diagnostics_reset_current_frame_counters() -> Unit
+pub fn render_diagnostics_reset_current_frame_counters(@ecs.World) -> Unit
 
-pub fn render_diagnostics_snapshot() -> @renderer.RenderDiagnosticsSnapshot
+pub fn render_diagnostics_snapshot(@ecs.World) -> @renderer.RenderDiagnosticsSnapshot
 
 pub fn tracy_gpu_context_backend() -> String
 
@@ -47,7 +47,13 @@ pub struct ErasedRenderAssetDiagnosticPlugin {
   suffix : String
 }
 pub fn ErasedRenderAssetDiagnosticPlugin::ErasedRenderAssetDiagnosticPlugin() -> Self
+pub fn ErasedRenderAssetDiagnosticPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ErasedRenderAssetDiagnosticPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ErasedRenderAssetDiagnosticPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ErasedRenderAssetDiagnosticPlugin::is_unique(Self) -> Bool
+pub fn ErasedRenderAssetDiagnosticPlugin::name(Self) -> String
 pub fn ErasedRenderAssetDiagnosticPlugin::new(String) -> Self
+pub fn ErasedRenderAssetDiagnosticPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ErasedRenderAssetDiagnosticPlugin
 
 pub struct ErasedRenderAssetDiagnosticState {
@@ -57,13 +63,20 @@ pub struct ErasedRenderAssetDiagnosticState {
   mut last_sample_us : Float
 }
 pub fn ErasedRenderAssetDiagnosticState::new(String) -> Self
+pub fn ErasedRenderAssetDiagnosticState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ErasedRenderAssetDiagnosticState
 
 pub struct MeshAllocatorDiagnosticPlugin {
   suffix : String
 }
 pub fn MeshAllocatorDiagnosticPlugin::MeshAllocatorDiagnosticPlugin() -> Self
+pub fn MeshAllocatorDiagnosticPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorDiagnosticPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorDiagnosticPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorDiagnosticPlugin::is_unique(Self) -> Bool
+pub fn MeshAllocatorDiagnosticPlugin::name(Self) -> String
 pub fn MeshAllocatorDiagnosticPlugin::new(String) -> Self
+pub fn MeshAllocatorDiagnosticPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MeshAllocatorDiagnosticPlugin
 
 pub struct MeshAllocatorDiagnosticState {
@@ -73,13 +86,20 @@ pub struct MeshAllocatorDiagnosticState {
   mut last_sample_us : Float
 }
 pub fn MeshAllocatorDiagnosticState::new(String) -> Self
+pub fn MeshAllocatorDiagnosticState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for MeshAllocatorDiagnosticState
 
 pub struct RenderAssetDiagnosticPlugin {
   suffix : String
 }
 pub fn RenderAssetDiagnosticPlugin::RenderAssetDiagnosticPlugin() -> Self
+pub fn RenderAssetDiagnosticPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderAssetDiagnosticPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderAssetDiagnosticPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn RenderAssetDiagnosticPlugin::is_unique(Self) -> Bool
+pub fn RenderAssetDiagnosticPlugin::name(Self) -> String
 pub fn RenderAssetDiagnosticPlugin::new(String) -> Self
+pub fn RenderAssetDiagnosticPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for RenderAssetDiagnosticPlugin
 
 pub struct RenderAssetDiagnosticState {
@@ -89,6 +109,7 @@ pub struct RenderAssetDiagnosticState {
   mut last_sample_us : Float
 }
 pub fn RenderAssetDiagnosticState::new(String) -> Self
+pub fn RenderAssetDiagnosticState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderAssetDiagnosticState
 
 pub struct RenderDiagnosticsModuleState {
@@ -97,6 +118,7 @@ pub struct RenderDiagnosticsModuleState {
   mut sample_count : Int
 }
 pub fn RenderDiagnosticsModuleState::RenderDiagnosticsModuleState() -> Self
+pub fn RenderDiagnosticsModuleState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderDiagnosticsModuleState
 
 pub struct TracyGpuContext {
@@ -113,4 +135,3 @@ pub fn TracyGpuContext::new(String, Bool) -> Self
 // Type aliases
 
 // Traits
-

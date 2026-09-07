@@ -381,6 +381,9 @@ pub struct MeshletBufferSliceRange {
   start : Int
   end_ : Int
 } derive(Eq, @debug.Debug)
+pub fn MeshletBufferSliceRange::equal(Self, Self) -> Bool
+pub fn MeshletBufferSliceRange::not_equal(Self, Self) -> Bool
+pub fn MeshletBufferSliceRange::to_repr(Self) -> @debug.Repr
 
 pub struct MeshletCompressedVertexData {
   vertex_positions : Array[Int]
@@ -401,6 +404,9 @@ pub struct MeshletDebugMaterial {
   dummy : Unit
 }
 pub fn MeshletDebugMaterial::MeshletDebugMaterial() -> Self
+pub fn MeshletDebugMaterial::asset_as_image(Self) -> @image.Image?
+pub fn MeshletDebugMaterial::asset_debug_name() -> String
+pub fn MeshletDebugMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub impl @asset.Asset for MeshletDebugMaterial
 
 pub struct MeshletInstanceUniform {
@@ -418,6 +424,9 @@ pub struct MeshletMaterialDrawCall {
   vertex_start : Int
   vertex_end : Int
 } derive(Eq, @debug.Debug)
+pub fn MeshletMaterialDrawCall::equal(Self, Self) -> Bool
+pub fn MeshletMaterialDrawCall::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialDrawCall::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletMaterialFragmentShaderKind {
   MeshletMaterial
@@ -472,6 +481,9 @@ pub struct MeshletMaterialShadePassCommand {
   vertex_start : Int
   vertex_end : Int
 } derive(Eq, @debug.Debug)
+pub fn MeshletMaterialShadePassCommand::equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassCommand::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassCommand::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletMaterialShadePassCommandKind {
   BeginRenderPass
@@ -480,6 +492,9 @@ pub(all) enum MeshletMaterialShadePassCommandKind {
   SetRenderPipeline
   Draw
 } derive(Eq, @debug.Debug)
+pub fn MeshletMaterialShadePassCommandKind::equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassCommandKind::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassCommandKind::to_repr(Self) -> @debug.Repr
 
 pub struct MeshletMaterialShadePassDescriptor {
   pass_variant : MeshletMaterialShadePassVariant
@@ -497,6 +512,9 @@ pub struct MeshletMaterialShadePassDescriptor {
   requires_material_depth : Bool
   requires_material_shade_bind_group : Bool
 } derive(Eq, @debug.Debug)
+pub fn MeshletMaterialShadePassDescriptor::equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassDescriptor::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassDescriptor::to_repr(Self) -> @debug.Repr
 
 pub struct MeshletMaterialShadePassPlan {
   descriptor : MeshletMaterialShadePassDescriptor
@@ -504,12 +522,18 @@ pub struct MeshletMaterialShadePassPlan {
   render_pass_enabled : Bool
 } derive(Eq, @debug.Debug)
 pub fn MeshletMaterialShadePassPlan::draw_count(Self) -> Int
+pub fn MeshletMaterialShadePassPlan::equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassPlan::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassPlan::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletMaterialShadePassVariant {
   MainOpaque
   Prepass
   DeferredGBufferPrepass
 } derive(Eq, @debug.Debug)
+pub fn MeshletMaterialShadePassVariant::equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassVariant::not_equal(Self, Self) -> Bool
+pub fn MeshletMaterialShadePassVariant::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletMaterialViewLayoutKind {
   MeshView
@@ -528,6 +552,9 @@ pub struct MeshletMesh {
   aabb : MeshletAabb
   bvh_depth : Int
 }
+pub fn MeshletMesh::asset_as_image(Self) -> @image.Image?
+pub fn MeshletMesh::asset_debug_name() -> String
+pub fn MeshletMesh::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn MeshletMesh::bvh_node_count(Self) -> Int
 pub fn MeshletMesh::from_mesh(@mesh.Mesh, vertex_position_quantization_factor? : Int) -> Self raise MeshToMeshletMeshConversionError
 pub fn MeshletMesh::from_parts(vertex_positions~ : Array[Int], vertex_normals~ : Array[Int], vertex_uvs~ : Array[MeshletVertexUv], indices~ : Array[Int], bvh~ : Array[BvhNode], meshlets~ : Array[Meshlet], meshlet_cull_data~ : Array[MeshletCullData], aabb? : MeshletAabb, bvh_depth? : Int) -> Self
@@ -550,6 +577,7 @@ pub impl @asset.Asset for MeshletMesh
 pub struct MeshletMesh3d {
   meshlet_mesh_id : Int
 }
+pub fn MeshletMesh3d::component() -> @ecs.ComponentKey[Self]
 pub fn MeshletMesh3d::id(Self) -> Int
 pub fn MeshletMesh3d::new(Int) -> Self
 pub impl @ecs.Component for MeshletMesh3d
@@ -669,8 +697,14 @@ pub struct MeshletPlugin {
   cluster_buffer_slots : Int
 }
 pub fn MeshletPlugin::MeshletPlugin() -> Self
+pub fn MeshletPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshletPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
 pub fn MeshletPlugin::cluster_buffer_slots(Self) -> Int
+pub fn MeshletPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshletPlugin::is_unique(Self) -> Bool
+pub fn MeshletPlugin::name(Self) -> String
 pub fn MeshletPlugin::new(Int) -> Self
+pub fn MeshletPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn MeshletPlugin::required_wgpu_features() -> UInt64
 pub impl @app.Plugin for MeshletPlugin
 
@@ -853,6 +887,7 @@ pub struct MeshletViewMaterialsDeferredGBufferPrepass {
 }
 pub fn MeshletViewMaterialsDeferredGBufferPrepass::MeshletViewMaterialsDeferredGBufferPrepass() -> Self
 pub fn MeshletViewMaterialsDeferredGBufferPrepass::clear(Self) -> Unit
+pub fn MeshletViewMaterialsDeferredGBufferPrepass::component() -> @ecs.ComponentKey[Self]
 pub fn MeshletViewMaterialsDeferredGBufferPrepass::len(Self) -> Int
 pub fn MeshletViewMaterialsDeferredGBufferPrepass::push(Self, MeshletViewMaterialEntry) -> Unit
 pub impl @ecs.Component for MeshletViewMaterialsDeferredGBufferPrepass
@@ -862,6 +897,7 @@ pub struct MeshletViewMaterialsMainOpaquePass {
 }
 pub fn MeshletViewMaterialsMainOpaquePass::MeshletViewMaterialsMainOpaquePass() -> Self
 pub fn MeshletViewMaterialsMainOpaquePass::clear(Self) -> Unit
+pub fn MeshletViewMaterialsMainOpaquePass::component() -> @ecs.ComponentKey[Self]
 pub fn MeshletViewMaterialsMainOpaquePass::len(Self) -> Int
 pub fn MeshletViewMaterialsMainOpaquePass::push(Self, MeshletViewMaterialEntry) -> Unit
 pub impl @ecs.Component for MeshletViewMaterialsMainOpaquePass
@@ -871,6 +907,7 @@ pub struct MeshletViewMaterialsPrepass {
 }
 pub fn MeshletViewMaterialsPrepass::MeshletViewMaterialsPrepass() -> Self
 pub fn MeshletViewMaterialsPrepass::clear(Self) -> Unit
+pub fn MeshletViewMaterialsPrepass::component() -> @ecs.ComponentKey[Self]
 pub fn MeshletViewMaterialsPrepass::len(Self) -> Int
 pub fn MeshletViewMaterialsPrepass::push(Self, MeshletViewMaterialEntry) -> Unit
 pub impl @ecs.Component for MeshletViewMaterialsPrepass
@@ -938,6 +975,9 @@ pub struct MeshletVisibilityBufferRasterExecutionEvent {
   label : String
   operation_label : String
 } derive(Eq, @debug.Debug)
+pub fn MeshletVisibilityBufferRasterExecutionEvent::equal(Self, Self) -> Bool
+pub fn MeshletVisibilityBufferRasterExecutionEvent::not_equal(Self, Self) -> Bool
+pub fn MeshletVisibilityBufferRasterExecutionEvent::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletVisibilityBufferRasterExecutionEventKind {
   PushDebugGroup
@@ -946,6 +986,9 @@ pub(all) enum MeshletVisibilityBufferRasterExecutionEventKind {
   EndDiagnosticSpan
   Operation
 } derive(Eq, @debug.Debug)
+pub fn MeshletVisibilityBufferRasterExecutionEventKind::equal(Self, Self) -> Bool
+pub fn MeshletVisibilityBufferRasterExecutionEventKind::not_equal(Self, Self) -> Bool
+pub fn MeshletVisibilityBufferRasterExecutionEventKind::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshletVisibilityBufferRasterOp {
   ClearRasterClusterPrevCounts
@@ -1040,6 +1083,9 @@ pub struct PersistentBufferSliceRange {
   start : Int
   end_ : Int
 } derive(Eq, @debug.Debug)
+pub fn PersistentBufferSliceRange::equal(Self, Self) -> Bool
+pub fn PersistentBufferSliceRange::not_equal(Self, Self) -> Bool
+pub fn PersistentBufferSliceRange::to_repr(Self) -> @debug.Repr
 
 pub struct PersistentGpuBuffer[T] {
   label : String

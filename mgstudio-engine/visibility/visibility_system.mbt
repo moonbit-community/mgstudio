@@ -141,7 +141,6 @@ pub fn visibility_propagate_system(world : @ecs.World) -> Unit {
   if world.get_resource(ecs_key_visibility_propagation_state) is None {
     visibility_propagate_full_scan(world)
     world.insert_resource(ecs_key_visibility_propagation_state, VisibilityPropagationState::{
-
     })
     return
   }

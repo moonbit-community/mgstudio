@@ -171,7 +171,7 @@ test "input gamepad: reconnection preserves settings component state" {
 
   debug_inspect(
     try! @ecs.World::update(world, entity, fn(settings : GamepadSettings) {
-      { ..settings, default_button_settings: button_settings }
+      { ..settings, default_button_settings: button_settings, }
     }),
     content="true",
   )
@@ -684,7 +684,7 @@ test "input gamepad: rumble requests saturate and stop clears backend output" {
     gamepad_rumble_request_message_key,
     Add(
       duration=@core.Duration::from_secs(5L),
-      intensity={ strong_motor: 0.6F, weak_motor: 0.25F },
+      intensity={ strong_motor: 0.6F, weak_motor: 0.25F, },
       gamepad=entity,
     ),
   )

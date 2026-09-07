@@ -50,7 +50,7 @@ impl @app.Resource for SimulatedPool with fn resource() {
 
 ///|
 fn SimulatedPool::SimulatedPool() -> SimulatedPool {
-  { worker_count: 8, queued_jobs: 0, busy: true, print_timer: 0.0F }
+  { worker_count: 8, queued_jobs: 0, busy: true, print_timer: 0.0F, }
 }
 
 ///|
@@ -110,7 +110,7 @@ fn setup(
             0.45F,
             (float_from_int(z) - half) * 2.1F,
           ),
-          WorkerCube::{ phase: float_from_int(i % 17) * 0.3F },
+          WorkerCube::{ phase: float_from_int(i % 17) * 0.3F, },
         ),
       ),
     )

@@ -22,7 +22,7 @@ pub struct DeferredPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DeferredPlugin::DeferredPlugin() -> DeferredPlugin {
-  DeferredPlugin::{  }
+  DeferredPlugin::{ }
 }
 
 ///|
@@ -79,7 +79,7 @@ pub struct DeferredPrepass {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DeferredPrepass::DeferredPrepass() -> DeferredPrepass {
-  DeferredPrepass::{  }
+  DeferredPrepass::{ }
 }
 
 ///|
@@ -91,3 +91,22 @@ pub let ecs_key_deferred_prepass : @ecs.ComponentKey[DeferredPrepass] = @ecs.reg
 pub impl @ecs.Component for DeferredPrepass with fn component() {
   ecs_key_deferred_prepass
 }
+
+///|
+pub extend DeferredPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend DeferredPrepass with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DeferredPrepass with @json.FromJson::{from_json}
+
+///|
+pub extend DeferredPrepass with ToJson::{to_json}

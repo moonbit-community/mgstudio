@@ -14,4 +14,3 @@ pub(all) enum CameraMode {
 // Type aliases
 
 // Traits
-

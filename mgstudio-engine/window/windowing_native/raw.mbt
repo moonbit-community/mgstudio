@@ -355,7 +355,7 @@ let windowing_native_runtime_state : WindowingNativeRuntimeState = {
   native_event_loop: None,
   event_loop_any_thread: false,
   event_loop_any_thread_applied: false,
-  native_pump_handler: NativePumpHandler::{  },
+  native_pump_handler: NativePumpHandler::{ },
   native_windows: [],
 }
 
@@ -515,7 +515,7 @@ fn push_drag_event(window : Int, kind : Int, text : Bytes) -> Unit {
   if windowing_native_runtime_state.drag_events.length() >= MAX_DRAG_EVENTS {
     return
   }
-  windowing_native_runtime_state.drag_events.push({ window, kind, text })
+  windowing_native_runtime_state.drag_events.push({ window, kind, text, })
 }
 
 ///|
@@ -568,7 +568,7 @@ fn push_pinch_gesture_event(window : Int, delta : Float) -> Unit {
     MAX_PINCH_GESTURE_EVENTS {
     return
   }
-  windowing_native_runtime_state.pinch_gesture_events.push({ window, delta })
+  windowing_native_runtime_state.pinch_gesture_events.push({ window, delta, })
 }
 
 ///|
@@ -577,7 +577,7 @@ fn push_rotation_gesture_event(window : Int, delta : Float) -> Unit {
     MAX_ROTATION_GESTURE_EVENTS {
     return
   }
-  windowing_native_runtime_state.rotation_gesture_events.push({ window, delta })
+  windowing_native_runtime_state.rotation_gesture_events.push({ window, delta, })
 }
 
 ///|
@@ -586,7 +586,7 @@ fn push_pan_gesture_event(window : Int, x : Float, y : Float) -> Unit {
     MAX_PAN_GESTURE_EVENTS {
     return
   }
-  windowing_native_runtime_state.pan_gesture_events.push({ window, x, y })
+  windowing_native_runtime_state.pan_gesture_events.push({ window, x, y, })
 }
 
 ///|
@@ -2474,3 +2474,9 @@ pub fn input_app_lifecycle_event_kind(index~ : Int) -> Int {
   }
   windowing_native_runtime_state.app_lifecycle_events[index]
 }
+
+///|
+pub extend RawWinitWindowEventData with Eq::{not_equal, equal}
+
+///|
+pub extend RawWinitWindowEventSnapshot with Eq::{not_equal, equal}

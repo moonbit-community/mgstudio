@@ -62,7 +62,7 @@ fn setup_scene(
   ignore(
     commands.spawn(
       (
-        Player::{  },
+        Player::{ },
         @mesh.Mesh2d::new(
           meshes.modify(fn(meshes) {
             meshes |> @mesh_primitives.add_mesh(@math.Circle::new(25.0F))

@@ -84,7 +84,7 @@ fn setup(
     )
   commands.spawn(
     (
-      ComputeMeshTarget::{  },
+      ComputeMeshTarget::{ },
       @mesh.Mesh3d::new(mesh_handle),
       @pbr.MeshMaterial3d::new(material).with_extension_fragment_shader_path(
         Some(SHADER_PATH),

@@ -27,7 +27,7 @@ priv struct SanityState {
 }
 
 ///|
-let state : Ref[SanityState] = Ref({ ball: None })
+let state : Ref[SanityState] = Ref({ ball: None, })
 
 ///|
 fn physics3d_sanity_setup(world : @ecs.World) -> Unit {

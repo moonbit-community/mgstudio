@@ -6,7 +6,6 @@ import {
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/math",
-  "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
   "moonbitlang/core/hashmap",
   "moonbitlang/core/json",
@@ -54,8 +53,6 @@ pub fn asset_create_dynamic_texture(@math.UVec2, Bool) -> Handle[@image.Image]
 pub fn asset_create_dynamic_texture_mip_chain_rgba8(Int, Int, Bytes, Bool) -> Array[Handle[@image.Image]]
 
 pub fn asset_create_dynamic_texture_with_mips(@math.UVec2, Int, Bool, usage_bits? : Int) -> Handle[@image.Image]
-
-pub fn asset_create_texture_mip_view(Handle[@image.Image], Int) -> Handle[@image.Image]
 
 pub fn asset_dispatch_load_failed_event(@ecs.World, UntypedAssetLoadFailedEvent) -> Unit
 
@@ -157,8 +154,6 @@ pub fn asset_update_event_messages(@ecs.World) -> Unit
 
 pub fn asset_update_loaded_folders(@ecs.World) -> Unit
 
-pub fn asset_update_texture_region(Handle[@image.Image], @math.URect, Int) -> Unit
-
 pub fn asset_update_texture_region_rgba8(Handle[@image.Image], @math.URect, Bytes) -> Unit
 
 pub fn asset_update_texture_region_rgba8_mip(Handle[@image.Image], @math.URect, Int, Bytes) -> Unit
@@ -193,33 +188,17 @@ pub fn host_asset_bytes_get_u32(blob_id~ : Int, index~ : Int) -> Int
 
 pub fn host_asset_bytes_len(Int) -> Int
 
-pub fn host_asset_copy_texture_to_texture(dst_texture_id~ : Int, dst_x~ : Int, dst_y~ : Int, src_texture_id~ : Int) -> Unit
-
-pub fn host_asset_create_dynamic_texture(width~ : Int, height~ : Int, nearest~ : Bool) -> Int
-
-pub fn host_asset_create_dynamic_texture_mipped(width~ : Int, height~ : Int, mip_level_count~ : Int, nearest~ : Bool, usage_bits? : Int) -> Int
-
-pub fn host_asset_create_texture_mip_view(texture_id~ : Int, mip_level~ : Int) -> Int
-
 pub fn host_asset_font_bytes_get(font_id~ : Int, index~ : Int) -> Int
 
 pub fn host_asset_font_bytes_get_u32(font_id~ : Int, index~ : Int) -> Int
 
 pub fn host_asset_font_bytes_len(Int) -> Int
 
-pub fn host_asset_is_texture_loaded(Int) -> Bool
-
 pub fn host_asset_load_bytes(path~ : String) -> Int
 
 pub fn host_asset_load_font(path~ : String) -> Int
 
-pub fn host_asset_load_texture(path~ : String, nearest~ : Bool, texture_descriptor_label? : String?) -> Int
-
-pub fn host_asset_load_texture_bytes(bytes~ : Bytes, nearest~ : Bool) -> Int
-
 pub fn host_asset_load_wgsl(path~ : String) -> Int
-
-pub fn host_asset_load_with_registered_loader(path~ : String, nearest~ : Bool) -> Int
 
 pub fn host_asset_loader_kind_for_path(path~ : String) -> Int
 
@@ -230,20 +209,6 @@ pub fn host_asset_remove_loader_extension(extension~ : String) -> Unit
 pub fn host_asset_save_bytes(path~ : String, bytes~ : Bytes) -> Unit
 
 pub fn host_asset_save_rgba8_png(width~ : Int, height~ : Int, pixels~ : Bytes, path~ : String) -> Unit
-
-pub fn host_asset_set_texture_sampler(texture_id~ : Int, address_mode_u~ : Int, address_mode_v~ : Int, address_mode_w~ : Int, mag_filter~ : Int, min_filter~ : Int, mipmap_filter~ : Int, lod_min_clamp~ : Float, lod_max_clamp~ : Float, compare~ : Int, anisotropy_clamp~ : Int, border_color~ : Int) -> Unit
-
-pub fn host_asset_supported_compressed_image_formats() -> Int
-
-pub fn host_asset_texture_height(Int) -> Int
-
-pub fn host_asset_texture_width(Int) -> Int
-
-pub fn host_asset_update_texture_region(texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, glyph_id~ : Int) -> Unit
-
-pub fn host_asset_update_texture_region_bytes(texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, bytes~ : Bytes) -> Unit
-
-pub fn host_asset_update_texture_region_mip_bytes(texture_id~ : Int, x~ : Int, y~ : Int, width~ : Int, height~ : Int, mip_level~ : Int, bytes~ : Bytes) -> Unit
 
 pub let image_asset_resource_keys : AssetResourceKeys[@image.Image]
 
@@ -270,8 +235,6 @@ pub fn[T : Asset] register_asset_processor_named(@app.App[@ecs.World], String, L
 pub fn[T] register_asset_resource_keys(String) -> AssetResourceKeys[T]
 
 pub fn register_asset_source(@app.App[@ecs.World], AssetSourceId, AssetSourceBuilder) -> @app.App[@ecs.World]
-
-pub fn register_asset_texture_backend(AssetTextureBackend) -> Unit
 
 pub fn register_embedded_asset_virtual_bytes(String, Bytes) -> Unit
 
@@ -318,19 +281,24 @@ pub fn[T] AssetEvent::is_loaded_with_dependencies(Self[T], Handle[T]) -> Bool
 pub fn[T] AssetEvent::is_modified(Self[T], Handle[T]) -> Bool
 pub fn[T] AssetEvent::is_removed(Self[T], Handle[T]) -> Bool
 pub fn[T] AssetEvent::is_unused(Self[T], Handle[T]) -> Bool
+pub fn[T : Asset] AssetEvent::message() -> @ecs.MessageKey[Self[T]]
 pub impl[T : Asset] @ecs.Message for AssetEvent[T]
 
 pub struct AssetId[_] {
   id : Int
 } derive(Eq, @debug.Debug)
+pub fn[_ : Eq] AssetId::equal(Self[_], Self[_]) -> Bool
 pub fn[T] AssetId::index(Self[T]) -> Int
 pub fn[T] AssetId::new(Int) -> Self[T]
+pub fn[_ : Eq] AssetId::not_equal(Self[_], Self[_]) -> Bool
+pub fn[_ : @debug.Debug] AssetId::to_repr(Self[_]) -> @debug.Repr
 
 pub struct AssetLoadFailedEvent[T] {
   id : AssetId[T]
   path : AssetPath
   error : String
 }
+pub fn[T : Asset] AssetLoadFailedEvent::message() -> @ecs.MessageKey[Self[T]]
 pub fn[T : Asset] AssetLoadFailedEvent::untyped(Self[T]) -> UntypedAssetLoadFailedEvent
 pub impl[T : Asset] @ecs.Message for AssetLoadFailedEvent[T]
 
@@ -352,6 +320,9 @@ pub(all) enum AssetMode {
   Unprocessed
   Processed
 } derive(Eq, @debug.Debug)
+pub fn AssetMode::equal(Self, Self) -> Bool
+pub fn AssetMode::not_equal(Self, Self) -> Bool
+pub fn AssetMode::to_repr(Self) -> @debug.Repr
 
 #alias(ParsedAssetPath)
 pub struct AssetPath {
@@ -359,8 +330,14 @@ pub struct AssetPath {
   path : String
   label : String?
 } derive(Eq, Hash, @debug.Debug)
+pub fn AssetPath::equal(Self, Self) -> Bool
 pub fn AssetPath::from_path(String) -> Self
+pub fn AssetPath::hash(Self) -> Int
+pub fn AssetPath::hash_combine(Self, Hasher) -> Unit
+pub fn AssetPath::into_asset_path(Self) -> Self
 pub fn AssetPath::is_unapproved(Self) -> Bool
+pub fn AssetPath::not_equal(Self, Self) -> Bool
+pub fn AssetPath::to_repr(Self) -> @debug.Repr
 pub fn AssetPath::with_label(Self, String?) -> Self
 pub fn AssetPath::with_source(Self, AssetSourceId) -> Self
 pub impl IntoAssetPath for AssetPath
@@ -373,7 +350,13 @@ pub(all) struct AssetPlugin {
   unapproved_path_mode : UnapprovedPathMode
 }
 pub fn AssetPlugin::AssetPlugin() -> Self
+pub fn AssetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AssetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AssetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AssetPlugin::is_unique(Self) -> Bool
+pub fn AssetPlugin::name(Self) -> String
 pub fn AssetPlugin::nearest() -> Self
+pub fn AssetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn AssetPlugin::with_default_sampler_nearest(Self, Bool) -> Self
 pub fn AssetPlugin::with_file_path(Self, String) -> Self
 pub fn AssetPlugin::with_mode(Self, AssetMode) -> Self
@@ -438,6 +421,7 @@ pub fn[T : Asset] AssetServer::dependency_load_state(Self, Handle[T]) -> Depende
 pub fn[P : IntoAssetPath] AssetServer::get_handle(Self, P) -> Handle[@image.Image]?
 pub fn[T : Asset] AssetServer::get_path(Self, Handle[T]) -> String?
 pub fn AssetServer::gltf_loader_settings_for_asset_path(Self, String) -> ImageLoaderSettings
+pub fn AssetServer::image_render_asset_usages(Self, Handle[@image.Image]) -> RenderAssetUsages
 pub fn[T : Asset] AssetServer::is_loaded_with_dependencies(Self, Handle[T]) -> Bool
 pub fn[T : Asset, P : IntoAssetPath] AssetServer::load(Self, P) -> Handle[T]
 pub fn[T : Asset, P : IntoAssetPath, G : AssetLoadGuard] AssetServer::load_acquire(Self, P, G) -> Handle[T]
@@ -449,11 +433,12 @@ pub fn[P : IntoAssetPath] AssetServer::load_image_direct(Self, P, Bytes) -> @ima
 pub fn[P : IntoAssetPath] AssetServer::load_nearest(Self, P) -> Handle[@image.Image]
 pub fn[T : Asset] AssetServer::load_state(Self, Handle[T]) -> LoadState
 pub fn AssetServer::load_texture_bytes(Self, Bytes, Bool, is_srgb? : Bool) -> Handle[@image.Image]
-pub fn AssetServer::load_with_registered_loader(Self, String, Bool) -> Int
 pub fn[T : Asset, P : IntoAssetPath] AssetServer::load_with_settings(Self, P, (ImageLoaderSettings) -> Unit) -> Handle[T]
 pub fn AssetServer::new() -> Self
 pub fn[T : Asset] AssetServer::recursive_dependency_load_state(Self, Handle[T]) -> RecursiveDependencyLoadState
 pub fn[P : IntoAssetPath] AssetServer::reload(Self, P) -> Unit
+pub fn AssetServer::resource() -> @ecs.ResourceKey[Self]
+pub fn AssetServer::set_image_render_asset_usages(Self, Handle[@image.Image], RenderAssetUsages) -> Unit
 pub fn AssetServer::set_typed_dependency_load_state(Self, String, Int, DependencyLoadState) -> Unit
 pub fn AssetServer::set_typed_failed_states(Self, String, Int, String) -> Unit
 pub fn AssetServer::set_typed_load_state(Self, String, Int, LoadState) -> Unit
@@ -474,40 +459,16 @@ pub(all) enum AssetSourceId {
   Default
   Named(String)
 } derive(Eq, Hash, @debug.Debug)
+pub fn AssetSourceId::equal(Self, Self) -> Bool
 pub fn AssetSourceId::from(String) -> Self
-
-pub(all) struct AssetTextureBackend {
-  create_render_target_with_formats_fn : (Int, Int, Bool, @wgpu_mbt.TextureFormat, @wgpu_mbt.TextureFormat?) -> Int
-  create_texture_empty_fn : (Int, Int, Int, Bool, Int) -> Int
-  create_texture_3d_with_format_fn : (Int, Int, Int, @wgpu_mbt.TextureFormat, Bytes, String?) -> Int
-  create_texture_stacked_2d_with_format_fn : (Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int, String?) -> Int
-  create_texture_cube_with_format_fn : (Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int, String?) -> Int
-  replace_texture_cube_with_format_fn : (Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int) -> Bool
-  write_texture_region_rgba8_fn : (Int, Int, Int, Int, Int, Bytes) -> Unit
-  write_texture_region_rgba8_mip_fn : (Int, Int, Int, Int, Int, Int, Bytes) -> Unit
-  create_texture_mip_view_fn : (Int, Int) -> Int
-  texture_width_fn : (Int) -> Int
-  texture_height_fn : (Int) -> Int
-  is_texture_loaded_fn : (Int) -> Bool
-  supported_compressed_image_formats_fn : () -> Int
-  copy_texture_to_texture_fn : (Int, Int, Int, Int) -> Unit
-  set_texture_sampler_fn : (Int, Int, Int, Int, Int, Int, Int, Float, Float, Int, Int, Int) -> Unit
-  capture_texture_rgba8_fn : (Int) -> AssetTextureCapture?
-}
-pub fn AssetTextureBackend::new(create_render_target_with_formats_fn~ : (Int, Int, Bool, @wgpu_mbt.TextureFormat, @wgpu_mbt.TextureFormat?) -> Int, create_texture_empty_fn~ : (Int, Int, Int, Bool, Int) -> Int, create_texture_3d_with_format_fn~ : (Int, Int, Int, @wgpu_mbt.TextureFormat, Bytes, String?) -> Int, create_texture_stacked_2d_with_format_fn~ : (Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int, String?) -> Int, create_texture_cube_with_format_fn~ : (Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int, String?) -> Int, replace_texture_cube_with_format_fn~ : (Int, Int, Int, @wgpu_mbt.TextureFormat, Array[Bytes], Bool, Int) -> Bool, write_texture_region_rgba8_fn~ : (Int, Int, Int, Int, Int, Bytes) -> Unit, write_texture_region_rgba8_mip_fn~ : (Int, Int, Int, Int, Int, Int, Bytes) -> Unit, create_texture_mip_view_fn~ : (Int, Int) -> Int, texture_width_fn~ : (Int) -> Int, texture_height_fn~ : (Int) -> Int, is_texture_loaded_fn~ : (Int) -> Bool, supported_compressed_image_formats_fn~ : () -> Int, copy_texture_to_texture_fn~ : (Int, Int, Int, Int) -> Unit, set_texture_sampler_fn~ : (Int, Int, Int, Int, Int, Int, Int, Float, Float, Int, Int, Int) -> Unit, capture_texture_rgba8_fn~ : (Int) -> AssetTextureCapture?) -> Self
-
-pub(all) struct AssetTextureCapture {
-  width : Int
-  height : Int
-  pixels : Bytes
-}
-pub fn AssetTextureCapture::height(Self) -> Int
-pub fn AssetTextureCapture::new(width~ : Int, height~ : Int, pixels~ : Bytes) -> Self
-pub fn AssetTextureCapture::pixels(Self) -> Bytes
-pub fn AssetTextureCapture::width(Self) -> Int
+pub fn AssetSourceId::hash(Self) -> Int
+pub fn AssetSourceId::hash_combine(Self, Hasher) -> Unit
+pub fn AssetSourceId::not_equal(Self, Self) -> Bool
+pub fn AssetSourceId::to_repr(Self) -> @debug.Repr
 
 pub struct Assets[T] {
   items : Array[T?]
+  revisions : Array[Int]
   mut alive : Int
   events : Array[AssetEvent[T]]
   dirty : Array[Int]
@@ -527,12 +488,26 @@ pub fn[T] Assets::new() -> Self[T]
 pub fn[T] Assets::push_event(Self[T], AssetEvent[T]) -> Unit
 pub fn[T] Assets::remove(Self[T], Handle[T]) -> T?
 pub fn[T] Assets::reserve_handle(Self[T]) -> Handle[T]
+pub fn[T : Asset] Assets::resource() -> @ecs.ResourceKey[Self[T]]
+pub fn[T] Assets::revision(Self[T], Handle[T]) -> Int
 pub fn[T : Asset] Assets::set(Self[T], Handle[T], T) -> Bool
 pub impl[T : Asset] @app.Resource for Assets[T]
 
 pub struct Blob {
 }
+pub fn Blob::asset_as_image(Self) -> @image.Image?
+pub fn Blob::asset_debug_name() -> String
+pub fn Blob::asset_resource_keys() -> AssetResourceKeys[Self]
 pub impl Asset for Blob
+
+pub struct CompressedImageFormats {
+  mask : Int
+}
+pub fn CompressedImageFormats::mask(Self) -> Int
+pub fn CompressedImageFormats::new(Int) -> Self
+pub fn CompressedImageFormats::none() -> Self
+pub fn CompressedImageFormats::resource() -> @ecs.ResourceKey[Self]
+pub impl @app.Resource for CompressedImageFormats
 
 pub(all) enum DependencyLoadState {
   NotLoaded
@@ -540,6 +515,9 @@ pub(all) enum DependencyLoadState {
   Loaded
   Failed(String)
 } derive(Eq, @debug.Debug)
+pub fn DependencyLoadState::equal(Self, Self) -> Bool
+pub fn DependencyLoadState::not_equal(Self, Self) -> Bool
+pub fn DependencyLoadState::to_repr(Self) -> @debug.Repr
 
 pub struct DynamicTextureAtlasBuilder {
   size : @math.UVec2
@@ -555,6 +533,9 @@ pub(all) enum DynamicTextureAtlasBuilderError {
 
 pub struct Font {
 }
+pub fn Font::asset_as_image(Self) -> @image.Image?
+pub fn Font::asset_debug_name() -> String
+pub fn Font::asset_resource_keys() -> AssetResourceKeys[Self]
 pub impl Asset for Font
 
 pub struct Handle[T] {
@@ -563,8 +544,10 @@ pub struct Handle[T] {
 }
 pub fn[T] Handle::asset_id(Self[T]) -> AssetId[T]
 pub fn[T] Handle::from_asset_id(AssetId[T]) -> Self[T]
+pub fn[T] Handle::from_json(Json, @json.JsonPath) -> Self[T] raise @json.JsonDecodeError
 pub fn[T] Handle::id(Self[T]) -> Int
 pub fn[T] Handle::new(Int) -> Self[T]
+pub fn[T] Handle::to_json(Self[T]) -> Json
 pub impl[T] ToJson for Handle[T]
 pub impl[T] @json.FromJson for Handle[T]
 
@@ -604,6 +587,9 @@ pub(all) enum LoadState {
   Loaded
   Failed(String)
 } derive(Eq, @debug.Debug)
+pub fn LoadState::equal(Self, Self) -> Bool
+pub fn LoadState::not_equal(Self, Self) -> Bool
+pub fn LoadState::to_repr(Self) -> @debug.Repr
 
 pub struct LoadTransformAndSave[T] {
   extensions : Array[String]
@@ -614,6 +600,9 @@ pub fn[T] LoadTransformAndSave::new(Array[String], (AssetServer, AssetPath, Byte
 pub struct LoadedFolder {
   handles : Array[Handle[@image.Image]]
 }
+pub fn LoadedFolder::asset_as_image(Self) -> @image.Image?
+pub fn LoadedFolder::asset_debug_name() -> String
+pub fn LoadedFolder::asset_resource_keys() -> AssetResourceKeys[Self]
 pub impl Asset for LoadedFolder
 
 type PendingAcquiredLoad
@@ -639,14 +628,20 @@ pub(all) enum RecursiveDependencyLoadState {
   Loaded
   Failed(String)
 } derive(Eq, @debug.Debug)
+pub fn RecursiveDependencyLoadState::equal(Self, Self) -> Bool
+pub fn RecursiveDependencyLoadState::not_equal(Self, Self) -> Bool
+pub fn RecursiveDependencyLoadState::to_repr(Self) -> @debug.Repr
 
 pub struct RenderAssetUsages {
   bits : Int
 } derive(Eq, @debug.Debug)
 pub fn RenderAssetUsages::all() -> Self
 pub fn RenderAssetUsages::contains(Self, Self) -> Bool
+pub fn RenderAssetUsages::equal(Self, Self) -> Bool
 pub fn RenderAssetUsages::main_world() -> Self
+pub fn RenderAssetUsages::not_equal(Self, Self) -> Bool
 pub fn RenderAssetUsages::render_world() -> Self
+pub fn RenderAssetUsages::to_repr(Self) -> @debug.Repr
 
 pub struct SavedAsset[T] {
   asset : T
@@ -670,11 +665,13 @@ pub struct TextureAtlas {
   index : Int
   // private fields
 }
+pub fn TextureAtlas::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn TextureAtlas::index(Self) -> Int
 pub fn TextureAtlas::layout(Self) -> Handle[TextureAtlasLayout]
 pub fn TextureAtlas::layout_asset(Self, Assets[TextureAtlasLayout]) -> TextureAtlasLayout?
 pub fn TextureAtlas::new(Handle[TextureAtlasLayout], Int) -> Self
 pub fn TextureAtlas::texture_rect(Self, Assets[TextureAtlasLayout]) -> @math.URect?
+pub fn TextureAtlas::to_json(Self) -> Json
 pub fn TextureAtlas::with_index(Self, Int) -> Self
 pub fn TextureAtlas::with_layout(Self, Handle[TextureAtlasLayout]) -> Self
 pub impl ToJson for TextureAtlas
@@ -701,6 +698,9 @@ pub struct TextureAtlasLayout {
   textures : Array[@math.URect]
 }
 pub fn TextureAtlasLayout::add_texture(Self, @math.URect) -> Int
+pub fn TextureAtlasLayout::asset_as_image(Self) -> @image.Image?
+pub fn TextureAtlasLayout::asset_debug_name() -> String
+pub fn TextureAtlasLayout::asset_resource_keys() -> AssetResourceKeys[Self]
 pub fn TextureAtlasLayout::from_grid(@math.UVec2, Int, Int, padding? : @math.UVec2, offset? : @math.UVec2) -> Self
 pub fn TextureAtlasLayout::is_empty(Self) -> Bool
 pub fn TextureAtlasLayout::len(Self) -> Int
@@ -720,6 +720,9 @@ pub(all) enum UnapprovedPathMode {
   Deny
   Forbid
 } derive(Eq, @debug.Debug)
+pub fn UnapprovedPathMode::equal(Self, Self) -> Bool
+pub fn UnapprovedPathMode::not_equal(Self, Self) -> Bool
+pub fn UnapprovedPathMode::to_repr(Self) -> @debug.Repr
 
 pub struct UntypedAssetLoadFailedEvent {
   type_name : String
@@ -727,6 +730,7 @@ pub struct UntypedAssetLoadFailedEvent {
   path : AssetPath
   error : String
 }
+pub fn UntypedAssetLoadFailedEvent::message() -> @ecs.MessageKey[Self]
 pub fn UntypedAssetLoadFailedEvent::new(String, Int, AssetPath, String) -> Self
 pub impl @ecs.Message for UntypedAssetLoadFailedEvent
 
@@ -734,6 +738,12 @@ pub(all) struct WebAssetPlugin {
   silence_startup_warning : Bool
 }
 pub fn WebAssetPlugin::WebAssetPlugin() -> Self
+pub fn WebAssetPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WebAssetPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WebAssetPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn WebAssetPlugin::is_unique(Self) -> Bool
+pub fn WebAssetPlugin::name(Self) -> String
+pub fn WebAssetPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn WebAssetPlugin::with_silence_startup_warning(Self, Bool) -> Self
 pub impl @app.Plugin for WebAssetPlugin
 

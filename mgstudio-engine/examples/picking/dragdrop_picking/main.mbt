@@ -61,7 +61,7 @@ struct DragState {
 
 ///|
 fn DragState::new(drop_area : @core.Entity) -> DragState {
-  { active: false, drop_hovered: false, drop_area, ghost: None }
+  { active: false, drop_hovered: false, drop_area, ghost: None, }
 }
 
 ///|
@@ -112,7 +112,7 @@ fn setup(commands : @app.Commands) -> Unit {
   )
   let drop_area = commands.spawn(
     (
-      DropArea::{  },
+      DropArea::{ },
       @ui.Button::Button(),
       dragdrop_node_style(300.0F, 150.0F, 500.0F, 500.0F),
       @ui.BackgroundColor::new(@color.Color::srgb(0.1F, 0.4F, 0.1F)),
@@ -130,7 +130,7 @@ fn setup(commands : @app.Commands) -> Unit {
 
   let button = commands.spawn(
     (
-      DraggableButton::{  },
+      DraggableButton::{ },
       @ui.Button::Button(),
       dragdrop_node_style(40.0F, 40.0F, 180.0F, 56.0F),
       @ui.BackgroundColor::new(@color.Color::srgb(1.0F, 0.0F, 0.0F)),
@@ -169,7 +169,7 @@ fn on_drag_start(
   }
   let ghost = commands.spawn(
     (
-      GhostPreview::{  },
+      GhostPreview::{ },
       dragdrop_node_style(
         pointer.position().x,
         pointer.position().y,

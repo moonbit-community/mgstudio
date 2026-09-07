@@ -44,9 +44,7 @@ fn[T : Asset] image_asset_sync_on_set(
   previous : T,
   value : T,
 ) -> Bool? {
-  guard image_asset_try_cast(previous) is Some(_) else {
-    return None
-  }
+  guard image_asset_try_cast(previous) is Some(_) else { return None }
   guard image_asset_try_cast(value) is Some(next_image) else {
     return Some(false)
   }

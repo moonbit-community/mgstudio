@@ -59,7 +59,7 @@ fn setup(
   commands.spawn(
     (
       @pbr.DirectionalLight::DirectionalLight(),
-      Rotate::{  },
+      Rotate::{ },
       @transform.Transform::from_xyz(1.0F, 1.0F, 1.0F).looking_at(
         @math.Vec3::zero(),
         @math.Vec3::new(0.0F, 1.0F, 0.0F),

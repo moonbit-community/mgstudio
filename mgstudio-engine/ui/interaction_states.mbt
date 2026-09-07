@@ -46,7 +46,7 @@ pub struct InteractionDisabled {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn InteractionDisabled::InteractionDisabled() -> InteractionDisabled {
-  InteractionDisabled::{  }
+  InteractionDisabled::{ }
 }
 
 ///|
@@ -55,7 +55,7 @@ pub struct Pressed {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Pressed::Pressed() -> Pressed {
-  Pressed::{  }
+  Pressed::{ }
 }
 
 ///|
@@ -64,7 +64,7 @@ pub struct Checkable {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Checkable::Checkable() -> Checkable {
-  Checkable::{  }
+  Checkable::{ }
 }
 
 ///|
@@ -73,7 +73,7 @@ pub struct Checked {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Checked::Checked() -> Checked {
-  Checked::{  }
+  Checked::{ }
 }
 
 ///|
@@ -147,3 +147,33 @@ pub fn on_remove_checked(
     accessibility.set_toggled(False)
   })
 }
+
+///|
+pub extend Checkable with @json.FromJson::{from_json}
+
+///|
+pub extend Checkable with ToJson::{to_json}
+
+///|
+pub extend Checked with @json.FromJson::{from_json}
+
+///|
+pub extend Checked with ToJson::{to_json}
+
+///|
+pub extend InteractionDisabled with @json.FromJson::{from_json}
+
+///|
+pub extend InteractionDisabled with ToJson::{to_json}
+
+///|
+pub extend Pressed with @json.FromJson::{from_json}
+
+///|
+pub extend Pressed with ToJson::{to_json}
+
+///|
+pub extend RelativeCursorPosition with @json.FromJson::{from_json}
+
+///|
+pub extend RelativeCursorPosition with ToJson::{to_json}

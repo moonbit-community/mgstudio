@@ -18,7 +18,7 @@ pub struct ShaderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ShaderPlugin::ShaderPlugin() -> ShaderPlugin {
-  ShaderPlugin::{  }
+  ShaderPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for ShaderPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for ShaderPlugin with fn build(_self, app) {
   shader_plugin(app)
+}
+
+///|
+pub extend ShaderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

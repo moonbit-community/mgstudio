@@ -59,7 +59,7 @@ pub struct Fxaa {
 
 ///|
 pub fn Fxaa::Fxaa() -> Fxaa {
-  { enabled: true, edge_threshold: High, edge_threshold_min: High }
+  { enabled: true, edge_threshold: High, edge_threshold_min: High, }
 }
 
 ///|
@@ -73,7 +73,7 @@ pub fn Fxaa::new_with_sensitivity(
   edge_threshold : FxaaSensitivity,
   edge_threshold_min : FxaaSensitivity,
 ) -> Fxaa {
-  { enabled, edge_threshold, edge_threshold_min }
+  { enabled, edge_threshold, edge_threshold_min, }
 }
 
 ///|
@@ -102,7 +102,7 @@ pub fn Fxaa::with_sensitivity(
   self : Fxaa,
   sensitivity : FxaaSensitivity,
 ) -> Fxaa {
-  { ..self, edge_threshold: sensitivity, edge_threshold_min: sensitivity }
+  { ..self, edge_threshold: sensitivity, edge_threshold_min: sensitivity, }
 }
 
 ///|
@@ -171,7 +171,7 @@ pub fn CustomPostProcess3d::with_uniform(
   uniform_z : Float,
   uniform_w : Float,
 ) -> CustomPostProcess3d {
-  { ..self, uniform_x, uniform_y, uniform_z, uniform_w }
+  { ..self, uniform_x, uniform_y, uniform_z, uniform_w, }
 }
 
 ///|
@@ -179,7 +179,7 @@ pub fn CustomPostProcess3d::with_intensity(
   self : CustomPostProcess3d,
   intensity : Float,
 ) -> CustomPostProcess3d {
-  { ..self, uniform_x: intensity }
+  { ..self, uniform_x: intensity, }
 }
 
 ///|
@@ -190,7 +190,7 @@ pub struct TemporalAntiAliasing {
 
 ///|
 pub fn TemporalAntiAliasing::TemporalAntiAliasing() -> TemporalAntiAliasing {
-  { reset: true }
+  { reset: true, }
 }
 
 ///|
@@ -221,7 +221,7 @@ pub struct MipBias {
 
 ///|
 pub fn MipBias::MipBias() -> MipBias {
-  { bias: -1.0F }
+  { bias: -1.0F, }
 }
 
 ///|
@@ -502,7 +502,7 @@ pub fn ScreenSpaceReflections::with_edge_fadeout(
   end_ : Float,
 ) -> ScreenSpaceReflections {
   let (safe_start, safe_end) = screen_space_reflections_safe_range(start, end_)
-  { ..self, edge_fadeout_start: safe_start, edge_fadeout_end: safe_end }
+  { ..self, edge_fadeout_start: safe_start, edge_fadeout_end: safe_end, }
 }
 
 ///|
@@ -510,7 +510,7 @@ pub fn ScreenSpaceReflections::with_thickness(
   self : ScreenSpaceReflections,
   thickness : Float,
 ) -> ScreenSpaceReflections {
-  { ..self, thickness: screen_space_reflections_safe_thickness(thickness) }
+  { ..self, thickness: screen_space_reflections_safe_thickness(thickness), }
 }
 
 ///|
@@ -657,3 +657,127 @@ pub impl @ecs.Component for ScreenSpaceReflections with fn component() {
 pub impl @ecs.Component for ScreenSpaceAmbientOcclusion with fn component() {
   ecs_key_screen_space_ambient_occlusion
 }
+
+///|
+pub extend CustomPostProcess3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CustomPostProcess3d with @json.FromJson::{from_json}
+
+///|
+pub extend CustomPostProcess3d with ToJson::{to_json}
+
+///|
+pub extend DebandDither with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DebandDither with @json.FromJson::{from_json}
+
+///|
+pub extend DebandDither with Debug::{to_repr}
+
+///|
+pub extend DebandDither with Eq::{not_equal, equal}
+
+///|
+pub extend DebandDither with ToJson::{to_json}
+
+///|
+pub extend Fxaa with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Fxaa with @json.FromJson::{from_json}
+
+///|
+pub extend Fxaa with ToJson::{to_json}
+
+///|
+pub extend FxaaSensitivity with @json.FromJson::{from_json}
+
+///|
+pub extend FxaaSensitivity with Debug::{to_repr}
+
+///|
+pub extend FxaaSensitivity with Eq::{not_equal, equal}
+
+///|
+pub extend FxaaSensitivity with ToJson::{to_json}
+
+///|
+pub extend MipBias with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MipBias with @json.FromJson::{from_json}
+
+///|
+pub extend MipBias with Eq::{not_equal, equal}
+
+///|
+pub extend MipBias with ToJson::{to_json}
+
+///|
+pub extend ScreenSpaceAmbientOcclusion with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ScreenSpaceAmbientOcclusion with @json.FromJson::{from_json}
+
+///|
+pub extend ScreenSpaceAmbientOcclusion with ToJson::{to_json}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionQualityLevel with @json.FromJson::{
+  from_json,
+}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionQualityLevel with Debug::{to_repr}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionQualityLevel with Eq::{not_equal, equal}
+
+///|
+pub extend ScreenSpaceAmbientOcclusionQualityLevel with ToJson::{to_json}
+
+///|
+pub extend ScreenSpaceReflections with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ScreenSpaceReflections with @json.FromJson::{from_json}
+
+///|
+pub extend ScreenSpaceReflections with ToJson::{to_json}
+
+///|
+pub extend TemporalAntiAliasing with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TemporalAntiAliasing with @json.FromJson::{from_json}
+
+///|
+pub extend TemporalAntiAliasing with ToJson::{to_json}
+
+///|
+pub extend Tonemapping with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Tonemapping with @json.FromJson::{from_json}
+
+///|
+pub extend Tonemapping with Debug::{to_repr}
+
+///|
+pub extend Tonemapping with Eq::{not_equal, equal}
+
+///|
+pub extend Tonemapping with Hash::{hash, hash_combine}
+
+///|
+pub extend Tonemapping with ToJson::{to_json}

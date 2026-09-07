@@ -82,7 +82,7 @@ pub impl @ecs.TriggerEvent for TestTypedAnimationEvent with fn set_observer_enti
   self,
   entity,
 ) {
-  { observer_entity: Some(entity), value: self.value }
+  { observer_entity: Some(entity), value: self.value, }
 }
 
 ///|
@@ -127,7 +127,7 @@ fn observe_typed_animation_event(
     Some(entity) => entity.id
     None => -1
   }
-  writer.write({ entity_id, value: event.event().value })
+  writer.write({ entity_id, value: event.event().value, })
 }
 
 ///|

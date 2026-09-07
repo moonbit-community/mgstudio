@@ -298,7 +298,7 @@ fn initial_ball_velocity() -> Velocity {
     INITIAL_BALL_DIRECTION_X,
     INITIAL_BALL_DIRECTION_Y,
   ).normalize()
-  { value: direction.mul_scalar(BALL_SPEED) }
+  { value: direction.mul_scalar(BALL_SPEED), }
 }
 
 ///|
@@ -331,12 +331,12 @@ fn wall_bundle(
   let position = wall_location_position(location)
   let size = wall_location_size(location)
   (
-    Wall::{  },
+    Wall::{ },
     @sprite.Sprite::from_color(wall_color, @math.Vec2::new(1.0F, 1.0F)),
     @transform.Transform::from_xyz(position.x, position.y, 0.0F).with_scale(
       @math.Vec3::new(size.x, size.y, 1.0F),
     ),
-    Collider::{  },
+    Collider::{ },
   )
 }
 
@@ -384,8 +384,8 @@ fn setup(
         @transform.Transform::from_xyz(0.0F, paddle_y, 0.0F).with_scale(
           @math.Vec3::new(PADDLE_SIZE_X, PADDLE_SIZE_Y, 1.0F),
         ),
-        Paddle::{  },
-        Collider::{  },
+        Paddle::{ },
+        Collider::{ },
       ),
     ),
   )
@@ -406,7 +406,7 @@ fn setup(
         @transform.Transform::from_translation(ball_starting_position()).with_scale(
           @math.Vec3::new(BALL_DIAMETER, BALL_DIAMETER, 1.0F),
         ),
-        Ball::{  },
+        Ball::{ },
         initial_ball_velocity(),
       ),
     ),
@@ -417,7 +417,7 @@ fn setup(
       @text.Text::new("Score: "),
       @text.TextFont::TextFont().with_font_size(SCOREBOARD_FONT_SIZE),
       @text.TextColor::new(text_color),
-      ScoreboardUi::{  },
+      ScoreboardUi::{ },
       @ui.Node::Node()
       .with_position_type(Absolute)
       .with_top(Px(SCOREBOARD_TEXT_PADDING))
@@ -475,8 +475,8 @@ fn setup(
               brick_position.y,
               0.0F,
             ).with_scale(@math.Vec3::new(BRICK_SIZE_X, BRICK_SIZE_Y, 1.0F)),
-            Brick::{  },
-            Collider::{  },
+            Brick::{ },
+            Collider::{ },
           ),
         ),
       )
@@ -576,7 +576,7 @@ fn check_for_collisions(
     )
     guard collision is Some(collision) else { return }
 
-    commands.trigger(BallCollided::{  })
+    commands.trigger(BallCollided::{ })
     if is_brick.present() {
       commands.entity(collider_entity).despawn()
       ignore(
@@ -658,7 +658,7 @@ fn main {
   )
   @app.App::new(@ecs.World::new())
   .insert_resource(@winit.WinitSettings::continuous())
-  .insert_resource(Score::{ value: 0 })
+  .insert_resource(Score::{ value: 0, })
   .insert_resource(@camera_clear_color.ClearColor::new(background_color))
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
   .add_plugins(

@@ -68,7 +68,7 @@ pub fn ViewFrustum::from_clip_from_world_custom_far(
 
 ///|
 pub fn ViewFrustum::new(half_spaces : Array[HalfSpace]) -> ViewFrustum {
-  { inner: @camera_primitives.ViewFrustum::new(half_spaces) }
+  { inner: @camera_primitives.ViewFrustum::new(half_spaces), }
 }
 
 ///|
@@ -575,3 +575,26 @@ pub impl @ecs.Component for ProjectionRuntime3d with fn component() {
 
 ///|
 pub let ecs_key_frustum : @ecs.ComponentKey[Frustum] = @camera_primitives.ecs_key_frustum
+
+///|
+pub extend OrthographicProjection3d with CameraProjection3d::{compute_frustum}
+
+///|
+pub extend PerspectiveProjection3d with CameraProjection3d::{compute_frustum}
+
+///|
+pub extend Projection with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ProjectionRuntime3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ViewFrustum with @json.FromJson::{from_json}
+
+///|
+pub extend ViewFrustum with Eq::{not_equal, equal}
+
+///|
+pub extend ViewFrustum with ToJson::{to_json}

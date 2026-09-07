@@ -113,7 +113,7 @@ fn Render3dPrepassViewPhase::add(
     },
     slabs: item.slabs,
   }
-  let bin_key = Render3dPrepassBinKey::{ asset_id: item.mesh_asset_id }
+  let bin_key = Render3dPrepassBinKey::{ asset_id: item.mesh_asset_id, }
   self.phase.add(
     batch_set_key,
     bin_key,
@@ -260,7 +260,7 @@ priv struct Render3dPrepassPhases {
 
 ///|
 fn Render3dPrepassPhases::Render3dPrepassPhases() -> Render3dPrepassPhases {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -452,7 +452,7 @@ priv struct Render3dOpaquePrepassPhases {
 
 ///|
 fn Render3dOpaquePrepassPhases::Render3dOpaquePrepassPhases() -> Render3dOpaquePrepassPhases {
-  { phases: Render3dPrepassPhases() }
+  { phases: Render3dPrepassPhases(), }
 }
 
 ///|
@@ -474,7 +474,7 @@ priv struct Render3dAlphaMaskPrepassPhases {
 
 ///|
 fn Render3dAlphaMaskPrepassPhases::Render3dAlphaMaskPrepassPhases() -> Render3dAlphaMaskPrepassPhases {
-  { phases: Render3dPrepassPhases() }
+  { phases: Render3dPrepassPhases(), }
 }
 
 ///|
@@ -496,7 +496,7 @@ priv struct Render3dOpaqueDeferredPhases {
 
 ///|
 fn Render3dOpaqueDeferredPhases::Render3dOpaqueDeferredPhases() -> Render3dOpaqueDeferredPhases {
-  { phases: Render3dPrepassPhases() }
+  { phases: Render3dPrepassPhases(), }
 }
 
 ///|
@@ -518,7 +518,7 @@ priv struct Render3dAlphaMaskDeferredPhases {
 
 ///|
 fn Render3dAlphaMaskDeferredPhases::Render3dAlphaMaskDeferredPhases() -> Render3dAlphaMaskDeferredPhases {
-  { phases: Render3dPrepassPhases() }
+  { phases: Render3dPrepassPhases(), }
 }
 
 ///|

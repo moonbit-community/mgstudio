@@ -234,7 +234,7 @@ test "input: keyboard focus-loss helper emits KeyboardFocusLost and WindowEvent"
   try! (world.entity_mut(window_entity).insert_component(window) |> ignore)
   try! (world
   .entity_mut(window_entity)
-  .insert_component(@window.PrimaryWindow::{  })
+  .insert_component(@window.PrimaryWindow::{ })
   |> ignore)
 
   let app = input_plugin(@time.time_plugin(@app.App::new(world)))
@@ -548,3 +548,9 @@ test "input: touch moved events keep previous_position at frame boundary snapsho
   debug_inspect(removed.unwrap().previous_position.x, content="3")
   debug_inspect(removed.unwrap().position.x, content="9")
 }
+
+///|
+pub extend TestButton with ButtonInputButton::{button_id}
+
+///|
+pub extend TestButton with ButtonInputSnapshotProvider::{read_button_input}

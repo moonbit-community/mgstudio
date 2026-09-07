@@ -23,7 +23,7 @@ pub struct AssetSourcePath {
 
 ///|
 pub fn AssetSourcePath::new(path : String) -> AssetSourcePath {
-  { source_name: None, path }
+  { source_name: None, path, }
 }
 
 ///|

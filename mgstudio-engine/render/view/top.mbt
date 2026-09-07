@@ -24,7 +24,7 @@ pub struct ViewPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ViewPlugin::ViewPlugin() -> ViewPlugin {
-  ViewPlugin::{  }
+  ViewPlugin::{ }
 }
 
 ///|
@@ -97,7 +97,7 @@ pub struct RenderShadowLodOrigin {
 
 ///|
 pub fn RenderShadowLodOrigin::RenderShadowLodOrigin() -> RenderShadowLodOrigin {
-  { origin: @math.Vec3::zero() }
+  { origin: @math.Vec3::zero(), }
 }
 
 ///|
@@ -145,7 +145,7 @@ pub fn ViewUniformMat3::from_cols(
   y_axis : @math.Vec3,
   z_axis : @math.Vec3,
 ) -> ViewUniformMat3 {
-  { x_axis, y_axis, z_axis }
+  { x_axis, y_axis, z_axis, }
 }
 
 ///|
@@ -415,7 +415,7 @@ fn view_uniform_aligned_size(size : Int, alignment : Int) -> Int {
   if alignment <= 1 {
     return size
   }
-  ((size + alignment - 1) / alignment) * alignment
+  (size + alignment - 1) / alignment * alignment
 }
 
 ///|
@@ -551,7 +551,7 @@ pub struct ViewTargetAttachments {
 
 ///|
 pub fn ViewTargetAttachments::ViewTargetAttachments() -> ViewTargetAttachments {
-  { attachments: HashMap([]) }
+  { attachments: HashMap([]), }
 }
 
 ///|
@@ -658,7 +658,7 @@ pub struct NoIndirectDrawing {} derive(ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoIndirectDrawing::NoIndirectDrawing() -> NoIndirectDrawing {
-  NoIndirectDrawing::{  }
+  NoIndirectDrawing::{ }
 }
 
 ///|
@@ -906,7 +906,10 @@ pub fn prepare_view_uniforms(
           let entity = view.0
           let extracted_view = view.1
           offsets.push(
-            (entity, uniforms.push(ViewUniform::from_extracted_view(extracted_view))),
+            (
+              entity,
+              uniforms.push(ViewUniform::from_extracted_view(extracted_view)),
+            ),
           )
         }
         uniforms.write_buffer(device, queue)
@@ -1122,3 +1125,65 @@ pub fn view_visibility_range_always_visible() -> @visibility.VisibilityRange {
 pub fn view_visibility_range_invisible() -> @visibility.VisibilityRange {
   @visibility.VisibilityRange::invisible()
 }
+
+///|
+pub extend ExtractedView with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Msaa with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Msaa with @json.FromJson::{from_json}
+
+///|
+pub extend Msaa with Debug::{to_repr}
+
+///|
+pub extend Msaa with Eq::{not_equal, equal}
+
+///|
+pub extend Msaa with ToJson::{to_json}
+
+///|
+pub extend NoIndirectDrawing with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend NoIndirectDrawing with @json.FromJson::{from_json}
+
+///|
+pub extend NoIndirectDrawing with ToJson::{to_json}
+
+///|
+pub extend RenderShadowLodOrigin with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RetainedViewEntity with Debug::{to_repr}
+
+///|
+pub extend RetainedViewEntity with Eq::{not_equal, equal}
+
+///|
+pub extend RetainedViewEntity with Hash::{hash, hash_combine}
+
+///|
+pub extend ViewPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ViewTargetAttachments with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ViewUniformOffset with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ViewUniforms with @Milky2018/mgstudio/app.Resource::{resource}

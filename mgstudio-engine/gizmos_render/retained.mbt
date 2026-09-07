@@ -446,7 +446,7 @@ pub fn LineGizmoPhasePipelineKey::new(
   line_style : @gizmos.GizmoLineStyle,
   line_joints : @gizmos.GizmoLineJoint,
 ) -> LineGizmoPhasePipelineKey {
-  { dimension, kind, perspective, line_style, line_joints }
+  { dimension, kind, perspective, line_style, line_joints, }
 }
 
 ///|
@@ -554,7 +554,7 @@ pub struct LineGizmoPhaseItems {
 
 ///|
 pub fn LineGizmoPhaseItems::LineGizmoPhaseItems() -> LineGizmoPhaseItems {
-  { items: [] }
+  { items: [], }
 }
 
 ///|
@@ -607,7 +607,7 @@ pub fn LineGizmoEntities::new(
   line_strip_gizmo_renderer : @render.MainEntity,
   line_joint_gizmo_renderer : @render.MainEntity,
 ) -> LineGizmoEntities {
-  { line_gizmo_renderer, line_strip_gizmo_renderer, line_joint_gizmo_renderer }
+  { line_gizmo_renderer, line_strip_gizmo_renderer, line_joint_gizmo_renderer, }
 }
 
 ///|
@@ -1253,7 +1253,7 @@ fn line_gizmo_pipeline_id(
     base
   }
   let id = cache.queue_render_pipeline(descriptor)
-  owner.specialized_pipelines.push({ key, id })
+  owner.specialized_pipelines.push({ key, id, })
   Some(id)
 }
 
@@ -1568,3 +1568,35 @@ pub fn extract_line_gizmos(render_world : @ecs.World) -> Unit {
     )
   }
 }
+
+///|
+pub extend GpuLineGizmo with @Milky2018/mgstudio/render.RenderAssetResource::{
+  render_asset_resource_debug_name,
+  render_asset_resource_keys,
+}
+
+///|
+pub extend LineGizmoDrawFunctions with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend LineGizmoEntities with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LineGizmoPhaseItems with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LineGizmoPhaseKind with Debug::{to_repr}
+
+///|
+pub extend LineGizmoPhaseKind with Eq::{not_equal, equal}
+
+///|
+pub extend LineGizmoRenderDimension with Debug::{to_repr}
+
+///|
+pub extend LineGizmoRenderDimension with Eq::{not_equal, equal}
+
+///|
+pub extend LineGizmoUniform with @Milky2018/mgstudio/ecs.Component::{component}

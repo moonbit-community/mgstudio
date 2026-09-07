@@ -115,7 +115,7 @@ pub fn RenderResources::new(
   render_adapter : @renderer.RenderAdapter,
   instance : @renderer.RenderInstance,
 ) -> RenderResources {
-  { backend: None, device, queue, adapter_info, render_adapter, instance }
+  { backend: None, device, queue, adapter_info, render_adapter, instance, }
 }
 
 ///|
@@ -217,7 +217,7 @@ fn insert_future_render_resources(
   render_creation : RenderCreation,
   main_world : @ecs.World,
 ) -> Bool {
-  let future_resources : FutureRenderResources = { resources: None }
+  let future_resources : FutureRenderResources = { resources: None, }
   if render_creation.create_render(future_resources) {
     main_world.insert_resource(
       future_render_resources_resource_key, future_resources,
@@ -291,7 +291,7 @@ fn RenderResourceOwnership::new(
   render_adapter : @renderer.RenderAdapter,
   instance : @renderer.RenderInstance?,
 ) -> RenderResourceOwnership {
-  { device, queue, render_adapter, instance, released: false }
+  { device, queue, render_adapter, instance, released: false, }
 }
 
 ///|
@@ -716,3 +716,21 @@ fn RenderCreation::create_render(
 pub fn RenderCreation::default() -> RenderCreation {
   Automatic(WgpuSettings())
 }
+
+///|
+pub extend CurrentView with Debug::{to_repr}
+
+///|
+pub extend CurrentView with Eq::{not_equal, equal}
+
+///|
+pub extend WgpuSettings with Debug::{to_repr}
+
+///|
+pub extend WgpuSettings with Eq::{not_equal, equal}
+
+///|
+pub extend WgpuSettingsPriority with Debug::{to_repr}
+
+///|
+pub extend WgpuSettingsPriority with Eq::{not_equal, equal}

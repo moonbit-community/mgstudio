@@ -61,7 +61,10 @@ fn setup(
     .load(@gltf.GltfAssetLabel::Animation(0).from_asset(MORPH_SCENE_ASSET)),
   )
   let graph_handle = @animation.animation_graph_add(graph)
-  commands.insert_resource(MorphAssetState::{ primitive_handle, printed: false })
+  commands.insert_resource(MorphAssetState::{
+    primitive_handle,
+    printed: false,
+  })
   ignore(
     commands.spawn(
       @pbr.Camera3dBundle::new(
@@ -86,7 +89,7 @@ fn setup(
   )
   let root = commands.spawn(
     (
-      AnimationToPlay::{ graph_handle, index },
+      AnimationToPlay::{ graph_handle, index, },
       @scene.SceneRoot::new(
         asset_server
         .get()

@@ -18,7 +18,7 @@ pub struct Rapier3dDebugRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn Rapier3dDebugRenderPlugin::Rapier3dDebugRenderPlugin() -> Rapier3dDebugRenderPlugin {
-  Rapier3dDebugRenderPlugin::{  }
+  Rapier3dDebugRenderPlugin::{ }
 }
 
 ///|
@@ -208,4 +208,14 @@ pub fn rapier3d_spawn_ground(
     @color.Color::new(0.70F, 0.72F, 0.76F, 1.0F),
     Some(@physics3d.RigidBody3d::fixed()),
   )
+}
+
+///|
+pub extend Rapier3dDebugRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

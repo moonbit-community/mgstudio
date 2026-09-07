@@ -322,9 +322,7 @@ priv struct AssetRuntimeState {
 }
 
 ///|
-let asset_runtime_state : AssetRuntimeState = {
-  world_override: None,
-}
+let asset_runtime_state : AssetRuntimeState = { world_override: None, }
 
 ///|
 fn asset_current_world() -> @ecs.World? {
@@ -1135,9 +1133,7 @@ fn AssetServer::load_image_with_settings(
         )
       None => None
     }
-    guard decoded_image is Some(decoded_image) else {
-      return Handle::new(0)
-    }
+    guard decoded_image is Some(decoded_image) else { return Handle::new(0) }
     let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
     let handle = images_ref.modify(fn(images) { images.reserve_handle() })
     self.record_path(canonical_path)
@@ -1150,10 +1146,7 @@ fn AssetServer::load_image_with_settings(
     }
     self.set_image_array_layout(handle, settings.array_layout)
     self.set_image_is_srgb(handle, settings.is_srgb)
-    self.set_image_usage_bits(
-      handle,
-      image_asset_usage_bits(decoded_image),
-    )
+    self.set_image_usage_bits(handle, image_asset_usage_bits(decoded_image))
     self.set_image_render_asset_usages(handle, settings.asset_usage)
     self.set_pending_image_asset(handle, decoded_image)
     handle
@@ -1504,27 +1497,23 @@ pub fn AssetServer::load_texture_bytes(
   nearest : Bool,
   is_srgb? : Bool = true,
 ) -> Handle[Image] {
-  guard image_from_loaded_texture_bytes(
-    "",
-    bytes,
-    is_srgb,
-    Guess,
-    None,
-  ) is Some(decoded_image) else {
+  guard image_from_loaded_texture_bytes("", bytes, is_srgb, Guess, None)
+    is Some(decoded_image) else {
     return Handle::new(0)
   }
   let image = decoded_image.with_sampler(
-    if nearest { ImageSampler::nearest() } else { ImageSampler::linear() },
+    if nearest {
+      ImageSampler::nearest()
+    } else {
+      ImageSampler::linear()
+    },
   )
   let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
   let handle = images_ref.modify(fn(images) { images.reserve_handle() })
   self.set_typed_loading_states(asset_image_assets_type_name(), handle.id())
   self.pending_image_loads.set(handle.id(), true)
   self.track_image_handle(handle)
-  self.set_image_usage_bits(
-    handle,
-    image_asset_usage_bits(image),
-  )
+  self.set_image_usage_bits(handle, image_asset_usage_bits(image))
   self.set_image_render_asset_usages(handle, RenderAssetUsages::all())
   self.set_image_is_srgb(handle, is_srgb)
   self.set_pending_image_asset(handle, image)
@@ -1572,7 +1561,7 @@ pub fn AssetServer::load_bytes(
     let canonical_path = asset_canonical_path(asset_format_path(parsed_path))
     let id = host_asset_load_bytes(path=canonical_path)
     self.record_path(canonical_path)
-    Blob::{  } |> ignore
+    Blob::{ } |> ignore
     let handle : Handle[Blob] = Handle::new(id)
     self.set_typed_loaded_states(asset_blob_assets_type_name(), handle.id())
     handle
@@ -1649,16 +1638,20 @@ pub fn asset_create_dynamic_texture_with_mips(
     levels.push(Bytes::new(mip_width * mip_height * 4))
   }
   let image = Image::new(width, height, levels[0])
-  .with_sampler(
-    if nearest { ImageSampler::nearest() } else { ImageSampler::linear() },
-  )
-  .with_texture_usage_bits(safe_usage_bits)
-  .with_gpu_texture_data(
-    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
-    @wgpu.TEXTURE_DIMENSION_2D,
-    1,
-    levels,
-  )
+    .with_sampler(
+      if nearest {
+        ImageSampler::nearest()
+      } else {
+        ImageSampler::linear()
+      },
+    )
+    .with_texture_usage_bits(safe_usage_bits)
+    .with_gpu_texture_data(
+      @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+      @wgpu.TEXTURE_DIMENSION_2D,
+      1,
+      levels,
+    )
   let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
   let handle = images_ref.modify(fn(images) { images.add(image) })
   let asset_server = asset_server_or_abort()
@@ -1680,7 +1673,10 @@ fn asset_patch_rgba8_region(
   pixels_rgba8 : Bytes,
 ) -> Bytes? {
   let size = rect.size()
-  if rect.min.x < 0 || rect.min.y < 0 || size.x <= 0 || size.y <= 0 ||
+  if rect.min.x < 0 ||
+    rect.min.y < 0 ||
+    size.x <= 0 ||
+    size.y <= 0 ||
     rect.min.x + size.x > base_width ||
     rect.min.y + size.y > base_height ||
     pixels_rgba8.length() != size.x * size.y * 4 {
@@ -1693,18 +1689,22 @@ fn asset_patch_rgba8_region(
       None => (0).to_byte()
     }
   })
-  Some(Bytes::makei(expected_len, i => {
-    let pixel = i / 4
-    let x = pixel % base_width
-    let y = pixel / base_width
-    if x >= rect.min.x && x < rect.min.x + size.x &&
-      y >= rect.min.y && y < rect.min.y + size.y {
-      let source_pixel = (y - rect.min.y) * size.x + (x - rect.min.x)
-      pixels_rgba8[source_pixel * 4 + i % 4]
-    } else {
-      normalized[i]
-    }
-  }))
+  Some(
+    Bytes::makei(expected_len, i => {
+      let pixel = i / 4
+      let x = pixel % base_width
+      let y = pixel / base_width
+      if x >= rect.min.x &&
+        x < rect.min.x + size.x &&
+        y >= rect.min.y &&
+        y < rect.min.y + size.y {
+        let source_pixel = (y - rect.min.y) * size.x + (x - rect.min.x)
+        pixels_rgba8[source_pixel * 4 + i % 4]
+      } else {
+        normalized[i]
+      }
+    }),
+  )
 }
 
 ///|
@@ -1725,39 +1725,45 @@ pub fn asset_update_texture_region_rgba8_mip(
 ) -> Unit {
   let safe_mip_level = if mip_level < 0 { 0 } else { mip_level }
   let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
-  ignore(images_ref.modify(fn(images) {
-    guard images.get_mut(texture) is Some(image) else { return images }
-    if safe_mip_level >= image.mip_level_count() {
-      return images
-    }
-    let mip_width = if image.width() >> safe_mip_level <= 0 {
-      1
-    } else {
-      image.width() >> safe_mip_level
-    }
-    let mip_height = if image.height() >> safe_mip_level <= 0 {
-      1
-    } else {
-      image.height() >> safe_mip_level
-    }
-    let levels = match image.mip_data() {
-      Some(levels) => levels
-      None => [image.data()]
-    }
-    guard safe_mip_level < levels.length() else { return images }
-    guard asset_patch_rgba8_region(
-        levels[safe_mip_level], mip_width, mip_height, rect, pixels_rgba8,
-      )
-      is Some(patched) else {
-      return images
-    }
-    levels[safe_mip_level] = patched
-    image.mip_data = Some(levels)
-    if safe_mip_level == 0 {
-      image.pixels = patched
-    }
-    images
-  }))
+  ignore(
+    images_ref.modify(fn(images) {
+      guard images.get_mut(texture) is Some(image) else { return images }
+      if safe_mip_level >= image.mip_level_count() {
+        return images
+      }
+      let mip_width = if image.width() >> safe_mip_level <= 0 {
+        1
+      } else {
+        image.width() >> safe_mip_level
+      }
+      let mip_height = if image.height() >> safe_mip_level <= 0 {
+        1
+      } else {
+        image.height() >> safe_mip_level
+      }
+      let levels = match image.mip_data() {
+        Some(levels) => levels
+        None => [image.data()]
+      }
+      guard safe_mip_level < levels.length() else { return images }
+      guard asset_patch_rgba8_region(
+          levels[safe_mip_level],
+          mip_width,
+          mip_height,
+          rect,
+          pixels_rgba8,
+        )
+        is Some(patched) else {
+        return images
+      }
+      levels[safe_mip_level] = patched
+      image.mip_data = Some(levels)
+      if safe_mip_level == 0 {
+        image.pixels = patched
+      }
+      images
+    }),
+  )
 }
 
 ///|
@@ -1897,12 +1903,18 @@ fn asset_dispatch_load_failed_messages(
 
 ///|
 pub fn asset_texture_width(texture : Handle[Image]) -> Int {
-  asset_assets_ref_or_abort().get(texture).map(fn(image) { image.width() }).unwrap_or(0)
+  asset_assets_ref_or_abort()
+  .get(texture)
+  .map(fn(image) { image.width() })
+  .unwrap_or(0)
 }
 
 ///|
 pub fn asset_texture_height(texture : Handle[Image]) -> Int {
-  asset_assets_ref_or_abort().get(texture).map(fn(image) { image.height() }).unwrap_or(0)
+  asset_assets_ref_or_abort()
+  .get(texture)
+  .map(fn(image) { image.height() })
+  .unwrap_or(0)
 }
 
 ///|
@@ -1917,28 +1929,30 @@ pub fn asset_copy_texture_to_texture(
   src : Handle[Image],
 ) -> Unit {
   let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
-  ignore(images_ref.modify(fn(images) {
-    guard images.get(src) is Some(source) else { return images }
-    let src_rect = @math.URect::new(
-      @math.UVec2::zero(),
-      @math.UVec2::new(source.width(), source.height()),
-    )
-    let dst_rect = @math.URect::new(dst_pos, dst_pos.add(src_rect.size()))
-    guard images.get_mut(dst) is Some(destination) else { return images }
-    guard asset_patch_rgba8_region(
-        destination.data(),
-        destination.width(),
-        destination.height(),
-        dst_rect,
-        source.data(),
+  ignore(
+    images_ref.modify(fn(images) {
+      guard images.get(src) is Some(source) else { return images }
+      let src_rect = @math.URect::new(
+        @math.UVec2::zero(),
+        @math.UVec2::new(source.width(), source.height()),
       )
-      is Some(patched) else {
-      return images
-    }
-    destination.pixels = patched
-    destination.mip_data = Some([patched])
-    images
-  }))
+      let dst_rect = @math.URect::new(dst_pos, dst_pos.add(src_rect.size()))
+      guard images.get_mut(dst) is Some(destination) else { return images }
+      guard asset_patch_rgba8_region(
+          destination.data(),
+          destination.width(),
+          destination.height(),
+          dst_rect,
+          source.data(),
+        )
+        is Some(patched) else {
+        return images
+      }
+      destination.pixels = patched
+      destination.mip_data = Some([patched])
+      images
+    }),
+  )
 }
 
 ///|
@@ -1967,3 +1981,36 @@ pub fn asset_system(world : @ecs.World) -> Unit {
     asset_release_ready_acquired_loads(world, asset_server)
   })
 }
+
+///|
+pub extend AssetServer with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend Blob with Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend CompressedImageFormats with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DependencyLoadState with Debug::{to_repr}
+
+///|
+pub extend DependencyLoadState with Eq::{not_equal, equal}
+
+///|
+pub extend LoadState with Debug::{to_repr}
+
+///|
+pub extend LoadState with Eq::{not_equal, equal}
+
+///|
+pub extend RecursiveDependencyLoadState with Debug::{to_repr}
+
+///|
+pub extend RecursiveDependencyLoadState with Eq::{not_equal, equal}

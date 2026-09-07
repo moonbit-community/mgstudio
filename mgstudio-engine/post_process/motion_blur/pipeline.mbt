@@ -39,7 +39,7 @@ pub fn MotionBlurPipelineKey::new(
   samples? : Int = 1,
 ) -> MotionBlurPipelineKey {
   let samples = if samples <= 0 { 1 } else { samples }
-  { target_format_raw, samples }
+  { target_format_raw, samples, }
 }
 
 ///|
@@ -215,7 +215,7 @@ pub struct SpecializedMotionBlurPipelines {
 
 ///|
 pub fn SpecializedMotionBlurPipelines::SpecializedMotionBlurPipelines() -> SpecializedMotionBlurPipelines {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -457,7 +457,7 @@ pub fn motion_blur_samples(settings : MotionBlur) -> Array[MotionBlurSample] {
     return []
   }
   if settings.samples == 1U {
-    return [{ offset: 0.0F, weight: 1.0F }]
+    return [{ offset: 0.0F, weight: 1.0F, }]
   }
   let samples : Array[MotionBlurSample] = []
   let half_angle = settings.shutter_angle * 0.5F
@@ -472,7 +472,7 @@ pub fn motion_blur_samples(settings : MotionBlur) -> Array[MotionBlurSample] {
     } else {
       offset.abs() / half_angle
     }
-    samples.push({ offset, weight: 1.0F - normalized_distance * 0.5F })
+    samples.push({ offset, weight: 1.0F - normalized_distance * 0.5F, })
   }
   samples
 }
@@ -570,4 +570,29 @@ test "motion blur: pipeline key tracks Bevy target format and MSAA samples" {
     content=@wgpu.TEXTURE_FORMAT_RGBA16_FLOAT.to_string(),
   )
   inspect(msaa.samples(), content="4")
+}
+
+///|
+pub extend MotionBlurPipeline with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MotionBlurPipelineId with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend MotionBlurPipelineKey with Debug::{to_repr}
+
+///|
+pub extend MotionBlurPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend MotionBlurSample with @json.FromJson::{from_json}
+
+///|
+pub extend MotionBlurSample with ToJson::{to_json}
+
+///|
+pub extend SpecializedMotionBlurPipelines with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

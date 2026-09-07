@@ -31,7 +31,7 @@ impl @windowing.DisplayHandleProvider for UnavailableHandleProvider with fn raw_
 
 ///|
 fn test_raw_handle(window : Int) -> @window_pkg.RawHandleWrapper {
-  let provider = UnavailableHandleProvider::{  }
+  let provider = UnavailableHandleProvider::{ }
   @window_pkg.RawHandleWrapper::new(
     window,
     @windowing.WindowHandle::from_provider(
@@ -129,7 +129,7 @@ fn spawn_extractable_window(
   if primary {
     try! (world
     .entity_mut(entity)
-    .insert_component(@window_pkg.PrimaryWindow::{  })
+    .insert_component(@window_pkg.PrimaryWindow::{ })
     |> ignore)
   }
   entity

@@ -914,7 +914,7 @@ pub fn physics3d_writeback_system(world : @ecs.World) -> Unit {
     }
     let linvel = rapier_vec3_to_mg(body.linvel())
     let angvel = rapier_vec3_to_mg(body.angvel())
-    let next_vel = Velocity3d::{ linvel, angvel }
+    let next_vel = Velocity3d::{ linvel, angvel, }
     if (try! ecs_world.contains_by_key(entity, ecs_key_velocity3d)) {
       try! (ecs_world.replace(entity, ecs_key_velocity3d, next_vel) |> ignore)
     } else {

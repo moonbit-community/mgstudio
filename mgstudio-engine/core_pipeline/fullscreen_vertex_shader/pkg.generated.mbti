@@ -26,9 +26,9 @@ pub fn FullscreenShader::FullscreenShader() -> Self
 pub fn FullscreenShader::entry_point(Self) -> String
 pub fn FullscreenShader::new(path? : String, entry_point? : String) -> Self
 pub fn FullscreenShader::path(Self) -> String
+pub fn FullscreenShader::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for FullscreenShader
 
 // Type aliases
 
 // Traits
-

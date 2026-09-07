@@ -53,4 +53,3 @@ pub impl @ecs.Component for ShadowValueLabel
 // Type aliases
 
 // Traits
-

@@ -223,10 +223,10 @@ test "text: ComputedTextBlock needs_rerender follows Bevy viewport rem semantics
   debug_inspect(viewport_sensitive.needs_rerender(true, false), content="true")
   debug_inspect(viewport_sensitive.needs_rerender(false, true), content="false")
 
-  let rem_sensitive = ComputedTextBlock::{ ..clean, uses_rem_sizes: true }
+  let rem_sensitive = ComputedTextBlock::{ ..clean, uses_rem_sizes: true, }
   debug_inspect(rem_sensitive.needs_rerender(false, true), content="true")
   debug_inspect(rem_sensitive.needs_rerender(true, false), content="false")
 
-  let explicit_dirty = ComputedTextBlock::{ ..clean, needs_rerender: true }
+  let explicit_dirty = ComputedTextBlock::{ ..clean, needs_rerender: true, }
   debug_inspect(explicit_dirty.needs_rerender(false, false), content="true")
 }

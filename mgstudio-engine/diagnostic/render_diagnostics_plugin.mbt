@@ -467,3 +467,13 @@ fn render_diagnostics_system(world : @ecs.World) -> Unit {
     )
   })
 }
+
+///|
+pub extend RenderDiagnosticsPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}

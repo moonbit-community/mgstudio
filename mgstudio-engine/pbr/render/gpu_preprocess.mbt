@@ -151,7 +151,7 @@ pub struct GpuMeshPreprocessPlugin {
 
 ///|
 pub fn GpuMeshPreprocessPlugin::GpuMeshPreprocessPlugin() -> GpuMeshPreprocessPlugin {
-  { use_gpu_instance_buffer_builder: true }
+  { use_gpu_instance_buffer_builder: true, }
 }
 
 ///|
@@ -215,7 +215,7 @@ pub fn PreprocessPipeline::new(
   bind_group_layout_label : String,
   shader_path : String,
 ) -> PreprocessPipeline {
-  { bind_group_layout_label, shader_path, pipeline_id: None }
+  { bind_group_layout_label, shader_path, pipeline_id: None, }
 }
 
 ///|
@@ -230,7 +230,7 @@ pub fn ResetIndirectBatchSetsPipeline::new(
   bind_group_layout_label : String,
   shader_path : String,
 ) -> ResetIndirectBatchSetsPipeline {
-  { bind_group_layout_label, shader_path, pipeline_id: None }
+  { bind_group_layout_label, shader_path, pipeline_id: None, }
 }
 
 ///|
@@ -245,7 +245,7 @@ pub fn BuildIndirectParametersPipeline::new(
   bind_group_layout_label : String,
   shader_path : String,
 ) -> BuildIndirectParametersPipeline {
-  { bind_group_layout_label, shader_path, pipeline_id: None }
+  { bind_group_layout_label, shader_path, pipeline_id: None, }
 }
 
 ///|
@@ -322,7 +322,7 @@ pub struct PreprocessPipelineKey {
 
 ///|
 pub fn PreprocessPipelineKey::PreprocessPipelineKey() -> PreprocessPipelineKey {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
@@ -378,7 +378,7 @@ pub struct BuildIndirectParametersPipelineKey {
 
 ///|
 pub fn BuildIndirectParametersPipelineKey::BuildIndirectParametersPipelineKey() -> BuildIndirectParametersPipelineKey {
-  { bits: 0U }
+  { bits: 0U, }
 }
 
 ///|
@@ -458,7 +458,7 @@ pub fn render3d_prepare_preprocess_pipeline(
     pipeline.bind_group_layout_label,
     pipeline.shader_path,
   )
-  { ..pipeline, pipeline_id: Some(pipeline_id) }
+  { ..pipeline, pipeline_id: Some(pipeline_id), }
 }
 
 ///|
@@ -469,7 +469,7 @@ pub fn render3d_prepare_reset_indirect_batch_sets_pipeline(
     pipeline.bind_group_layout_label,
     pipeline.shader_path,
   )
-  { ..pipeline, pipeline_id: Some(pipeline_id) }
+  { ..pipeline, pipeline_id: Some(pipeline_id), }
 }
 
 ///|
@@ -480,7 +480,7 @@ pub fn render3d_prepare_build_indirect_parameters_pipeline(
     pipeline.bind_group_layout_label,
     pipeline.shader_path,
   )
-  { ..pipeline, pipeline_id: Some(pipeline_id) }
+  { ..pipeline, pipeline_id: Some(pipeline_id), }
 }
 
 ///|
@@ -545,4 +545,43 @@ pub fn render3d_preprocess_dispatch_workgroup_count(
     (work_item_count + RENDER3D_GPU_PREPROCESS_WORKGROUP_SIZE - 1) /
     RENDER3D_GPU_PREPROCESS_WORKGROUP_SIZE
   }
+}
+
+///|
+pub extend BuildIndirectParametersPipelineKey with @json.FromJson::{from_json}
+
+///|
+pub extend BuildIndirectParametersPipelineKey with Debug::{to_repr}
+
+///|
+pub extend BuildIndirectParametersPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend BuildIndirectParametersPipelineKey with ToJson::{to_json}
+
+///|
+pub extend GpuMeshPreprocessPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend PreprocessPipelineKey with @json.FromJson::{from_json}
+
+///|
+pub extend PreprocessPipelineKey with Debug::{to_repr}
+
+///|
+pub extend PreprocessPipelineKey with Eq::{not_equal, equal}
+
+///|
+pub extend PreprocessPipelineKey with ToJson::{to_json}
+
+///|
+pub extend Render3dGpuPreprocessState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

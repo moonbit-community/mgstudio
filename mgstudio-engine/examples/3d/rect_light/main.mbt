@@ -108,7 +108,7 @@ fn setup(
       .with_perceptual_roughness(0.6F),
     )
   })
-  commands.insert_resource(FloorMaterial::{ handle: floor_material })
+  commands.insert_resource(FloorMaterial::{ handle: floor_material, })
   spawn_mesh(
     commands,
     @mesh.Mesh3d::new(
@@ -193,7 +193,7 @@ fn setup(
         .with_position_type(Absolute)
         .with_top(@ui.px(12.0F))
         .with_left(@ui.px(12.0F)),
-        RoughnessDisplay::{  },
+        RoughnessDisplay::{ },
       ),
     ),
   )
@@ -253,8 +253,8 @@ fn toggle_gizmos(
     let (config, group) = store.config_mut(
       @light.LightGizmoConfigGroup::LightGizmoConfigGroup(),
     )
-    group.val = { ..group.val, draw_all: false }
-    config.val = { ..config.val, enabled: !config.val.enabled }
+    group.val = { ..group.val, draw_all: false, }
+    config.val = { ..config.val, enabled: !config.val.enabled, }
   })
 }
 

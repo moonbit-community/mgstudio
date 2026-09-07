@@ -128,7 +128,7 @@ pub fn[T] EasingCurve::new(
   end : T,
   ease_fn : EaseFunction,
 ) -> EasingCurve[T] {
-  { start, end, ease_fn }
+  { start, end, ease_fn, }
 }
 
 ///|
@@ -211,3 +211,30 @@ fn EaseFunction::to_math(self : EaseFunction) -> @math.EaseFunction {
     Elastic(period) => Elastic(period)
   }
 }
+
+///|
+pub extend EaseFunction with @json.FromJson::{from_json}
+
+///|
+pub extend EaseFunction with Debug::{to_repr}
+
+///|
+pub extend EaseFunction with Default::{default}
+
+///|
+pub extend EaseFunction with ToJson::{to_json}
+
+///|
+pub extend JumpAt with @json.FromJson::{from_json}
+
+///|
+pub extend JumpAt with Debug::{to_repr}
+
+///|
+pub extend JumpAt with Default::{default}
+
+///|
+pub extend JumpAt with Eq::{not_equal, equal}
+
+///|
+pub extend JumpAt with ToJson::{to_json}

@@ -406,7 +406,7 @@ pub struct MaterialBindGroupIndex {
 
 ///|
 pub fn MaterialBindGroupIndex::new(value : Int) -> MaterialBindGroupIndex {
-  { value: if value < 0 { 0 } else { value } }
+  { value: if value < 0 { 0 } else { value }, }
 }
 
 ///|
@@ -421,7 +421,7 @@ pub struct MaterialBindGroupSlot {
 
 ///|
 pub fn MaterialBindGroupSlot::new(value : Int) -> MaterialBindGroupSlot {
-  { value: if value < 0 { 0 } else { value } }
+  { value: if value < 0 { 0 } else { value }, }
 }
 
 ///|
@@ -437,7 +437,10 @@ pub struct MaterialBindingId {
 
 ///|
 pub fn MaterialBindingId::MaterialBindingId() -> MaterialBindingId {
-  { group: MaterialBindGroupIndex::new(0), slot: MaterialBindGroupSlot::new(0) }
+  {
+    group: MaterialBindGroupIndex::new(0),
+    slot: MaterialBindGroupSlot::new(0),
+  }
 }
 
 ///|
@@ -445,7 +448,7 @@ pub fn MaterialBindingId::new(
   group : MaterialBindGroupIndex,
   slot : MaterialBindGroupSlot,
 ) -> MaterialBindingId {
-  { group, slot }
+  { group, slot, }
 }
 
 ///|
@@ -472,7 +475,7 @@ pub struct RenderMaterialBindings {
 
 ///|
 pub fn RenderMaterialBindings::RenderMaterialBindings() -> RenderMaterialBindings {
-  { bindings: Map([]) }
+  { bindings: Map([]), }
 }
 
 ///|
@@ -575,7 +578,7 @@ pub fn MaterialBindGroupEntry::new(
   material_id : Int,
   binding_id : MaterialBindingId,
 ) -> MaterialBindGroupEntry {
-  { material_id, binding_id }
+  { material_id, binding_id, }
 }
 
 ///|
@@ -619,7 +622,7 @@ pub struct MaterialBindGroupNonBindlessAllocator {
 
 ///|
 pub fn MaterialBindGroupNonBindlessAllocator::MaterialBindGroupNonBindlessAllocator() -> MaterialBindGroupNonBindlessAllocator {
-  { bind_groups: [], free_indices: [] }
+  { bind_groups: [], free_indices: [], }
 }
 
 ///|
@@ -729,7 +732,7 @@ pub fn MaterialBindGroupBindlessAllocator::with_slab_capacity(
   slab_capacity : Int,
 ) -> MaterialBindGroupBindlessAllocator {
   let capacity = if slab_capacity <= 0 { 1 } else { slab_capacity }
-  { slab_capacity: capacity, slots: [], free_slots: [] }
+  { slab_capacity: capacity, slots: [], free_slots: [], }
 }
 
 ///|
@@ -887,7 +890,7 @@ pub struct MaterialBindGroupAllocators {
 
 ///|
 pub fn MaterialBindGroupAllocators::MaterialBindGroupAllocators() -> MaterialBindGroupAllocators {
-  { allocators: Map([]) }
+  { allocators: Map([]), }
 }
 
 ///|
@@ -957,7 +960,7 @@ pub struct MaterialBindGroups {
 
 ///|
 pub fn MaterialBindGroups::MaterialBindGroups() -> MaterialBindGroups {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -972,3 +975,81 @@ pub fn MaterialBindGroups::push(
 pub fn MaterialBindGroups::entry_count(self : MaterialBindGroups) -> Int {
   self.entries.length()
 }
+
+///|
+pub extend FallbackBindlessResources with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend MaterialBindGroupEntry with @json.FromJson::{from_json}
+
+///|
+pub extend MaterialBindGroupEntry with Debug::{to_repr}
+
+///|
+pub extend MaterialBindGroupEntry with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialBindGroupEntry with ToJson::{to_json}
+
+///|
+pub extend MaterialBindGroupIndex with @json.FromJson::{from_json}
+
+///|
+pub extend MaterialBindGroupIndex with Debug::{to_repr}
+
+///|
+pub extend MaterialBindGroupIndex with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialBindGroupIndex with ToJson::{to_json}
+
+///|
+pub extend MaterialBindGroupSlot with @json.FromJson::{from_json}
+
+///|
+pub extend MaterialBindGroupSlot with Debug::{to_repr}
+
+///|
+pub extend MaterialBindGroupSlot with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialBindGroupSlot with ToJson::{to_json}
+
+///|
+pub extend MaterialBindingId with @json.FromJson::{from_json}
+
+///|
+pub extend MaterialBindingId with Debug::{to_repr}
+
+///|
+pub extend MaterialBindingId with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialBindingId with ToJson::{to_json}
+
+///|
+pub extend MaterialNonBindlessAllocatedBindGroup with @json.FromJson::{
+  from_json,
+}
+
+///|
+pub extend MaterialNonBindlessAllocatedBindGroup with Debug::{to_repr}
+
+///|
+pub extend MaterialNonBindlessAllocatedBindGroup with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialNonBindlessAllocatedBindGroup with ToJson::{to_json}
+
+///|
+pub extend RenderMaterialBindings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend StandardMaterialTextureFeatureSet with Debug::{to_repr}
+
+///|
+pub extend StandardMaterialTextureFeatureSet with Eq::{not_equal, equal}

@@ -23,7 +23,7 @@ pub struct TabNavigationPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TabNavigationPlugin::TabNavigationPlugin() -> TabNavigationPlugin {
-  TabNavigationPlugin::{  }
+  TabNavigationPlugin::{ }
 }
 
 ///|
@@ -64,12 +64,12 @@ pub struct TabGroup {
 
 ///|
 pub fn TabGroup::new(order : Int) -> TabGroup {
-  { modal: false, order }
+  { modal: false, order, }
 }
 
 ///|
 pub fn TabGroup::modal() -> TabGroup {
-  { modal: true, order: 0 }
+  { modal: true, order: 0, }
 }
 
 ///|
@@ -349,4 +349,20 @@ pub fn tab_navigation_plugin(
   app : @app.App[@ecs.World],
 ) -> @app.App[@ecs.World] {
   app.add_systems(Update, @app.system_config_param(tab_navigation_input))
+}
+
+///|
+pub extend TabGroup with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TabIndex with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TabNavigationPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -119,7 +119,7 @@ pub struct DefaultOpaqueRendererMethod {
 
 ///|
 pub fn DefaultOpaqueRendererMethod::DefaultOpaqueRendererMethod() -> DefaultOpaqueRendererMethod {
-  { renderer_method: Forward }
+  { renderer_method: Forward, }
 }
 
 ///|
@@ -136,12 +136,12 @@ pub fn DefaultOpaqueRendererMethod::new(
 
 ///|
 pub fn DefaultOpaqueRendererMethod::forward() -> DefaultOpaqueRendererMethod {
-  { renderer_method: Forward }
+  { renderer_method: Forward, }
 }
 
 ///|
 pub fn DefaultOpaqueRendererMethod::deferred() -> DefaultOpaqueRendererMethod {
-  { renderer_method: Deferred }
+  { renderer_method: Deferred, }
 }
 
 ///|
@@ -652,7 +652,7 @@ pub fn StandardMaterial::with_base_color(
   self : StandardMaterial,
   color : @color.Color,
 ) -> StandardMaterial {
-  { ..self, base_color: color }
+  { ..self, base_color: color, }
 }
 
 ///|
@@ -737,7 +737,7 @@ pub fn StandardMaterial::with_parallax_depth_scale(
   } else {
     parallax_depth_scale
   }
-  { ..self, parallax_depth_scale: safe_parallax_depth_scale }
+  { ..self, parallax_depth_scale: safe_parallax_depth_scale, }
 }
 
 ///|
@@ -750,7 +750,7 @@ pub fn StandardMaterial::with_max_parallax_layer_count(
   } else {
     max_parallax_layer_count
   }
-  { ..self, max_parallax_layer_count: safe_max_parallax_layer_count }
+  { ..self, max_parallax_layer_count: safe_max_parallax_layer_count, }
 }
 
 ///|
@@ -773,7 +773,7 @@ pub fn StandardMaterial::with_clearcoat(
   } else {
     clearcoat
   }
-  { ..self, clearcoat: safe_clearcoat }
+  { ..self, clearcoat: safe_clearcoat, }
 }
 
 ///|
@@ -831,7 +831,7 @@ pub fn StandardMaterial::with_anisotropy_strength(
   } else {
     anisotropy_strength
   }
-  { ..self, anisotropy_strength: safe_anisotropy_strength }
+  { ..self, anisotropy_strength: safe_anisotropy_strength, }
 }
 
 ///|
@@ -878,7 +878,7 @@ pub fn StandardMaterial::with_metallic(
   } else {
     metallic
   }
-  { ..self, metallic: safe_metallic }
+  { ..self, metallic: safe_metallic, }
 }
 
 ///|
@@ -893,7 +893,7 @@ pub fn StandardMaterial::with_perceptual_roughness(
   } else {
     perceptual_roughness
   }
-  { ..self, perceptual_roughness: safe_perceptual_roughness }
+  { ..self, perceptual_roughness: safe_perceptual_roughness, }
 }
 
 ///|
@@ -902,7 +902,7 @@ pub fn StandardMaterial::with_reflectance(
   reflectance : Float,
 ) -> StandardMaterial {
   let safe_reflectance = if reflectance < 0.0F { 0.0F } else { reflectance }
-  { ..self, reflectance: safe_reflectance }
+  { ..self, reflectance: safe_reflectance, }
 }
 
 ///|
@@ -917,7 +917,7 @@ pub fn StandardMaterial::with_diffuse_transmission(
   } else {
     diffuse_transmission
   }
-  { ..self, diffuse_transmission: safe_diffuse_transmission }
+  { ..self, diffuse_transmission: safe_diffuse_transmission, }
 }
 
 ///|
@@ -940,7 +940,7 @@ pub fn StandardMaterial::with_specular_transmission(
   } else {
     specular_transmission
   }
-  { ..self, specular_transmission: safe_specular_transmission }
+  { ..self, specular_transmission: safe_specular_transmission, }
 }
 
 ///|
@@ -957,7 +957,7 @@ pub fn StandardMaterial::with_thickness(
   thickness : Float,
 ) -> StandardMaterial {
   let safe_thickness = if thickness < 0.0F { 0.0F } else { thickness }
-  { ..self, thickness: safe_thickness }
+  { ..self, thickness: safe_thickness, }
 }
 
 ///|
@@ -974,7 +974,7 @@ pub fn StandardMaterial::with_ior(
   ior : Float,
 ) -> StandardMaterial {
   let safe_ior = if ior < 1.0F { 1.0F } else { ior }
-  { ..self, ior: safe_ior }
+  { ..self, ior: safe_ior, }
 }
 
 ///|
@@ -1139,7 +1139,7 @@ pub fn MaterialExtensionBinding3d::texture(
   binding : Int,
   image : @asset.Handle[@asset.Image],
 ) -> MaterialExtensionBinding3d {
-  { binding, resource: Texture(image) }
+  { binding, resource: Texture(image), }
 }
 
 ///|
@@ -1147,7 +1147,7 @@ pub fn MaterialExtensionBinding3d::sampler(
   binding : Int,
   image : @asset.Handle[@asset.Image],
 ) -> MaterialExtensionBinding3d {
-  { binding, resource: Sampler(image) }
+  { binding, resource: Sampler(image), }
 }
 
 ///|
@@ -1155,7 +1155,7 @@ pub fn MaterialExtensionBinding3d::uniform(
   binding : Int,
   bytes : Bytes,
 ) -> MaterialExtensionBinding3d {
-  { binding, resource: Uniform(bytes) }
+  { binding, resource: Uniform(bytes), }
 }
 
 ///|
@@ -1241,7 +1241,7 @@ pub fn ExtendedMaterialMetadata3d::with_extension_tag(
   extension_tag : Int,
 ) -> ExtendedMaterialMetadata3d {
   let safe_tag = if extension_tag < 0 { 0 } else { extension_tag }
-  { ..self, extension_tag: safe_tag }
+  { ..self, extension_tag: safe_tag, }
 }
 
 ///|
@@ -1257,7 +1257,7 @@ pub fn ExtendedMaterialMetadata3d::with_vertex_shader_path(
   self : ExtendedMaterialMetadata3d,
   shader_path : String?,
 ) -> ExtendedMaterialMetadata3d {
-  { ..self, vertex_shader_path: normalize_material_shader_path(shader_path) }
+  { ..self, vertex_shader_path: normalize_material_shader_path(shader_path), }
 }
 
 ///|
@@ -1265,7 +1265,7 @@ pub fn ExtendedMaterialMetadata3d::with_fragment_shader_path(
   self : ExtendedMaterialMetadata3d,
   shader_path : String?,
 ) -> ExtendedMaterialMetadata3d {
-  { ..self, fragment_shader_path: normalize_material_shader_path(shader_path) }
+  { ..self, fragment_shader_path: normalize_material_shader_path(shader_path), }
 }
 
 ///|
@@ -1448,7 +1448,7 @@ pub struct MeshMaterial3d {
 pub fn MeshMaterial3d::new(
   material : @asset.Handle[StandardMaterial],
 ) -> MeshMaterial3d {
-  { material, material_family: Standard, extended_material: None }
+  { material, material_family: Standard, extended_material: None, }
 }
 
 ///|
@@ -1707,14 +1707,16 @@ pub struct ForwardDecalMaterialExt {
 
 ///|
 pub fn ForwardDecalMaterialExt::ForwardDecalMaterialExt() -> ForwardDecalMaterialExt {
-  { depth_fade_factor: 8.0F }
+  { depth_fade_factor: 8.0F, }
 }
 
 ///|
 pub fn ForwardDecalMaterialExt::new(
   depth_fade_factor : Float,
 ) -> ForwardDecalMaterialExt {
-  { depth_fade_factor: forward_decal_depth_fade_factor_safe(depth_fade_factor) }
+  {
+    depth_fade_factor: forward_decal_depth_fade_factor_safe(depth_fade_factor),
+  }
 }
 
 ///|
@@ -1723,7 +1725,9 @@ pub fn ForwardDecalMaterialExt::with_depth_fade_factor(
   depth_fade_factor : Float,
 ) -> ForwardDecalMaterialExt {
   self |> ignore
-  { depth_fade_factor: forward_decal_depth_fade_factor_safe(depth_fade_factor) }
+  {
+    depth_fade_factor: forward_decal_depth_fade_factor_safe(depth_fade_factor),
+  }
 }
 
 ///|
@@ -1761,4 +1765,78 @@ pub fn get_default_opaque_renderer_method_resource(
   world : @ecs.World,
 ) -> @ecs.ResourceAccess[DefaultOpaqueRendererMethod] {
   world.resource(ecs_key_default_opaque_renderer_method)
+}
+
+///|
+pub extend AlphaMode3d with Default::{default}
+
+///|
+pub extend DefaultOpaqueRendererMethod with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DefaultOpaqueRendererMethod with @json.FromJson::{from_json}
+
+///|
+pub extend DefaultOpaqueRendererMethod with Default::{default}
+
+///|
+pub extend DefaultOpaqueRendererMethod with ToJson::{to_json}
+
+///|
+pub extend ForwardDecalMaterialExt with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ForwardDecalMaterialExt with @json.FromJson::{from_json}
+
+///|
+pub extend ForwardDecalMaterialExt with ToJson::{to_json}
+
+///|
+pub extend Material3dFamily with Debug::{to_repr}
+
+///|
+pub extend Material3dFamily with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialProperties with Default::{default}
+
+///|
+pub extend MeshMaterial3d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MeshMaterial3d with @json.FromJson::{from_json}
+
+///|
+pub extend MeshMaterial3d with ToJson::{to_json}
+
+///|
+pub extend OpaqueRendererMethod with @json.FromJson::{from_json}
+
+///|
+pub extend OpaqueRendererMethod with Debug::{to_repr}
+
+///|
+pub extend OpaqueRendererMethod with Default::{default}
+
+///|
+pub extend OpaqueRendererMethod with Eq::{not_equal, equal}
+
+///|
+pub extend OpaqueRendererMethod with ToJson::{to_json}
+
+///|
+pub extend ParallaxMappingMethod with Debug::{to_repr}
+
+///|
+pub extend ParallaxMappingMethod with Eq::{not_equal, equal}
+
+///|
+pub extend StandardMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

@@ -73,7 +73,7 @@ pub fn MeshToMeshletInputMeshSummary::new(
 
 ///|
 pub fn MeshToMeshletMeshConversionConfig::MeshToMeshletMeshConversionConfig() -> MeshToMeshletMeshConversionConfig {
-  { max_vertices: 65_535, max_triangles: 65_535 }
+  { max_vertices: 65_535, max_triangles: 65_535, }
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn MeshletSourceVertex::new(
   normal~ : @math.Vec3,
   uv~ : @math.Vec2,
 ) -> MeshletSourceVertex {
-  { position, normal, uv }
+  { position, normal, uv, }
 }
 
 ///|
@@ -211,7 +211,7 @@ pub fn MeshletMeshInputData::new(
   vertices~ : Array[MeshletSourceVertex],
   indices~ : Array[Int],
 ) -> MeshletMeshInputData {
-  { vertices, indices, triangle_count: indices.length() / 3 }
+  { vertices, indices, triangle_count: indices.length() / 3, }
 }
 
 ///|
@@ -589,7 +589,7 @@ fn MeshletBuildMeshlet::new(
   vertex_count~ : Int,
   triangle_count~ : Int,
 ) -> MeshletBuildMeshlet {
-  { vertex_offset, triangle_offset, vertex_count, triangle_count }
+  { vertex_offset, triangle_offset, vertex_count, triangle_count, }
 }
 
 ///|
@@ -605,7 +605,7 @@ fn MeshletBuildMeshlets::new(
   vertices~ : Array[Int],
   triangles~ : Array[Int],
 ) -> MeshletBuildMeshlets {
-  { meshlets, vertices, triangles }
+  { meshlets, vertices, triangles, }
 }
 
 ///|
@@ -642,7 +642,7 @@ fn MeshletConnectedMeshlet::new(
   meshlet_id~ : Int,
   shared_vertex_count~ : Int,
 ) -> MeshletConnectedMeshlet {
-  { meshlet_id, shared_vertex_count }
+  { meshlet_id, shared_vertex_count, }
 }
 
 ///|
@@ -688,7 +688,7 @@ fn meshlet_increment_pair_connection(
       return
     }
   }
-  pairs.push({ left: pair_left, right: pair_right, shared_vertex_count: 1 })
+  pairs.push({ left: pair_left, right: pair_right, shared_vertex_count: 1, })
 }
 
 ///|
@@ -1092,7 +1092,7 @@ fn meshlet_lod_iteration_apply_results(
     stuck.clear()
   }
   bvh.add_lod(first_group, all_groups)
-  { first_group, passed_tris, stuck_tris, retried_stuck }
+  { first_group, passed_tris, stuck_tris, retried_stuck, }
 }
 
 ///|
@@ -1231,7 +1231,7 @@ fn meshlet_build_group_partition_graph(
       simplification_queue.length() + MESHLET_TARGET_MESHLETS_PER_GROUP - 1
     ) /
     MESHLET_TARGET_MESHLETS_PER_GROUP
-  { xadj, adjncy, adjwgt, partition_count, imbalance_factor: 200 }
+  { xadj, adjncy, adjwgt, partition_count, imbalance_factor: 200, }
 }
 
 ///|
@@ -1284,7 +1284,7 @@ fn MeshletTempSphere::new(
   center : @math.Vec3,
   radius : Float,
 ) -> MeshletTempSphere {
-  { center, radius }
+  { center, radius, }
 }
 
 ///|
@@ -1314,7 +1314,7 @@ fn MeshletTempGroup::new(
   parent_error~ : Float,
   meshlets~ : Array[Int],
 ) -> MeshletTempGroup {
-  { aabb, lod_bounds, parent_error, meshlets }
+  { aabb, lod_bounds, parent_error, meshlets, }
 }
 
 ///|
@@ -1538,7 +1538,7 @@ fn meshlet_temp_cull_to_asset(
 
 ///|
 fn MeshletBvhBuilder::new() -> MeshletBvhBuilder {
-  { nodes: [], lods: [] }
+  { nodes: [], lods: [], }
 }
 
 ///|
@@ -1550,11 +1550,11 @@ fn MeshletBvhBuilder::add_lod(
   let first = self.nodes.length()
   for index in offset..<all_groups.length() {
     let group = all_groups[index]
-    self.nodes.push({ group: index, aabb: group.aabb, children: [] })
+    self.nodes.push({ group: index, aabb: group.aabb, children: [], })
   }
   let end = self.nodes.length()
   if first != end {
-    self.lods.push({ start: first, end })
+    self.lods.push({ start: first, end, })
   }
 }
 
@@ -1701,7 +1701,7 @@ fn MeshletBvhBuilder::build_temp_inner(
       offset = offset + size
     }
     let index = self.nodes.length()
-    self.nodes.push({ group: -1, aabb: meshlet_bvh_default_aabb(), children })
+    self.nodes.push({ group: -1, aabb: meshlet_bvh_default_aabb(), children, })
     index
   }
 }
@@ -1877,7 +1877,7 @@ fn MeshletBvhBuilder::build(
       remapped_meshlets.push(meshlets.meshlets[meshlet_id])
       remapped_cull_data.push(cull_data[meshlet_id])
     }
-    groups[group_index] = { ..group, meshlets: [first, count] }
+    groups[group_index] = { ..group, meshlets: [first, count], }
   }
   let out : Array[BvhNode] = []
   let mut aabb = meshlet_bvh_default_aabb()
@@ -2229,7 +2229,7 @@ fn meshlet_meshopt_build_meshlets(
       })
     }
   }
-  { meshlets, cull_data }
+  { meshlets, cull_data, }
 }
 
 ///|
@@ -2323,7 +2323,7 @@ fn meshlet_simplify_group_with_processor(
   for meshlet_id in group.meshlets {
     group_error = group_error.max(cull_data[meshlet_id].error)
   }
-  let next_group = MeshletTempGroup::{ ..group, parent_error: group_error }
+  let next_group = MeshletTempGroup::{ ..group, parent_error: group_error, }
   let generated = meshlet_compute_meshlets_with_processor(
     input,
     simplified.indices,

@@ -121,7 +121,7 @@ fn setup_sprite(
           asset_server.get().load("pixel/bevy_pixel_dark.png"),
         ),
         @transform.Transform::from_xyz(-45.0F, 20.0F, 2.0F),
-        Rotate::{  },
+        Rotate::{ },
         pixel_perfect_layers(),
       ),
     ),
@@ -133,7 +133,7 @@ fn setup_sprite(
           asset_server.get().load("pixel/bevy_pixel_light.png"),
         ),
         @transform.Transform::from_xyz(-45.0F, -20.0F, 2.0F),
-        Rotate::{  },
+        Rotate::{ },
         high_res_layers(),
       ),
     ),
@@ -166,7 +166,7 @@ fn setup_mesh(
         @transform.Transform::from_xyz(25.0F, 0.0F, 2.0F).with_scale(
           @math.Vec3::splat(32.0F),
         ),
-        Rotate::{  },
+        Rotate::{ },
         pixel_perfect_layers(),
       ),
     ),
@@ -199,7 +199,7 @@ fn setup_camera(
           @color.Color::srgba(0.5019608F, 0.5019608F, 0.5019608F, 1.0F),
         ),
         @camera_camera.RenderTarget::Image(image_handle),
-        InGameCamera::{  },
+        InGameCamera::{ },
         pixel_perfect_layers(),
       ),
     ),
@@ -207,11 +207,7 @@ fn setup_camera(
 
   ignore(
     commands.spawn(
-      (
-        @sprite.Sprite::from_image(image_handle),
-        Canvas::{  },
-        high_res_layers(),
-      ),
+      (@sprite.Sprite::from_image(image_handle), Canvas::{ }, high_res_layers()),
     ),
   )
 
@@ -219,7 +215,7 @@ fn setup_camera(
     commands.spawn(
       (
         @camera_components2d.Camera2d::Camera2d(),
-        OuterCamera::{  },
+        OuterCamera::{ },
         high_res_layers(),
       ),
     ),

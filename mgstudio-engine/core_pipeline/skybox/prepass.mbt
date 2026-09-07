@@ -26,7 +26,7 @@ pub struct SkyboxPrepassNode {
 
 ///|
 pub fn SkyboxPrepassNode::SkyboxPrepassNode() -> SkyboxPrepassNode {
-  { label: SKYBOX_PREPASS_LABEL }
+  { label: SKYBOX_PREPASS_LABEL, }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub fn SkyboxPrepassPipelineKey::new(
   normal_prepass~ : Bool,
 ) -> SkyboxPrepassPipelineKey {
   let samples = if samples <= 0 { 1 } else { samples }
-  { samples, normal_prepass }
+  { samples, normal_prepass, }
 }
 
 ///|
@@ -133,3 +133,9 @@ pub fn skybox_prepass_should_prepare_bind_group(
   state.has_view_uniform_binding &&
   state.has_previous_view_uniform_binding
 }
+
+///|
+pub extend SkyboxPrepassPipelineKey with Debug::{to_repr}
+
+///|
+pub extend SkyboxPrepassPipelineKey with Eq::{not_equal, equal}

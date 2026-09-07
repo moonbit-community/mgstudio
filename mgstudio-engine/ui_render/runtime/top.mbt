@@ -28,7 +28,7 @@ pub fn UiCornerRadii::new(
   bottom_right : Float,
   bottom_left : Float,
 ) -> UiCornerRadii {
-  { top_left, top_right, bottom_right, bottom_left }
+  { top_left, top_right, bottom_right, bottom_left, }
 }
 
 ///|
@@ -347,3 +347,12 @@ pub fn push_extracted_ui_texture_slice(
     })
   })
 }
+
+///|
+pub extend ExtractedUiNodes with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend UiCornerRadii with @json.FromJson::{from_json}
+
+///|
+pub extend UiCornerRadii with ToJson::{to_json}

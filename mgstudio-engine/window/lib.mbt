@@ -88,3 +88,13 @@ pub fn window_plugin_with(
   }
   next
 }
+
+///|
+pub extend WindowPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}

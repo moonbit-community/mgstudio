@@ -4,9 +4,14 @@ package "Milky2018/mgstudio/core_pipeline/tonemapping"
 import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/asset",
+  "Milky2018/mgstudio/core",
+  "Milky2018/mgstudio/core_pipeline/fullscreen_vertex_shader",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/post_process",
+  "Milky2018/mgstudio/render",
+  "Milky2018/mgstudio/render/render_resource",
+  "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
 }
 
@@ -15,13 +20,21 @@ pub const TONEMAPPING_PASS_2D_LABEL : String = "tonemapping_pass_2d"
 
 pub const TONEMAPPING_PASS_3D_LABEL : String = "tonemapping_pass_3d"
 
+pub fn draw_tonemapping(@ecs.World, @core.Entity, Int, @post_process.Tonemapping) -> Bool
+
 pub let ecs_key_deband_dither : @ecs.ComponentKey[@post_process.DebandDither]
 
 pub let ecs_key_tonemapping : @ecs.ComponentKey[@post_process.Tonemapping]
 
 pub let ecs_key_tonemapping_luts : @ecs.ResourceKey[TonemappingLuts]
 
+pub let ecs_key_tonemapping_pipeline : @ecs.ResourceKey[TonemappingPipeline]
+
 pub let ecs_key_tonemapping_pipeline_key : @ecs.ResourceKey[TonemappingPipelineKey]
+
+pub let ecs_key_view_tonemapping_pipeline : @ecs.ComponentKey[ViewTonemappingPipeline]
+
+pub fn prepare_view_tonemapping_pipeline(@ecs.World, @core.Entity, @post_process.Tonemapping, @post_process.DebandDither, @render.ColorGrading?) -> Unit
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -34,6 +47,8 @@ pub fn tonemapping_bind_group_cache_tonemapping_changed(TonemappingBindGroupCach
 pub fn tonemapping_is_enabled(@post_process.Tonemapping) -> Bool
 
 pub fn tonemapping_luts_from_world_or_init(@ecs.World) -> TonemappingLuts
+
+pub fn tonemapping_pipeline_key_flags(@render.ColorGrading?) -> TonemappingPipelineKeyFlags
 
 pub fn tonemapping_pipeline_key_shader_defs(TonemappingPipelineKey) -> Array[String]
 
@@ -62,6 +77,7 @@ pub struct TonemappingLuts {
   tony_mc_mapface : @asset.Handle[@image.Image]
 }
 pub fn TonemappingLuts::from_asset_server(@asset.AssetServer) -> Self
+pub fn TonemappingLuts::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for TonemappingLuts
 
 pub struct TonemappingNode {
@@ -79,13 +95,30 @@ pub struct TonemappingNodeState {
 }
 pub fn TonemappingNodeState::new(tonemapping_enabled? : Bool, view_target_is_hdr? : Bool, has_specialized_pipeline? : Bool) -> Self
 
+pub struct TonemappingPipeline {
+  texture_bind_group : @render_resource.BindGroupLayoutDescriptor
+  mut sampler : @wgpu_mbt.Sampler?
+  fullscreen_shader : @fullscreen_vertex_shader.FullscreenShader
+  fragment_shader : String
+  pipeline_keys : Array[TonemappingPipelineKey]
+  pipeline_ids : Array[@render_resource.CachedRenderPipelineId]
+}
+pub fn TonemappingPipeline::TonemappingPipeline() -> Self
+pub fn TonemappingPipeline::resource() -> @ecs.ResourceKey[Self]
+pub impl @app.Resource for TonemappingPipeline
+
 pub struct TonemappingPipelineKey {
+  target_format : UInt
   deband_dither : @post_process.DebandDither
   tonemapping : @post_process.Tonemapping
   flags : TonemappingPipelineKeyFlags
 } derive(Eq, @debug.Debug)
 pub fn TonemappingPipelineKey::TonemappingPipelineKey() -> Self
-pub fn TonemappingPipelineKey::new(deband_dither? : @post_process.DebandDither, tonemapping? : @post_process.Tonemapping, flags? : TonemappingPipelineKeyFlags) -> Self
+pub fn TonemappingPipelineKey::equal(Self, Self) -> Bool
+pub fn TonemappingPipelineKey::new(target_format? : UInt, deband_dither? : @post_process.DebandDither, tonemapping? : @post_process.Tonemapping, flags? : TonemappingPipelineKeyFlags) -> Self
+pub fn TonemappingPipelineKey::not_equal(Self, Self) -> Bool
+pub fn TonemappingPipelineKey::resource() -> @ecs.ResourceKey[Self]
+pub fn TonemappingPipelineKey::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for TonemappingPipelineKey
 
 pub struct TonemappingPipelineKeyFlags {
@@ -94,12 +127,29 @@ pub struct TonemappingPipelineKeyFlags {
   sectional_color_grading : Bool
 } derive(Eq, @debug.Debug)
 pub fn TonemappingPipelineKeyFlags::TonemappingPipelineKeyFlags() -> Self
+pub fn TonemappingPipelineKeyFlags::equal(Self, Self) -> Bool
 pub fn TonemappingPipelineKeyFlags::new(hue_rotate? : Bool, white_balance? : Bool, sectional_color_grading? : Bool) -> Self
+pub fn TonemappingPipelineKeyFlags::not_equal(Self, Self) -> Bool
+pub fn TonemappingPipelineKeyFlags::to_repr(Self) -> @debug.Repr
 
 pub struct TonemappingPlugin {
 }
 pub fn TonemappingPlugin::TonemappingPlugin() -> Self
+pub fn TonemappingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TonemappingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TonemappingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TonemappingPlugin::is_unique(Self) -> Bool
+pub fn TonemappingPlugin::name(Self) -> String
+pub fn TonemappingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TonemappingPlugin
+
+pub struct ViewTonemappingPipeline {
+  pipeline_id : @render_resource.CachedRenderPipelineId
+}
+pub fn ViewTonemappingPipeline::component() -> @ecs.ComponentKey[Self]
+pub fn ViewTonemappingPipeline::new(@render_resource.CachedRenderPipelineId) -> Self
+pub fn ViewTonemappingPipeline::pipeline_id(Self) -> @render_resource.CachedRenderPipelineId
+pub impl @ecs.Component for ViewTonemappingPipeline
 
 // Type aliases
 pub using @post_process {type DebandDither}
@@ -107,4 +157,3 @@ pub using @post_process {type DebandDither}
 pub using @post_process {type Tonemapping}
 
 // Traits
-

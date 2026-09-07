@@ -55,7 +55,7 @@ pub fn render_set_source_world(
   render_world : @ecs.World,
   main_world : @ecs.World,
 ) -> Unit {
-  render_world.insert_resource(ecs_key_render_main_world, { world: main_world })
+  render_world.insert_resource(ecs_key_render_main_world, { world: main_world, })
 }
 
 ///|
@@ -65,3 +65,15 @@ pub fn render_source_world(world : @ecs.World) -> @ecs.World {
     None => world
   }
 }
+
+///|
+pub extend MainEntity with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MainEntity with Debug::{to_repr}
+
+///|
+pub extend MainEntity with Eq::{not_equal, equal}
+
+///|
+pub extend MainEntity with Hash::{hash, hash_combine}

@@ -176,7 +176,7 @@ pub struct LightKeyCache {
 
 ///|
 pub fn LightKeyCache::LightKeyCache() -> LightKeyCache {
-  { keys: HashMap([]) }
+  { keys: HashMap([]), }
 }
 
 ///|
@@ -248,7 +248,7 @@ pub struct SpecializedShadowMaterialViewPipelineCache {
 
 ///|
 pub fn SpecializedShadowMaterialViewPipelineCache::SpecializedShadowMaterialViewPipelineCache() -> SpecializedShadowMaterialViewPipelineCache {
-  { map: HashMap([]) }
+  { map: HashMap([]), }
 }
 
 ///|
@@ -317,7 +317,7 @@ pub struct SpecializedShadowMaterialPipelineCache {
 
 ///|
 pub fn SpecializedShadowMaterialPipelineCache::SpecializedShadowMaterialPipelineCache() -> SpecializedShadowMaterialPipelineCache {
-  { views: HashMap([]) }
+  { views: HashMap([]), }
 }
 
 ///|
@@ -456,7 +456,7 @@ pub struct PendingShadowQueues {
 
 ///|
 pub fn PendingShadowQueues::PendingShadowQueues() -> PendingShadowQueues {
-  { queues: PendingQueues() }
+  { queues: PendingQueues(), }
 }
 
 ///|
@@ -978,7 +978,7 @@ pub struct DirectionalLightViewEntities {
 
 ///|
 pub fn DirectionalLightViewEntities::DirectionalLightViewEntities() -> DirectionalLightViewEntities {
-  { view_entities_by_view: HashMap([]) }
+  { view_entities_by_view: HashMap([]), }
 }
 
 ///|
@@ -1031,7 +1031,7 @@ pub struct PointAndSpotLightViewEntities {
 
 ///|
 pub fn PointAndSpotLightViewEntities::PointAndSpotLightViewEntities() -> PointAndSpotLightViewEntities {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|
@@ -1388,7 +1388,7 @@ pub fn ViewLightEntities::new(
 
 ///|
 pub fn ViewLightEntities::ViewLightEntities() -> ViewLightEntities {
-  { lights: [] }
+  { lights: [], }
 }
 
 ///|
@@ -3063,7 +3063,7 @@ fn render3d_collect_extracted_point_light_entries(
   let extracted : Array[Render3dExtractedPointLightEntry] = []
   world.for_each_component(ecs_key_extracted_point_light3d, fn(entity, light) {
     if light.spot_light_angles is None {
-      extracted.push({ render_entity: entity, light })
+      extracted.push({ render_entity: entity, light, })
     }
   })
   extracted.sort_by(render3d_point_light_sort_by_key)
@@ -3077,7 +3077,7 @@ fn render3d_collect_extracted_spot_light_entries(
   let extracted : Array[Render3dExtractedPointLightEntry] = []
   world.for_each_component(ecs_key_extracted_point_light3d, fn(entity, light) {
     if light.spot_light_angles is Some(_) {
-      extracted.push({ render_entity: entity, light })
+      extracted.push({ render_entity: entity, light, })
     }
   })
   extracted.sort_by(render3d_point_light_sort_by_key)
@@ -3192,7 +3192,7 @@ fn render3d_collect_extracted_directional_light_entries(
     entity,
     light,
   ) {
-    extracted.push({ render_entity: entity, light })
+    extracted.push({ render_entity: entity, light, })
   })
   extracted.sort_by(fn(left, right) {
     let volumetric_cmp = cmp_int(
@@ -3431,7 +3431,7 @@ fn render3d_cluster_view_info(world : @ecs.World) -> (Int, Int) {
       return (width, height)
     }
   }
-  let fallback_view = Render3dClusterViewFallback::{ view: None }
+  let fallback_view = Render3dClusterViewFallback::{ view: None, }
   world.for_each_component(@camera_components3d.ecs_key_camera3d, fn(
     entity,
     _camera3d,
@@ -3486,7 +3486,7 @@ fn render3d_cluster_projection_runtime(
     is Some(runtime) {
     return Some(runtime)
   }
-  let fallback = Render3dProjectionRuntimeFallback::{ runtime: None }
+  let fallback = Render3dProjectionRuntimeFallback::{ runtime: None, }
   world.for_each_component(ecs_key_projection_runtime3d, fn(entity, runtime) {
     if fallback.runtime is Some(_) {
       return
@@ -3564,7 +3564,7 @@ fn render3d_clusterable_light_range(
 fn render3d_clusterable_object_max_range(world : @ecs.World) -> Float {
   let depth_context = render3d_cluster_camera_depth_context(world)
   if render3d_visible_clusterable_objects(world) is Some(visible) {
-    let range_state = Render3dClusterRangeState::{ max_range: 0.0F }
+    let range_state = Render3dClusterRangeState::{ max_range: 0.0F, }
     for entity in visible.point_and_spot_entities() {
       if render3d_clusterable_light_range(world, entity) is Some(light_range) {
         let view_range = render3d_clusterable_object_view_range(
@@ -3579,7 +3579,7 @@ fn render3d_clusterable_object_max_range(world : @ecs.World) -> Float {
       return range_state.max_range
     }
   }
-  let range_state = Render3dClusterRangeState::{ max_range: 0.0F }
+  let range_state = Render3dClusterRangeState::{ max_range: 0.0F, }
   world.for_each_component(@light.ecs_key_point_light, fn(entity, light) {
     if !render3d_light_is_view_visible(world, entity) {
       return
@@ -3628,7 +3628,7 @@ fn render3d_cluster_runtime(
       ),
     )
   }
-  let fallback = Render3dClusterRuntimeFallback::{ runtime: None }
+  let fallback = Render3dClusterRuntimeFallback::{ runtime: None, }
   world.for_each_component(@light_cluster.Clusters::component(), fn(
     entity,
     clusters,
@@ -3665,7 +3665,7 @@ fn render3d_visible_clusterable_objects(
     is Some(visible) {
     return Some(visible)
   }
-  let fallback = Render3dVisibleClusterableObjectsFallback::{ camera: None }
+  let fallback = Render3dVisibleClusterableObjectsFallback::{ camera: None, }
   world.for_each_component(
     @light_cluster.VisibleClusterableObjects::component(),
     fn(entity, visible) {
@@ -4054,7 +4054,7 @@ pub fn render3d_collect_lighting(world : @ecs.World) -> Render3dLightingState {
       directional_lights: lighting_directional_lights,
     }
   } else {
-    lighting = { ..lighting, directional_lights: lighting_directional_lights }
+    lighting = { ..lighting, directional_lights: lighting_directional_lights, }
   }
   let point_lights = render3d_collect_extracted_point_light_entries(world)
   if point_lights.length() > 0 {
@@ -4176,7 +4176,7 @@ pub fn render3d_collect_lighting_for_view_config(
     cluster_is_orthographic~,
     render_layers~,
   )
-  { ..lighting, gpu_lights: Some(gpu_lights) }
+  { ..lighting, gpu_lights: Some(gpu_lights), }
 }
 
 ///|
@@ -4195,4 +4195,54 @@ pub fn render3d_point_shadow_face_transform(
     light_position.y,
     light_position.z,
   ).looking_at(light_position.add(forward), up)
+}
+
+///|
+pub extend DirectionalLightViewEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ExtractedDirectionalLight3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ExtractedPointLight3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ExtractedRectLight3d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend LightKeyCache with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LightMeta with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PendingShadowQueues with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend PointAndSpotLightViewEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ShadowSamplers with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend SpecializedShadowMaterialPipelineCache with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ViewLightEntities with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ViewLightsUniformOffset with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

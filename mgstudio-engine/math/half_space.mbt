@@ -23,7 +23,7 @@ pub struct HalfSpace {
 
 ///|
 pub fn HalfSpace::new(normal_d : Vec4) -> HalfSpace {
-  { normal_d: half_space_normalize(normal_d) }
+  { normal_d: half_space_normalize(normal_d), }
 }
 
 ///|
@@ -90,3 +90,12 @@ fn half_space_normalize(normal_d : Vec4) -> Vec4 {
     )
   }
 }
+
+///|
+pub extend HalfSpace with @json.FromJson::{from_json}
+
+///|
+pub extend HalfSpace with Eq::{not_equal, equal}
+
+///|
+pub extend HalfSpace with ToJson::{to_json}

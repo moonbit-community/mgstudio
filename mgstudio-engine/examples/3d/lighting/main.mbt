@@ -38,7 +38,7 @@ impl @app.Resource for Parameters with fn resource() {
 
 ///|
 fn Parameters::Parameters() -> Parameters {
-  { physical_camera_parameters: PhysicalCameraParameters() }
+  { physical_camera_parameters: PhysicalCameraParameters(), }
 }
 
 ///|
@@ -196,7 +196,7 @@ fn setup(
         @transform.Transform::from_xyz(-2.2F, 0.5F, 1.0F).with_rotation(
           @math.Quat::from_rotation_y(PI / 8.0F),
         ),
-        Movable::{  },
+        Movable::{ },
       ),
     ),
   )
@@ -216,7 +216,7 @@ fn setup(
           ),
         ),
         @transform.Transform::from_xyz(0.0F, 0.5F, 0.0F),
-        Movable::{  },
+        Movable::{ },
       ),
     ),
   )
@@ -239,7 +239,7 @@ fn setup(
           ),
         ),
         @transform.Transform::from_xyz(1.5F, 1.0F, 1.5F),
-        Movable::{  },
+        Movable::{ },
       ),
     ),
   )

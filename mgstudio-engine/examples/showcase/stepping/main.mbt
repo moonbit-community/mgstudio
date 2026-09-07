@@ -28,7 +28,7 @@ pub struct SteppingPlugin {
 
 ///|
 pub fn SteppingPlugin::SteppingPlugin() -> SteppingPlugin {
-  { schedule_labels: [], top: @ui.auto(), left: @ui.auto() }
+  { schedule_labels: [], top: @ui.auto(), left: @ui.auto(), }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn SteppingPlugin::at(
   left : @ui.Val,
   top : @ui.Val,
 ) -> SteppingPlugin {
-  { ..self, top, left }
+  { ..self, top, left, }
 }
 
 ///|
@@ -79,4 +79,14 @@ fn build_stepping_hint(commands : @app.Commands) -> Unit {
       ),
     ),
   )
+}
+
+///|
+pub extend SteppingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

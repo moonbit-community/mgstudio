@@ -429,7 +429,7 @@ fn render3d_transmission_source_target_get_or_create(
     if item.entity.id == entity.id &&
       item.entity.generation == entity.generation {
       if !replaced {
-        next.push({ entity, width, height, source_target_id })
+        next.push({ entity, width, height, source_target_id, })
         replaced = true
       }
     } else {
@@ -437,7 +437,7 @@ fn render3d_transmission_source_target_get_or_create(
     }
   }
   if !replaced {
-    next.push({ entity, width, height, source_target_id })
+    next.push({ entity, width, height, source_target_id, })
   }
   scene_targets_state.modify(fn(state) {
     state.transmission_source_targets = next
@@ -474,7 +474,7 @@ fn render3d_postprocess_ping_target_get_or_create(
     if item.entity.id == entity.id &&
       item.entity.generation == entity.generation {
       if !replaced {
-        next.push({ entity, width, height, target_id })
+        next.push({ entity, width, height, target_id, })
         replaced = true
       }
     } else {
@@ -482,7 +482,7 @@ fn render3d_postprocess_ping_target_get_or_create(
     }
   }
   if !replaced {
-    next.push({ entity, width, height, target_id })
+    next.push({ entity, width, height, target_id, })
   }
   scene_targets_state.modify(fn(state) { state.postprocess_ping_targets = next })
   target_id

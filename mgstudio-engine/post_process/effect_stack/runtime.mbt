@@ -288,7 +288,7 @@ fn PostProcessingPipeline::pipeline_id(
   let pipeline_id = pipeline_cache.queue_render_pipeline(
     self.specialize(target_format),
   )
-  self.pipelines.push({ target_format, pipeline_id })
+  self.pipelines.push({ target_format, pipeline_id, })
   pipeline_id
 }
 

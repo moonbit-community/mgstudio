@@ -43,6 +43,12 @@ pub fn warn_once(String, String) -> Unit
 pub struct AndroidTracingPlugin {
 }
 pub fn AndroidTracingPlugin::AndroidTracingPlugin() -> Self
+pub fn AndroidTracingPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AndroidTracingPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AndroidTracingPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AndroidTracingPlugin::is_unique(Self) -> Bool
+pub fn AndroidTracingPlugin::name(Self) -> String
+pub fn AndroidTracingPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AndroidTracingPlugin
 
 // Type aliases
@@ -55,4 +61,3 @@ pub using @app {type LogPlugin}
 pub using @app {type LogRecord}
 
 // Traits
-

@@ -126,7 +126,7 @@ fn ShadowSettings::ShadowSettings() -> ShadowSettings {
 
 ///|
 fn PressedControls::PressedControls() -> PressedControls {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|
@@ -224,13 +224,13 @@ fn apply_action(
 ) -> ShadowSettings {
   match action {
     ShapeDec =>
-      { ..settings, shape_index: clamp_shape_index(settings.shape_index - 1) }
+      { ..settings, shape_index: clamp_shape_index(settings.shape_index - 1), }
     ShapeInc =>
-      { ..settings, shape_index: clamp_shape_index(settings.shape_index + 1) }
-    XOffsetDec => { ..settings, x_offset: settings.x_offset - 5.0F }
-    XOffsetInc => { ..settings, x_offset: settings.x_offset + 5.0F }
-    YOffsetDec => { ..settings, y_offset: settings.y_offset - 5.0F }
-    YOffsetInc => { ..settings, y_offset: settings.y_offset + 5.0F }
+      { ..settings, shape_index: clamp_shape_index(settings.shape_index + 1), }
+    XOffsetDec => { ..settings, x_offset: settings.x_offset - 5.0F, }
+    XOffsetInc => { ..settings, x_offset: settings.x_offset + 5.0F, }
+    YOffsetDec => { ..settings, y_offset: settings.y_offset - 5.0F, }
+    YOffsetInc => { ..settings, y_offset: settings.y_offset + 5.0F, }
     BlurDec =>
       {
         ..settings,
@@ -240,9 +240,9 @@ fn apply_action(
           settings.blur - 2.0F
         },
       }
-    BlurInc => { ..settings, blur: settings.blur + 2.0F }
-    SpreadDec => { ..settings, spread: settings.spread - 2.0F }
-    SpreadInc => { ..settings, spread: settings.spread + 2.0F }
+    BlurInc => { ..settings, blur: settings.blur + 2.0F, }
+    SpreadDec => { ..settings, spread: settings.spread - 2.0F, }
+    SpreadInc => { ..settings, spread: settings.spread + 2.0F, }
     Reset => ShadowSettings()
   }
 }
@@ -447,7 +447,7 @@ fn setup(world : @ecs.World) -> Unit {
     .insert(
       (
         @hierarchy.Parent::new(root),
-        ShadowNode::{  },
+        ShadowNode::{ },
         @ui.Node::Node()
         .with_width(Px(164.0F))
         .with_height(Px(164.0F))
@@ -560,7 +560,7 @@ fn update_shadow_controls(
     }
   })
   settings.set(next_settings)
-  pressed_controls.set({ entities: next_pressed })
+  pressed_controls.set({ entities: next_pressed, })
 }
 
 ///|
@@ -577,7 +577,7 @@ fn update_shadow_node(
     let node_mut = data.0
     let shadow_mut = data.1
     let node = node_mut.value()
-    node_mut.set({ ..node, width, height, border_radius })
+    node_mut.set({ ..node, width, height, border_radius, })
     shadow_mut.set(
       @ui.BoxShadow::new(
         @color.Color::new(0.0F, 0.0F, 0.0F, 0.8F),

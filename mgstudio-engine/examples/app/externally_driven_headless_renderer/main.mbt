@@ -120,12 +120,16 @@ fn externally_driven_runner_builder(
       None => return
     }
     let surface = @render_view_window.create_surface_for_world(
-      app.world(), raw_handle,
+      app.world(),
+      raw_handle,
     )
     let width = @window.host_window_get_width(window)
     let height = @window.host_window_get_height(window)
     @render_view_window.configure_surface_for_world(
-      app.world(), surface~, width~, height~,
+      app.world(),
+      surface~,
+      width~,
+      height~,
     )
 
     let mut runtime_app = app.run_startup()
@@ -150,7 +154,7 @@ fn externally_driven_runner_builder(
 fn main {
   @app.App::new(@ecs.World::new())
   .add_plugins(@mgstudio.DefaultPlugins::DefaultPlugins())
-  .insert_resource(CaptureState::{ target: None, frame: 0 })
+  .insert_resource(CaptureState::{ target: None, frame: 0, })
   .add_systems_world(Startup, setup)
   .add_systems_param2(Update, capture_system)
   .set_runner(externally_driven_runner_builder)

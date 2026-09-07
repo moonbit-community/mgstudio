@@ -199,7 +199,7 @@ fn setup(
         @text.TextFont::TextFont().with_font(font).with_font_size(20.0F),
         @text.TextColor::new(@color.Color::white()),
         @text.TextLayout::new_with_justify(Left),
-        WireframeHelpText::{  },
+        WireframeHelpText::{ },
       ),
     ),
   )

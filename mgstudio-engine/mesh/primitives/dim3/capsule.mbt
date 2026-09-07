@@ -431,3 +431,9 @@ pub fn capsule3d_mesh_with_uv_profile(
 
   primitive_geometry_with_normals(positions, normals, uvs, Some(indices))
 }
+
+///|
+pub extend CapsuleUvProfile with Debug::{to_repr}
+
+///|
+pub extend CapsuleUvProfile with Eq::{not_equal, equal}

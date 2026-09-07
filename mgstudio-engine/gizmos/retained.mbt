@@ -60,7 +60,7 @@ pub fn Gizmo::with_handle(
   self : Gizmo,
   handle : @asset.Handle[GizmoAsset],
 ) -> Gizmo {
-  { handle, line_config: self.line_config, depth_bias: self.depth_bias }
+  { handle, line_config: self.line_config, depth_bias: self.depth_bias, }
 }
 
 ///|
@@ -68,12 +68,12 @@ pub fn Gizmo::with_line_config(
   self : Gizmo,
   line_config : GizmoLineConfig,
 ) -> Gizmo {
-  { handle: self.handle, line_config, depth_bias: self.depth_bias }
+  { handle: self.handle, line_config, depth_bias: self.depth_bias, }
 }
 
 ///|
 pub fn Gizmo::with_depth_bias(self : Gizmo, depth_bias : Float) -> Gizmo {
-  { handle: self.handle, line_config: self.line_config, depth_bias }
+  { handle: self.handle, line_config: self.line_config, depth_bias, }
 }
 
 ///|
@@ -95,3 +95,9 @@ pub fn install_retained_gizmo_required_components(world : @ecs.World) -> Unit {
     _ => ()
   }
 }
+
+///|
+pub extend Gizmo with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Gizmo with Default::{default}

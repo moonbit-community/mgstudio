@@ -63,7 +63,7 @@ struct ColoredMesh2d {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ColoredMesh2d::ColoredMesh2d() -> ColoredMesh2d {
-  ColoredMesh2d::{  }
+  ColoredMesh2d::{ }
 }
 
 ///|
@@ -82,7 +82,7 @@ struct ColoredMesh2dPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ColoredMesh2dPlugin::ColoredMesh2dPlugin() -> ColoredMesh2dPlugin {
-  ColoredMesh2dPlugin::{  }
+  ColoredMesh2dPlugin::{ }
 }
 
 ///|

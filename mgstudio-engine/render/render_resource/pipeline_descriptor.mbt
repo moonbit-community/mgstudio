@@ -54,7 +54,7 @@ pub fn VertexState::new(
   entry_point : String?,
   buffers : Array[VertexBufferLayout],
 ) -> VertexState {
-  { shader, shader_handle: None, shader_defs, entry_point, buffers }
+  { shader, shader_handle: None, shader_defs, entry_point, buffers, }
 }
 
 ///|
@@ -116,7 +116,7 @@ pub fn BlendComponent::BlendComponent(
   dst_factor? : BlendFactor = @wgpu.BLEND_FACTOR_ZERO,
   operation? : BlendOperation = @wgpu.BLEND_OPERATION_ADD,
 ) -> BlendComponent {
-  { src_factor, dst_factor, operation }
+  { src_factor, dst_factor, operation, }
 }
 
 ///|
@@ -154,7 +154,7 @@ pub fn BlendState::BlendState(
   color? : BlendComponent = BlendComponent(),
   alpha? : BlendComponent = BlendComponent(),
 ) -> BlendState {
-  { color, alpha }
+  { color, alpha, }
 }
 
 ///|
@@ -171,7 +171,7 @@ pub fn BlendState::alpha_blending() -> BlendState {
 
 ///|
 pub fn BlendState::premultiplied_alpha_blending() -> BlendState {
-  { color: BlendComponent::over(), alpha: BlendComponent::over() }
+  { color: BlendComponent::over(), alpha: BlendComponent::over(), }
 }
 
 ///|
@@ -197,7 +197,7 @@ pub fn ColorTargetState::new(
   write_mask : UInt64,
   blend? : BlendState? = None,
 ) -> ColorTargetState {
-  { format, blend, write_mask }
+  { format, blend, write_mask, }
 }
 
 ///|
@@ -250,7 +250,7 @@ pub fn FragmentState::new(
   entry_point : String?,
   targets : Array[ColorTargetState?],
 ) -> FragmentState {
-  { shader, shader_handle: None, shader_defs, entry_point, targets }
+  { shader, shader_handle: None, shader_defs, entry_point, targets, }
 }
 
 ///|
@@ -468,7 +468,7 @@ pub struct MultisampleState {
 
 ///|
 pub fn MultisampleState::MultisampleState() -> MultisampleState {
-  { count: 1U, mask: 0xffffffffffffffffUL, alpha_to_coverage_enabled: false }
+  { count: 1U, mask: 0xffffffffffffffffUL, alpha_to_coverage_enabled: false, }
 }
 
 ///|
@@ -482,7 +482,7 @@ pub fn MultisampleState::new(
   mask? : UInt64 = 0xffffffffffffffffUL,
   alpha_to_coverage_enabled? : Bool = false,
 ) -> MultisampleState {
-  { count, mask, alpha_to_coverage_enabled }
+  { count, mask, alpha_to_coverage_enabled, }
 }
 
 ///|
@@ -581,7 +581,7 @@ pub fn RenderPipelineDescriptor::with_native_layout(
   self : RenderPipelineDescriptor,
   native_layout : Array[@wgpu.BindGroupLayout],
 ) -> RenderPipelineDescriptor {
-  { ..self, native_layout: Some(native_layout) }
+  { ..self, native_layout: Some(native_layout), }
 }
 
 ///|
@@ -794,7 +794,7 @@ pub fn RenderPipelineDescriptor::set_layout(
 ) -> RenderPipelineDescriptor {
   let next_layout = self.layout
   filling_set_at(next_layout, index, BindGroupLayoutDescriptor(), layout)
-  { ..self, layout: next_layout }
+  { ..self, layout: next_layout, }
 }
 
 ///|
@@ -805,7 +805,7 @@ pub fn FragmentState::set_target(
 ) -> FragmentState {
   let next_targets = self.targets
   filling_set_at(next_targets, index, None, Some(target))
-  { ..self, targets: next_targets }
+  { ..self, targets: next_targets, }
 }
 
 ///|
@@ -821,7 +821,7 @@ pub struct CachedRenderPipelineId {
 
 ///|
 pub fn CachedRenderPipelineId::invalid() -> CachedRenderPipelineId {
-  { id: 0xffffffffffffffffUL }
+  { id: 0xffffffffffffffffUL, }
 }
 
 ///|
@@ -841,7 +841,7 @@ pub struct CachedComputePipelineId {
 
 ///|
 pub fn CachedComputePipelineId::invalid() -> CachedComputePipelineId {
-  { id: 0xffffffffffffffffUL }
+  { id: 0xffffffffffffffffUL, }
 }
 
 ///|
@@ -853,3 +853,24 @@ pub fn CachedComputePipelineId::new(id : UInt64) -> CachedComputePipelineId {
 pub fn CachedComputePipelineId::id(self : CachedComputePipelineId) -> UInt64 {
   self.id
 }
+
+///|
+pub extend ComputePipelineDescriptor with Default::{default}
+
+///|
+pub extend DepthStencilState with Default::{default}
+
+///|
+pub extend FragmentState with Default::{default}
+
+///|
+pub extend MultisampleState with Default::{default}
+
+///|
+pub extend PrimitiveState with Default::{default}
+
+///|
+pub extend RenderPipelineDescriptor with Default::{default}
+
+///|
+pub extend VertexState with Default::{default}

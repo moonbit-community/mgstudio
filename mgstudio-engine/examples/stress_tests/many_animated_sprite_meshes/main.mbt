@@ -94,7 +94,7 @@ impl @app.Resource for PrintTimer with fn resource() {
 
 ///|
 fn PrintTimer::PrintTimer() -> PrintTimer {
-  { seconds: 0.0F }
+  { seconds: 0.0F, }
 }
 
 ///|
@@ -142,7 +142,7 @@ fn setup(
       )
     atlas_materials.push(material)
   }
-  commands.insert_resource(AnimationMaterials::{ handles: atlas_materials })
+  commands.insert_resource(AnimationMaterials::{ handles: atlas_materials, })
 
   for y in -GRID_HALF_Y..<GRID_HALF_Y {
     for x in -GRID_HALF_X..<GRID_HALF_X {
@@ -167,8 +167,8 @@ fn setup(
                 float_from_int(idx % 360) * 0.017453292519943295F,
               ),
             ),
-            AnimationTimer::{ elapsed: start_elapsed },
-            AtlasFrame::{ index: start_frame },
+            AnimationTimer::{ elapsed: start_elapsed, },
+            AtlasFrame::{ index: start_frame, },
           ),
         ),
       )
@@ -247,10 +247,10 @@ fn print_count(
 ) -> Unit {
   let next_seconds = timer.get().seconds + time.get().delta_secs()
   if next_seconds < 1.0F {
-    timer.set({ seconds: next_seconds })
+    timer.set({ seconds: next_seconds, })
     return
   }
-  timer.set({ seconds: next_seconds - 1.0F })
+  timer.set({ seconds: next_seconds - 1.0F, })
   println("Animated sprite meshes: \{meshes.count()}")
 }
 

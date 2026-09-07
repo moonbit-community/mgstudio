@@ -79,7 +79,7 @@ fn spawn_when_loaded(
           Some(@math.Vec2::new(240.0F, 240.0F)),
         ),
         @transform.Transform::from_xyz(-220.0F, 0.0F, 0.0F),
-        LoadedSprite::{ phase: 0.0F },
+        LoadedSprite::{ phase: 0.0F, },
       ),
     ),
   )
@@ -90,11 +90,11 @@ fn spawn_when_loaded(
           Some(@math.Vec2::new(240.0F, 240.0F)),
         ),
         @transform.Transform::from_xyz(220.0F, 0.0F, 0.0F),
-        LoadedSprite::{ phase: 1.2F },
+        LoadedSprite::{ phase: 1.2F, },
       ),
     ),
   )
-  pending.set({ ..pending_state, spawned: true })
+  pending.set({ ..pending_state, spawned: true, })
   @window.host_debug_string(
     value="[multi_asset_sync] all requested textures loaded and spawned",
   )

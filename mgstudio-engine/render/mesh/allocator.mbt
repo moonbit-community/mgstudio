@@ -53,7 +53,7 @@ pub fn MeshSlabs::new(
   index_slab_id? : Int? = None,
   morph_target_slab_id? : Int? = None,
 ) -> MeshSlabs {
-  { vertex_slab_id, index_slab_id, morph_target_slab_id }
+  { vertex_slab_id, index_slab_id, morph_target_slab_id, }
 }
 
 ///|
@@ -186,7 +186,7 @@ pub fn MeshAllocatorElementLayout::new(
     2 => 2
     _ => 4
   }
-  { class, size, elements_per_slot }
+  { class, size, elements_per_slot, }
 }
 
 ///|
@@ -437,7 +437,7 @@ pub fn mesh_allocator_plan_new_general_slab(
     offset: 0,
     slot_count: data_slot_count,
     current_slot_capacity,
-    growth: { kind: NeededGrowth, old_slot_capacity: 0, current_slot_capacity },
+    growth: { kind: NeededGrowth, old_slot_capacity: 0, current_slot_capacity, },
   }
 }
 
@@ -787,7 +787,7 @@ pub struct MeshAllocatorPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn MeshAllocatorPlugin::MeshAllocatorPlugin() -> MeshAllocatorPlugin {
-  MeshAllocatorPlugin::{  }
+  MeshAllocatorPlugin::{ }
 }
 
 ///|
@@ -932,8 +932,8 @@ fn mesh_allocator_record_map(
   slab_id : Int,
 ) -> Unit {
   match mesh_allocator_find_map_index(entries, mesh_id) {
-    Some(index) => entries[index] = { mesh_id, slab_id }
-    None => entries.push({ mesh_id, slab_id })
+    Some(index) => entries[index] = { mesh_id, slab_id, }
+    None => entries.push({ mesh_id, slab_id, })
   }
 }
 
@@ -1096,7 +1096,7 @@ fn MeshAllocatorSlabState::mark_resident(
   for index in 0..<self.allocations.length() {
     let allocation = self.allocations[index]
     if allocation.mesh_id == mesh_id {
-      self.allocations[index] = { ..allocation, residency: Resident }
+      self.allocations[index] = { ..allocation, residency: Resident, }
       return true
     }
   }
@@ -1186,7 +1186,7 @@ fn MeshAllocator::allocate_large(
     current_slot_capacity: data_slot_count,
     max_slot_capacity: data_slot_count,
     allocations: [
-      { mesh_id, offset: 0, slot_count: data_slot_count, residency: Pending },
+      { mesh_id, offset: 0, slot_count: data_slot_count, residency: Pending, },
     ],
     free_ranges: [],
   })
@@ -1265,7 +1265,7 @@ fn MeshAllocator::allocate_general(
     current_slot_capacity: initial_slot_capacity,
     max_slot_capacity,
     allocations: [
-      { mesh_id, offset: 0, slot_count: data_slot_count, residency: Pending },
+      { mesh_id, offset: 0, slot_count: data_slot_count, residency: Pending, },
     ],
     free_ranges,
   })
@@ -1620,3 +1620,111 @@ fn MeshAllocator::remove_empty_slabs(self : MeshAllocator) -> Unit {
     }
   }
 }
+
+///|
+pub extend MeshAllocator with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend MeshAllocator with Default::{default}
+
+///|
+pub extend MeshAllocatorAllocationResidency with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorAllocationResidency with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorBufferPlan with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorBufferPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorBufferUsage with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorBufferUsage with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorElementClass with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorElementClass with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorElementLayout with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorElementLayout with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MeshAllocatorReallocateSlabPlan with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorReallocateSlabPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorRenderMeshPlan with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorRenderMeshPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend MeshAllocatorSettings with Default::{default}
+
+///|
+pub extend MeshAllocatorSlabGrowth with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorSlabGrowth with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorSlabGrowthKind with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorSlabGrowthKind with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorSlabKind with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorSlabKind with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorSlabPlan with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorSlabPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorSlice with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorSlice with Eq::{not_equal, equal}
+
+///|
+pub extend MeshAllocatorUploadPlan with Debug::{to_repr}
+
+///|
+pub extend MeshAllocatorUploadPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshSlabs with Debug::{to_repr}
+
+///|
+pub extend MeshSlabs with Eq::{not_equal, equal}

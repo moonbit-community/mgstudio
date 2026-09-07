@@ -298,7 +298,7 @@ fn meshlet_material_shade_pass_plan(
   let draw_calls = meshlet_material_bin_draw_calls(
     material_bins, instance_manager, has_material_depth, has_material_shade_bind_group,
   )
-  { descriptor, draw_calls, render_pass_enabled: draw_calls.length() > 0 }
+  { descriptor, draw_calls, render_pass_enabled: draw_calls.length() > 0, }
 }
 
 ///|
@@ -549,3 +549,39 @@ pub fn meshlet_deferred_gbuffer_prepass(draw_count : Int) -> Int {
 pub fn meshlet_main_opaque_pass(draw_count : Int) -> Int {
   meshlet_clamp_draw_count(draw_count)
 }
+
+///|
+pub extend MeshletMaterialDrawCall with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialDrawCall with Eq::{not_equal, equal}
+
+///|
+pub extend MeshletMaterialShadePassCommand with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialShadePassCommand with Eq::{not_equal, equal}
+
+///|
+pub extend MeshletMaterialShadePassCommandKind with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialShadePassCommandKind with Eq::{not_equal, equal}
+
+///|
+pub extend MeshletMaterialShadePassDescriptor with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialShadePassDescriptor with Eq::{not_equal, equal}
+
+///|
+pub extend MeshletMaterialShadePassPlan with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialShadePassPlan with Eq::{not_equal, equal}
+
+///|
+pub extend MeshletMaterialShadePassVariant with Debug::{to_repr}
+
+///|
+pub extend MeshletMaterialShadePassVariant with Eq::{not_equal, equal}

@@ -62,3 +62,24 @@ pub fn ShaderDefVal::value_as_string(self : ShaderDefVal) -> String {
     String(_, value) => value
   }
 }
+
+///|
+pub extend ShaderDefVal with Debug::{to_repr}
+
+///|
+pub extend ShaderDefVal with Eq::{not_equal, equal}
+
+///|
+pub extend ShaderDefVal with Hash::{hash, hash_combine}
+
+///|
+pub extend ShaderStage with Debug::{to_repr}
+
+///|
+pub extend ShaderStage with Eq::{not_equal, equal}
+
+///|
+pub extend ValidateShader with Debug::{to_repr}
+
+///|
+pub extend ValidateShader with Eq::{not_equal, equal}

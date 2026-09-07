@@ -37,7 +37,7 @@ priv struct MessageSystemParamState[M] {
 
 ///|
 fn[M] message_system_param_state_new() -> MessageSystemParamState[M] {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -50,7 +50,7 @@ fn SubApp::install_message_update_system(
   }
   self
   .world()
-  .insert_resource(message_update_marker_key, MessageUpdateMarker::{  })
+  .insert_resource(message_update_marker_key, MessageUpdateMarker::{ })
   self.add_systems(
     First,
     system(message_update_system).in_set(message_update_system_set),

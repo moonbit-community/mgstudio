@@ -109,15 +109,8 @@ impl @material2d.Material2d for SingleMipLevelMaterial with fn specialize(
 fn single_mip_level_material_plugin() -> @material2d.Material2dPlugin[
   SingleMipLevelMaterial,
 ] {
-  let plugin : @material2d.Material2dPlugin[
-    SingleMipLevelMaterial,
-  ] = @material2d.Material2dPlugin::Material2dPlugin()
-    .with_asset_init(fn() {
-      {
-        mip_level: 0U,
-        texture: @asset.Handle::new(0),
-      }
-    })
+  let plugin : @material2d.Material2dPlugin[SingleMipLevelMaterial] = @material2d.Material2dPlugin::Material2dPlugin()
+    .with_asset_init(fn() { { mip_level: 0U, texture: @asset.Handle::new(0), } })
     .with_vertex_shader("sprite_render/mesh2d/mesh2d.wgsl")
     .with_fragment_shader("shaders/single_mip_level.wgsl")
   @material2d.material2d_plugin(plugin)
@@ -315,10 +308,7 @@ fn AppAssets::new(
 ) -> AppAssets {
   let font = asset_server.load_font("fonts/FiraSans-Bold.ttf")
   {
-    rectangle: @mesh_primitives.add_mesh(
-      meshes,
-      @math.Rectangle::Rectangle(),
-    ),
+    rectangle: @mesh_primitives.add_mesh(meshes, @math.Rectangle::Rectangle()),
     text_font: @text.TextFont::TextFont()
     .with_font(font)
     .with_font_size(FONT_SIZE),
@@ -461,7 +451,7 @@ fn setup(
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
   commands.insert_resource(AppAssets::new(asset_server.get(), meshes.peek()))
   spawn_ui(commands)
-  ignore(regenerate_writer.write(RegenerateImage::{  }))
+  ignore(regenerate_writer.write(RegenerateImage::{ }))
 }
 
 ///|
@@ -598,7 +588,7 @@ fn handle_app_setting_change(
   })
 
   if should_regenerate {
-    ignore(regenerate_writer.write(RegenerateImage::{  }))
+    ignore(regenerate_writer.write(RegenerateImage::{ }))
   }
 }
 
@@ -609,7 +599,7 @@ fn handle_window_resize_events(
   regenerate_writer : @ecs.MessageWriter[RegenerateImage],
 ) -> Unit {
   for _event in resized_events.read() {
-    ignore(regenerate_writer.write(RegenerateImage::{  }))
+    ignore(regenerate_writer.write(RegenerateImage::{ }))
   }
 }
 
@@ -703,7 +693,7 @@ fn spawn_animated_mesh(
       ),
     ),
   )
-  commands.entity(entity).insert((AnimatedImage::{  }, ImageView::{  }))
+  commands.entity(entity).insert((AnimatedImage::{ }, ImageView::{ }))
 }
 
 ///|
@@ -740,10 +730,9 @@ fn spawn_mip_level_views(
     let sprite_entity = commands.spawn(
       (
         @mesh.Mesh2d::new(app_assets.rectangle),
-        @material2d.MeshMaterial2d::new(materials.add({
-          mip_level: i.reinterpret_as_uint(),
-          texture,
-        })),
+        @material2d.MeshMaterial2d::new(
+          materials.add({ mip_level: i.reinterpret_as_uint(), texture, }),
+        ),
         @transform.Transform::from_xy_rotation_scale(
           @math.Vec2::new(x_origin, y_center),
           0.0F,
@@ -751,7 +740,7 @@ fn spawn_mip_level_views(
         ),
       ),
     )
-    commands.entity(sprite_entity).insert_component(ImageView::{  })
+    commands.entity(sprite_entity).insert_component(ImageView::{ })
 
     ignore(
       commands.spawn(
@@ -765,7 +754,7 @@ fn spawn_mip_level_views(
             0.0F,
             @math.Vec2::new(1.0F, 1.0F),
           ),
-          ImageView::{  },
+          ImageView::{ },
         ),
       ),
     )

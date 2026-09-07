@@ -150,7 +150,7 @@ fn ldtk_pre_spawn_level(
     ecs_key_level_iid,
     LevelIid::new(level.iid),
   )
-  try! world.set_by_key(level_entity, ecs_key_respawn, Respawn::{  })
+  try! world.set_by_key(level_entity, ecs_key_respawn, Respawn::{ })
   try! world.set_by_key(level_entity, @transform.ecs_key_transform, transform)
   try! world.set_by_key(
     level_entity,
@@ -271,7 +271,7 @@ pub fn process_ldtk_assets(world : @ecs.World) -> Unit {
     }
   })
   for entity in respawn_entities {
-    try! world.set_by_key(entity, ecs_key_respawn, Respawn::{  })
+    try! world.set_by_key(entity, ecs_key_respawn, Respawn::{ })
   }
 }
 
@@ -478,7 +478,7 @@ pub fn detect_level_spawned_events(
       _ => ()
     }
   }
-  spawned_level_iids.set({ iids: spawned_iids })
+  spawned_level_iids.set({ iids: spawned_iids, })
 }
 
 ///|

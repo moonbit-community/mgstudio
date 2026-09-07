@@ -415,7 +415,7 @@ pub fn World::entity(
   entity : @core.Entity,
 ) -> EntityRef raise EcsError {
   self.ensure_entity_alive(entity)
-  { world: self, entity }
+  { world: self, entity, }
 }
 
 ///|
@@ -424,7 +424,7 @@ pub fn World::entity_mut(
   entity : @core.Entity,
 ) -> EntityMut raise EcsError {
   self.ensure_entity_alive(entity)
-  { world: self, entity }
+  { world: self, entity, }
 }
 
 ///|

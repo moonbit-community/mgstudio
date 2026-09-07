@@ -18,7 +18,7 @@ pub struct TransformPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformPlugin::TransformPlugin() -> TransformPlugin {
-  TransformPlugin::{  }
+  TransformPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for TransformPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for TransformPlugin with fn build(_self, app) {
   transform_plugin(app)
+}
+
+///|
+pub extend TransformPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -45,8 +45,8 @@ pub impl @app.Resource for MyResource with fn resource() {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.spawn_component(MyComponent::{ value: 0 }) |> ignore
-  commands.insert_resource(MyResource::{ value: 0, last_logged: -1 })
+  commands.spawn_component(MyComponent::{ value: 0, }) |> ignore
+  commands.insert_resource(MyResource::{ value: 0, last_logged: -1, })
 }
 
 ///|

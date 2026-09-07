@@ -40,7 +40,7 @@ test "app: insert_resource and ResMut parameter updates value" {
   let lifecycle_world_35_0 = @ecs.World::new()
   defer lifecycle_world_35_0.close()
   let app = App::new(lifecycle_world_35_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_param(fn(resource : ResMut[CounterResource]) {
       resource.modify(fn(value) { value.value = value.value + 2 })
     })
@@ -59,7 +59,7 @@ test "app: Res parameter reads inserted resource value" {
   let lifecycle_world_51_0 = @ecs.World::new()
   defer lifecycle_world_51_0.close()
   let app = App::new(lifecycle_world_51_0)
-    .insert_resource(CounterResource::{ value: 7 })
+    .insert_resource(CounterResource::{ value: 7, })
     .add_system_param(fn(resource : Res[CounterResource]) {
       observed.val = resource.get().value
     })
@@ -78,7 +78,7 @@ test "app: ResMut access does not mark resources changed until mutation" {
   let lifecycle_world_63_0 = @ecs.World::new(track_change_locations=true)
   defer lifecycle_world_63_0.close()
   let app = App::new(lifecycle_world_63_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_config(
       system_config_param2(fn(
         frame : Local[Int],
@@ -121,7 +121,7 @@ test "app: schedule rebuild preserves system last run for change detection" {
   let lifecycle_world_109_0 = @ecs.World::new()
   defer lifecycle_world_109_0.close()
   let mut app = App::new(lifecycle_world_109_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_config(
       system_config_param(fn(resource : Res[CounterResource]) {
         observed_changed.push(resource.is_changed())
@@ -145,7 +145,7 @@ test "app: ResMut::get does not mark resources changed until mutation" {
   let lifecycle_world_128_0 = @ecs.World::new()
   defer lifecycle_world_128_0.close()
   let app = App::new(lifecycle_world_128_0)
-    .insert_resource(CounterResource::{ value: 10 })
+    .insert_resource(CounterResource::{ value: 10, })
     .add_system_config(
       system_config_param2(fn(
         frame : Local[Int],
@@ -178,7 +178,7 @@ test "app: init_resource inserts only when missing" {
   let lifecycle_world_163_0 = @ecs.World::new()
   defer lifecycle_world_163_0.close()
   let app = App::new(lifecycle_world_163_0).init_resource(fn() {
-    CounterResource::{ value: 11 }
+    CounterResource::{ value: 11, }
   })
   debug_inspect(
     app.contains_resource(CounterResource::resource()),
@@ -191,8 +191,8 @@ test "app: init_resource inserts only when missing" {
   debug_inspect(inserted_value, content="11")
 
   app
-  .insert_resource(CounterResource::{ value: 4 })
-  .init_resource(fn() { CounterResource::{ value: 99 } })
+  .insert_resource(CounterResource::{ value: 4, })
+  .init_resource(fn() { CounterResource::{ value: 99, } })
   |> ignore
 
   let kept_value = match read_counter_resource(app.world()) {
@@ -237,7 +237,7 @@ test "app: resource_exists gates system execution on resource presence" {
   app.run_once() |> ignore
   debug_inspect(log.length(), content="0")
 
-  app.insert_resource(CounterResource::{ value: 3 }) |> ignore
+  app.insert_resource(CounterResource::{ value: 3, }) |> ignore
   app.run_once() |> ignore
   debug_inspect(log.length(), content="1")
 }
@@ -257,7 +257,7 @@ test "app: any_with_component gates system execution on component presence" {
   debug_inspect(log.length(), content="0")
 
   let entity = app.world().spawn()
-  try! app.world().set_by_key(entity, query_position_key, { x: 1, y: 2 })
+  try! app.world().set_by_key(entity, query_position_key, { x: 1, y: 2, })
   app.run_once() |> ignore
 
   debug_inspect(log.length(), content="1")
@@ -282,7 +282,7 @@ test "app: resource_added tracks added events" {
   app.run_once() |> ignore
   debug_inspect(log.length(), content="0")
 
-  app.insert_resource(CounterResource::{ value: 5 }) |> ignore
+  app.insert_resource(CounterResource::{ value: 5, }) |> ignore
   app.run_once() |> ignore
   debug_inspect(log.length(), content="1")
   debug_inspect(log[0], content="0")
@@ -297,7 +297,7 @@ test "app: resource_exists_and_changed tracks change events" {
   let lifecycle_world_269_0 = @ecs.World::new()
   defer lifecycle_world_269_0.close()
   let app = App::new(lifecycle_world_269_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_config(
       system(fn(world : @ecs.World) {
         match read_counter_resource(world) {
@@ -314,7 +314,7 @@ test "app: resource_exists_and_changed tracks change events" {
   app.run_once() |> ignore
   debug_inspect(log.length(), content="1")
 
-  app.insert_resource(CounterResource::{ value: 8 }) |> ignore
+  app.insert_resource(CounterResource::{ value: 8, }) |> ignore
   app.run_once() |> ignore
   debug_inspect(log.length(), content="2")
   debug_inspect(log[1], content="8")
@@ -326,7 +326,7 @@ test "app: resource_changed tracks change events" {
   let lifecycle_world_296_0 = @ecs.World::new()
   defer lifecycle_world_296_0.close()
   let app = App::new(lifecycle_world_296_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_config(
       system(fn(world : @ecs.World) {
         match read_counter_resource(world) {
@@ -343,7 +343,7 @@ test "app: resource_changed tracks change events" {
   app.run_once() |> ignore
   debug_inspect(log.length(), content="1")
 
-  app.insert_resource(CounterResource::{ value: 9 }) |> ignore
+  app.insert_resource(CounterResource::{ value: 9, }) |> ignore
   app.run_once() |> ignore
   debug_inspect(log.length(), content="2")
   debug_inspect(log[1], content="9")
@@ -355,14 +355,14 @@ test "app: Res exposes stable resource values across runs" {
   let lifecycle_world_323_0 = @ecs.World::new()
   defer lifecycle_world_323_0.close()
   let app = App::new(lifecycle_world_323_0)
-    .insert_resource(CounterResource::{ value: 2 })
+    .insert_resource(CounterResource::{ value: 2, })
     .add_system_param(fn(resource : Res[CounterResource]) {
       observed.push(resource.get().value)
     })
 
   app.run_once() |> ignore
   app.run_once() |> ignore
-  app.insert_resource(CounterResource::{ value: 6 }) |> ignore
+  app.insert_resource(CounterResource::{ value: 6, }) |> ignore
   app.run_once() |> ignore
 
   debug_inspect(observed, content="[2, 2, 6]")
@@ -416,7 +416,7 @@ test "app: run condition combinators short-circuit and compose" {
   let lifecycle_world_374_0 = @ecs.World::new()
   defer lifecycle_world_374_0.close()
   let app = App::new(lifecycle_world_374_0)
-    .insert_resource(CounterResource::{ value: 1 })
+    .insert_resource(CounterResource::{ value: 1, })
     .add_system_config(
       system(fn(_world : @ecs.World) { or_runs.val = or_runs.val + 1 }).run_if(
         run_condition_or(resource_exists(CounterResource::resource()), fn(
@@ -467,10 +467,10 @@ test "app: Query and ResMut compose in a single system signature" {
   let world = @ecs.World::new()
   defer world.close()
   let entity = world.spawn()
-  try! world.set_by_key(entity, query_position_key, { x: 3, y: 7 })
+  try! world.set_by_key(entity, query_position_key, { x: 3, y: 7, })
 
   let app = App::new(world)
-    .insert_resource(CounterResource::{ value: 10 })
+    .insert_resource(CounterResource::{ value: 10, })
     .add_system_param2(fn(
       query : @ecs.Query[@ecs.Read[QueryPosition], @ecs.All],
       resource : ResMut[CounterResource],

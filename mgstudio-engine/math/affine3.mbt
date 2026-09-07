@@ -20,7 +20,7 @@ pub struct Affine3 {
 
 ///|
 pub fn Affine3::identity() -> Affine3 {
-  { matrix3: Mat3::identity(), translation: Vec3::zero() }
+  { matrix3: Mat3::identity(), translation: Vec3::zero(), }
 }
 
 ///|
@@ -44,7 +44,7 @@ pub fn Affine3::from_mat3_translation(
   matrix3 : Mat3,
   translation : Vec3,
 ) -> Affine3 {
-  { matrix3, translation }
+  { matrix3, translation, }
 }
 
 ///|
@@ -97,7 +97,7 @@ fn affine3_quat_from_basis(x_axis : Vec3, y_axis : Vec3, z_axis : Vec3) -> Quat 
 
 ///|
 pub fn Affine3::from_translation(translation : Vec3) -> Affine3 {
-  { matrix3: Mat3::identity(), translation }
+  { matrix3: Mat3::identity(), translation, }
 }
 
 ///|

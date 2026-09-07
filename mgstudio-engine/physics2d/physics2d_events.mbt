@@ -39,7 +39,7 @@ pub struct Physics2dEvents {
 
 ///|
 pub fn Physics2dEvents::new() -> Physics2dEvents {
-  { collisions: [], contact_forces: [] }
+  { collisions: [], contact_forces: [], }
 }
 
 ///|

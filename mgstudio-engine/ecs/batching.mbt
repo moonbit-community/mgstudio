@@ -155,3 +155,12 @@ fn batching_strategy_clamp(
     value
   }
 }
+
+///|
+pub extend BatchingStrategy with Debug::{to_repr}
+
+///|
+pub extend BatchingStrategy with Default::{default}
+
+///|
+pub extend BatchingStrategy with Eq::{not_equal, equal}

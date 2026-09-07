@@ -18,7 +18,7 @@ pub struct UiPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UiPlugin::UiPlugin() -> UiPlugin {
-  UiPlugin::{  }
+  UiPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for UiPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for UiPlugin with fn build(_self, app) {
   ui_plugin(app)
+}
+
+///|
+pub extend UiPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

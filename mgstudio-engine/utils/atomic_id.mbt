@@ -21,7 +21,7 @@ priv struct AtomicIdRuntimeState {
 }
 
 ///|
-let atomic_id_runtime_state : AtomicIdRuntimeState = { counter: 1U }
+let atomic_id_runtime_state : AtomicIdRuntimeState = { counter: 1U, }
 
 ///|
 pub fn atomic_id_next() -> Int {

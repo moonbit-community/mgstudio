@@ -136,7 +136,7 @@ fn spawn_small_cubes(
           local_position.z,
         ),
       ).spawn(world)
-      occlusion_state.val.small_cubes.push({ entity, local_position })
+      occlusion_state.val.small_cubes.push({ entity, local_position, })
     }
   }
 }

@@ -104,7 +104,7 @@ pub fn WindowResizeConstraints::check_constraints(
   } else {
     self.max_height
   }
-  { min_width, min_height, max_width, max_height }
+  { min_width, min_height, max_width, max_height, }
 }
 
 ///|
@@ -168,7 +168,7 @@ pub(all) struct EnabledButtons {
 
 ///|
 pub fn EnabledButtons::EnabledButtons() -> EnabledButtons {
-  { minimize: true, maximize: true, close: true }
+  { minimize: true, maximize: true, close: true, }
 }
 
 ///|
@@ -571,3 +571,93 @@ pub impl @ecs.Component for PrimaryWindow with fn component() {
 pub impl @ecs.Component for ClosingWindow with fn component() {
   ecs_key_closing_window
 }
+
+///|
+pub extend ClosingWindow with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ClosingWindow with Debug::{to_repr}
+
+///|
+pub extend ClosingWindow with Eq::{not_equal, equal}
+
+///|
+pub extend CompositeAlphaMode with Debug::{to_repr}
+
+///|
+pub extend CompositeAlphaMode with Eq::{not_equal, equal}
+
+///|
+pub extend EnabledButtons with Debug::{to_repr}
+
+///|
+pub extend EnabledButtons with Eq::{not_equal, equal}
+
+///|
+pub extend ExitCondition with Debug::{to_repr}
+
+///|
+pub extend ExitCondition with Eq::{not_equal, equal}
+
+///|
+pub extend MonitorSelection with Eq::{not_equal, equal}
+
+///|
+pub extend PresentMode with Debug::{to_repr}
+
+///|
+pub extend PresentMode with Eq::{not_equal, equal}
+
+///|
+pub extend PrimaryWindow with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PrimaryWindow with Debug::{to_repr}
+
+///|
+pub extend PrimaryWindow with Eq::{not_equal, equal}
+
+///|
+pub extend ScreenEdge with Debug::{to_repr}
+
+///|
+pub extend ScreenEdge with Eq::{not_equal, equal}
+
+///|
+pub extend VideoModeSelection with Eq::{not_equal, equal}
+
+///|
+pub extend Window with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend WindowMode with Eq::{not_equal, equal}
+
+///|
+pub extend WindowPosition with Eq::{not_equal, equal}
+
+///|
+pub extend WindowRef with @json.FromJson::{from_json}
+
+///|
+pub extend WindowRef with Debug::{to_repr}
+
+///|
+pub extend WindowRef with Eq::{not_equal, equal}
+
+///|
+pub extend WindowRef with Hash::{hash, hash_combine}
+
+///|
+pub extend WindowRef with ToJson::{to_json}
+
+///|
+pub extend WindowResizeConstraints with Debug::{to_repr}
+
+///|
+pub extend WindowResizeConstraints with Eq::{not_equal, equal}
+
+///|
+pub extend WindowResolution with Debug::{to_repr}
+
+///|
+pub extend WindowResolution with Eq::{not_equal, equal}

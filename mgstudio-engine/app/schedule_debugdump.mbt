@@ -19,7 +19,7 @@ pub struct ScheduleGraphSettings {
 
 ///|
 pub fn ScheduleGraphSettings::ScheduleGraphSettings() -> ScheduleGraphSettings {
-  { include_system_name: None }
+  { include_system_name: None, }
 }
 
 ///|
@@ -27,7 +27,7 @@ pub fn ScheduleGraphSettings::with_include_system_name(
   _ : ScheduleGraphSettings,
   include_system_name : (String) -> Bool,
 ) -> ScheduleGraphSettings {
-  { include_system_name: Some(include_system_name) }
+  { include_system_name: Some(include_system_name), }
 }
 
 ///|

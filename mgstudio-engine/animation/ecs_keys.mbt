@@ -41,3 +41,12 @@ pub impl @ecs.Component for AnimatedBy with fn component() {
 pub impl @ecs.Component for AnimationPlayer with fn component() {
   ecs_key_animation_player
 }
+
+///|
+pub extend AnimatedBy with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AnimationPlayer with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AnimationTargetId with @Milky2018/mgstudio/ecs.Component::{component}

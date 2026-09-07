@@ -19,7 +19,8 @@ pub impl @ecs.Component for ImageView
 type RegenerateImage
 pub impl @ecs.Message for RegenerateImage
 
+type SingleMipLevelMaterial
+
 // Type aliases
 
 // Traits
-

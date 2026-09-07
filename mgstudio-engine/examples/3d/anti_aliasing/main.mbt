@@ -266,7 +266,7 @@ fn update_ui(
   let cas_value = cas.value()
   let msaa_value = msaa.value()
   let dlss_none = true
-  let ui = StringBuilder::new()
+  let ui = StringBuilder()
   ui.write_string("Antialias Method\n")
   draw_selectable_menu_item(
     ui,

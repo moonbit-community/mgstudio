@@ -50,6 +50,7 @@ pub fn AccessibilityNode::clear_hidden(Self) -> Unit
 pub fn AccessibilityNode::clear_label(Self) -> Unit
 pub fn AccessibilityNode::clear_toggled(Self) -> Unit
 pub fn AccessibilityNode::clear_value(Self) -> Unit
+pub fn AccessibilityNode::component() -> @ecs.ComponentKey[Self]
 pub fn AccessibilityNode::is_disabled(Self) -> Bool
 pub fn AccessibilityNode::is_hidden(Self) -> Bool
 pub fn AccessibilityNode::label(Self) -> String?
@@ -74,6 +75,12 @@ pub impl @ecs.Component for AccessibilityNode
 pub(all) struct AccessibilityPlugin {
 }
 pub fn AccessibilityPlugin::AccessibilityPlugin() -> Self
+pub fn AccessibilityPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AccessibilityPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AccessibilityPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AccessibilityPlugin::is_unique(Self) -> Bool
+pub fn AccessibilityPlugin::name(Self) -> String
+pub fn AccessibilityPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for AccessibilityPlugin
 
 pub struct AccessibilityRequested {
@@ -83,12 +90,16 @@ pub fn AccessibilityRequested::AccessibilityRequested() -> Self
 pub fn AccessibilityRequested::clone(Self) -> Self
 pub fn AccessibilityRequested::get(Self) -> Bool
 pub fn AccessibilityRequested::handle(Self) -> @ref.Ref[Bool]
+pub fn AccessibilityRequested::resource() -> @ecs.ResourceKey[Self]
 pub fn AccessibilityRequested::set(Self, Bool) -> Unit
 pub impl @app.Resource for AccessibilityRequested
 
 pub(all) enum AccessibilitySystems {
   Update
 } derive(Eq, @debug.Debug)
+pub fn AccessibilitySystems::equal(Self, Self) -> Bool
+pub fn AccessibilitySystems::not_equal(Self, Self) -> Bool
+pub fn AccessibilitySystems::to_repr(Self) -> @debug.Repr
 
 pub(all) struct ActionRequest {
   request : @moon_accesskit.ActionRequest
@@ -96,6 +107,7 @@ pub(all) struct ActionRequest {
 pub fn ActionRequest::accesskit_request(Self) -> @moon_accesskit.ActionRequest
 pub fn ActionRequest::action(Self) -> @moon_accesskit.Action
 pub fn ActionRequest::data(Self) -> @moon_accesskit.ActionData?
+pub fn ActionRequest::message() -> @ecs.MessageKey[Self]
 pub fn ActionRequest::new(@moon_accesskit.ActionRequest) -> Self
 pub fn ActionRequest::target_node(Self) -> @moon_accesskit.NodeId
 pub fn ActionRequest::target_tree(Self) -> @moon_accesskit.TreeId
@@ -106,10 +118,10 @@ pub struct ManageAccessibilityUpdates {
 }
 pub fn ManageAccessibilityUpdates::ManageAccessibilityUpdates() -> Self
 pub fn ManageAccessibilityUpdates::get(Self) -> Bool
+pub fn ManageAccessibilityUpdates::resource() -> @ecs.ResourceKey[Self]
 pub fn ManageAccessibilityUpdates::set(Self, Bool) -> Unit
 pub impl @app.Resource for ManageAccessibilityUpdates
 
 // Type aliases
 
 // Traits
-

@@ -40,7 +40,7 @@ pub struct RenderVisibleEntities {
 
 ///|
 pub fn RenderVisibleEntities::RenderVisibleEntities() -> RenderVisibleEntities {
-  { classes: HashMap([]) }
+  { classes: HashMap([]), }
 }
 
 ///|
@@ -110,7 +110,7 @@ pub struct RenderShadowMapVisibleEntities {
 
 ///|
 pub fn RenderShadowMapVisibleEntities::RenderShadowMapVisibleEntities() -> RenderShadowMapVisibleEntities {
-  { subviews: HashMap([]) }
+  { subviews: HashMap([]), }
 }
 
 ///|
@@ -173,7 +173,7 @@ pub struct RenderExtractedVisibleEntities {
 
 ///|
 pub fn RenderExtractedVisibleEntities::RenderExtractedVisibleEntities() -> RenderExtractedVisibleEntities {
-  { classes: HashMap([]) }
+  { classes: HashMap([]), }
 }
 
 ///|
@@ -199,7 +199,7 @@ pub struct RenderExtractedShadowMapVisibleEntities {
 
 ///|
 pub fn RenderExtractedShadowMapVisibleEntities::RenderExtractedShadowMapVisibleEntities() -> RenderExtractedShadowMapVisibleEntities {
-  { subviews: HashMap([]) }
+  { subviews: HashMap([]), }
 }
 
 ///|
@@ -271,7 +271,7 @@ pub struct RenderExtractedVisibleEntitiesClass {
 
 ///|
 pub fn RenderExtractedVisibleEntitiesClass::RenderExtractedVisibleEntitiesClass() -> RenderExtractedVisibleEntitiesClass {
-  { entities: [] }
+  { entities: [], }
 }
 
 ///|
@@ -712,4 +712,29 @@ pub fn visibility_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
 ///|
 pub fn visibility_propagate_system(world : @ecs.World) -> Unit {
   @root_visibility.visibility_propagate_system(world)
+}
+
+///|
+pub extend DirtySpecializations with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend RenderExtractedShadowMapVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderExtractedVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderShadowMapVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RenderVisibleEntities with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

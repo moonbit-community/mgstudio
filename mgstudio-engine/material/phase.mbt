@@ -44,3 +44,6 @@ pub let ecs_key_material_mesh3d : @ecs.ComponentKey[MaterialMesh3dComponent] = e
 pub let ecs_key_material_forward_decal_ext : @ecs.ComponentKey[
   MaterialForwardDecalExt,
 ] = ecs_key_forward_decal_material_ext
+
+///|
+pub extend RenderPhaseType with Default::{default}

@@ -129,6 +129,7 @@ pub struct GltfLoaderRuntimeState {
   mut default_skinned_mesh_bounds_policy : GltfSkinnedMeshBoundsPolicy
   custom_vertex_attributes : Array[GltfCustomVertexAttribute]
 }
+pub fn GltfLoaderRuntimeState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for GltfLoaderRuntimeState
 
 pub struct GltfPlugin {
@@ -142,6 +143,12 @@ pub struct GltfPlugin {
 pub fn GltfPlugin::GltfPlugin() -> Self
 pub fn GltfPlugin::add_custom_vertex_attribute(Self, String, String) -> Self
 pub fn GltfPlugin::add_extension_handler(Self, @extensions.GltfExtensionHandler) -> Self
+pub fn GltfPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GltfPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GltfPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GltfPlugin::is_unique(Self) -> Bool
+pub fn GltfPlugin::name(Self) -> String
+pub fn GltfPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub fn GltfPlugin::with_convert_coordinates(Self, GltfConvertCoordinates) -> Self
 pub fn GltfPlugin::with_default_image_sampler(Self, @image.ImageSamplerDescriptor) -> Self
 pub fn GltfPlugin::with_pbr_material_handler_enabled(Self, Bool) -> Self
@@ -154,6 +161,8 @@ pub(all) enum GltfSkinnedMeshBoundsPolicy {
   NoFrustumCulling
 } derive(Eq)
 pub fn GltfSkinnedMeshBoundsPolicy::default() -> Self
+pub fn GltfSkinnedMeshBoundsPolicy::equal(Self, Self) -> Bool
+pub fn GltfSkinnedMeshBoundsPolicy::not_equal(Self, Self) -> Bool
 
 // Type aliases
 pub using @gltf_ext {type GltfAssetLabel}
@@ -189,4 +198,3 @@ pub using @gltf_ext {type GltfSceneIndex}
 pub using @gltf_ext {type GltfSkinIndex}
 
 // Traits
-

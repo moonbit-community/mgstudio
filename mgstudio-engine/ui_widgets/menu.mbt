@@ -48,7 +48,7 @@ pub impl @ecs.TriggerEvent for MenuEvent with fn set_observer_entity(
   self,
   entity,
 ) {
-  { source: entity, action: self.action }
+  { source: entity, action: self.action, }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub struct MenuPopup {
 
 ///|
 pub fn MenuPopup::MenuPopup() -> MenuPopup {
-  { layout: MenuLayout::default() }
+  { layout: MenuLayout::default(), }
 }
 
 ///|
@@ -129,13 +129,13 @@ fn menu_on_key_input(
   if is_menu_item &&
     (keyboard.just_pressed(Enter) || keyboard.just_pressed(Space)) {
     commands.trigger(Activate::{ entity, })
-    commands.trigger(MenuEvent::{ source: entity, action: FocusRoot })
-    commands.trigger(MenuEvent::{ source: entity, action: CloseAll })
+    commands.trigger(MenuEvent::{ source: entity, action: FocusRoot, })
+    commands.trigger(MenuEvent::{ source: entity, action: CloseAll, })
     return
   }
   if is_menu_popup && keyboard.just_pressed(Escape) {
-    commands.trigger(MenuEvent::{ source: entity, action: FocusRoot })
-    commands.trigger(MenuEvent::{ source: entity, action: CloseAll })
+    commands.trigger(MenuEvent::{ source: entity, action: FocusRoot, })
+    commands.trigger(MenuEvent::{ source: entity, action: CloseAll, })
   }
 }
 
@@ -156,7 +156,7 @@ fn menu_item_on_pointer_down(
   if !is_menu_item.present() || disabled.present() {
     return
   }
-  commands.entity(entity).insert_component(Pressed::{  })
+  commands.entity(entity).insert_component(Pressed::{ })
 }
 
 ///|
@@ -193,8 +193,8 @@ fn menu_item_on_pointer_click(
     return
   }
   commands.trigger(Activate::{ entity, })
-  commands.trigger(MenuEvent::{ source: entity, action: FocusRoot })
-  commands.trigger(MenuEvent::{ source: entity, action: CloseAll })
+  commands.trigger(MenuEvent::{ source: entity, action: FocusRoot, })
+  commands.trigger(MenuEvent::{ source: entity, action: CloseAll, })
 }
 
 ///|
@@ -205,3 +205,60 @@ pub fn menu_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
   .add_pointer_observer3(menu_item_on_pointer_up)
   .add_pointer_observer3(menu_item_on_pointer_click)
 }
+
+///|
+pub extend MenuAction with @json.FromJson::{from_json}
+
+///|
+pub extend MenuAction with Debug::{to_repr}
+
+///|
+pub extend MenuAction with Eq::{not_equal, equal}
+
+///|
+pub extend MenuAction with ToJson::{to_json}
+
+///|
+pub extend MenuEvent with @Milky2018/mgstudio/ecs.TriggerEvent::{
+  debug_name,
+  observer_event,
+  observer_entity,
+  auto_propagate,
+  set_observer_entity,
+}
+
+///|
+pub extend MenuEvent with @json.FromJson::{from_json}
+
+///|
+pub extend MenuEvent with ToJson::{to_json}
+
+///|
+pub extend MenuItem with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MenuItem with @json.FromJson::{from_json}
+
+///|
+pub extend MenuItem with ToJson::{to_json}
+
+///|
+pub extend MenuLayout with @json.FromJson::{from_json}
+
+///|
+pub extend MenuLayout with Debug::{to_repr}
+
+///|
+pub extend MenuLayout with Eq::{not_equal, equal}
+
+///|
+pub extend MenuLayout with ToJson::{to_json}
+
+///|
+pub extend MenuPopup with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MenuPopup with @json.FromJson::{from_json}
+
+///|
+pub extend MenuPopup with ToJson::{to_json}

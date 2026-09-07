@@ -106,6 +106,9 @@ pub struct Fixed {
   overstep : @core.Duration
 }
 pub fn Fixed::Fixed() -> Self
+pub fn Fixed::default() -> Self
+pub fn Fixed::time_context_debug_name() -> String
+pub fn Fixed::time_resource_key() -> @ecs.ResourceKey[Time[Self]]
 pub impl TimeContext for Fixed
 pub impl Default for Fixed
 
@@ -115,6 +118,9 @@ pub struct Real {
   last_update : @core.Instant?
 }
 pub fn Real::Real() -> Self
+pub fn Real::default() -> Self
+pub fn Real::time_context_debug_name() -> String
+pub fn Real::time_resource_key() -> @ecs.ResourceKey[Time[Self]]
 pub impl TimeContext for Real
 pub impl Default for Real
 
@@ -126,13 +132,16 @@ pub fn Stopwatch::elapsed(Self) -> @core.Duration
 pub fn Stopwatch::elapsed_seconds(Self) -> Float
 pub fn Stopwatch::elapsed_secs(Self) -> Float
 pub fn Stopwatch::elapsed_secs_f64(Self) -> Double
+pub fn Stopwatch::equal(Self, Self) -> Bool
 pub fn Stopwatch::is_paused(Self) -> Bool
 pub fn Stopwatch::new() -> Self
+pub fn Stopwatch::not_equal(Self, Self) -> Bool
 pub fn Stopwatch::pause(Self) -> Self
 pub fn Stopwatch::reset(Self) -> Self
 pub fn Stopwatch::set_elapsed(Self, @core.Duration) -> Self
 pub fn Stopwatch::set_elapsed_seconds(Self, Float) -> Self
 pub fn Stopwatch::tick(Self, @core.Duration) -> Self
+pub fn Stopwatch::to_repr(Self) -> @debug.Repr
 pub fn Stopwatch::unpause(Self) -> Self
 
 pub struct Time[T] {
@@ -155,6 +164,7 @@ pub fn[T] Time::advance_to(Self[T], @core.Duration) -> Self[T]
 pub fn Time::advance_with_raw_delta(Self[Virtual], @core.Duration) -> Self[Virtual]
 pub fn[T] Time::as_generic(Self[T]) -> Self[Unit]
 pub fn[T] Time::context(Self[T]) -> T
+pub fn[T : Default] Time::default() -> Self[T]
 pub fn[T] Time::delta(Self[T]) -> @core.Duration
 pub fn[T] Time::delta_seconds(Self[T]) -> Float
 pub fn[T] Time::delta_secs(Self[T]) -> Float
@@ -193,6 +203,7 @@ pub fn Time::overstep_seconds(Self[Fixed]) -> Float
 pub fn Time::pause(Self[Virtual]) -> Self[Virtual]
 pub fn Time::relative_speed(Self[Virtual]) -> Float
 pub fn Time::relative_speed_f64(Self[Virtual]) -> Double
+pub fn[T : TimeContext] Time::resource() -> @ecs.ResourceKey[Self[T]]
 pub fn Time::set_max_delta(Self[Virtual], @core.Duration) -> Self[Virtual]
 pub fn Time::set_max_delta_seconds(Self[Virtual], Float) -> Self[Virtual]
 pub fn Time::set_relative_speed(Self[Virtual], Float) -> Self[Virtual]
@@ -224,18 +235,26 @@ pub(all) struct TimeChannel {
 pub struct TimePlugin {
 }
 pub fn TimePlugin::TimePlugin() -> Self
+pub fn TimePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TimePlugin::is_unique(Self) -> Bool
+pub fn TimePlugin::name(Self) -> String
+pub fn TimePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TimePlugin
 
 pub struct TimeReceiver {
   channel : TimeChannel
   mut has_received_time : Bool
 }
+pub fn TimeReceiver::resource() -> @ecs.ResourceKey[Self]
 pub fn TimeReceiver::try_recv(Self) -> @core.Instant?
 pub impl @app.Resource for TimeReceiver
 
 pub struct TimeSender {
   channel : TimeChannel
 }
+pub fn TimeSender::resource() -> @ecs.ResourceKey[Self]
 pub fn TimeSender::try_send(Self, @core.Instant) -> Unit raise TimeSendError
 pub impl @app.Resource for TimeSender
 
@@ -246,6 +265,10 @@ pub(all) enum TimeUpdateStrategy {
   FixedTimesteps(Int)
 } derive(Eq, @debug.Debug)
 pub fn TimeUpdateStrategy::default() -> Self
+pub fn TimeUpdateStrategy::equal(Self, Self) -> Bool
+pub fn TimeUpdateStrategy::not_equal(Self, Self) -> Bool
+pub fn TimeUpdateStrategy::resource() -> @ecs.ResourceKey[Self]
+pub fn TimeUpdateStrategy::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for TimeUpdateStrategy
 
 pub struct Timer {
@@ -263,6 +286,7 @@ pub fn Timer::elapsed(Self) -> @core.Duration
 pub fn Timer::elapsed_seconds(Self) -> Float
 pub fn Timer::elapsed_secs(Self) -> Float
 pub fn Timer::elapsed_secs_f64(Self) -> Double
+pub fn Timer::equal(Self, Self) -> Bool
 pub fn Timer::finish(Self) -> Self
 pub fn Timer::fraction(Self) -> Float
 pub fn Timer::fraction_remaining(Self) -> Float
@@ -272,6 +296,7 @@ pub fn Timer::is_paused(Self) -> Bool
 pub fn Timer::just_finished(Self) -> Bool
 pub fn Timer::mode(Self) -> TimerMode
 pub fn Timer::new(@core.Duration, TimerMode) -> Self
+pub fn Timer::not_equal(Self, Self) -> Bool
 pub fn Timer::pause(Self) -> Self
 pub fn Timer::remaining(Self) -> @core.Duration
 pub fn Timer::remaining_seconds(Self) -> Float
@@ -283,6 +308,7 @@ pub fn Timer::set_elapsed(Self, @core.Duration) -> Self
 pub fn Timer::set_mode(Self, TimerMode) -> Self
 pub fn Timer::tick(Self, @core.Duration) -> Self
 pub fn Timer::times_finished_this_tick(Self) -> Int
+pub fn Timer::to_repr(Self) -> @debug.Repr
 pub fn Timer::toggle(Self) -> Self
 pub fn Timer::unpause(Self) -> Self
 
@@ -290,6 +316,9 @@ pub(all) enum TimerMode {
   Once
   Repeating
 } derive(Eq, @debug.Debug)
+pub fn TimerMode::equal(Self, Self) -> Bool
+pub fn TimerMode::not_equal(Self, Self) -> Bool
+pub fn TimerMode::to_repr(Self) -> @debug.Repr
 
 pub struct Virtual {
   max_delta : @core.Duration
@@ -298,6 +327,9 @@ pub struct Virtual {
   effective_speed : Double
 }
 pub fn Virtual::Virtual() -> Self
+pub fn Virtual::default() -> Self
+pub fn Virtual::time_context_debug_name() -> String
+pub fn Virtual::time_resource_key() -> @ecs.ResourceKey[Time[Self]]
 pub impl TimeContext for Virtual
 pub impl Default for Virtual
 
@@ -309,4 +341,3 @@ pub(open) trait TimeContext : Default {
   fn time_resource_key() -> @ecs.ResourceKey[Time[Self]]
 }
 pub impl TimeContext for Unit
-

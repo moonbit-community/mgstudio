@@ -44,7 +44,7 @@ pub struct RenderViewIrradianceVolumeInfo {
 
 ///|
 pub fn RenderViewIrradianceVolumeInfo::RenderViewIrradianceVolumeInfo() -> RenderViewIrradianceVolumeInfo {
-  { texture: None, intensity: 1.0F }
+  { texture: None, intensity: 1.0F, }
 }
 
 ///|

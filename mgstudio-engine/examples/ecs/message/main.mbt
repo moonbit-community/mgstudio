@@ -71,7 +71,7 @@ pub impl @app.Resource for DamageTimer with fn resource() {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DamageReceived::DamageReceived() -> DamageReceived {
-  DamageReceived::{  }
+  DamageReceived::{ }
 }
 
 ///|
@@ -82,7 +82,7 @@ pub impl Default for DamageReceived with fn default() {
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ArmorBlockedDamage::ArmorBlockedDamage() -> ArmorBlockedDamage {
-  ArmorBlockedDamage::{  }
+  ArmorBlockedDamage::{ }
 }
 
 ///|
@@ -92,7 +92,7 @@ pub impl Default for ArmorBlockedDamage with fn default() {
 
 ///|
 pub fn DamageTimer::DamageTimer() -> DamageTimer {
-  { timer: @time.Timer::from_seconds(1.0F, Repeating) }
+  { timer: @time.Timer::from_seconds(1.0F, Repeating), }
 }
 
 ///|
@@ -117,9 +117,9 @@ fn deal_damage_over_time(
   deal_damage_writer : @ecs.MessageWriter[DealDamage],
 ) -> Unit {
   let next_timer = state.get().timer.tick(time.get().delta())
-  state.set({ timer: next_timer })
+  state.set({ timer: next_timer, })
   if next_timer.is_finished() {
-    ignore(deal_damage_writer.write({ amount: 10 }))
+    ignore(deal_damage_writer.write({ amount: 10, }))
   }
 }
 
@@ -132,7 +132,7 @@ fn apply_armor_to_damage(
   for message in dmg_messages.read() {
     message.amount = message.amount - 1
     if message.amount <= 0 {
-      ignore(armor_messages.write(ArmorBlockedDamage::{  }))
+      ignore(armor_messages.write(ArmorBlockedDamage::{ }))
     }
   }
 }

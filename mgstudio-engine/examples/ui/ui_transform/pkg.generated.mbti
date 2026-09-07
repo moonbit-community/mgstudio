@@ -29,4 +29,3 @@ pub impl @ecs.Component for TargetNode
 // Type aliases
 
 // Traits
-

@@ -34,7 +34,7 @@ fn sprite_pipeline_owner(world : @ecs.World) -> SpritePipeline {
   match world.get_resource(sprite_pipeline_resource_key) {
     Some(owner) => owner
     None => {
-      let owner = SpritePipeline::{ specialized_pipelines: [] }
+      let owner = SpritePipeline::{ specialized_pipelines: [], }
       world.insert_resource(sprite_pipeline_resource_key, owner)
       owner
     }
@@ -120,7 +120,7 @@ fn sprite_pipeline_id_for_current_pass(
     base
   }
   let id = cache.queue_render_pipeline(descriptor)
-  owner.specialized_pipelines.push({ key, id })
+  owner.specialized_pipelines.push({ key, id, })
   Some(id)
 }
 

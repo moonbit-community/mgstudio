@@ -62,7 +62,7 @@ pub impl @ecs.Message for MyMessage with fn message() {
 
 ///|
 pub fn MyComponentIndex::MyComponentIndex() -> MyComponentIndex {
-  { entities: HashMap([]) }
+  { entities: HashMap([]), }
 }
 
 ///|
@@ -120,7 +120,7 @@ fn write_my_message(world : @ecs.DeferredWorld) -> Unit {
   if !world
     .resource(my_message_key.messages_resource())
     .update(fn(messages) {
-      ignore(messages.write_message(my_message_key, MyMessage::{  }))
+      ignore(messages.write_message(my_message_key, MyMessage::{ }))
       messages
     }) {
     abort("Missing MyMessage queue in component_hooks example")

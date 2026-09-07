@@ -350,7 +350,7 @@ pub struct All {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn All::new() -> All {
-  All::{  }
+  All::{ }
 }
 
 ///|
@@ -2472,4 +2472,116 @@ pub impl[A : QueryFilter, B : QueryFilter, C : QueryFilter, D : QueryFilter] Que
   QueryFilter::depends_on_ticks(self.1) ||
   QueryFilter::depends_on_ticks(self.2) ||
   QueryFilter::depends_on_ticks(self.3)
+}
+
+///|
+pub extend Added with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend All with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend Allow with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend Changed with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend Or with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend With with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
+}
+
+///|
+pub extend Without with QueryFilter::{
+  requires_entity_check_for_world,
+  matches_table_row,
+  matches,
+  bind_table_row_matcher,
+  mentions_component,
+  depends_on_ticks,
+  requires_entity_check,
+  iteration_anchor_components,
+  iteration_anchor_component,
+  collect_access,
+  is_dense,
+  matches_component_set,
 }

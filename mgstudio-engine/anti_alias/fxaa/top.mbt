@@ -46,7 +46,7 @@ priv struct FxaaGpuResources {
 
 ///|
 fn FxaaGpuResources::FxaaGpuResources() -> FxaaGpuResources {
-  { sampler: None, pipelines: [] }
+  { sampler: None, pipelines: [], }
 }
 
 ///|
@@ -70,7 +70,7 @@ pub struct FxaaPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn FxaaPlugin::FxaaPlugin() -> FxaaPlugin {
-  FxaaPlugin::{  }
+  FxaaPlugin::{ }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub struct FxaaRuntimeState {
 
 ///|
 pub fn FxaaRuntimeState::FxaaRuntimeState() -> FxaaRuntimeState {
-  { enabled_camera_count: 0 }
+  { enabled_camera_count: 0, }
 }
 
 ///|
@@ -300,3 +300,22 @@ pub fn fxaa_update_runtime_state(world : @ecs.World) -> Unit {
       })
   }
 }
+
+///|
+pub extend FxaaPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend FxaaRuntimeState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend FxaaRuntimeState with Debug::{to_repr}
+
+///|
+pub extend FxaaRuntimeState with Eq::{not_equal, equal}

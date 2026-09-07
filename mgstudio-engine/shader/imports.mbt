@@ -25,3 +25,12 @@ pub fn ShaderImport::module_name(self : ShaderImport) -> String {
     Custom(path) => path
   }
 }
+
+///|
+pub extend ShaderImport with Debug::{to_repr}
+
+///|
+pub extend ShaderImport with Eq::{not_equal, equal}
+
+///|
+pub extend ShaderImport with Hash::{hash, hash_combine}

@@ -24,7 +24,7 @@ const GLOBAL_GIZMOS_PLUGIN_NAME : String = "mgstudio.gizmos.GlobalGizmosPlugin"
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GlobalGizmosPlugin::GlobalGizmosPlugin() -> GlobalGizmosPlugin {
-  GlobalGizmosPlugin::{  }
+  GlobalGizmosPlugin::{ }
 }
 
 ///|
@@ -59,4 +59,14 @@ pub impl @app.Plugin for GlobalGizmosPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for GlobalGizmosPlugin with fn build(self, app) {
   global_gizmos_plugin_with(app, self)
+}
+
+///|
+pub extend GlobalGizmosPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

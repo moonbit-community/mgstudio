@@ -121,7 +121,7 @@ fn setup(world : @ecs.World) -> Unit {
     .with_bottom(Px(5.0F))
     .with_right(Px(5.0F)),
   )
-  try! world.set_by_key(animated, animated_text_key, AnimatedText::{  })
+  try! world.set_by_key(animated, animated_text_key, AnimatedText::{ })
 
   let fps_root = world.spawn_empty()
   try! world.set_by_key(
@@ -169,7 +169,7 @@ fn setup(world : @ecs.World) -> Unit {
     @mgtext.ecs_key_text_color,
     @mgtext.TextColor::new(gold()),
   )
-  try! world.set_by_key(fps_span, fps_text_key, FpsText::{  })
+  try! world.set_by_key(fps_span, fps_text_key, FpsText::{ })
 
   let opentype = world.spawn_empty()
   try! world.set_by_key(

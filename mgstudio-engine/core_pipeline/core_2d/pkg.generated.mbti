@@ -74,8 +74,11 @@ pub struct AlphaMask2d {
 } derive(Eq, @debug.Debug)
 pub fn AlphaMask2d::cached_pipeline_id(Self) -> Int
 pub fn AlphaMask2d::draw_function_id(Self) -> Int
+pub fn AlphaMask2d::equal(Self, Self) -> Bool
 pub fn AlphaMask2d::is_indexed(Self) -> Bool
 pub fn AlphaMask2d::new(BatchSetKey2d, AlphaMask2dBinKey, representative_entity_id~ : Int, main_entity_id~ : Int, batch_range_start? : Int, batch_range_end? : Int, extra_index? : Int) -> Self
+pub fn AlphaMask2d::not_equal(Self, Self) -> Bool
+pub fn AlphaMask2d::to_repr(Self) -> @debug.Repr
 
 pub struct AlphaMask2dBinKey {
   pipeline_id : Int
@@ -83,7 +86,10 @@ pub struct AlphaMask2dBinKey {
   asset_id : Int
   material_bind_group_id : Int?
 } derive(Eq, @debug.Debug)
+pub fn AlphaMask2dBinKey::equal(Self, Self) -> Bool
 pub fn AlphaMask2dBinKey::new(pipeline_id~ : Int, draw_function_id~ : Int, asset_id~ : Int, material_bind_group_id? : Int?) -> Self
+pub fn AlphaMask2dBinKey::not_equal(Self, Self) -> Bool
+pub fn AlphaMask2dBinKey::to_repr(Self) -> @debug.Repr
 
 pub struct AlphaMask2dPhase {
   view_phases : Array[AlphaMask2dViewPhase]
@@ -96,6 +102,7 @@ pub fn AlphaMask2dPhase::len(Self) -> Int
 pub fn AlphaMask2dPhase::len_for_view(Self, @view.RetainedViewEntity) -> Int
 pub fn AlphaMask2dPhase::prepare_for_new_frame(Self, @view.RetainedViewEntity) -> Unit
 pub fn AlphaMask2dPhase::push_for_view(Self, @view.RetainedViewEntity, AlphaMask2d) -> Unit
+pub fn AlphaMask2dPhase::resource() -> @ecs.ResourceKey[Self]
 pub fn AlphaMask2dPhase::retain_views(Self, Array[@view.RetainedViewEntity]) -> Unit
 pub fn AlphaMask2dPhase::view_count(Self) -> Int
 pub impl @app.Resource for AlphaMask2dPhase
@@ -111,12 +118,21 @@ pub fn AlphaMask2dViewPhase::retained_view(Self) -> @view.RetainedViewEntity
 pub struct BatchSetKey2d {
   indexed : Bool
 } derive(Eq, @debug.Debug)
+pub fn BatchSetKey2d::equal(Self, Self) -> Bool
 pub fn BatchSetKey2d::indexed(Self) -> Bool
 pub fn BatchSetKey2d::new(indexed? : Bool) -> Self
+pub fn BatchSetKey2d::not_equal(Self, Self) -> Bool
+pub fn BatchSetKey2d::to_repr(Self) -> @debug.Repr
 
 pub struct Core2dPlugin {
 }
 pub fn Core2dPlugin::Core2dPlugin() -> Self
+pub fn Core2dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core2dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core2dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Core2dPlugin::is_unique(Self) -> Bool
+pub fn Core2dPlugin::name(Self) -> String
+pub fn Core2dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Core2dPlugin
 
 pub struct MainOpaquePass2dNode {
@@ -155,8 +171,11 @@ pub struct Opaque2d {
 } derive(Eq, @debug.Debug)
 pub fn Opaque2d::cached_pipeline_id(Self) -> Int
 pub fn Opaque2d::draw_function_id(Self) -> Int
+pub fn Opaque2d::equal(Self, Self) -> Bool
 pub fn Opaque2d::is_indexed(Self) -> Bool
 pub fn Opaque2d::new(BatchSetKey2d, Opaque2dBinKey, representative_entity_id~ : Int, main_entity_id~ : Int, batch_range_start? : Int, batch_range_end? : Int, extra_index? : Int) -> Self
+pub fn Opaque2d::not_equal(Self, Self) -> Bool
+pub fn Opaque2d::to_repr(Self) -> @debug.Repr
 
 pub struct Opaque2dBinKey {
   pipeline_id : Int
@@ -164,7 +183,10 @@ pub struct Opaque2dBinKey {
   asset_id : Int
   material_bind_group_id : Int?
 } derive(Eq, @debug.Debug)
+pub fn Opaque2dBinKey::equal(Self, Self) -> Bool
 pub fn Opaque2dBinKey::new(pipeline_id~ : Int, draw_function_id~ : Int, asset_id~ : Int, material_bind_group_id? : Int?) -> Self
+pub fn Opaque2dBinKey::not_equal(Self, Self) -> Bool
+pub fn Opaque2dBinKey::to_repr(Self) -> @debug.Repr
 
 pub struct Opaque2dPhase {
   view_phases : Array[Opaque2dViewPhase]
@@ -177,6 +199,7 @@ pub fn Opaque2dPhase::len(Self) -> Int
 pub fn Opaque2dPhase::len_for_view(Self, @view.RetainedViewEntity) -> Int
 pub fn Opaque2dPhase::prepare_for_new_frame(Self, @view.RetainedViewEntity) -> Unit
 pub fn Opaque2dPhase::push_for_view(Self, @view.RetainedViewEntity, Opaque2d) -> Unit
+pub fn Opaque2dPhase::resource() -> @ecs.ResourceKey[Self]
 pub fn Opaque2dPhase::retain_views(Self, Array[@view.RetainedViewEntity]) -> Unit
 pub fn Opaque2dPhase::view_count(Self) -> Int
 pub impl @app.Resource for Opaque2dPhase
@@ -202,8 +225,11 @@ pub struct Transparent2d {
   indexed : Bool
 } derive(Eq, @debug.Debug)
 pub fn Transparent2d::distance(Self) -> Float
+pub fn Transparent2d::equal(Self, Self) -> Bool
 pub fn Transparent2d::is_indexed(Self) -> Bool
 pub fn Transparent2d::new(sort_key~ : Float, entity_id~ : Int, main_entity_id~ : Int, pipeline_id~ : Int, draw_function_id~ : Int, batch_range_start? : Int, batch_range_end? : Int, extracted_index? : Int, extra_index? : Int, indexed? : Bool) -> Self
+pub fn Transparent2d::not_equal(Self, Self) -> Bool
+pub fn Transparent2d::to_repr(Self) -> @debug.Repr
 
 pub struct Transparent2dPhase {
   view_phases : Array[Transparent2dViewPhase]
@@ -216,6 +242,7 @@ pub fn Transparent2dPhase::len(Self) -> Int
 pub fn Transparent2dPhase::len_for_view(Self, @view.RetainedViewEntity) -> Int
 pub fn Transparent2dPhase::prepare_for_new_frame(Self, @view.RetainedViewEntity) -> Unit
 pub fn Transparent2dPhase::push_for_view(Self, @view.RetainedViewEntity, Transparent2d) -> Unit
+pub fn Transparent2dPhase::resource() -> @ecs.ResourceKey[Self]
 pub fn Transparent2dPhase::retain_views(Self, Array[@view.RetainedViewEntity]) -> Unit
 pub fn Transparent2dPhase::view_count(Self) -> Int
 pub impl @app.Resource for Transparent2dPhase
@@ -234,4 +261,3 @@ pub using @post_process {type DebandDither}
 pub using @post_process {type Tonemapping}
 
 // Traits
-

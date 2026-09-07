@@ -24,7 +24,7 @@ pub struct Polyline3dMeshBuilder {
 
 ///|
 pub fn Polyline3dMeshBuilder::Polyline3dMeshBuilder() -> Polyline3dMeshBuilder {
-  { polyline: Polyline3d() }
+  { polyline: Polyline3d(), }
 }
 
 ///|

@@ -28,7 +28,7 @@ priv struct PickingA11yActionReaderState {
 
 ///|
 fn PickingA11yActionReaderState::PickingA11yActionReaderState() -> PickingA11yActionReaderState {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|
@@ -69,7 +69,7 @@ priv struct PickingPointerInputEventReaderState {
 
 ///|
 fn PickingPointerInputEventReaderState::PickingPointerInputEventReaderState() -> PickingPointerInputEventReaderState {
-  { cursor: MessageCursor() }
+  { cursor: MessageCursor(), }
 }
 
 ///|

@@ -30,7 +30,7 @@ pub struct RenderVisibilityRangePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn RenderVisibilityRangePlugin::RenderVisibilityRangePlugin() -> RenderVisibilityRangePlugin {
-  RenderVisibilityRangePlugin::{  }
+  RenderVisibilityRangePlugin::{ }
 }
 
 ///|
@@ -183,19 +183,14 @@ pub fn RenderVisibilityRanges::insert(
     buffer_index,
     is_abrupt: visibility_range.is_abrupt(),
   })
-  self.state.val = {
-    ..state,
-    entity_count,
-    range_count,
-    buffer_dirty: true,
-  }
+  self.state.val = { ..state, entity_count, range_count, buffer_dirty: true, }
 }
 
 ///|
 pub fn RenderVisibilityRanges::mark_flushed(
   self : RenderVisibilityRanges,
 ) -> Unit {
-  self.state.val = { ..self.state.val, buffer_dirty: false }
+  self.state.val = { ..self.state.val, buffer_dirty: false, }
 }
 
 ///|
@@ -418,7 +413,9 @@ pub fn RenderVisibilityRanges::gpu_binding(
   if state.gpu_binding_size == 0UL {
     return None
   }
-  Some(@render.new_gpu_visibility_ranges_binding(buffer, state.gpu_binding_size))
+  Some(
+    @render.new_gpu_visibility_ranges_binding(buffer, state.gpu_binding_size),
+  )
 }
 
 ///|
@@ -464,4 +461,19 @@ pub let ecs_key_render_visibility_ranges : @ecs.ResourceKey[
 ///|
 pub impl @app.Resource for RenderVisibilityRanges with fn resource() {
   ecs_key_render_visibility_ranges
+}
+
+///|
+pub extend RenderVisibilityRangePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend RenderVisibilityRanges with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

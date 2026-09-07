@@ -265,7 +265,7 @@ pub fn DeferredWorld::despawn(
 
 ///|
 pub fn DeferredWorld::commands(self : DeferredWorld) -> DeferredWorldCommands {
-  { world: self.world }
+  { world: self.world, }
 }
 
 ///|
@@ -273,7 +273,7 @@ pub fn DeferredWorldCommands::entity(
   self : DeferredWorldCommands,
   entity : @core.Entity,
 ) -> DeferredEntityCommands {
-  { commands: self, entity }
+  { commands: self, entity, }
 }
 
 ///|
@@ -309,7 +309,7 @@ pub fn ComponentHooks::new(
   on_remove? : ((DeferredWorld, HookContext) -> Unit)? = None,
   on_despawn? : ((DeferredWorld, HookContext) -> Unit)? = None,
 ) -> ComponentHooks {
-  { on_add, on_insert, on_replace, on_remove, on_despawn }
+  { on_add, on_insert, on_replace, on_remove, on_despawn, }
 }
 
 ///|
@@ -318,7 +318,7 @@ pub fn[T] World::register_component_hooks_for_key(
   key : ComponentKey[T],
 ) -> ComponentHooksBuilder[T] {
   ignore(self.ensure_component_registered(key.id()))
-  { world: self, key }
+  { world: self, key, }
 }
 
 ///|
@@ -378,7 +378,7 @@ fn hook_context(
   component_id : Int,
   caller? : String? = None,
 ) -> HookContext {
-  { entity, component_id, caller }
+  { entity, component_id, caller, }
 }
 
 ///|
@@ -418,35 +418,35 @@ fn component_hooks_merge(
     if merged.on_add is Some(_) {
       raise DuplicateHookRegistration(component_local_id, OnAdd)
     }
-    merged = { ..merged, on_add: Some(on_add) }
+    merged = { ..merged, on_add: Some(on_add), }
   }
 
   if incoming.on_insert is Some(on_insert) {
     if merged.on_insert is Some(_) {
       raise DuplicateHookRegistration(component_local_id, OnInsert)
     }
-    merged = { ..merged, on_insert: Some(on_insert) }
+    merged = { ..merged, on_insert: Some(on_insert), }
   }
 
   if incoming.on_replace is Some(on_replace) {
     if merged.on_replace is Some(_) {
       raise DuplicateHookRegistration(component_local_id, OnReplace)
     }
-    merged = { ..merged, on_replace: Some(on_replace) }
+    merged = { ..merged, on_replace: Some(on_replace), }
   }
 
   if incoming.on_remove is Some(on_remove) {
     if merged.on_remove is Some(_) {
       raise DuplicateHookRegistration(component_local_id, OnRemove)
     }
-    merged = { ..merged, on_remove: Some(on_remove) }
+    merged = { ..merged, on_remove: Some(on_remove), }
   }
 
   if incoming.on_despawn is Some(on_despawn) {
     if merged.on_despawn is Some(_) {
       raise DuplicateHookRegistration(component_local_id, OnDespawn)
     }
-    merged = { ..merged, on_despawn: Some(on_despawn) }
+    merged = { ..merged, on_despawn: Some(on_despawn), }
   }
 
   merged
@@ -470,11 +470,11 @@ fn component_hooks_register_kind(
     raise DuplicateHookRegistration(local_component_id, kind)
   }
   let updated = match kind {
-    OnAdd => ComponentHooks::{ ..hooks, on_add: Some(hook) }
-    OnInsert => { ..hooks, on_insert: Some(hook) }
-    OnReplace => { ..hooks, on_replace: Some(hook) }
-    OnRemove => { ..hooks, on_remove: Some(hook) }
-    OnDespawn => { ..hooks, on_despawn: Some(hook) }
+    OnAdd => ComponentHooks::{ ..hooks, on_add: Some(hook), }
+    OnInsert => { ..hooks, on_insert: Some(hook), }
+    OnReplace => { ..hooks, on_replace: Some(hook), }
+    OnRemove => { ..hooks, on_remove: Some(hook), }
+    OnDespawn => { ..hooks, on_despawn: Some(hook), }
   }
   world.component_hooks_registry.set(local_component_id, updated)
 }
@@ -570,7 +570,7 @@ fn World::run_component_hook(
   hook : (DeferredWorld, HookContext) -> Unit,
 ) -> Unit {
   let local_component_id = self.ensure_component_registered(component_id)
-  hook({ world: self }, hook_context(entity, local_component_id, caller~))
+  hook({ world: self, }, hook_context(entity, local_component_id, caller~))
 }
 
 ///|

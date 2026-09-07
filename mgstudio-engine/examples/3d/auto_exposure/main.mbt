@@ -323,7 +323,6 @@ fn spawn_mask_overlay(
     .with_display(None),
   )
   try! world.set_by_key(entity, MeteringMaskOverlay::component(), MeteringMaskOverlay::{
-
   })
 }
 
@@ -366,9 +365,7 @@ fn spawn_display_text(world : @ecs.World) -> Unit {
   try! world.set_by_key(entity, @text.ecs_key_text_font, TextFont())
   try! world.set_by_key(entity, @text.ecs_key_text_color, TextColor())
   try! world.set_by_key(entity, @text.ecs_key_text_layout, TextLayout())
-  try! world.set_by_key(entity, ExampleDisplay::component(), ExampleDisplay::{
-
-  })
+  try! world.set_by_key(entity, ExampleDisplay::component(), ExampleDisplay::{ })
 }
 
 ///|

@@ -28,7 +28,7 @@ pub struct CuboidMeshBuilder {
 
 ///|
 pub fn CuboidMeshBuilder::CuboidMeshBuilder() -> CuboidMeshBuilder {
-  { half_size: @math.Vec3::splat(0.5F) }
+  { half_size: @math.Vec3::splat(0.5F), }
 }
 
 ///|
@@ -46,7 +46,7 @@ pub fn CuboidMeshBuilder::new(
 pub fn CuboidMeshBuilder::from_cuboid(
   cuboid : @math.Cuboid,
 ) -> CuboidMeshBuilder {
-  { half_size: cuboid.half_size }
+  { half_size: cuboid.half_size, }
 }
 
 ///|
@@ -58,12 +58,12 @@ pub fn CuboidMeshBuilder::half_size(self : CuboidMeshBuilder) -> @math.Vec3 {
 pub fn CuboidMeshBuilder::build(
   self : CuboidMeshBuilder,
 ) -> @mesh.Mesh3dGeometry {
-  cuboid_mesh({ half_size: self.half_size })
+  cuboid_mesh({ half_size: self.half_size, })
 }
 
 ///|
 pub impl MeshBuilder for CuboidMeshBuilder with fn build(self) {
-  cuboid_mesh({ half_size: self.half_size })
+  cuboid_mesh({ half_size: self.half_size, })
 }
 
 ///|

@@ -27,7 +27,7 @@ fn phase_entity_ref3d(
   main_entity : @core.Entity,
   render_entity : @core.Entity,
 ) -> PhaseEntityRef3d {
-  { render_entity, main_entity }
+  { render_entity, main_entity, }
 }
 
 ///|
@@ -230,7 +230,7 @@ priv struct Render3dMainViewDrawItems {
 
 ///|
 fn Render3dMainViewDrawItems::Render3dMainViewDrawItems() -> Render3dMainViewDrawItems {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -374,7 +374,7 @@ priv struct Render3dMainViewPhaseIndexStore {
 
 ///|
 fn Render3dMainViewPhaseIndexStore::Render3dMainViewPhaseIndexStore() -> Render3dMainViewPhaseIndexStore {
-  { views: Map([]) }
+  { views: Map([]), }
 }
 
 ///|
@@ -417,7 +417,7 @@ priv struct Render3dOpaqueMainViewPhases {
 
 ///|
 fn Render3dOpaqueMainViewPhases::Render3dOpaqueMainViewPhases() -> Render3dOpaqueMainViewPhases {
-  { store: Render3dMainViewPhaseIndexStore() }
+  { store: Render3dMainViewPhaseIndexStore(), }
 }
 
 ///|
@@ -439,7 +439,7 @@ priv struct Render3dAlphaMaskMainViewPhases {
 
 ///|
 fn Render3dAlphaMaskMainViewPhases::Render3dAlphaMaskMainViewPhases() -> Render3dAlphaMaskMainViewPhases {
-  { store: Render3dMainViewPhaseIndexStore() }
+  { store: Render3dMainViewPhaseIndexStore(), }
 }
 
 ///|
@@ -461,7 +461,7 @@ priv struct Render3dTransmissiveMainViewPhases {
 
 ///|
 fn Render3dTransmissiveMainViewPhases::Render3dTransmissiveMainViewPhases() -> Render3dTransmissiveMainViewPhases {
-  { store: Render3dMainViewPhaseIndexStore() }
+  { store: Render3dMainViewPhaseIndexStore(), }
 }
 
 ///|
@@ -483,7 +483,7 @@ priv struct Render3dTransparentMainViewPhases {
 
 ///|
 fn Render3dTransparentMainViewPhases::Render3dTransparentMainViewPhases() -> Render3dTransparentMainViewPhases {
-  { store: Render3dMainViewPhaseIndexStore() }
+  { store: Render3dMainViewPhaseIndexStore(), }
 }
 
 ///|

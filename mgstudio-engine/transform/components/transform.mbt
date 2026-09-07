@@ -28,7 +28,7 @@ pub fn Transform::new(
   rotation : @math.Quat,
   scale : @math.Vec3,
 ) -> Transform {
-  { translation, rotation, scale }
+  { translation, rotation, scale, }
 }
 
 ///|
@@ -136,7 +136,7 @@ pub fn Transform::with_translation(
   self : Transform,
   translation : @math.Vec3,
 ) -> Transform {
-  { translation, rotation: self.rotation, scale: self.scale }
+  { translation, rotation: self.rotation, scale: self.scale, }
 }
 
 ///|
@@ -144,12 +144,12 @@ pub fn Transform::with_rotation(
   self : Transform,
   rotation : @math.Quat,
 ) -> Transform {
-  { translation: self.translation, rotation, scale: self.scale }
+  { translation: self.translation, rotation, scale: self.scale, }
 }
 
 ///|
 pub fn Transform::with_scale(self : Transform, scale : @math.Vec3) -> Transform {
-  { translation: self.translation, rotation: self.rotation, scale }
+  { translation: self.translation, rotation: self.rotation, scale, }
 }
 
 ///|
@@ -224,7 +224,7 @@ pub fn Transform::looking_at(
   }
   let y_axis = z_axis.cross(x_axis).normalize_or_zero()
   let rotation = transform_quat_from_basis(x_axis, y_axis, z_axis)
-  { translation: self.translation, rotation, scale: self.scale }
+  { translation: self.translation, rotation, scale: self.scale, }
 }
 
 ///|
@@ -499,3 +499,12 @@ fn transform_quat_from_basis(
     w: (m10 - m01) / s,
   }.normalize()
 }
+
+///|
+pub extend Transform with @json.FromJson::{from_json}
+
+///|
+pub extend Transform with Default::{default}
+
+///|
+pub extend Transform with ToJson::{to_json}

@@ -108,7 +108,7 @@ pub fn BindGroupEntry::buffer(
   binding : Int,
   buffer : BufferId,
 ) -> BindGroupEntry {
-  { binding, resource: Buffer(buffer) }
+  { binding, resource: Buffer(buffer), }
 }
 
 ///|
@@ -116,7 +116,7 @@ pub fn BindGroupEntry::texture_view(
   binding : Int,
   texture_view : TextureViewId,
 ) -> BindGroupEntry {
-  { binding, resource: TextureView(texture_view) }
+  { binding, resource: TextureView(texture_view), }
 }
 
 ///|
@@ -124,7 +124,7 @@ pub fn BindGroupEntry::sampler(
   binding : Int,
   sampler : SamplerId,
 ) -> BindGroupEntry {
-  { binding, resource: Sampler(sampler) }
+  { binding, resource: Sampler(sampler), }
 }
 
 ///|
@@ -156,7 +156,7 @@ pub fn MaterialBindGroupResolvedEntry::texture(
   binding : Int,
   texture_id : Int,
 ) -> MaterialBindGroupResolvedEntry {
-  { binding, resource: Texture(texture_id) }
+  { binding, resource: Texture(texture_id), }
 }
 
 ///|
@@ -164,7 +164,7 @@ pub fn MaterialBindGroupResolvedEntry::sampler(
   binding : Int,
   texture_id : Int,
 ) -> MaterialBindGroupResolvedEntry {
-  { binding, resource: Sampler(texture_id) }
+  { binding, resource: Sampler(texture_id), }
 }
 
 ///|
@@ -172,7 +172,7 @@ pub fn MaterialBindGroupResolvedEntry::uniform(
   binding : Int,
   bytes : Bytes,
 ) -> MaterialBindGroupResolvedEntry {
-  { binding, resource: Uniform(bytes) }
+  { binding, resource: Uniform(bytes), }
 }
 
 ///|
@@ -191,7 +191,7 @@ pub fn MaterialBindGroupResolvedEntry::resource(
 
 ///|
 pub fn MaterialBindGroupResolvedData::MaterialBindGroupResolvedData() -> MaterialBindGroupResolvedData {
-  { entries: [] }
+  { entries: [], }
 }
 
 ///|
@@ -237,3 +237,12 @@ pub fn MaterialBindGroupResolvedData::equals(
   }
   true
 }
+
+///|
+pub extend MaterialBindGroupResolvedData with Default::{default}
+
+///|
+pub extend MaterialBindGroupResolvedEntry with Eq::{not_equal, equal}
+
+///|
+pub extend MaterialBindGroupResolvedResource with Eq::{not_equal, equal}

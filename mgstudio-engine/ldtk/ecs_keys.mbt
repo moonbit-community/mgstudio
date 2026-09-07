@@ -121,3 +121,36 @@ pub impl @ecs.Component for Respawn with fn component() {
 pub impl @ecs.Component for LdtkProjectHandle with fn component() {
   ecs_key_ldtk_project_handle
 }
+
+///|
+pub extend EntityIid with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend GridCoords with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend IntGridCell with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LayerMetadata with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LdtkProjectHandle with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LevelIid with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend LevelSet with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Respawn with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TileEnumTags with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend TileMetadata with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Worldly with @Milky2018/mgstudio/ecs.Component::{component}

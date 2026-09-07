@@ -380,7 +380,7 @@ fn mip_generation_storage_view(
     view.set_label(
       "mip downsampling storage view \{mip_level}/\{gpu_image.mip_level_count()}",
     )
-    Some({ view, dummy_texture: None })
+    Some({ view, dummy_texture: None, })
   } else {
     let texture = render_device
       .wgpu_device()
@@ -402,7 +402,7 @@ fn mip_generation_storage_view(
     view.set_label(
       "mip downsampling dummy storage view \{mip_level}/\{gpu_image.mip_level_count()}",
     )
-    Some({ view, dummy_texture: Some(texture) })
+    Some({ view, dummy_texture: Some(texture), })
   }
 }
 

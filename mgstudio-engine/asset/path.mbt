@@ -144,9 +144,9 @@ pub fn asset_try_parse_path(
     } else {
       ""
     }
-    { source: Named(source_name), path: relative_path, label }
+    { source: Named(source_name), path: relative_path, label, }
   } else {
-    { source: Default, path: without_label, label }
+    { source: Default, path: without_label, label, }
   }
 }
 
@@ -183,7 +183,7 @@ pub fn AssetSourceId::from(name : String) -> AssetSourceId {
 
 ///|
 pub fn AssetPath::from_path(path : String) -> AssetPath {
-  { source: Default, path, label: None }
+  { source: Default, path, label: None, }
 }
 
 ///|
@@ -191,12 +191,12 @@ pub fn AssetPath::with_source(
   self : AssetPath,
   source : AssetSourceId,
 ) -> AssetPath {
-  { source, path: self.path, label: self.label }
+  { source, path: self.path, label: self.label, }
 }
 
 ///|
 pub fn AssetPath::with_label(self : AssetPath, label : String?) -> AssetPath {
-  { source: self.source, path: self.path, label }
+  { source: self.source, path: self.path, label, }
 }
 
 ///|
@@ -269,5 +269,32 @@ fn[P : IntoAssetPath] asset_path_string(path : P) -> String {
 ///|
 pub fn asset_strip_label(path : String) -> String {
   let parsed = asset_parse_path(path)
-  asset_format_path({ source: parsed.source, path: parsed.path, label: None })
+  asset_format_path({ source: parsed.source, path: parsed.path, label: None, })
 }
+
+///|
+pub extend AssetPath with Debug::{to_repr}
+
+///|
+pub extend AssetPath with Eq::{not_equal, equal}
+
+///|
+pub extend AssetPath with Hash::{hash, hash_combine}
+
+///|
+pub extend AssetPath with IntoAssetPath::{into_asset_path}
+
+///|
+pub extend AssetSourceId with Debug::{to_repr}
+
+///|
+pub extend AssetSourceId with Eq::{not_equal, equal}
+
+///|
+pub extend AssetSourceId with Hash::{hash, hash_combine}
+
+///|
+pub extend UnapprovedPathMode with Debug::{to_repr}
+
+///|
+pub extend UnapprovedPathMode with Eq::{not_equal, equal}

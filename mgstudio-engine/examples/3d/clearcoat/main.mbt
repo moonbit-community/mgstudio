@@ -119,7 +119,7 @@ fn spawn_car_paint_sphere(
         @transform.Transform::from_xyz(-1.0F, 1.0F, 0.0F).with_scale(
           @math.Vec3::splat(SPHERE_SCALE),
         ),
-        ExampleSphere::{  },
+        ExampleSphere::{ },
       ),
     ),
   )
@@ -147,7 +147,7 @@ fn spawn_coated_glass_bubble_sphere(
         @transform.Transform::from_xyz(-1.0F, -1.0F, 0.0F).with_scale(
           @math.Vec3::splat(SPHERE_SCALE),
         ),
-        ExampleSphere::{  },
+        ExampleSphere::{ },
       ),
     ),
   )
@@ -172,7 +172,7 @@ fn spawn_golf_ball(
         @transform.Transform::from_xyz(1.0F, 1.0F, 0.0F).with_scale(
           @math.Vec3::splat(SPHERE_SCALE),
         ),
-        ExampleSphere::{  },
+        ExampleSphere::{ },
       ),
     ),
   )
@@ -211,7 +211,7 @@ fn spawn_scratched_gold_ball(
         @transform.Transform::from_xyz(1.0F, -1.0F, 0.0F).with_scale(
           @math.Vec3::splat(SPHERE_SCALE),
         ),
-        ExampleSphere::{  },
+        ExampleSphere::{ },
       ),
     ),
   )

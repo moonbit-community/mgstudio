@@ -74,7 +74,7 @@ pub fn SpriteMesh::from_image(
 
 ///|
 pub fn SpriteMesh::sized(custom_size : @math.Vec2) -> SpriteMesh {
-  { ..SpriteMesh(), custom_size: Some(custom_size) }
+  { ..SpriteMesh(), custom_size: Some(custom_size), }
 }
 
 ///|
@@ -82,7 +82,7 @@ pub fn SpriteMesh::from_atlas_image(
   image : @asset.Handle[@asset.Image],
   atlas : @asset.TextureAtlas,
 ) -> SpriteMesh {
-  { ..SpriteMesh::from_image(image), texture_atlas: Some(atlas) }
+  { ..SpriteMesh::from_image(image), texture_atlas: Some(atlas), }
 }
 
 ///|
@@ -90,7 +90,7 @@ pub fn SpriteMesh::from_color(
   color : @color.Color,
   size : @math.Vec2,
 ) -> SpriteMesh {
-  { ..SpriteMesh(), color, custom_size: Some(size) }
+  { ..SpriteMesh(), color, custom_size: Some(size), }
 }
 
 ///|
@@ -349,10 +349,7 @@ pub fn render_mesh_asset_set(
 }
 
 ///|
-fn render2d_upload_typed_mesh2d(
-  world : @ecs.World,
-  mesh : @mesh.Mesh,
-) -> Int {
+fn render2d_upload_typed_mesh2d(world : @ecs.World, mesh : @mesh.Mesh) -> Int {
   let layouts = @mesh.MeshVertexBufferLayouts::MeshVertexBufferLayouts()
   let mesh_vertex_layout = mesh.get_mesh_vertex_buffer_layout(layouts).layout()
   let indices = match mesh.indices() {
@@ -409,3 +406,9 @@ pub fn render2d_upload_mesh_handle(
   }
   uploaded_mesh_id
 }
+
+///|
+pub extend SpriteAlphaMode with Debug::{to_repr}
+
+///|
+pub extend SpriteAlphaMode with Eq::{not_equal, equal}

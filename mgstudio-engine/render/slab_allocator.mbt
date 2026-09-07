@@ -36,7 +36,7 @@ pub fn SlabAllocatorSettings::new(
   if growth_factor <= 1.0F {
     abort("slab allocator growth factor must be greater than 1")
   }
-  { min_slab_size, max_slab_size, large_threshold, growth_factor }
+  { min_slab_size, max_slab_size, large_threshold, growth_factor, }
 }
 
 ///|
@@ -114,7 +114,7 @@ pub fn SlabItemLayoutInfo::new(
   if elements_per_slot <= 0 {
     abort("slab item layout elements_per_slot must be positive")
   }
-  { size, elements_per_slot, buffer_usages }
+  { size, elements_per_slot, buffer_usages, }
 }
 
 ///|
@@ -182,7 +182,7 @@ pub fn slab_allocator_allocation_shape(
     layout.elements_per_slot,
   )
   let padding = slot_count * layout.elements_per_slot - element_count
-  { element_count, slot_count, padding }
+  { element_count, slot_count, padding, }
 }
 
 ///|
@@ -354,7 +354,7 @@ pub fn slab_allocator_plan_new_general_slab(
     slot_count: shape.slot_count,
     padding: shape.padding,
     current_slot_capacity,
-    growth: { kind: NeededGrowth, old_slot_capacity: 0, current_slot_capacity },
+    growth: { kind: NeededGrowth, old_slot_capacity: 0, current_slot_capacity, },
   }
 }
 
@@ -380,3 +380,42 @@ pub fn slab_allocator_plan_large_slab(
     },
   }
 }
+
+///|
+pub extend SlabAllocationPlan with Debug::{to_repr}
+
+///|
+pub extend SlabAllocationPlan with Eq::{not_equal, equal}
+
+///|
+pub extend SlabAllocationShape with Debug::{to_repr}
+
+///|
+pub extend SlabAllocationShape with Eq::{not_equal, equal}
+
+///|
+pub extend SlabAllocatorSettings with Default::{default}
+
+///|
+pub extend SlabGrowth with Debug::{to_repr}
+
+///|
+pub extend SlabGrowth with Eq::{not_equal, equal}
+
+///|
+pub extend SlabGrowthKind with Debug::{to_repr}
+
+///|
+pub extend SlabGrowthKind with Eq::{not_equal, equal}
+
+///|
+pub extend SlabItemLayoutInfo with Debug::{to_repr}
+
+///|
+pub extend SlabItemLayoutInfo with Eq::{not_equal, equal}
+
+///|
+pub extend SlabKind with Debug::{to_repr}
+
+///|
+pub extend SlabKind with Eq::{not_equal, equal}

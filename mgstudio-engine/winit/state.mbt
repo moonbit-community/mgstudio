@@ -365,7 +365,7 @@ fn WinitAppRunnerState::run_tick(self : WinitAppRunnerState) -> Unit {
     let target_id = @render_view_window.surface_target_id_for_window(
       world, host_window,
     )
-    next_surfaces.push({ host_window, target_id })
+    next_surfaces.push({ host_window, target_id, })
   }
   self.runner_surfaces = next_surfaces
   @app.timeline_trace_emit_counter_int(

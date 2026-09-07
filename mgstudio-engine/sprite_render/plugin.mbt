@@ -18,7 +18,7 @@ pub struct SpriteRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn SpriteRenderPlugin::SpriteRenderPlugin() -> SpriteRenderPlugin {
-  SpriteRenderPlugin::{  }
+  SpriteRenderPlugin::{ }
 }
 
 ///|
@@ -29,4 +29,14 @@ pub impl @app.Plugin for SpriteRenderPlugin with fn name(_self) {
 ///|
 pub impl @app.Plugin for SpriteRenderPlugin with fn build(_self, app) {
   sprite_render_plugin_ecs(app)
+}
+
+///|
+pub extend SpriteRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

@@ -22,7 +22,7 @@ pub struct CameraControllerPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CameraControllerPlugins::CameraControllerPlugins() -> CameraControllerPlugins {
-  CameraControllerPlugins::{  }
+  CameraControllerPlugins::{ }
 }
 
 ///|
@@ -45,4 +45,13 @@ pub impl @app.Plugin for CameraControllerPlugins with fn build(_self, app) {
 ///|
 pub fn camera_controller_plugins() -> CameraControllerPlugins {
   CameraControllerPlugins()
+}
+
+///|
+pub extend CameraControllerPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
 }

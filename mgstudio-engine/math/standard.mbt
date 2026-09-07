@@ -44,3 +44,15 @@ pub impl FromRng for Quat with fn from_rng(rng) {
     r2 * cos(theta2),
   ).normalize()
 }
+
+///|
+pub extend Dir2 with FromRng::{from_rng}
+
+///|
+pub extend Dir3 with FromRng::{from_rng}
+
+///|
+pub extend Quat with FromRng::{from_rng}
+
+///|
+pub extend Rot2 with FromRng::{from_rng}

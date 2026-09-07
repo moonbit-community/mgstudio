@@ -5,6 +5,7 @@ import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/post_process",
+  "Milky2018/mgstudio/render/renderer",
   "moonbitlang/core/debug",
 }
 
@@ -12,6 +13,8 @@ import {
 pub const SSAO_HILBERT_WIDTH : Int = 64
 
 pub fn pbr_ssao_default() -> @post_process.ScreenSpaceAmbientOcclusion
+
+pub fn prepare_screen_space_ambient_occlusion(@ecs.World, width~ : Int, height~ : Int, constant_object_thickness~ : Float, quality_level~ : @post_process.ScreenSpaceAmbientOcclusionQualityLevel, temporal_jitter~ : Bool) -> @renderer.GpuScreenSpaceAmbientOcclusionResources
 
 pub fn register_embedded_wgsl_sources() -> Unit
 
@@ -33,6 +36,12 @@ pub fn ssao_quality_sample_counts(@post_process.ScreenSpaceAmbientOcclusionQuali
 pub struct ScreenSpaceAmbientOcclusionPlugin {
 }
 pub fn ScreenSpaceAmbientOcclusionPlugin::ScreenSpaceAmbientOcclusionPlugin() -> Self
+pub fn ScreenSpaceAmbientOcclusionPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceAmbientOcclusionPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceAmbientOcclusionPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ScreenSpaceAmbientOcclusionPlugin::is_unique(Self) -> Bool
+pub fn ScreenSpaceAmbientOcclusionPlugin::name(Self) -> String
+pub fn ScreenSpaceAmbientOcclusionPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ScreenSpaceAmbientOcclusionPlugin
 
 pub struct ScreenSpaceAmbientOcclusionPluginState {
@@ -40,6 +49,7 @@ pub struct ScreenSpaceAmbientOcclusionPluginState {
   pipelines : SsaoPipelines
 }
 pub fn ScreenSpaceAmbientOcclusionPluginState::ScreenSpaceAmbientOcclusionPluginState() -> Self
+pub fn ScreenSpaceAmbientOcclusionPluginState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ScreenSpaceAmbientOcclusionPluginState
 
 pub struct ScreenSpaceAmbientOcclusionResources {
@@ -50,7 +60,10 @@ pub struct ScreenSpaceAmbientOcclusionResources {
   thickness_buffer_id : Int
 } derive(Eq, @debug.Debug)
 pub fn ScreenSpaceAmbientOcclusionResources::ScreenSpaceAmbientOcclusionResources() -> Self
+pub fn ScreenSpaceAmbientOcclusionResources::equal(Self, Self) -> Bool
+pub fn ScreenSpaceAmbientOcclusionResources::not_equal(Self, Self) -> Bool
 pub fn ScreenSpaceAmbientOcclusionResources::screen_space_ambient_occlusion_texture_id(Self) -> Int
+pub fn ScreenSpaceAmbientOcclusionResources::to_repr(Self) -> @debug.Repr
 
 pub struct SsaoBindGroups {
   common_bind_group_id : Int
@@ -59,6 +72,9 @@ pub struct SsaoBindGroups {
   spatial_denoise_bind_group_id : Int
 } derive(Eq, @debug.Debug)
 pub fn SsaoBindGroups::SsaoBindGroups() -> Self
+pub fn SsaoBindGroups::equal(Self, Self) -> Bool
+pub fn SsaoBindGroups::not_equal(Self, Self) -> Bool
+pub fn SsaoBindGroups::to_repr(Self) -> @debug.Repr
 
 pub struct SsaoPipelineId {
   id : Int
@@ -84,4 +100,3 @@ pub using @post_process {type ScreenSpaceAmbientOcclusion}
 pub using @post_process {type ScreenSpaceAmbientOcclusionQualityLevel}
 
 // Traits
-

@@ -35,7 +35,7 @@ pub type MaterialExtensionPipeline3d = MaterialExtensionPipeline
 
 ///|
 pub fn MaterialExtensionPipeline::MaterialExtensionPipeline() -> MaterialExtensionPipeline {
-  { use_prepass: true, use_shadows: true }
+  { use_prepass: true, use_shadows: true, }
 }
 
 ///|
@@ -68,7 +68,7 @@ pub fn[E] MaterialExtensionKey::new(
   mesh_key : UInt64,
   bind_group_data : E,
 ) -> MaterialExtensionKey[E] {
-  { mesh_key, bind_group_data }
+  { mesh_key, bind_group_data, }
 }
 
 ///|
@@ -316,7 +316,7 @@ pub fn[B : Default, E : Default] ExtendedMaterial::ExtendedMaterial() -> Extende
   B,
   E,
 ] {
-  { base: B::default(), extension: E::default() }
+  { base: B::default(), extension: E::default(), }
 }
 
 ///|
@@ -324,7 +324,7 @@ pub fn[B, E] ExtendedMaterial::new(
   base : B,
   extension : E,
 ) -> ExtendedMaterial[B, E] {
-  { base, extension }
+  { base, extension, }
 }
 
 ///|
@@ -816,7 +816,7 @@ pub struct ForwardDecalMaterialExtension {
 
 ///|
 pub fn ForwardDecalMaterialExtension::ForwardDecalMaterialExtension() -> ForwardDecalMaterialExtension {
-  { ext: ForwardDecalMaterialExt() }
+  { ext: ForwardDecalMaterialExt(), }
 }
 
 ///|
@@ -1155,4 +1155,80 @@ pub fn pbr_forward_decal_material_extension_metadata(
   ext : ForwardDecalMaterialExt,
 ) -> ExtendedMaterialMetadata3d {
   forward_decal_material_extension_metadata(ext)
+}
+
+///|
+pub extend ExtendedMaterial with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend ExtendedMaterial with Material::{
+  bind_group_data,
+  meshlet_deferred_fragment_shader,
+  enable_shadows,
+  vertex_shader,
+  fragment_shader,
+  material_key,
+  bindless_slot_count,
+  bind_group_layout_descriptor,
+  prepass_fragment_shader,
+  register_shader_sources,
+  reads_view_transmission_texture,
+  specialize,
+  bind_group,
+  meshlet_prepass_fragment_shader,
+  material_extension_metadata,
+  material_debug_name,
+  deferred_fragment_shader,
+  bindless_supported,
+  prepass_vertex_shader,
+  opaque_render_method,
+  alpha_mode,
+  draw_data,
+  enable_prepass,
+  material_keys,
+  depth_bias,
+  meshlet_fragment_shader,
+  deferred_vertex_shader,
+  renderer_extra_bind_group_data,
+}
+
+///|
+pub extend ForwardDecalMaterialExtension with MaterialExtension::{
+  extension_tag,
+  enable_shadows,
+  vertex_shader,
+  fragment_shader,
+  bind_group_layout_entries,
+  prepass_fragment_shader,
+  specialize,
+  deferred_fragment_shader,
+  prepass_vertex_shader,
+  opaque_render_method,
+  alpha_mode,
+  enable_prepass,
+  bind_group_bindings,
+  deferred_vertex_shader,
+}
+
+///|
+pub extend ForwardDecalMaterialExtension with StandardMaterialExtension::{
+  extended_material_asset_keys,
+  deferred_fragment_shader_ref,
+  meshlet_deferred_fragment_shader_ref,
+  vertex_shader_ref,
+  prepass_fragment_shader_ref,
+  enable_prepass_ref,
+  meshlet_fragment_shader_ref,
+  specialize_ref,
+  meshlet_prepass_fragment_shader_ref,
+  enable_shadows_ref,
+  extended_material_asset_debug_name,
+  extended_material_keys,
+  fragment_shader_ref,
+  prepass_vertex_shader_ref,
+  deferred_vertex_shader_ref,
 }

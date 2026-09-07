@@ -31,7 +31,7 @@ pub struct CheckboxPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CheckboxPlugin::CheckboxPlugin() -> CheckboxPlugin {
-  CheckboxPlugin::{  }
+  CheckboxPlugin::{ }
 }
 
 ///|

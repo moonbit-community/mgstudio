@@ -21,7 +21,7 @@ pub struct AndroidTracingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AndroidTracingPlugin::AndroidTracingPlugin() -> AndroidTracingPlugin {
-  AndroidTracingPlugin::{  }
+  AndroidTracingPlugin::{ }
 }
 
 ///|
@@ -35,4 +35,14 @@ pub fn[W] android_tracing_plugin(
   _plugin : AndroidTracingPlugin,
 ) -> @app.App[W] {
   app
+}
+
+///|
+pub extend AndroidTracingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

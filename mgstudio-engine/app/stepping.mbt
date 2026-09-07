@@ -215,7 +215,7 @@ fn ensure_schedule_state(
   match stepping.schedule_states.get(key) {
     Some(state) => state
     None => {
-      let state = { behaviors: HashMap([]) }
+      let state = { behaviors: HashMap([]), }
       stepping.schedule_states.set(key, state)
       state
     }
@@ -538,3 +538,18 @@ fn stepping_finish_stage(
     }),
   )
 }
+
+///|
+pub extend Stepping with Resource::{resource}
+
+///|
+pub extend SteppingAction with Debug::{to_repr}
+
+///|
+pub extend SteppingAction with Eq::{not_equal, equal}
+
+///|
+pub extend SystemSteppingBehavior with Debug::{to_repr}
+
+///|
+pub extend SystemSteppingBehavior with Eq::{not_equal, equal}

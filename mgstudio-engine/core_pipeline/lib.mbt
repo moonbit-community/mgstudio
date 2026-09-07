@@ -32,7 +32,7 @@ pub struct CorePipelinePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CorePipelinePlugin::CorePipelinePlugin() -> CorePipelinePlugin {
-  CorePipelinePlugin::{  }
+  CorePipelinePlugin::{ }
 }
 
 ///|
@@ -178,4 +178,14 @@ fn core_pipeline_plugin_install_with(
     )
     .add_plugins(@mip_generation.MipGenerationPlugin::MipGenerationPlugin())
   core_pipeline_install_render_graph_driver(app)
+}
+
+///|
+pub extend CorePipelinePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

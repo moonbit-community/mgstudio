@@ -44,7 +44,7 @@ pub struct ClusterLightPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ClusterLightPlugin::ClusterLightPlugin() -> ClusterLightPlugin {
-  ClusterLightPlugin::{  }
+  ClusterLightPlugin::{ }
 }
 
 ///|
@@ -67,7 +67,7 @@ pub fn GlobalClusterGpuSettings::new(
   initial_z_slice_list_capacity : Int,
   initial_index_list_capacity : Int,
 ) -> GlobalClusterGpuSettings {
-  { initial_z_slice_list_capacity, initial_index_list_capacity }
+  { initial_z_slice_list_capacity, initial_index_list_capacity, }
 }
 
 ///|
@@ -166,7 +166,7 @@ pub struct ClusterZConfig {
 
 ///|
 pub fn ClusterZConfig::ClusterZConfig() -> ClusterZConfig {
-  { first_slice_depth: 5.0, far_z_mode: ClusterFarZMode::default() }
+  { first_slice_depth: 5.0, far_z_mode: ClusterFarZMode::default(), }
 }
 
 ///|
@@ -372,7 +372,7 @@ pub struct ObjectsInCluster {
 
 ///|
 pub fn ObjectsInCluster::ObjectsInCluster() -> ObjectsInCluster {
-  { clusterables: [], counts: ClusterableObjectCounts() }
+  { clusterables: [], counts: ClusterableObjectCounts(), }
 }
 
 ///|
@@ -387,7 +387,7 @@ pub fn ObjectsInCluster::add_point_light(
   entity : @core.Entity,
 ) -> Unit {
   self.clusterables.push(entity)
-  self.counts = { ..self.counts, point_lights: self.counts.point_lights + 1 }
+  self.counts = { ..self.counts, point_lights: self.counts.point_lights + 1, }
 }
 
 ///|
@@ -396,7 +396,7 @@ pub fn ObjectsInCluster::add_spot_light(
   entity : @core.Entity,
 ) -> Unit {
   self.clusterables.push(entity)
-  self.counts = { ..self.counts, spot_lights: self.counts.spot_lights + 1 }
+  self.counts = { ..self.counts, spot_lights: self.counts.spot_lights + 1, }
 }
 
 ///|
@@ -429,7 +429,7 @@ pub fn ObjectsInCluster::add_decal(
   entity : @core.Entity,
 ) -> Unit {
   self.clusterables.push(entity)
-  self.counts = { ..self.counts, decals: self.counts.decals + 1 }
+  self.counts = { ..self.counts, decals: self.counts.decals + 1, }
 }
 
 ///|
@@ -812,3 +812,83 @@ pub fn cluster_light_plugin_with(
     app.init_resource(fn() { GlobalClusterSettings::GlobalClusterSettings() }),
   )
 }
+
+///|
+pub extend ClusterConfig with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ClusterConfig with Debug::{to_repr}
+
+///|
+pub extend ClusterConfig with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterFarZMode with Debug::{to_repr}
+
+///|
+pub extend ClusterFarZMode with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterLightPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ClusterZConfig with Debug::{to_repr}
+
+///|
+pub extend ClusterZConfig with Eq::{not_equal, equal}
+
+///|
+pub extend ClusterableObjectCounts with Debug::{to_repr}
+
+///|
+pub extend ClusterableObjectCounts with Eq::{not_equal, equal}
+
+///|
+pub extend Clusters with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Clusters with Debug::{to_repr}
+
+///|
+pub extend Clusters with Eq::{not_equal, equal}
+
+///|
+pub extend GlobalClusterGpuSettings with Debug::{to_repr}
+
+///|
+pub extend GlobalClusterGpuSettings with Eq::{not_equal, equal}
+
+///|
+pub extend GlobalClusterSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend GlobalClusterSettings with Debug::{to_repr}
+
+///|
+pub extend GlobalClusterSettings with Eq::{not_equal, equal}
+
+///|
+pub extend ObjectsInCluster with Debug::{to_repr}
+
+///|
+pub extend ObjectsInCluster with Eq::{not_equal, equal}
+
+///|
+pub extend VisibleClusterableObjects with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend VisibleClusterableObjects with Debug::{to_repr}
+
+///|
+pub extend VisibleClusterableObjects with Eq::{not_equal, equal}

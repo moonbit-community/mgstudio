@@ -95,12 +95,12 @@ fn sky_color() -> @color.Color {
 
 ///|
 fn cuboid_shape() -> @math.Cuboid {
-  { half_size: @math.Vec3::new(SMALL_3D, BIG_3D, SMALL_3D) }
+  { half_size: @math.Vec3::new(SMALL_3D, BIG_3D, SMALL_3D), }
 }
 
 ///|
 fn sphere_shape() -> @math.Sphere {
-  { radius: 1.5F * SMALL_3D }
+  { radius: 1.5F * SMALL_3D, }
 }
 
 ///|
@@ -116,12 +116,12 @@ fn triangle_shape() -> @math.Triangle3d {
 
 ///|
 fn capsule_shape() -> @math.Capsule3d {
-  { radius: SMALL_3D, half_length: SMALL_3D }
+  { radius: SMALL_3D, half_length: SMALL_3D, }
 }
 
 ///|
 fn cylinder_shape() -> @math.Cylinder {
-  { radius: SMALL_3D, half_height: SMALL_3D }
+  { radius: SMALL_3D, half_height: SMALL_3D, }
 }
 
 ///|
@@ -421,7 +421,7 @@ fn sampled_shapes_new() -> SampledShapes {
       ),
     })
   }
-  { shapes: entries }
+  { shapes: entries, }
 }
 
 ///|
@@ -630,7 +630,7 @@ fn spawn_instructions(
     @visibility.Visibility::component(),
     Visible,
   )
-  world.insert_resource(InstructionText::resource(), { entity: text_entity })
+  world.insert_resource(InstructionText::resource(), { entity: text_entity, })
 }
 
 ///|
@@ -645,11 +645,11 @@ fn setup(
     rng: @random.Rand::chacha8(seed=b"bevy-sampling-primitives-seed-04"),
   })
   world.insert_resource(SampledShapes::resource(), sampled_shapes_new())
-  world.insert_resource(SpawnQueue::resource(), { count: 0 })
-  world.insert_resource(PointCounter::resource(), { count: 0 })
+  world.insert_resource(SpawnQueue::resource(), { count: 0, })
+  world.insert_resource(PointCounter::resource(), { count: 0, })
   world.insert_resource(SamplingMode::resource(), Interior)
   world.insert_resource(SpawningMode::resource(), Automatic)
-  world.insert_resource(MousePressed::resource(), { value: false })
+  world.insert_resource(MousePressed::resource(), { value: false, })
 
   @pbr.MeshMaterial3dBundle::new(
     @mesh.Mesh3d::new(
@@ -714,7 +714,6 @@ fn setup(
       @transform.Transform::from_translation(sampled_shape.translation),
     )
     try! world.set_by_key(firefly_light, FireflyLights::component(), FireflyLights::{
-
     })
   }
 
@@ -799,8 +798,8 @@ fn spawn_sample_point(
       @math.Vec3::zero(),
     ),
   ).spawn(world)
-  try! world.set_by_key(entity, SamplePoint::component(), SamplePoint::{  })
-  try! world.set_by_key(entity, SpawningPoint::component(), { progress: 0.0F })
+  try! world.set_by_key(entity, SamplePoint::component(), SamplePoint::{ })
+  try! world.set_by_key(entity, SpawningPoint::component(), { progress: 0.0F, })
 }
 
 ///|

@@ -20,7 +20,7 @@ priv struct IcoEdge {
 
 ///|
 fn IcoEdge::new() -> IcoEdge {
-  { points: [], done: true }
+  { points: [], done: true, }
 }
 
 ///|
@@ -79,7 +79,7 @@ priv struct IcoSlice {
 
 ///|
 fn IcoSlice::full(values : Array[Int], forward : Bool) -> IcoSlice {
-  { values, start: 0, length: values.length(), forward }
+  { values, start: 0, length: values.length(), forward, }
 }
 
 ///|
@@ -88,7 +88,7 @@ fn IcoSlice::segment(
   start : Int,
   length : Int,
 ) -> IcoSlice {
-  { values, start, length, forward: true }
+  { values, start, length, forward: true, }
 }
 
 ///|
@@ -650,7 +650,7 @@ pub(all) struct SphereMeshBuilder {
 
 ///|
 pub fn SphereMeshBuilder::SphereMeshBuilder() -> SphereMeshBuilder {
-  { sphere: Sphere(), kind: SphereKind::default() }
+  { sphere: Sphere(), kind: SphereKind::default(), }
 }
 
 ///|
@@ -658,14 +658,14 @@ pub fn SphereMeshBuilder::new(
   radius : Float,
   kind : SphereKind,
 ) -> SphereMeshBuilder {
-  { sphere: { radius, }, kind }
+  { sphere: { radius, }, kind, }
 }
 
 ///|
 pub fn SphereMeshBuilder::from_sphere(
   sphere : @math.Sphere,
 ) -> SphereMeshBuilder {
-  { sphere, kind: SphereKind::default() }
+  { sphere, kind: SphereKind::default(), }
 }
 
 ///|
@@ -673,7 +673,7 @@ pub fn SphereMeshBuilder::kind(
   self : SphereMeshBuilder,
   kind : SphereKind,
 ) -> SphereMeshBuilder {
-  { sphere: self.sphere, kind }
+  { sphere: self.sphere, kind, }
 }
 
 ///|
@@ -854,3 +854,9 @@ pub fn uv_sphere_mesh(
 
   primitive_geometry_with_normals(positions, normals, uvs, Some(indices))
 }
+
+///|
+pub extend SphereKind with Debug::{to_repr}
+
+///|
+pub extend SphereKind with Eq::{not_equal, equal}

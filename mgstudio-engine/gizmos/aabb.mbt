@@ -28,7 +28,7 @@ pub(all) struct AabbGizmoConfigGroup {
 
 ///|
 pub fn AabbGizmoConfigGroup::AabbGizmoConfigGroup() -> AabbGizmoConfigGroup {
-  { draw_all: false, default_color: None }
+  { draw_all: false, default_color: None, }
 }
 
 ///|
@@ -87,7 +87,7 @@ pub struct ShowAabbGizmo {
 
 ///|
 pub fn ShowAabbGizmo::ShowAabbGizmo() -> ShowAabbGizmo {
-  { color: None }
+  { color: None, }
 }
 
 ///|
@@ -250,3 +250,18 @@ pub fn aabb_gizmo_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     AabbGizmoConfigGroup::AabbGizmoConfigGroup(),
   )
 }
+
+///|
+pub extend AabbGizmoConfigGroup with Default::{default}
+
+///|
+pub extend AabbGizmoConfigGroup with GizmoConfigGroup::{
+  gizmo_storage_resource_key,
+  gizmo_config_group_cell_ref,
+  new_gizmo_config_group_cell,
+  gizmo_config_group_debug_name,
+  gizmo_config_group_marker,
+}
+
+///|
+pub extend ShowAabbGizmo with @Milky2018/mgstudio/ecs.Component::{component}

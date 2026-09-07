@@ -5,7 +5,9 @@ import {
   "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/math",
+  "Milky2018/wgpu_mbt",
   "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -66,6 +68,30 @@ pub fn ExtractedRenderMeshAsset::mesh(Self) -> @Milky2018/mgstudio/mesh.Mesh
 pub fn ExtractedRenderMeshAsset::mesh_asset_id(Self) -> Int
 pub fn ExtractedRenderMeshAsset::new(Int, @Milky2018/mgstudio/mesh.Mesh) -> Self
 
+pub(all) struct GpuMeshAllocatorBuffer {
+  slab_id : Int
+  usage_kind : Int
+  buffer : @wgpu_mbt.Buffer
+}
+
+pub(all) struct GpuMeshInfo {
+  id : Int
+  index_count : UInt
+  vertex_count : UInt
+  index_start : UInt
+  vertex_start : UInt
+  index_slab_id : Int
+  vertex_slab_id : Int
+  primitive_topology : UInt
+  vertex_stride_bytes : UInt64
+  mesh_vertex_layout : @Milky2018/mgstudio/mesh.MeshVertexBufferLayout?
+  vertex_layout : @Milky2018/mgstudio/mesh.VertexBufferLayout?
+  index_stride_bytes : UInt64
+  uses_u32_indices : Bool
+  vertex_buf : @wgpu_mbt.Buffer
+  index_buf : @wgpu_mbt.Buffer
+}
+
 pub struct MeshAllocator {
   slabs : Array[MeshAllocatorSlabState]
   mesh_id_to_vertex_slab : Array[MeshAllocatorMeshSlabEntry]
@@ -77,6 +103,7 @@ pub fn MeshAllocator::MeshAllocator() -> Self
 pub fn MeshAllocator::allocate(Self, Int, Int, MeshAllocatorElementLayout, settings? : MeshAllocatorSettings) -> MeshAllocatorSlabPlan?
 pub fn MeshAllocator::allocate_render_mesh(Self, Int, RenderMesh, Int, index_layout? : MeshAllocatorElementLayout, settings? : MeshAllocatorSettings) -> MeshAllocatorRenderMeshPlan
 pub fn MeshAllocator::allocations(Self) -> Int
+pub fn MeshAllocator::default() -> Self
 pub fn MeshAllocator::free_mesh(Self, Int) -> Unit
 pub fn MeshAllocator::free_meshes(Self, Array[Int], Array[Int]) -> Unit
 pub fn MeshAllocator::index_allocation_count(Self) -> Int
@@ -90,6 +117,7 @@ pub fn MeshAllocator::mesh_vertex_slice(Self, Int) -> MeshAllocatorSlice?
 pub fn MeshAllocator::new(general_vertex_slabs_supported? : Bool) -> Self
 pub fn MeshAllocator::pending_upload_plan(Self, Int, MeshAllocatorElementClass, Int) -> MeshAllocatorUploadPlan?
 pub fn MeshAllocator::reallocate_slab_plan(Self, Int, Int) -> MeshAllocatorReallocateSlabPlan?
+pub fn MeshAllocator::resource() -> @ecs.ResourceKey[Self]
 pub fn MeshAllocator::slab_count(Self) -> Int
 pub fn MeshAllocator::slabs_size(Self) -> Int
 pub impl @app.Resource for MeshAllocator
@@ -99,6 +127,9 @@ pub(all) enum MeshAllocatorAllocationResidency {
   Pending
   Resident
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorAllocationResidency::equal(Self, Self) -> Bool
+pub fn MeshAllocatorAllocationResidency::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorAllocationResidency::to_repr(Self) -> @debug.Repr
 
 pub struct MeshAllocatorBufferPlan {
   slab_id : Int
@@ -107,23 +138,32 @@ pub struct MeshAllocatorBufferPlan {
   size : Int
   mapped_at_creation : Bool
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorBufferPlan::equal(Self, Self) -> Bool
 pub fn MeshAllocatorBufferPlan::label(Self) -> String
 pub fn MeshAllocatorBufferPlan::mapped_at_creation(Self) -> Bool
+pub fn MeshAllocatorBufferPlan::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorBufferPlan::size(Self) -> Int
 pub fn MeshAllocatorBufferPlan::slab_id(Self) -> Int
+pub fn MeshAllocatorBufferPlan::to_repr(Self) -> @debug.Repr
 pub fn MeshAllocatorBufferPlan::usage(Self) -> MeshAllocatorBufferUsage
 
 pub(all) enum MeshAllocatorBufferUsage {
   VertexBuffer
   IndexBuffer
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorBufferUsage::equal(Self, Self) -> Bool
 pub fn MeshAllocatorBufferUsage::is_index_buffer(Self) -> Bool
 pub fn MeshAllocatorBufferUsage::is_vertex_buffer(Self) -> Bool
+pub fn MeshAllocatorBufferUsage::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorBufferUsage::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshAllocatorElementClass {
   Vertex
   Index
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorElementClass::equal(Self, Self) -> Bool
+pub fn MeshAllocatorElementClass::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorElementClass::to_repr(Self) -> @debug.Repr
 
 pub struct MeshAllocatorElementLayout {
   class : MeshAllocatorElementClass
@@ -132,11 +172,14 @@ pub struct MeshAllocatorElementLayout {
 } derive(Eq, @debug.Debug)
 pub fn MeshAllocatorElementLayout::class(Self) -> MeshAllocatorElementClass
 pub fn MeshAllocatorElementLayout::elements_per_slot(Self) -> Int
+pub fn MeshAllocatorElementLayout::equal(Self, Self) -> Bool
 pub fn MeshAllocatorElementLayout::index_u16() -> Self
 pub fn MeshAllocatorElementLayout::index_u32() -> Self
 pub fn MeshAllocatorElementLayout::new(MeshAllocatorElementClass, Int) -> Self
+pub fn MeshAllocatorElementLayout::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorElementLayout::size(Self) -> Int
 pub fn MeshAllocatorElementLayout::slot_size(Self) -> Int
+pub fn MeshAllocatorElementLayout::to_repr(Self) -> @debug.Repr
 pub fn MeshAllocatorElementLayout::vertex(Int) -> Self
 
 pub(all) struct MeshAllocatorFreeRange {
@@ -152,6 +195,12 @@ pub(all) struct MeshAllocatorMeshSlabEntry {
 pub struct MeshAllocatorPlugin {
 }
 pub fn MeshAllocatorPlugin::MeshAllocatorPlugin() -> Self
+pub fn MeshAllocatorPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn MeshAllocatorPlugin::is_unique(Self) -> Bool
+pub fn MeshAllocatorPlugin::name(Self) -> String
+pub fn MeshAllocatorPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for MeshAllocatorPlugin
 
 pub struct MeshAllocatorReallocateSlabPlan {
@@ -161,10 +210,13 @@ pub struct MeshAllocatorReallocateSlabPlan {
   new_size : Int
   old_copy_size : Int
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorReallocateSlabPlan::equal(Self, Self) -> Bool
 pub fn MeshAllocatorReallocateSlabPlan::label(Self) -> String
 pub fn MeshAllocatorReallocateSlabPlan::new_size(Self) -> Int
+pub fn MeshAllocatorReallocateSlabPlan::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorReallocateSlabPlan::old_copy_size(Self) -> Int
 pub fn MeshAllocatorReallocateSlabPlan::slab_id(Self) -> Int
+pub fn MeshAllocatorReallocateSlabPlan::to_repr(Self) -> @debug.Repr
 pub fn MeshAllocatorReallocateSlabPlan::usage(Self) -> MeshAllocatorBufferUsage
 
 pub struct MeshAllocatorRenderMeshPlan {
@@ -175,9 +227,12 @@ pub struct MeshAllocatorRenderMeshPlan {
   vertex_reallocate : MeshAllocatorReallocateSlabPlan?
   index_reallocate : MeshAllocatorReallocateSlabPlan?
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorRenderMeshPlan::equal(Self, Self) -> Bool
 pub fn MeshAllocatorRenderMeshPlan::index_allocation(Self) -> MeshAllocatorSlabPlan?
 pub fn MeshAllocatorRenderMeshPlan::index_reallocate(Self) -> MeshAllocatorReallocateSlabPlan?
 pub fn MeshAllocatorRenderMeshPlan::index_upload(Self) -> MeshAllocatorUploadPlan?
+pub fn MeshAllocatorRenderMeshPlan::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorRenderMeshPlan::to_repr(Self) -> @debug.Repr
 pub fn MeshAllocatorRenderMeshPlan::vertex_allocation(Self) -> MeshAllocatorSlabPlan?
 pub fn MeshAllocatorRenderMeshPlan::vertex_reallocate(Self) -> MeshAllocatorReallocateSlabPlan?
 pub fn MeshAllocatorRenderMeshPlan::vertex_upload(Self) -> MeshAllocatorUploadPlan?
@@ -190,12 +245,14 @@ pub struct MeshAllocatorSettings {
   extra_buffer_usages : UInt64
 }
 pub fn MeshAllocatorSettings::MeshAllocatorSettings() -> Self
+pub fn MeshAllocatorSettings::default() -> Self
 pub fn MeshAllocatorSettings::extra_buffer_usages(Self) -> UInt64
 pub fn MeshAllocatorSettings::growth_factor(Self) -> Float
 pub fn MeshAllocatorSettings::large_threshold(Self) -> Int
 pub fn MeshAllocatorSettings::max_slab_size(Self) -> Int
 pub fn MeshAllocatorSettings::min_slab_size(Self) -> Int
 pub fn MeshAllocatorSettings::new(min_slab_size~ : Int, max_slab_size~ : Int, large_threshold~ : Int, growth_factor~ : Float, extra_buffer_usages? : UInt64) -> Self
+pub fn MeshAllocatorSettings::resource() -> @ecs.ResourceKey[Self]
 pub fn MeshAllocatorSettings::with_extra_buffer_usages(Self, UInt64) -> Self
 pub impl @app.Resource for MeshAllocatorSettings
 pub impl Default for MeshAllocatorSettings
@@ -213,19 +270,28 @@ pub struct MeshAllocatorSlabGrowth {
   current_slot_capacity : Int
 } derive(Eq, @debug.Debug)
 pub fn MeshAllocatorSlabGrowth::current_slot_capacity(Self) -> Int
+pub fn MeshAllocatorSlabGrowth::equal(Self, Self) -> Bool
 pub fn MeshAllocatorSlabGrowth::kind(Self) -> MeshAllocatorSlabGrowthKind
+pub fn MeshAllocatorSlabGrowth::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorSlabGrowth::old_slot_capacity(Self) -> Int
+pub fn MeshAllocatorSlabGrowth::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshAllocatorSlabGrowthKind {
   NoGrowthNeeded
   NeededGrowth
   CantGrow
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorSlabGrowthKind::equal(Self, Self) -> Bool
+pub fn MeshAllocatorSlabGrowthKind::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorSlabGrowthKind::to_repr(Self) -> @debug.Repr
 
 pub(all) enum MeshAllocatorSlabKind {
   General
   LargeObject
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorSlabKind::equal(Self, Self) -> Bool
+pub fn MeshAllocatorSlabKind::not_equal(Self, Self) -> Bool
+pub fn MeshAllocatorSlabKind::to_repr(Self) -> @debug.Repr
 
 pub struct MeshAllocatorSlabPlan {
   slab_id : Int
@@ -237,12 +303,15 @@ pub struct MeshAllocatorSlabPlan {
   growth : MeshAllocatorSlabGrowth
 } derive(Eq, @debug.Debug)
 pub fn MeshAllocatorSlabPlan::current_slot_capacity(Self) -> Int
+pub fn MeshAllocatorSlabPlan::equal(Self, Self) -> Bool
 pub fn MeshAllocatorSlabPlan::growth(Self) -> MeshAllocatorSlabGrowth
 pub fn MeshAllocatorSlabPlan::kind(Self) -> MeshAllocatorSlabKind
 pub fn MeshAllocatorSlabPlan::layout(Self) -> MeshAllocatorElementLayout
+pub fn MeshAllocatorSlabPlan::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorSlabPlan::offset(Self) -> Int
 pub fn MeshAllocatorSlabPlan::slab_id(Self) -> Int
 pub fn MeshAllocatorSlabPlan::slot_count(Self) -> Int
+pub fn MeshAllocatorSlabPlan::to_repr(Self) -> @debug.Repr
 
 pub(all) struct MeshAllocatorSlabState {
   id : Int
@@ -260,8 +329,11 @@ pub struct MeshAllocatorSlice {
   end : Int
 } derive(Eq, @debug.Debug)
 pub fn MeshAllocatorSlice::end(Self) -> Int
+pub fn MeshAllocatorSlice::equal(Self, Self) -> Bool
+pub fn MeshAllocatorSlice::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorSlice::slab_id(Self) -> Int
 pub fn MeshAllocatorSlice::start(Self) -> Int
+pub fn MeshAllocatorSlice::to_repr(Self) -> @debug.Repr
 
 pub struct MeshAllocatorUploadPlan {
   slab_id : Int
@@ -271,21 +343,41 @@ pub struct MeshAllocatorUploadPlan {
   size : Int
   mapped_at_creation : Bool
 } derive(Eq, @debug.Debug)
+pub fn MeshAllocatorUploadPlan::equal(Self, Self) -> Bool
 pub fn MeshAllocatorUploadPlan::label(Self) -> String
 pub fn MeshAllocatorUploadPlan::mapped_at_creation(Self) -> Bool
+pub fn MeshAllocatorUploadPlan::not_equal(Self, Self) -> Bool
 pub fn MeshAllocatorUploadPlan::offset(Self) -> Int
 pub fn MeshAllocatorUploadPlan::size(Self) -> Int
 pub fn MeshAllocatorUploadPlan::slab_id(Self) -> Int
+pub fn MeshAllocatorUploadPlan::to_repr(Self) -> @debug.Repr
 pub fn MeshAllocatorUploadPlan::usage(Self) -> MeshAllocatorBufferUsage
+
+pub(all) struct MeshGpuResources {
+  state : @ref.Ref[MeshGpuResourcesState]
+}
+pub fn MeshGpuResources::new() -> Self
+pub fn MeshGpuResources::release(Self) -> Unit
+pub fn MeshGpuResources::resource() -> @ecs.ResourceKey[Self]
+pub impl @app.Resource for MeshGpuResources
+
+pub(all) struct MeshGpuResourcesState {
+  mut released : Bool
+  meshes : Array[GpuMeshInfo]
+  mesh_allocator_buffers : Array[GpuMeshAllocatorBuffer]
+}
 
 pub struct MeshSlabs {
   vertex_slab_id : Int
   index_slab_id : Int?
   morph_target_slab_id : Int?
 } derive(Eq, @debug.Debug)
+pub fn MeshSlabs::equal(Self, Self) -> Bool
 pub fn MeshSlabs::index_slab_id(Self) -> Int?
 pub fn MeshSlabs::morph_target_slab_id(Self) -> Int?
 pub fn MeshSlabs::new(Int, index_slab_id? : Int?, morph_target_slab_id? : Int?) -> Self
+pub fn MeshSlabs::not_equal(Self, Self) -> Bool
+pub fn MeshSlabs::to_repr(Self) -> @debug.Repr
 pub fn MeshSlabs::vertex_slab_id(Self) -> Int
 
 pub struct MorphTargetImagePlan {
@@ -299,8 +391,11 @@ pub struct MorphTargetImagePlan {
 pub fn MorphTargetImagePlan::byte_count(Self) -> Int
 pub fn MorphTargetImagePlan::component_count_per_layer(Self) -> Int
 pub fn MorphTargetImagePlan::depth_or_array_layers(Self) -> Int
+pub fn MorphTargetImagePlan::equal(Self, Self) -> Bool
 pub fn MorphTargetImagePlan::height(Self) -> Int
+pub fn MorphTargetImagePlan::not_equal(Self, Self) -> Bool
 pub fn MorphTargetImagePlan::padding_components_per_layer(Self) -> Int
+pub fn MorphTargetImagePlan::to_repr(Self) -> @debug.Repr
 pub fn MorphTargetImagePlan::width(Self) -> Int
 
 pub struct PreparedRenderMeshAsset {
@@ -345,27 +440,40 @@ pub fn RenderMeshAssets::insert_prepared_assets(Self, Array[PreparedRenderMeshAs
 pub fn RenderMeshAssets::len(Self) -> Int
 pub fn RenderMeshAssets::prepare_assets(Self, Array[ExtractedRenderMeshAsset], @Milky2018/mgstudio/mesh.MeshVertexBufferLayouts, dimension? : RenderMeshDimension) -> Unit
 pub fn RenderMeshAssets::remove(Self, Int) -> RenderMesh?
+pub fn RenderMeshAssets::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for RenderMeshAssets
 
 pub(all) enum RenderMeshBufferInfo {
   Indexed(Int, RenderMeshIndexFormat)
   NonIndexed
 } derive(Eq, @debug.Debug)
+pub fn RenderMeshBufferInfo::equal(Self, Self) -> Bool
+pub fn RenderMeshBufferInfo::not_equal(Self, Self) -> Bool
+pub fn RenderMeshBufferInfo::to_repr(Self) -> @debug.Repr
 
 pub(all) enum RenderMeshDimension {
   Dim2
   Dim3
 } derive(Eq, @debug.Debug)
+pub fn RenderMeshDimension::equal(Self, Self) -> Bool
+pub fn RenderMeshDimension::not_equal(Self, Self) -> Bool
+pub fn RenderMeshDimension::to_repr(Self) -> @debug.Repr
 
 pub(all) enum RenderMeshIndexFormat {
   Uint16
   Uint32
 } derive(Eq, @debug.Debug)
+pub fn RenderMeshIndexFormat::equal(Self, Self) -> Bool
+pub fn RenderMeshIndexFormat::not_equal(Self, Self) -> Bool
+pub fn RenderMeshIndexFormat::to_repr(Self) -> @debug.Repr
 
 pub(all) enum RenderMorphTargetAllocatorMode {
   Image
   Storage
 } derive(Eq, @debug.Debug)
+pub fn RenderMorphTargetAllocatorMode::equal(Self, Self) -> Bool
+pub fn RenderMorphTargetAllocatorMode::not_equal(Self, Self) -> Bool
+pub fn RenderMorphTargetAllocatorMode::to_repr(Self) -> @debug.Repr
 
 pub struct RenderMorphTargetAllocatorState {
   mode : RenderMorphTargetAllocatorMode
@@ -377,17 +485,20 @@ pub fn RenderMorphTargetAllocatorState::has_image(Self, Int) -> Bool
 pub fn RenderMorphTargetAllocatorState::image() -> Self
 pub fn RenderMorphTargetAllocatorState::mode(Self) -> RenderMorphTargetAllocatorMode
 pub fn RenderMorphTargetAllocatorState::storage() -> Self
+pub fn RenderMorphTargetAllocatorState::to_repr(Self) -> @debug.Repr
 
 pub struct RenderMorphTextureRect {
   width : Int
   height : Int
   padding : Int
 } derive(Eq, @debug.Debug)
+pub fn RenderMorphTextureRect::equal(Self, Self) -> Bool
 pub fn RenderMorphTextureRect::height(Self) -> Int
+pub fn RenderMorphTextureRect::not_equal(Self, Self) -> Bool
 pub fn RenderMorphTextureRect::padding(Self) -> Int
+pub fn RenderMorphTextureRect::to_repr(Self) -> @debug.Repr
 pub fn RenderMorphTextureRect::width(Self) -> Int
 
 // Type aliases
 
 // Traits
-

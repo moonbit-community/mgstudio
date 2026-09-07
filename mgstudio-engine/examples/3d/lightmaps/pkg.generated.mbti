@@ -14,4 +14,3 @@ pub(all) struct Args {
 // Type aliases
 
 // Traits
-

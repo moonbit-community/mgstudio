@@ -36,7 +36,7 @@ let ecs_res_key_registered_systems : @ecs.ResourceKey[RegisteredSystemsResource]
 fn ensure_registered_systems(world : @ecs.World) -> Unit {
   let existing = world.get_resource(ecs_res_key_registered_systems)
   if existing is None {
-    world.insert_resource(ecs_res_key_registered_systems, { configs: [] })
+    world.insert_resource(ecs_res_key_registered_systems, { configs: [], })
   }
 }
 
@@ -116,7 +116,7 @@ pub fn register_system(
 ) -> SystemId {
   let configs_ref = registered_systems_ref(world)
   configs_ref.modify(fn(value) {
-    let system_id = SystemId::{ index: value.configs.length() }
+    let system_id = SystemId::{ index: value.configs.length(), }
     value.configs.push(system)
     system_id
   })
@@ -219,3 +219,9 @@ pub fn[P1 : SystemParam, P2 : SystemParam, P3 : SystemParam, P4 : SystemParam] r
 ) -> Unit raise Error {
   run_system_once(world, system(system_param4(system_fn)))
 }
+
+///|
+pub extend SystemId with Debug::{to_repr}
+
+///|
+pub extend SystemId with Eq::{not_equal, equal}

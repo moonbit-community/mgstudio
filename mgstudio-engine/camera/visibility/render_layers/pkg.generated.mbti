@@ -20,7 +20,9 @@ pub struct RenderLayers {
 pub fn RenderLayers::RenderLayers() -> Self
 pub fn RenderLayers::add(Self, Int) -> Self
 pub fn RenderLayers::combine(Self, Self) -> Self
+pub fn RenderLayers::component() -> @ecs.ComponentKey[Self]
 pub fn RenderLayers::contains(Self, Int) -> Bool
+pub fn RenderLayers::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn RenderLayers::from_layers(Array[Int]) -> Self
 pub fn RenderLayers::intersection(Self, Self) -> Self
 pub fn RenderLayers::intersects(Self, Self) -> Bool
@@ -29,6 +31,7 @@ pub fn RenderLayers::mask(Self) -> Int
 pub fn RenderLayers::matches(Self, Self) -> Bool
 pub fn RenderLayers::none() -> Self
 pub fn RenderLayers::remove(Self, Int) -> Self
+pub fn RenderLayers::to_json(Self) -> Json
 pub fn RenderLayers::union(Self, Self) -> Self
 pub fn RenderLayers::with_layer(Self, Int) -> Self
 pub fn RenderLayers::without_layer(Self, Int) -> Self
@@ -40,4 +43,3 @@ pub impl @json.FromJson for RenderLayers
 pub type Layer = Int
 
 // Traits
-

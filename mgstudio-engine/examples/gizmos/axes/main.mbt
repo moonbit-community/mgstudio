@@ -111,7 +111,7 @@ fn setup(
           ),
         ),
       ),
-      ShowAxes::{  },
+      ShowAxes::{ },
       TransformTracking::{
         initial_transform: @transform.Transform::identity(),
         target_transform: random_transform(rng),
@@ -137,7 +137,7 @@ fn setup(
           ),
         ),
       ),
-      ShowAxes::{  },
+      ShowAxes::{ },
       TransformTracking::{
         initial_transform: @transform.Transform::identity(),
         target_transform: random_transform(rng),

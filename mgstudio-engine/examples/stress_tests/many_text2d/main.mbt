@@ -62,7 +62,7 @@ impl @app.Resource for Args with fn resource() {
 
 ///|
 fn TextStats::TextStats() -> TextStats {
-  { print_timer: 0.0F }
+  { print_timer: 0.0F, }
 }
 
 ///|

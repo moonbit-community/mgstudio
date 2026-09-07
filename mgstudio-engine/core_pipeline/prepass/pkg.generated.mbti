@@ -58,35 +58,54 @@ pub struct BackgroundMotionVectorsPipelineKey {
   samples : Int
   normal_prepass : Bool
 } derive(Eq, @debug.Debug)
+pub fn BackgroundMotionVectorsPipelineKey::equal(Self, Self) -> Bool
 pub fn BackgroundMotionVectorsPipelineKey::new(samples~ : Int, normal_prepass~ : Bool) -> Self
 pub fn BackgroundMotionVectorsPipelineKey::normal_prepass(Self) -> Bool
+pub fn BackgroundMotionVectorsPipelineKey::not_equal(Self, Self) -> Bool
 pub fn BackgroundMotionVectorsPipelineKey::samples(Self) -> Int
+pub fn BackgroundMotionVectorsPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct BackgroundMotionVectorsPluginState {
   required_independent_blend : Bool
   enabled : Bool
 } derive(Eq, @debug.Debug)
 pub fn BackgroundMotionVectorsPluginState::enabled(Self) -> Bool
+pub fn BackgroundMotionVectorsPluginState::equal(Self, Self) -> Bool
 pub fn BackgroundMotionVectorsPluginState::new(Bool) -> Self
+pub fn BackgroundMotionVectorsPluginState::not_equal(Self, Self) -> Bool
+pub fn BackgroundMotionVectorsPluginState::to_repr(Self) -> @debug.Repr
 
 pub struct DepthPrepass {
 } derive(ToJson, @json.FromJson)
 pub fn DepthPrepass::DepthPrepass() -> Self
+pub fn DepthPrepass::component() -> @ecs.ComponentKey[Self]
+pub fn DepthPrepass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn DepthPrepass::to_json(Self) -> Json
 pub impl @ecs.Component for DepthPrepass
 
 pub struct MotionVectorPrepass {
 } derive(ToJson, @json.FromJson)
 pub fn MotionVectorPrepass::MotionVectorPrepass() -> Self
+pub fn MotionVectorPrepass::component() -> @ecs.ComponentKey[Self]
+pub fn MotionVectorPrepass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MotionVectorPrepass::to_json(Self) -> Json
 pub impl @ecs.Component for MotionVectorPrepass
 
 pub struct NoBackgroundMotionVectors {
 } derive(Eq, @debug.Debug)
 pub fn NoBackgroundMotionVectors::NoBackgroundMotionVectors() -> Self
+pub fn NoBackgroundMotionVectors::component() -> @ecs.ComponentKey[Self]
+pub fn NoBackgroundMotionVectors::equal(Self, Self) -> Bool
+pub fn NoBackgroundMotionVectors::not_equal(Self, Self) -> Bool
+pub fn NoBackgroundMotionVectors::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for NoBackgroundMotionVectors
 
 pub struct NormalPrepass {
 } derive(ToJson, @json.FromJson)
 pub fn NormalPrepass::NormalPrepass() -> Self
+pub fn NormalPrepass::component() -> @ecs.ComponentKey[Self]
+pub fn NormalPrepass::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn NormalPrepass::to_json(Self) -> Json
 pub impl @ecs.Component for NormalPrepass
 
 pub struct PrepassColorAttachmentPlan {
@@ -107,6 +126,12 @@ pub fn PrepassNode::late() -> Self
 pub struct PrepassPlugin {
 }
 pub fn PrepassPlugin::PrepassPlugin() -> Self
+pub fn PrepassPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn PrepassPlugin::is_unique(Self) -> Bool
+pub fn PrepassPlugin::name(Self) -> String
+pub fn PrepassPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for PrepassPlugin
 
 pub(all) enum PrepassRunKind {
@@ -141,9 +166,9 @@ pub struct PrepassViewState {
 }
 pub fn PrepassViewState::PrepassViewState() -> Self
 pub fn PrepassViewState::new(has_deferred_prepass_component? : Bool, has_opaque_prepass_phase? : Bool, has_alpha_mask_prepass_phase? : Bool, has_normal_attachment? : Bool, has_motion_vectors_attachment? : Bool, has_deferred_attachment? : Bool, has_deferred_lighting_pass_id_attachment? : Bool, occlusion_culling_enabled? : Bool, no_indirect_drawing? : Bool, has_prepass_depth_attachment? : Bool) -> Self
+pub fn PrepassViewState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for PrepassViewState
 
 // Type aliases
 
 // Traits
-

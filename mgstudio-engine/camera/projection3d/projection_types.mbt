@@ -242,7 +242,7 @@ pub(all) struct OrthographicProjection3d {
 
 ///|
 pub fn OrthographicProjection3d::default_2d() -> OrthographicProjection3d {
-  { ..OrthographicProjection3d::default_3d(), near: -1000.0F }
+  { ..OrthographicProjection3d::default_3d(), near: -1000.0F, }
 }
 
 ///|
@@ -702,7 +702,7 @@ pub fn ProjectionMatrix3d::from_cols(
   z_axis : @math.Vec4,
   w_axis : @math.Vec4,
 ) -> ProjectionMatrix3d {
-  { x_axis, y_axis, z_axis, w_axis }
+  { x_axis, y_axis, z_axis, w_axis, }
 }
 
 ///|
@@ -925,7 +925,7 @@ pub fn render3d_pass_projection(
   camera_near : Float,
   camera_far : Float,
 ) -> Render3dPassProjection {
-  { clip_from_view, unjittered_clip_from_view, camera_near, camera_far }
+  { clip_from_view, unjittered_clip_from_view, camera_near, camera_far, }
 }
 
 ///|
@@ -1076,3 +1076,27 @@ pub fn render3d_perspective_frustum_corners(
     @math.Vec3::new(-far_half_width, -far_half_height, z_far),
   ]
 }
+
+///|
+pub extend OrthographicProjection3d with @json.FromJson::{from_json}
+
+///|
+pub extend OrthographicProjection3d with ToJson::{to_json}
+
+///|
+pub extend OrthographicScalingMode3d with @json.FromJson::{from_json}
+
+///|
+pub extend OrthographicScalingMode3d with Debug::{to_repr}
+
+///|
+pub extend OrthographicScalingMode3d with Eq::{not_equal, equal}
+
+///|
+pub extend OrthographicScalingMode3d with ToJson::{to_json}
+
+///|
+pub extend PerspectiveProjection3d with @json.FromJson::{from_json}
+
+///|
+pub extend PerspectiveProjection3d with ToJson::{to_json}

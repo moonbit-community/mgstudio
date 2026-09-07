@@ -79,3 +79,9 @@ pub let simulation_light_set_update_light_frusta : @app.SystemSet = simulation_l
 pub let simulation_light_set_check_light_visibility : @app.SystemSet = simulation_light_system_set_name(
   CheckLightVisibility,
 )
+
+///|
+pub extend SimulationLightSystems with Debug::{to_repr}
+
+///|
+pub extend SimulationLightSystems with Eq::{not_equal, equal}

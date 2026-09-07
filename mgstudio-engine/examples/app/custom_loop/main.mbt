@@ -50,7 +50,7 @@ fn my_runner_builder(app : @app.App[@ecs.World]) -> @app.RunnerFn {
     while true {
       if @app.app_stdin_read_line() is Some(line) {
         runtime_app = runtime_app
-          .insert_resource(Input::{ value: line })
+          .insert_resource(Input::{ value: line, })
           .update()
         if runtime_app.should_exit() is Some(_) {
           break
@@ -65,7 +65,7 @@ fn my_runner_builder(app : @app.App[@ecs.World]) -> @app.RunnerFn {
 ///|
 fn main {
   @app.App::new(@ecs.World::new())
-  .insert_resource(Input::{ value: "" })
+  .insert_resource(Input::{ value: "", })
   .set_runner(my_runner_builder)
   .add_systems_param(Update, print_system)
   .add_systems_param2(Update, exit_system)

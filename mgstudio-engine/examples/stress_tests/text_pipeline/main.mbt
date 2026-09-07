@@ -43,7 +43,7 @@ fn setup(
 
   let root = commands.spawn(
     (
-      PipelineText::{  },
+      PipelineText::{ },
       @sprite.Text2d::Text2d(),
       @text.TextLayout::new(Center, AnyCharacter),
       @text.TextBounds::TextBounds(),

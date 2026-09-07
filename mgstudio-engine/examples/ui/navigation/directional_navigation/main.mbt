@@ -162,7 +162,7 @@ fn spawn_directional_button(
       @ui.Button::Button(),
       @ui.AutoDirectionalNavigation::AutoDirectionalNavigation(),
       NavButton::{ label, },
-      ActivatedButton::{ active: false },
+      ActivatedButton::{ active: false, },
       button_node(left, top),
       @ui.BackgroundColor::new(nav_normal_color()),
       @ui.BorderColor::new(nav_idle_border()),
@@ -248,7 +248,7 @@ fn setup(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        FocusDisplay::{  },
+        FocusDisplay::{ },
         @text.Text::new("Focused: None"),
         text_font(font, 20.0F),
         @text.TextColor::new(@color.Color::white()),
@@ -263,7 +263,7 @@ fn setup(
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        LastInputDisplay::{  },
+        LastInputDisplay::{ },
         @text.Text::new("Last Input: None"),
         text_font(font, 20.0F),
         @text.TextColor::new(@color.Color::white()),
@@ -529,7 +529,7 @@ fn main {
   .add_plugins(
     @input_focus.DirectionalNavigationPlugin::DirectionalNavigationPlugin(),
   )
-  .insert_resource(NavigationStatus::{ label: "Last Input: None" })
+  .insert_resource(NavigationStatus::{ label: "Last Input: None", })
   .insert_resource(
     @input_focus.AutoNavigationConfig::new(0.1F, Some(500.0F), true),
   )
@@ -541,3 +541,18 @@ fn main {
   .add_systems_world(Update, update_button_visuals)
   .run()
 }
+
+///|
+extend ActivatedButton with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend FocusDisplay with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend LastInputDisplay with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend NavButton with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+extend NavigationStatus with @Milky2018/mgstudio/app.Resource::{resource}

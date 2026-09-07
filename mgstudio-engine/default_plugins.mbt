@@ -18,7 +18,7 @@ pub struct DefaultPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 fn default_plugins_marker() -> DefaultPlugins {
-  DefaultPlugins::{  }
+  DefaultPlugins::{ }
 }
 
 ///|
@@ -63,7 +63,7 @@ pub struct MinimalPlugins {}
 ///|
 #warnings("-unnecessary_annotation")
 fn minimal_plugins_marker() -> MinimalPlugins {
-  MinimalPlugins::{  }
+  MinimalPlugins::{ }
 }
 
 ///|
@@ -85,4 +85,22 @@ pub impl @app.Plugin for MinimalPlugins with fn name(_self) {
 ///|
 pub impl @app.Plugin for MinimalPlugins with fn build(_self, app) {
   app.add_plugins(MinimalPlugins::build())
+}
+
+///|
+pub extend DefaultPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend MinimalPlugins with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  cleanup,
+  is_unique,
 }

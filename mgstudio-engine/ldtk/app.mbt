@@ -38,7 +38,7 @@ pub struct LdtkEntityMap {
 
 ///|
 pub fn LdtkEntityMap::LdtkEntityMap() -> LdtkEntityMap {
-  { entries: HashMap([]) }
+  { entries: HashMap([]), }
 }
 
 ///|
@@ -48,7 +48,7 @@ pub struct LdtkIntCellMap {
 
 ///|
 pub fn LdtkIntCellMap::LdtkIntCellMap() -> LdtkIntCellMap {
-  { entries: HashMap([]) }
+  { entries: HashMap([]), }
 }
 
 ///|
@@ -331,3 +331,9 @@ pub fn ldtk_int_cell_dispatcher_for(
     None => ldtk_int_cell_map_default_dispatch
   }
 }
+
+///|
+pub extend LdtkEntityMap with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend LdtkIntCellMap with @Milky2018/mgstudio/app.Resource::{resource}

@@ -61,7 +61,7 @@ fn world_contains_image(world : @ecs.World, handle : Handle[Image]) -> Bool {
 test "assets: insert/get/set/remove and events" {
   let assets : Assets[StoreTestAsset] = Assets::new()
   debug_inspect(assets.is_empty(), content="true")
-  let h = assets.add({ value: 10 })
+  let h = assets.add({ value: 10, })
   debug_inspect(assets.get(h).unwrap().value, content="10")
   let ev1 = assets.drain_events()
   debug_inspect(ev1.length(), content="1")
@@ -69,7 +69,7 @@ test "assets: insert/get/set/remove and events" {
     Added(h1) => debug_inspect(h1.id() == h.id(), content="true")
     _ => debug_inspect(false, content="false")
   }
-  debug_inspect(assets.set(h, { value: 11 }), content="true")
+  debug_inspect(assets.set(h, { value: 11, }), content="true")
   debug_inspect(assets.get(h).unwrap().value, content="11")
   let ev2 = assets.drain_events()
   debug_inspect(ev2.length(), content="1")
@@ -111,7 +111,7 @@ test "asset event: Bevy-shaped event id helpers" {
 test "assets: insert with explicit handle id grows storage" {
   let assets : Assets[StoreTestAsset] = Assets::new()
   let h = Handle::new(10)
-  debug_inspect(assets.insert(h, { value: 42 }), content="true")
+  debug_inspect(assets.insert(h, { value: 42, }), content="true")
   debug_inspect(assets.get(h).unwrap().value, content="42")
   let ev = assets.drain_events()
   debug_inspect(ev.length(), content="1")
@@ -119,7 +119,7 @@ test "assets: insert with explicit handle id grows storage" {
     Added(h1) => debug_inspect(h1.id() == 10, content="true")
     _ => debug_inspect(false, content="false")
   }
-  debug_inspect(assets.insert(h, { value: 43 }), content="true")
+  debug_inspect(assets.insert(h, { value: 43, }), content="true")
   debug_inspect(assets.get(h).unwrap().value, content="43")
   let ev2 = assets.drain_events()
   debug_inspect(ev2.length(), content="1")
@@ -134,7 +134,7 @@ test "assets: reserve handle stays empty until a later insert" {
   let assets : Assets[StoreTestAsset] = Assets::new()
   let reserved = assets.reserve_handle()
   debug_inspect(assets.get(reserved) is None, content="true")
-  debug_inspect(assets.insert(reserved, { value: 7 }), content="true")
+  debug_inspect(assets.insert(reserved, { value: 7, }), content="true")
   debug_inspect(assets.get(reserved).unwrap().value, content="7")
   let events = assets.drain_events()
   debug_inspect(events.length(), content="1")
@@ -147,9 +147,9 @@ test "assets: reserve handle stays empty until a later insert" {
 ///|
 test "assets: iter_mut returns live assets and marks them modified" {
   let assets : Assets[StoreTestAsset] = Assets::new()
-  let first = assets.add({ value: 10 })
+  let first = assets.add({ value: 10, })
   ignore(assets.reserve_handle())
-  let third = assets.add({ value: 30 })
+  let third = assets.add({ value: 30, })
   ignore(assets.drain_events())
   let entries = assets.iter_mut()
   debug_inspect(entries.length(), content="2")
@@ -182,7 +182,9 @@ test "asset plugin initializes world-owned asset resources" {
     is Some(_),
     content="true",
   )
-  let images : Assets[Image] = world.get_resource(assets_resource_key()).unwrap()
+  let images : Assets[Image] = world
+    .get_resource(assets_resource_key())
+    .unwrap()
   let white = images.get(asset_white_texture()).unwrap().pixels
   let transparent = images.get(asset_transparent_texture()).unwrap().pixels
   debug_inspect(white[3].to_int(), content="255")
@@ -272,8 +274,8 @@ test "asset system forwards asset events to ECS messages" {
 
   match world.get_resource_mut(key) {
     Some(assets) => {
-      ignore(assets.modify(fn(value) { value.add({ value: 42 }) }))
-      ignore(assets.modify(fn(value) { value.add({ value: 43 }) }))
+      ignore(assets.modify(fn(value) { value.add({ value: 42, }) }))
+      ignore(assets.modify(fn(value) { value.add({ value: 43, }) }))
     }
     None => abort("expected Assets<Int> resource")
   }
@@ -305,7 +307,7 @@ fn missing_loader_asset_loader(
   _path : AssetPath,
   _bytes : Bytes,
 ) -> MissingLoaderAsset {
-  MissingLoaderAsset::{  }
+  MissingLoaderAsset::{ }
 }
 
 ///|
@@ -338,7 +340,7 @@ fn processor_scope_typed_loader(
   _path : AssetPath,
   _bytes : Bytes,
 ) -> ProcessorScopeAsset {
-  { from_processor: false }
+  { from_processor: false, }
 }
 
 ///|
@@ -350,7 +352,7 @@ fn processor_scope_run(
   if false {
     raise Message("unreachable")
   }
-  ProcessedAsset::new({ from_processor: true })
+  ProcessedAsset::new({ from_processor: true, })
 }
 
 ///|
@@ -364,7 +366,7 @@ fn named_processor_scope_typed_loader(
   _path : AssetPath,
   _bytes : Bytes,
 ) -> NamedProcessorScopeAsset {
-  { marker: 0 }
+  { marker: 0, }
 }
 
 ///|
@@ -376,7 +378,7 @@ fn named_processor_scope_run_one(
   if false {
     raise Message("unreachable")
   }
-  ProcessedAsset::new({ marker: 1 })
+  ProcessedAsset::new({ marker: 1, })
 }
 
 ///|
@@ -388,19 +390,19 @@ fn named_processor_scope_run_two(
   if false {
     raise Message("unreachable")
   }
-  ProcessedAsset::new({ marker: 2 })
+  ProcessedAsset::new({ marker: 2, })
 }
 
 ///|
 test "legacy loader, ready_checker and reload_hook are world-scoped per app world" {
-  RegistryScopedLegacyAsset::{  } |> ignore
+  RegistryScopedLegacyAsset::{ } |> ignore
   let lifecycle_world_361_0 = @ecs.World::new()
   defer lifecycle_world_361_0.close()
   let app_a = init_asset(
     @app.App::new(lifecycle_world_361_0).add_plugins(
       AssetPlugin::AssetPlugin().with_unapproved_path_mode(Allow),
     ),
-    fn() { RegistryScopedLegacyAsset::{  } },
+    fn() { RegistryScopedLegacyAsset::{ } },
   )
   let world_a = app_a.world()
   let server_a = match world_a.get_resource(asset_server_resource_key) {
@@ -449,7 +451,7 @@ test "legacy loader, ready_checker and reload_hook are world-scoped per app worl
     @app.App::new(lifecycle_world_361_1).add_plugins(
       AssetPlugin::AssetPlugin().with_unapproved_path_mode(Allow),
     ),
-    fn() { RegistryScopedLegacyAsset::{  } },
+    fn() { RegistryScopedLegacyAsset::{ } },
   )
   let world_b = app_b.world()
   let server_b = match world_b.get_resource(asset_server_resource_key) {
@@ -494,7 +496,7 @@ test "legacy loader, ready_checker and reload_hook are world-scoped per app worl
 
 ///|
 test "asset processor registry is world-scoped per app world" {
-  ProcessorScopeAsset::{ from_processor: false } |> ignore
+  ProcessorScopeAsset::{ from_processor: false, } |> ignore
   let probe_path = "/tmp/mgstudio_processor_scope_test.pscope"
   host_asset_save_bytes(
     path=probe_path,
@@ -513,7 +515,7 @@ test "asset processor registry is world-scoped per app world" {
             .with_mode(Processed)
             .with_unapproved_path_mode(Allow),
           ),
-          fn() { ProcessorScopeAsset::{ from_processor: false } },
+          fn() { ProcessorScopeAsset::{ from_processor: false, } },
         ),
         AssetLoader::new(["pscope"], processor_scope_typed_loader),
       ),
@@ -557,7 +559,7 @@ test "asset processor registry is world-scoped per app world" {
         .with_mode(Processed)
         .with_unapproved_path_mode(Allow),
       ),
-      fn() { ProcessorScopeAsset::{ from_processor: false } },
+      fn() { ProcessorScopeAsset::{ from_processor: false, } },
     ),
     AssetLoader::new(["pscope"], processor_scope_typed_loader),
   )
@@ -591,7 +593,7 @@ test "asset processor registry is world-scoped per app world" {
 
 ///|
 test "asset processor default can be selected by processor name" {
-  NamedProcessorScopeAsset::{ marker: 0 } |> ignore
+  NamedProcessorScopeAsset::{ marker: 0, } |> ignore
   let probe_path = "/tmp/mgstudio_processor_named_default_scope_test.npscope"
   host_asset_save_bytes(
     path=probe_path,
@@ -610,7 +612,7 @@ test "asset processor default can be selected by processor name" {
               .with_mode(Processed)
               .with_unapproved_path_mode(Allow),
             ),
-            fn() { NamedProcessorScopeAsset::{ marker: 0 } },
+            fn() { NamedProcessorScopeAsset::{ marker: 0, } },
           ),
           AssetLoader::new(["npscope"], named_processor_scope_typed_loader),
         ),
@@ -654,7 +656,7 @@ test "asset processor default can be selected by processor name" {
 
 ///|
 test "asset processor default by name keeps previous selection when name is ambiguous" {
-  NamedProcessorScopeAsset::{ marker: 0 } |> ignore
+  NamedProcessorScopeAsset::{ marker: 0, } |> ignore
   let probe_path = "/tmp/mgstudio_processor_named_ambiguous_scope_test.npscope"
   host_asset_save_bytes(
     path=probe_path,
@@ -673,7 +675,7 @@ test "asset processor default by name keeps previous selection when name is ambi
               .with_mode(Processed)
               .with_unapproved_path_mode(Allow),
             ),
-            fn() { NamedProcessorScopeAsset::{ marker: 0 } },
+            fn() { NamedProcessorScopeAsset::{ marker: 0, } },
           ),
           AssetLoader::new(["npscope"], named_processor_scope_typed_loader),
         ),
@@ -824,7 +826,7 @@ test "default asset source builder path override is world-scoped per app world" 
 
 ///|
 test "asset server load without registered loader emits typed/untyped AssetLoadFailedEvent instead of aborting" {
-  MissingLoaderAsset::{  } |> ignore
+  MissingLoaderAsset::{ } |> ignore
   let world = @ecs.World::new()
   defer world.close()
   world.insert_resource(
@@ -974,7 +976,7 @@ test "asset server retries failed typed loads with the same handle after loader 
   let lifecycle_world_919_0 = @ecs.World::new()
   defer lifecycle_world_919_0.close()
   let app = init_asset(asset_plugin(@app.App::new(lifecycle_world_919_0)), fn() {
-    MissingLoaderAsset::{  }
+    MissingLoaderAsset::{ }
   })
   let world = app.world()
   let asset_server = match world.get_resource(asset_server_resource_key) {
@@ -1100,7 +1102,7 @@ test "typed asset loaders are world-scoped per app world" {
   defer lifecycle_world_1052_0.close()
   let app_a = init_asset_loader(
     init_asset(asset_plugin(@app.App::new(lifecycle_world_1052_0)), fn() {
-      MissingLoaderAsset::{  }
+      MissingLoaderAsset::{ }
     }),
     AssetLoader::new(["custom"], missing_loader_asset_loader),
   )
@@ -1133,7 +1135,7 @@ test "typed asset loaders are world-scoped per app world" {
   let lifecycle_world_1052_1 = @ecs.World::new()
   defer lifecycle_world_1052_1.close()
   let app_b = init_asset(asset_plugin(@app.App::new(lifecycle_world_1052_1)), fn() {
-    MissingLoaderAsset::{  }
+    MissingLoaderAsset::{ }
   })
   let world_b = app_b.world()
   let server_b = match world_b.get_resource(asset_server_resource_key) {
@@ -1412,11 +1414,11 @@ test "asset system releases load_acquire guard after asset becomes ready" {
 
 ///|
 test "asset system releases load_acquire guard when load fails" {
-  MissingLoaderAsset::{  } |> ignore
+  MissingLoaderAsset::{ } |> ignore
   let lifecycle_world_1353_0 = @ecs.World::new()
   defer lifecycle_world_1353_0.close()
   let app = init_asset(asset_plugin(@app.App::new(lifecycle_world_1353_0)), fn() {
-    MissingLoaderAsset::{  }
+    MissingLoaderAsset::{ }
   })
   let world = app.world()
   let asset_server = match world.get_resource(asset_server_resource_key) {
@@ -1494,7 +1496,9 @@ test "asset system stages render-only images for RenderAsset extraction" {
     None => abort("expected AssetServer resource")
   }
   let image = asset_with_world(world, fn() {
-    asset_server.load_with_settings("branding/bevy_bird_dark.png", fn(settings) {
+    asset_server.load_with_settings("branding/bevy_bird_dark.png", fn(
+      settings,
+    ) {
       settings.asset_usage = RenderAssetUsages::render_world()
     })
   })
@@ -1966,7 +1970,7 @@ fn multi_loader_full_extension_loader(
   _path : AssetPath,
   _bytes : Bytes,
 ) -> MultiLoaderAsset {
-  { loader_tag: 11 }
+  { loader_tag: 11, }
 }
 
 ///|
@@ -1975,7 +1979,7 @@ fn multi_loader_secondary_extension_loader(
   _path : AssetPath,
   _bytes : Bytes,
 ) -> MultiLoaderAsset {
-  { loader_tag: 22 }
+  { loader_tag: 22, }
 }
 
 ///|
@@ -2052,7 +2056,7 @@ fn test_custom_asset_loader(
       break
     }
   }
-  { value: parse_decimal_or_abort(digits) }
+  { value: parse_decimal_or_abort(digits), }
 }
 
 ///|
@@ -2061,7 +2065,7 @@ test "asset server loads typed custom assets into Assets<T> and reuses handles" 
   defer lifecycle_world_1977_0.close()
   let app = init_asset_loader(
     init_asset(asset_plugin(@app.App::new(lifecycle_world_1977_0)), fn() {
-      TestCustomAsset::{ value: 0 }
+      TestCustomAsset::{ value: 0, }
     }),
     AssetLoader::new(["custom"], test_custom_asset_loader),
   )
@@ -2101,7 +2105,7 @@ test "typed asset loaders resolve by full extension, secondary extension, then l
   let app = init_asset_loader(
     init_asset_loader(
       init_asset(asset_plugin(@app.App::new(lifecycle_world_2014_0)), fn() {
-        MultiLoaderAsset::{ loader_tag: 0 }
+        MultiLoaderAsset::{ loader_tag: 0, }
       }),
       AssetLoader::new(["bar"], multi_loader_secondary_extension_loader),
     ),
@@ -2167,7 +2171,7 @@ test "asset server add inserts a typed asset into Assets<T>" {
   let lifecycle_world_2080_0 = @ecs.World::new()
   defer lifecycle_world_2080_0.close()
   let app = init_asset(asset_plugin(@app.App::new(lifecycle_world_2080_0)), fn() {
-    TestCustomAsset::{ value: 0 }
+    TestCustomAsset::{ value: 0, }
   })
   let world = app.world()
   let asset_server = match world.get_resource(asset_server_resource_key) {
@@ -2175,7 +2179,7 @@ test "asset server add inserts a typed asset into Assets<T>" {
     None => abort("expected AssetServer resource")
   }
   let handle = asset_with_world(world, fn() {
-    asset_server.add(TestCustomAsset::{ value: 7 })
+    asset_server.add(TestCustomAsset::{ value: 7, })
   })
   let key : @ecs.ResourceKey[Assets[TestCustomAsset]] = assets_resource_key()
   debug_inspect(

@@ -52,7 +52,7 @@ struct UtilityShaderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UtilityShaderPlugin::UtilityShaderPlugin() -> UtilityShaderPlugin {
-  UtilityShaderPlugin::{  }
+  UtilityShaderPlugin::{ }
 }
 
 ///|
@@ -89,7 +89,7 @@ fn setup(
     )
   commands.spawn(
     (
-      Spin::{  },
+      Spin::{ },
       @mesh.Mesh3d::new(mesh),
       @pbr.MeshMaterial3d::new(material).with_extension_fragment_shader_path(
         Some(SHADER_PATH),

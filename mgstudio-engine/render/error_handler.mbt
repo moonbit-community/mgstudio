@@ -43,7 +43,7 @@ pub fn RenderError::new(
   ty : RenderErrorType,
   description : String,
 ) -> RenderError {
-  { ty, description }
+  { ty, description, }
 }
 
 ///|
@@ -74,7 +74,7 @@ fn default_render_error_handler(
 
 ///|
 pub fn RenderErrorHandler::RenderErrorHandler() -> RenderErrorHandler {
-  { handler: default_render_error_handler }
+  { handler: default_render_error_handler, }
 }
 
 ///|
@@ -232,3 +232,18 @@ fn update_render_state(
     }
   }
 }
+
+///|
+pub extend RenderError with Debug::{to_repr}
+
+///|
+pub extend RenderError with Eq::{not_equal, equal}
+
+///|
+pub extend RenderErrorHandler with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend RenderErrorType with Debug::{to_repr}
+
+///|
+pub extend RenderErrorType with Eq::{not_equal, equal}

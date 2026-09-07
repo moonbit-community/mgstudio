@@ -39,7 +39,7 @@ fn ExampleControls::ExampleControls(
   unlit~ : Bool,
   color~ : Bool,
 ) -> ExampleControls {
-  { unlit, color }
+  { unlit, color, }
 }
 
 ///|
@@ -385,7 +385,7 @@ fn setup(
         .with_position_type(Absolute)
         .with_top(Px(12.0F))
         .with_right(Px(12.0F)),
-        ExampleDisplay::{  },
+        ExampleDisplay::{ },
       ),
     ),
   )

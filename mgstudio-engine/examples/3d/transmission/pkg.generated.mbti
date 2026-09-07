@@ -22,4 +22,3 @@ pub impl @ecs.Component for Flicker
 // Type aliases
 
 // Traits
-

@@ -203,9 +203,9 @@ test "app: Commands spawn defers component tuple insertion until after system" {
     spawned.val = Some(
       commands.spawn(
         (
-          CommandsPosition::{ x: 3, y: 4 },
-          CommandsVelocity::{ dx: 5, dy: 6 },
-          CommandsMarker::{  },
+          CommandsPosition::{ x: 3, y: 4, },
+          CommandsVelocity::{ dx: 5, dy: 6, },
+          CommandsMarker::{ },
         ),
       ),
     )
@@ -268,7 +268,7 @@ test "app: Commands spawn reserves an entity until deferred flush" {
   ) {
     counts.push(entities.count())
     let entity = commands.spawn(
-      (CommandsPosition::{ x: 3, y: 4 }, CommandsMarker::{  }),
+      (CommandsPosition::{ x: 3, y: 4, }, CommandsMarker::{ }),
     )
     spawned.val = Some(entity)
     counts.push(entities.count())
@@ -301,7 +301,7 @@ test "app: Commands insert_resource defers resource writes until after the syste
   let mut app = App::new(lifecycle_world_287_0).add_system_param(fn(
     commands : Commands,
   ) {
-    commands.insert_resource(CommandsCounterResource::{ value: 7 })
+    commands.insert_resource(CommandsCounterResource::{ value: 7, })
   })
 
   app = app.run_once()
@@ -324,7 +324,7 @@ test "app: Commands spawn_component defers single component insertion until afte
   ) {
     counts.push(query.count())
     spawned.val = Some(
-      commands.spawn_component(CommandsPosition::{ x: 8, y: 13 }),
+      commands.spawn_component(CommandsPosition::{ x: 8, y: 13, }),
     )
     counts.push(query.count())
   })
@@ -352,14 +352,14 @@ test "app: Commands spawn supports eight-component tuples" {
     spawned.val = Some(
       commands.spawn(
         (
-          CommandsPosition::{ x: 1, y: 2 },
-          CommandsVelocity::{ dx: 3, dy: 4 },
-          CommandsMarker::{  },
-          CommandsTagA::{  },
-          CommandsTagB::{  },
-          CommandsTagC::{  },
-          CommandsTagD::{  },
-          CommandsTagE::{  },
+          CommandsPosition::{ x: 1, y: 2, },
+          CommandsVelocity::{ dx: 3, dy: 4, },
+          CommandsMarker::{ },
+          CommandsTagA::{ },
+          CommandsTagB::{ },
+          CommandsTagC::{ },
+          CommandsTagD::{ },
+          CommandsTagE::{ },
         ),
       ),
     )
@@ -416,9 +416,9 @@ test "app: Commands spawn accepts ecs bundle tuples and unit bundles" {
     nested_spawned.val = Some(
       commands.spawn(
         (
-          CommandsPosition::{ x: 5, y: 6 },
-          CommandsVelocity::{ dx: 7, dy: 8 },
-          CommandsMarker::{  },
+          CommandsPosition::{ x: 5, y: 6, },
+          CommandsVelocity::{ dx: 7, dy: 8, },
+          CommandsMarker::{ },
         ),
       ),
     )
@@ -466,12 +466,12 @@ test "app: Commands spawn_batch defers all batch insertions until flush" {
     counts.push(query.count())
     spawned.val = commands.spawn_batch([
       (
-        CommandsPosition::{ x: 21, y: 22 },
-        CommandsVelocity::{ dx: 23, dy: 24 },
-        CommandsMarker::{  },
+        CommandsPosition::{ x: 21, y: 22, },
+        CommandsVelocity::{ dx: 23, dy: 24, },
+        CommandsMarker::{ },
       ),
-      ({ x: 31, y: 32 }, { dx: 33, dy: 34 }, CommandsMarker::{  }),
-      ({ x: 41, y: 42 }, { dx: 43, dy: 44 }, CommandsMarker::{  }),
+      ({ x: 31, y: 32, }, { dx: 33, dy: 34, }, CommandsMarker::{ }),
+      ({ x: 41, y: 42, }, { dx: 43, dy: 44, }, CommandsMarker::{ }),
     ])
     counts.push(query.count())
   })
@@ -505,13 +505,13 @@ test "app: Commands entity insert defers component insertion until flush" {
     query : @ecs.Query[@ecs.Read[CommandsVelocity], @ecs.All],
   ) {
     let entity = commands.spawn(
-      (CommandsPosition::{ x: 7, y: 8 }, CommandsMarker::{  }),
+      (CommandsPosition::{ x: 7, y: 8, }, CommandsMarker::{ }),
     )
     spawned.val = Some(entity)
     counts.push(query.count())
     commands
     .entity(entity)
-    .insert((CommandsVelocity::{ dx: 9, dy: 10 }, CommandsTagA::{  }))
+    .insert((CommandsVelocity::{ dx: 9, dy: 10, }, CommandsTagA::{ }))
     counts.push(query.count())
   })
 
@@ -540,12 +540,12 @@ test "app: Commands entity insert_component queues a single component" {
     commands : Commands,
   ) {
     let entity = commands.spawn(
-      (CommandsPosition::{ x: 13, y: 14 }, CommandsMarker::{  }),
+      (CommandsPosition::{ x: 13, y: 14, }, CommandsMarker::{ }),
     )
     spawned.val = Some(entity)
     commands
     .entity(entity)
-    .insert_component(CommandsVelocity::{ dx: 15, dy: 16 })
+    .insert_component(CommandsVelocity::{ dx: 15, dy: 16, })
   })
 
   app = app.run_once()
@@ -571,7 +571,7 @@ test "app: Commands entity despawn defers entity removal until flush" {
       entities : @ecs.Query[@core.Entity, @ecs.All],
     ) {
       let entity = commands.spawn(
-        (CommandsPosition::{ x: 11, y: 12 }, CommandsMarker::{  }),
+        (CommandsPosition::{ x: 11, y: 12, }, CommandsMarker::{ }),
       )
       spawned.val = Some(entity)
       let visible_before_despawn = try (entities.get(entity) is Some(_)) catch {
@@ -613,9 +613,9 @@ test "app: Commands entity remove and remove_component defer component removal u
   ) {
     let entity = commands.spawn(
       (
-        CommandsPosition::{ x: 21, y: 22 },
-        CommandsVelocity::{ dx: 23, dy: 24 },
-        CommandsMarker::{  },
+        CommandsPosition::{ x: 21, y: 22, },
+        CommandsVelocity::{ dx: 23, dy: 24, },
+        CommandsMarker::{ },
       ),
     )
     spawned.val = Some(entity)
@@ -652,7 +652,7 @@ test "app: Commands preserve hook caller provenance across deferred spawn and re
   commands_install_hook_test_hooks(app.world())
   app = app.add_system_param(fn(commands : Commands) {
     let entity = commands.spawn(
-      (CommandsHookComponent::{ value: 1 }, CommandsMarker::{  }),
+      (CommandsHookComponent::{ value: 1, }, CommandsMarker::{ }),
     )
     spawned.val = Some(entity)
     commands.entity(entity).remove_component(commands_hook_component_key)
@@ -693,7 +693,7 @@ test "app: failing built-in queued commands route through the default error hand
     .add_system_param(fn(commands : Commands) {
       commands
       .entity(@core.Entity::new(9999, 1))
-      .insert_component(CommandsPosition::{ x: 1, y: 2 })
+      .insert_component(CommandsPosition::{ x: 1, y: 2, })
     })
 
   app = app.run_once()
@@ -742,10 +742,10 @@ test "app: EntityCommands::observe_pointer scopes pointer observers to the targe
     commands : Commands,
   ) {
     let target = commands.spawn(
-      (CommandsPosition::{ x: 7, y: 8 }, CommandsMarker::{  }),
+      (CommandsPosition::{ x: 7, y: 8, }, CommandsMarker::{ }),
     )
     let other = commands.spawn(
-      (CommandsPosition::{ x: 17, y: 18 }, CommandsTagA::{  }),
+      (CommandsPosition::{ x: 17, y: 18, }, CommandsTagA::{ }),
     )
     target_ref.val = Some(target)
     other_ref.val = Some(other)
@@ -810,9 +810,9 @@ test "app: EntityCommands::observe_pointer4 accepts normal system params" {
   let mut app = App::new(lifecycle_world_779_0).add_system_param(fn(
     commands : Commands,
   ) {
-    commands.insert_resource(CommandsCounterResource::{ value: 42 })
+    commands.insert_resource(CommandsCounterResource::{ value: 42, })
     let target = commands.spawn(
-      (CommandsPosition::{ x: 5, y: 6 }, CommandsMarker::{  }),
+      (CommandsPosition::{ x: 5, y: 6, }, CommandsMarker::{ }),
     )
     target_ref.val = Some(target)
     ignore(

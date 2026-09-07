@@ -2,11 +2,14 @@
 package "Milky2018/mgstudio/post_process/auto_exposure"
 
 import {
+  "Milky2018/mgstudio/app",
   "Milky2018/mgstudio/asset",
   "Milky2018/mgstudio/camera/camera",
+  "Milky2018/mgstudio/core",
   "Milky2018/mgstudio/ecs",
   "Milky2018/mgstudio/image",
   "Milky2018/mgstudio/math",
+  "Milky2018/mgstudio/render/render_resource",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -50,11 +53,17 @@ pub fn auto_exposure_uses_mask(AutoExposure) -> Bool
 
 pub fn auto_exposure_with_range(AutoExposure, Float, Float) -> AutoExposure
 
+pub fn draw_auto_exposure(@ecs.World, @core.Entity, Int, AutoExposure, Int, Int) -> Bool
+
 pub let ecs_key_auto_exposure : @ecs.ComponentKey[AutoExposure]
+
+pub let ecs_key_view_auto_exposure_pipeline : @ecs.ComponentKey[ViewAutoExposurePipeline]
 
 pub fn physical_camera_parameters_default() -> @camera.PhysicalCameraParameters
 
 pub fn physical_camera_parameters_ev100(@camera.PhysicalCameraParameters) -> Float
+
+pub fn prepare_view_auto_exposure(@ecs.World, @core.Entity, AutoExposure) -> Unit
 
 // Errors
 pub(all) suberror AutoExposureCompensationCurveError {
@@ -76,7 +85,10 @@ pub struct AutoExposure {
   metering_mask : @asset.Handle[@image.Image]?
 } derive(ToJson, @json.FromJson)
 pub fn AutoExposure::AutoExposure() -> Self
+pub fn AutoExposure::component() -> @ecs.ComponentKey[Self]
+pub fn AutoExposure::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AutoExposure::new(Float, Float) -> Self
+pub fn AutoExposure::to_json(Self) -> Json
 pub fn AutoExposure::with_compensation_curve(Self, @asset.Handle[AutoExposureCompensationCurve]?) -> Self
 pub fn AutoExposure::with_exponential_transition_distance(Self, Float) -> Self
 pub fn AutoExposure::with_filter(Self, Float, Float) -> Self
@@ -92,7 +104,9 @@ pub struct AutoExposureBuffers {
   target_ev100 : Float
   current_ev100 : Float
 } derive(ToJson, @json.FromJson)
+pub fn AutoExposureBuffers::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AutoExposureBuffers::new(AutoExposurePipeline) -> Self
+pub fn AutoExposureBuffers::to_json(Self) -> Json
 
 pub struct AutoExposureCompensationCurve {
   min_log_lum : Float
@@ -102,6 +116,9 @@ pub struct AutoExposureCompensationCurve {
   lut : Bytes
 }
 pub fn AutoExposureCompensationCurve::AutoExposureCompensationCurve() -> Self
+pub fn AutoExposureCompensationCurve::asset_as_image(Self) -> @image.Image?
+pub fn AutoExposureCompensationCurve::asset_debug_name() -> String
+pub fn AutoExposureCompensationCurve::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn[T : AutoExposureCompensationCurveSource] AutoExposureCompensationCurve::from_curve(T) -> Self raise AutoExposureCompensationCurveError
 pub impl @asset.Asset for AutoExposureCompensationCurve
 
@@ -109,13 +126,29 @@ pub enum AutoExposurePass {
   Histogram
   Average
 } derive(Eq, @debug.Debug)
+pub fn AutoExposurePass::equal(Self, Self) -> Bool
+pub fn AutoExposurePass::not_equal(Self, Self) -> Bool
+pub fn AutoExposurePass::to_repr(Self) -> @debug.Repr
 
 pub struct AutoExposurePipeline {
   histogram_bin_count : Int
   histogram_workgroup_size : Int
 } derive(ToJson, @json.FromJson)
 pub fn AutoExposurePipeline::AutoExposurePipeline() -> Self
+pub fn AutoExposurePipeline::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn AutoExposurePipeline::new(Int, Int) -> Self
+pub fn AutoExposurePipeline::to_json(Self) -> Json
+
+pub struct AutoExposurePlugin {
+}
+pub fn AutoExposurePlugin::AutoExposurePlugin() -> Self
+pub fn AutoExposurePlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AutoExposurePlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AutoExposurePlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn AutoExposurePlugin::is_unique(Self) -> Bool
+pub fn AutoExposurePlugin::name(Self) -> String
+pub fn AutoExposurePlugin::ready(Self, @app.App[@ecs.World]) -> Bool
+pub impl @app.Plugin for AutoExposurePlugin
 
 pub struct AutoExposureUniform {
   min_ev100 : Float
@@ -133,6 +166,16 @@ pub struct AutoExposureUniform {
   curve_min_compensation : Float
   curve_max_compensation : Float
 } derive(ToJson, @json.FromJson)
+pub fn AutoExposureUniform::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AutoExposureUniform::to_json(Self) -> Json
+
+pub struct ViewAutoExposurePipeline {
+  histogram_pipeline : @render_resource.CachedComputePipelineId
+  mean_luminance_pipeline : @render_resource.CachedComputePipelineId
+}
+pub fn ViewAutoExposurePipeline::component() -> @ecs.ComponentKey[Self]
+pub fn ViewAutoExposurePipeline::new(@render_resource.CachedComputePipelineId, @render_resource.CachedComputePipelineId) -> Self
+pub impl @ecs.Component for ViewAutoExposurePipeline
 
 // Type aliases
 pub using @camera {type PhysicalCameraParameters}

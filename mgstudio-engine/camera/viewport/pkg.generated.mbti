@@ -24,10 +24,12 @@ pub fn Viewport::Viewport() -> Self
 pub fn Viewport::clamp_to_size(Self, @math.IVec2) -> Self
 pub fn Viewport::depth_max(Self) -> Float
 pub fn Viewport::depth_min(Self) -> Float
+pub fn Viewport::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Viewport::new(@math.IVec2, @math.IVec2) -> Self
 pub fn Viewport::new_with_depth(@math.IVec2, @math.IVec2, Float, Float) -> Self
 pub fn Viewport::physical_position(Self) -> @math.IVec2
 pub fn Viewport::physical_size(Self) -> @math.IVec2
+pub fn Viewport::to_json(Self) -> Json
 pub fn Viewport::with_depth(Self, Float, Float) -> Self
 pub impl ToJson for Viewport
 pub impl @json.FromJson for Viewport
@@ -35,4 +37,3 @@ pub impl @json.FromJson for Viewport
 // Type aliases
 
 // Traits
-

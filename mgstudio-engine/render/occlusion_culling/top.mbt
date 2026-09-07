@@ -24,7 +24,7 @@ pub struct OcclusionCullingPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn OcclusionCullingPlugin::OcclusionCullingPlugin() -> OcclusionCullingPlugin {
-  OcclusionCullingPlugin::{  }
+  OcclusionCullingPlugin::{ }
 }
 
 ///|
@@ -60,7 +60,7 @@ pub struct OcclusionCulling {} derive(Eq, Debug, ToJson, FromJson)
 ///|
 #warnings("-unnecessary_annotation")
 pub fn OcclusionCulling::OcclusionCulling() -> OcclusionCulling {
-  OcclusionCulling::{  }
+  OcclusionCulling::{ }
 }
 
 ///|
@@ -133,3 +133,40 @@ pub fn OcclusionCullingSubviewEntities::is_empty(
 ) -> Bool {
   self.entity_ids.is_empty()
 }
+
+///|
+pub extend OcclusionCulling with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend OcclusionCulling with @json.FromJson::{from_json}
+
+///|
+pub extend OcclusionCulling with Debug::{to_repr}
+
+///|
+pub extend OcclusionCulling with Eq::{not_equal, equal}
+
+///|
+pub extend OcclusionCulling with ToJson::{to_json}
+
+///|
+pub extend OcclusionCullingPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend OcclusionCullingSubview with Debug::{to_repr}
+
+///|
+pub extend OcclusionCullingSubview with Eq::{not_equal, equal}
+
+///|
+pub extend OcclusionCullingSubviewEntities with Debug::{to_repr}
+
+///|
+pub extend OcclusionCullingSubviewEntities with Eq::{not_equal, equal}

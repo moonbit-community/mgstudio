@@ -107,7 +107,7 @@ fn AssetServer::enqueue_loaded_folder(
       return
     }
   }
-  self.pending_loaded_folder_loads.push({ handle_id: handle.id(), handles })
+  self.pending_loaded_folder_loads.push({ handle_id: handle.id(), handles, })
 }
 
 ///|
@@ -227,7 +227,7 @@ pub fn asset_update_loaded_folders(world : @ecs.World) -> Unit {
         None =>
           if loaded {
             store.push_event(LoadedWithDependencies(handle))
-            store.insert(handle, { handles: pending.handles }) |> ignore
+            store.insert(handle, { handles: pending.handles, }) |> ignore
             asset_server.set_typed_loaded_states(type_name, handle.id())
           } else {
             remaining.push(pending)
@@ -239,4 +239,11 @@ pub fn asset_update_loaded_folders(world : @ecs.World) -> Unit {
   for pending in remaining {
     asset_server.pending_loaded_folder_loads.push(pending)
   }
+}
+
+///|
+pub extend LoadedFolder with Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

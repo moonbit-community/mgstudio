@@ -53,6 +53,8 @@ pub fn Aabb::center(Self) -> @math.Vec3
 pub fn Aabb::center_x(Self) -> Float
 pub fn Aabb::center_y(Self) -> Float
 pub fn Aabb::center_z(Self) -> Float
+pub fn Aabb::component() -> @ecs.ComponentKey[Self]
+pub fn Aabb::equal(Self, Self) -> Bool
 pub fn Aabb::equals(Self, Self) -> Bool
 pub fn Aabb::from_math(@math.Aabb3d) -> Self
 pub fn Aabb::from_min_max(@math.Vec3, @math.Vec3) -> Self
@@ -61,7 +63,9 @@ pub fn Aabb::half_extents_x(Self) -> Float
 pub fn Aabb::half_extents_y(Self) -> Float
 pub fn Aabb::half_extents_z(Self) -> Float
 pub fn Aabb::half_size(Self) -> @math.Vec3
+pub fn Aabb::not_equal(Self, Self) -> Bool
 pub fn Aabb::to_math(Self) -> @math.Aabb3d
+pub fn Aabb::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for Aabb
 
 pub struct CascadesFrusta {
@@ -69,6 +73,7 @@ pub struct CascadesFrusta {
 }
 pub fn CascadesFrusta::CascadesFrusta() -> Self
 pub fn CascadesFrusta::clear(Self) -> Unit
+pub fn CascadesFrusta::component() -> @ecs.ComponentKey[Self]
 pub fn CascadesFrusta::get(Self, @core.Entity) -> Array[Frustum]
 pub fn CascadesFrusta::iter(Self) -> Array[(@core.Entity, Array[Frustum])]
 pub fn CascadesFrusta::set(Self, @core.Entity, Array[Frustum]) -> Unit
@@ -86,6 +91,7 @@ pub struct CubemapFrusta {
   frusta : Array[Frustum]
 }
 pub fn CubemapFrusta::CubemapFrusta() -> Self
+pub fn CubemapFrusta::component() -> @ecs.ComponentKey[Self]
 pub fn CubemapFrusta::get(Self, Int) -> Frustum?
 pub fn CubemapFrusta::iter(Self) -> Array[Frustum]
 pub fn CubemapFrusta::set(Self, Int, Frustum) -> Unit
@@ -95,11 +101,16 @@ pub struct Frustum {
   half_spaces : Array[@math.HalfSpace]
 } derive(Eq, ToJson, @json.FromJson)
 pub fn Frustum::Frustum() -> Self
+pub fn Frustum::component() -> @ecs.ComponentKey[Self]
 pub fn Frustum::corners(Self) -> Array[@math.Vec3]?
 pub fn Frustum::default_2d() -> Self
+pub fn Frustum::equal(Self, Self) -> Bool
+pub fn Frustum::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Frustum::intersects_obb(Self, Aabb, @math.Affine3, Bool, Bool) -> Bool
 pub fn Frustum::intersects_sphere(Self, Sphere, Bool) -> Bool
 pub fn Frustum::new(ViewFrustum) -> Self
+pub fn Frustum::not_equal(Self, Self) -> Bool
+pub fn Frustum::to_json(Self) -> Json
 pub fn Frustum::view_frustum(Self) -> ViewFrustum
 pub impl @ecs.Component for Frustum
 
@@ -111,6 +122,7 @@ pub struct Sphere {
 }
 pub fn Sphere::Sphere() -> Self
 pub fn Sphere::center(Self) -> @math.Vec3
+pub fn Sphere::component() -> @ecs.ComponentKey[Self]
 pub fn Sphere::from_xyz(Float, Float, Float, Float) -> Self
 pub fn Sphere::intersects_obb(Self, Aabb, @math.Affine3) -> Bool
 pub fn Sphere::new(@math.Vec3, Float) -> Self
@@ -122,17 +134,23 @@ pub struct SubCameraView3d {
   offset : @math.Vec2
   size : @math.IVec2
 } derive(ToJson, @json.FromJson)
+pub fn SubCameraView3d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn SubCameraView3d::new(@math.IVec2, @math.Vec2, @math.IVec2) -> Self
+pub fn SubCameraView3d::to_json(Self) -> Json
 pub fn SubCameraView3d::with_offset(Self, @math.Vec2) -> Self
 
 pub struct ViewFrustum {
   inner : @math.ViewFrustum
 } derive(Eq, ToJson, @json.FromJson)
 pub fn ViewFrustum::corners(Self) -> Array[@math.Vec3]?
+pub fn ViewFrustum::equal(Self, Self) -> Bool
 pub fn ViewFrustum::from_clip_from_world(@math.Mat4) -> Self
 pub fn ViewFrustum::from_clip_from_world_custom_far(@math.Mat4, @math.Vec3, @math.Vec3, Float) -> Self
+pub fn ViewFrustum::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn ViewFrustum::half_spaces(Self) -> Array[@math.HalfSpace]
 pub fn ViewFrustum::new(Array[@math.HalfSpace]) -> Self
+pub fn ViewFrustum::not_equal(Self, Self) -> Bool
+pub fn ViewFrustum::to_json(Self) -> Json
 
 // Type aliases
 pub using @math {type HalfSpace}
@@ -144,4 +162,3 @@ pub(open) trait MeshAabb {
 pub impl MeshAabb for @mesh.Mesh
 pub impl MeshAabb for @mesh.Mesh2dGeometry
 pub impl MeshAabb for @mesh.Mesh3dGeometry
-

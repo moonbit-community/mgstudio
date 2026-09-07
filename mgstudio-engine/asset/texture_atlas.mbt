@@ -42,7 +42,7 @@ pub impl Asset for TextureAtlasLayout with fn asset_resource_keys() {
 pub fn TextureAtlasLayout::new_empty(
   dimensions : @math.UVec2,
 ) -> TextureAtlasLayout {
-  { size: dimensions, textures: [] }
+  { size: dimensions, textures: [], }
 }
 
 ///|
@@ -93,7 +93,7 @@ pub fn TextureAtlasLayout::from_grid(
     current_padding.x
   let size_y = (tile_size.y + current_padding.y) * grid_size.y -
     current_padding.y
-  { size: @math.UVec2::new(size_x, size_y), textures: sprites }
+  { size: @math.UVec2::new(size_x, size_y), textures: sprites, }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub impl ToJson for TextureAtlas with fn to_json(self) {
 ///|
 pub impl @json.FromJson for TextureAtlas with fn from_json(json, path) {
   let (layout_id, index) : (Int, Int) = @json.from_json(json, path~)
-  { layout_id, index }
+  { layout_id, index, }
 }
 
 ///|
@@ -154,7 +154,7 @@ pub fn TextureAtlas::new(
   layout : Handle[TextureAtlasLayout],
   index : Int,
 ) -> TextureAtlas {
-  { layout_id: layout.id(), index }
+  { layout_id: layout.id(), index, }
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn TextureAtlas::with_layout(
   self : TextureAtlas,
   layout : Handle[TextureAtlasLayout],
 ) -> TextureAtlas {
-  { ..self, layout_id: layout.id() }
+  { ..self, layout_id: layout.id(), }
 }
 
 ///|
@@ -256,7 +256,7 @@ pub fn DynamicTextureAtlasBuilder::new(
 ) -> DynamicTextureAtlasBuilder {
   let padding_value = if padding < 0 { 0 } else { padding }
   let rect = @math.URect::new(@math.UVec2::zero(), size)
-  { size, padding: padding_value, free_rects: [rect] }
+  { size, padding: padding_value, free_rects: [rect], }
 }
 
 ///|
@@ -400,12 +400,14 @@ pub fn asset_set_texture_sampler(
   sampler : ImageSampler,
 ) -> Unit {
   let images_ref : @ecs.ResourceMut[Assets[Image]] = asset_resource_ref_mut_or_abort()
-  ignore(images_ref.modify(fn(images) {
-    if images.get_mut(texture) is Some(image) {
-      image.set_sampler(sampler)
-    }
-    images
-  }))
+  ignore(
+    images_ref.modify(fn(images) {
+      if images.get_mut(texture) is Some(image) {
+        image.set_sampler(sampler)
+      }
+      images
+    }),
+  )
 }
 
 ///|
@@ -518,7 +520,7 @@ fn texture_atlas_pack_section(
   height : Int,
   depth : Int,
 ) -> TextureAtlasPackSection {
-  { x, y, z, width, height, depth }
+  { x, y, z, width, height, depth, }
 }
 
 ///|
@@ -829,7 +831,7 @@ fn TextureAtlasPackSection::try_place(
     ],
   ]
   combinations.sort_by(texture_atlas_pack_compare_container_sets)
-  Some(({ x: self.x, y: self.y }, combinations[5]))
+  Some(({ x: self.x, y: self.y, }, combinations[5]))
 }
 
 ///|
@@ -1048,7 +1050,7 @@ pub fn TextureAtlasBuilder::try_build(
       break
     }
     let layout = TextureAtlasLayout::new_empty(current_size)
-    let sources = TextureAtlasSources::{ texture_ids: [] }
+    let sources = TextureAtlasSources::{ texture_ids: [], }
     let packed_rects = texture_atlas_pack_texture_rects(
       self.textures,
       current_size,
@@ -1104,4 +1106,17 @@ pub fn TextureAtlasBuilder::build(
   } else {
     abort("TextureAtlasBuilder failed to build a texture atlas")
   }
+}
+
+///|
+pub extend TextureAtlas with @json.FromJson::{from_json}
+
+///|
+pub extend TextureAtlas with ToJson::{to_json}
+
+///|
+pub extend TextureAtlasLayout with Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
 }

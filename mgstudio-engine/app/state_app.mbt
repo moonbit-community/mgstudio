@@ -18,7 +18,7 @@ pub struct StatesPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn StatesPlugin::StatesPlugin() -> StatesPlugin {
-  StatesPlugin::{  }
+  StatesPlugin::{ }
 }
 
 ///|
@@ -57,9 +57,7 @@ pub impl Plugin for StatesPlugin with fn build(_self, app) {
     PreStartup,
     StateTransition,
   )
-  app
-  .world()
-  .insert_resource(states_plugin_marker_key, StatesPluginMarker::{  })
+  app.world().insert_resource(states_plugin_marker_key, StatesPluginMarker::{ })
   app
 }
 
@@ -494,4 +492,14 @@ pub fn[
   system_fn : (P1, P2, P3, P4) -> Unit,
 ) -> App[@ecs.World] {
   self.add_on_reexit_system_config(state, system_config_param4(system_fn))
+}
+
+///|
+pub extend StatesPlugin with Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

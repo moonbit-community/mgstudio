@@ -19,7 +19,7 @@ pub struct State[S] {
 
 ///|
 pub fn[S] State::new(state : S) -> State[S] {
-  { value: state }
+  { value: state, }
 }
 
 ///|
@@ -221,3 +221,39 @@ fn[S : States] pending_transition(
 ) -> StateTransitionEvent[S]? {
   read_world_resource(world, pending_state_transition_event_resource_key(state))
 }
+
+///|
+pub extend NextState with Debug::{to_repr}
+
+///|
+pub extend NextState with Eq::{not_equal, equal}
+
+///|
+pub extend NextState with Resource::{resource}
+
+///|
+pub extend PreviousState with Debug::{to_repr}
+
+///|
+pub extend PreviousState with Eq::{not_equal, equal}
+
+///|
+pub extend PreviousState with Resource::{resource}
+
+///|
+pub extend State with Debug::{to_repr}
+
+///|
+pub extend State with Eq::{not_equal, equal}
+
+///|
+pub extend State with Resource::{resource}
+
+///|
+pub extend StateTransitionEvent with Debug::{to_repr}
+
+///|
+pub extend StateTransitionEvent with Eq::{not_equal, equal}
+
+///|
+pub extend StateTransitionEvent with Resource::{resource}

@@ -23,4 +23,3 @@ pub impl @ecs.Component for Player
 // Type aliases
 
 // Traits
-

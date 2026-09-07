@@ -30,7 +30,7 @@ pub struct ErasedAssetExtractionSystems {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn ErasedAssetExtractionSystems::new() -> ErasedAssetExtractionSystems {
-  ErasedAssetExtractionSystems::{  }
+  ErasedAssetExtractionSystems::{ }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub impl[A : RenderAssetResource] @app.Resource for ErasedRenderAssets[A] with f
 
 ///|
 pub fn[A] ErasedRenderAssets::new() -> ErasedRenderAssets[A] {
-  { items: HashMap([]) }
+  { items: HashMap([]), }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub impl[A] @app.Resource for ErasedPrepareNextFrameAssets[A] with fn resource()
 
 ///|
 pub fn[A] ErasedPrepareNextFrameAssets::new() -> ErasedPrepareNextFrameAssets[A] {
-  { values: [] }
+  { values: [], }
 }
 
 ///|

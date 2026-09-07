@@ -35,6 +35,10 @@ pub struct Smaa {
   preset : SmaaPreset
 } derive(Eq, @debug.Debug)
 pub fn Smaa::Smaa() -> Self
+pub fn Smaa::component() -> @ecs.ComponentKey[Self]
+pub fn Smaa::equal(Self, Self) -> Bool
+pub fn Smaa::not_equal(Self, Self) -> Bool
+pub fn Smaa::to_repr(Self) -> @debug.Repr
 pub fn Smaa::with_preset(Self, SmaaPreset) -> Self
 pub impl @ecs.Component for Smaa
 
@@ -56,17 +60,22 @@ pub struct SmaaInfoUniform {
   rt_metrics : @math.Vec4
 } derive(ToJson)
 pub fn SmaaInfoUniform::from_viewport_size(Float, Float) -> Self
+pub fn SmaaInfoUniform::to_json(Self) -> Json
 
 pub struct SmaaInfoUniformOffset {
   offset : UInt
 } derive(Eq, @debug.Debug)
+pub fn SmaaInfoUniformOffset::equal(Self, Self) -> Bool
 pub fn SmaaInfoUniformOffset::new(UInt) -> Self
+pub fn SmaaInfoUniformOffset::not_equal(Self, Self) -> Bool
+pub fn SmaaInfoUniformOffset::to_repr(Self) -> @debug.Repr
 
 pub struct SmaaLuts {
   area_lut : @asset.Handle[@image.Image]
   search_lut : @asset.Handle[@image.Image]
 }
 pub fn SmaaLuts::from_asset_server(@asset.AssetServer) -> Self
+pub fn SmaaLuts::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SmaaLuts
 
 pub struct SmaaNeighborhoodBlendingPipeline {
@@ -80,7 +89,10 @@ pub struct SmaaNeighborhoodBlendingPipelineKey {
   texture_format : UInt
   preset : SmaaPreset
 } derive(Eq, @debug.Debug)
+pub fn SmaaNeighborhoodBlendingPipelineKey::equal(Self, Self) -> Bool
 pub fn SmaaNeighborhoodBlendingPipelineKey::new(UInt, SmaaPreset) -> Self
+pub fn SmaaNeighborhoodBlendingPipelineKey::not_equal(Self, Self) -> Bool
+pub fn SmaaNeighborhoodBlendingPipelineKey::to_repr(Self) -> @debug.Repr
 
 pub struct SmaaPipelines {
   edge_detection : SmaaEdgeDetectionPipeline
@@ -91,6 +103,12 @@ pub struct SmaaPipelines {
 pub struct SmaaPlugin {
 }
 pub fn SmaaPlugin::SmaaPlugin() -> Self
+pub fn SmaaPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SmaaPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SmaaPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SmaaPlugin::is_unique(Self) -> Bool
+pub fn SmaaPlugin::name(Self) -> String
+pub fn SmaaPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SmaaPlugin
 
 pub(all) enum SmaaPreset {
@@ -100,13 +118,20 @@ pub(all) enum SmaaPreset {
   Ultra
 } derive(Eq, @debug.Debug)
 pub fn SmaaPreset::default() -> Self
+pub fn SmaaPreset::equal(Self, Self) -> Bool
+pub fn SmaaPreset::not_equal(Self, Self) -> Bool
 pub fn SmaaPreset::shader_def(Self) -> String
+pub fn SmaaPreset::to_repr(Self) -> @debug.Repr
 
 pub struct SmaaRuntimeState {
   enabled_camera_count : Int
   runtime_supported : Bool
 } derive(Eq, @debug.Debug)
 pub fn SmaaRuntimeState::SmaaRuntimeState() -> Self
+pub fn SmaaRuntimeState::equal(Self, Self) -> Bool
+pub fn SmaaRuntimeState::not_equal(Self, Self) -> Bool
+pub fn SmaaRuntimeState::resource() -> @ecs.ResourceKey[Self]
+pub fn SmaaRuntimeState::to_repr(Self) -> @debug.Repr
 pub impl @app.Resource for SmaaRuntimeState
 
 pub struct ViewSmaaPipelines {
@@ -119,4 +144,3 @@ pub fn ViewSmaaPipelines::new(@render_resource.CachedRenderPipelineId, @render_r
 // Type aliases
 
 // Traits
-

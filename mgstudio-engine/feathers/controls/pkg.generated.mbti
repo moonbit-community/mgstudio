@@ -70,6 +70,9 @@ pub(all) enum ButtonVariant {
   Normal
   Primary
 } derive(Eq, @debug.Debug)
+pub fn ButtonVariant::equal(Self, Self) -> Bool
+pub fn ButtonVariant::not_equal(Self, Self) -> Bool
+pub fn ButtonVariant::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Checkbox {
   label : String
@@ -89,8 +92,11 @@ pub(all) enum ColorChannel {
   Alpha
 } derive(Eq, @debug.Debug)
 pub fn ColorChannel::default() -> Self
+pub fn ColorChannel::equal(Self, Self) -> Bool
 pub fn ColorChannel::gradient_ends(Self, @color.Color) -> (@color.Color, @color.Color, @color.Color)
+pub fn ColorChannel::not_equal(Self, Self) -> Bool
 pub fn ColorChannel::range(Self) -> @ui_widgets.SliderRange
+pub fn ColorChannel::to_repr(Self) -> @debug.Repr
 
 pub(all) enum ColorPlane {
   RedGreen
@@ -100,6 +106,9 @@ pub(all) enum ColorPlane {
   HueLightness
 } derive(Eq, @debug.Debug)
 pub fn ColorPlane::default() -> Self
+pub fn ColorPlane::equal(Self, Self) -> Bool
+pub fn ColorPlane::not_equal(Self, Self) -> Bool
+pub fn ColorPlane::to_repr(Self) -> @debug.Repr
 
 pub struct ColorPlanePlugin {
 }
@@ -128,9 +137,13 @@ pub fn ColorSliderProps::ColorSliderProps() -> Self
 
 pub struct ColorSwatch {
 } derive(Default, @debug.Debug)
+pub fn ColorSwatch::default() -> Self
+pub fn ColorSwatch::to_repr(Self) -> @debug.Repr
 
 pub struct ColorSwatchFg {
 } derive(Default, @debug.Debug)
+pub fn ColorSwatchFg::default() -> Self
+pub fn ColorSwatchFg::to_repr(Self) -> @debug.Repr
 
 pub struct ColorSwatchPlugin {
 }
@@ -145,6 +158,12 @@ pub fn ColorSwatchValue::new(@color.Color) -> Self
 pub struct ControlsPlugin {
 }
 pub fn ControlsPlugin::ControlsPlugin() -> Self
+pub fn ControlsPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ControlsPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ControlsPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn ControlsPlugin::is_unique(Self) -> Bool
+pub fn ControlsPlugin::name(Self) -> String
+pub fn ControlsPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for ControlsPlugin
 
 pub(all) struct RadioButton {
@@ -192,4 +211,3 @@ pub fn[T] VirtualKeyPressed::new(Int, T) -> Self[T]
 // Type aliases
 
 // Traits
-

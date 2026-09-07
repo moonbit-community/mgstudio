@@ -441,3 +441,142 @@ pub fn get_physics2d_hooks_config_resource(
 ) -> @ecs.ResourceAccess[Physics2dHooksConfig] {
   world.resource(ecs_res_key_physics2d_hooks_config)
 }
+
+///|
+pub extend ActiveCollisionTypes2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ActiveEvents2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ActiveHooks2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AdditionalMassProperties2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend AdditionalSolverIterations2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Ccd2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Collider2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ColliderDensity2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ColliderEnabled2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ColliderMassProperties2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ColliderParent2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend CollisionGroups2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ContactForceEventThreshold2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend ContactSkin2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Damping2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Dominance2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ExternalForce2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ExternalImpulse2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Friction2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend FrictionCombineRule2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend GravityScale2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend ImpulseJoint2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend KinematicCharacterController2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend KinematicCharacterControllerOutput2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend LockedAxes2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend MultibodyJoint2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RapierBodyHandle2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RapierColliderHandle2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RapierImpulseJointHandle2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RapierMultibodyJointHandle2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Restitution2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RestitutionCombineRule2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend RigidBody2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend RigidBodyEnabled2d with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend Sleeping2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SolverGroups2d with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Velocity2d with @Milky2018/mgstudio/ecs.Component::{component}

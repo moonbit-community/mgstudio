@@ -21,7 +21,7 @@ pub struct NoAutomaticBatching {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn NoAutomaticBatching::NoAutomaticBatching() -> NoAutomaticBatching {
-  NoAutomaticBatching::{  }
+  NoAutomaticBatching::{ }
 }
 
 ///|
@@ -49,7 +49,7 @@ pub fn[T] BatchMeta::new(
   dynamic_offset : Int?,
   user_data : T,
 ) -> BatchMeta[T] {
-  { pipeline_id, draw_function_id, dynamic_offset, user_data }
+  { pipeline_id, draw_function_id, dynamic_offset, user_data, }
 }
 
 ///|
@@ -118,4 +118,9 @@ pub fn[T] batch_meta_sort_and_merge(
   same_user_data : (T, T) -> Bool,
 ) -> Array[BatchMeta[T]] {
   batch_meta_merge_adjacent(batch_meta_sort(items), same_user_data)
+}
+
+///|
+pub extend NoAutomaticBatching with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

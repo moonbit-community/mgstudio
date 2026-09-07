@@ -20,4 +20,3 @@ pub impl @app.Plugin for ColoredMesh2dPlugin
 // Type aliases
 
 // Traits
-

@@ -28,4 +28,3 @@ pub fn[T] ParallelIteratorAdapter::next_batch(Self[T]) -> Array[T]?
 // Type aliases
 
 // Traits
-

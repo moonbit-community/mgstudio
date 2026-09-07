@@ -41,7 +41,7 @@ test "ecs: bypass change detection preserves same-reference ownership" {
   bypass_finalized_values.clear()
   let world = World::new()
   let entity = world.spawn()
-  try! world.set_by_key(entity, bypass_finalizer_probe_key, { id: 1 })
+  try! world.set_by_key(entity, bypass_finalizer_probe_key, { id: 1, })
   let component = (try! world.get_mut(entity, key=bypass_finalizer_probe_key)).unwrap()
 
   component.bypass_change_detection(fn(value) { value })
@@ -59,10 +59,10 @@ test "ecs: bypass change detection finalizes a distinct replacement" {
   bypass_finalized_values.clear()
   let world = World::new()
   let entity = world.spawn()
-  try! world.set_by_key(entity, bypass_finalizer_probe_key, { id: 1 })
+  try! world.set_by_key(entity, bypass_finalizer_probe_key, { id: 1, })
   let component = (try! world.get_mut(entity, key=bypass_finalizer_probe_key)).unwrap()
 
-  component.bypass_change_detection(fn(_value) { { id: 2 } })
+  component.bypass_change_detection(fn(_value) { { id: 2, } })
   let finalized_before_close = bypass_finalized_values.copy()
   world.close()
 
@@ -87,17 +87,17 @@ test "ecs: finalizers distinguish value transfer from destruction" {
   let world = World::new()
   defer world.close()
 
-  world.insert_resource(resource_key, { id: 1 })
-  world.insert_resource(resource_key, { id: 2 })
+  world.insert_resource(resource_key, { id: 1, })
+  world.insert_resource(resource_key, { id: 2, })
   let removed_resource = world.remove_resource(resource_key)
   debug_inspect(removed_resource.map(fn(value) { value.id }), content="Some(2)")
   let first = world.spawn_empty()
-  try! world.set_by_key(first, component_key, { id: 3 })
-  try! world.set_by_key(first, component_key, { id: 4 })
+  try! world.set_by_key(first, component_key, { id: 3, })
+  try! world.set_by_key(first, component_key, { id: 4, })
   try! world.despawn(first)
   let rejected = world.spawn_empty()
   try! world.despawn(rejected)
-  try world.set_by_key(rejected, component_key, { id: 8 }) catch {
+  try world.set_by_key(rejected, component_key, { id: 8, }) catch {
     EntityNotAlive(_) => ()
     _ => fail("expected stale entity insertion to be rejected")
   } noraise {
@@ -106,14 +106,14 @@ test "ecs: finalizers distinguish value transfer from destruction" {
   debug_inspect(resource_finalized, content="[1]")
   debug_inspect(component_finalized, content="[3, 4, 8]")
 
-  world.insert_resource(resource_key, { id: 5 })
+  world.insert_resource(resource_key, { id: 5, })
   debug_inspect(world.drop_resource(resource_key), content="true")
   debug_inspect(resource_finalized, content="[1, 5]")
-  world.insert_resource(resource_key, { id: 7 })
+  world.insert_resource(resource_key, { id: 7, })
   let second = world.spawn_empty()
-  try! world.set_by_key(second, component_key, { id: 6 })
+  try! world.set_by_key(second, component_key, { id: 6, })
   let transferred = world.spawn_empty()
-  try! world.set_by_key(transferred, component_key, { id: 9 })
+  try! world.set_by_key(transferred, component_key, { id: 9, })
   debug_inspect(
     (try! world.take(transferred, component_key)).map(fn(value) { value.id }),
     content="Some(9)",

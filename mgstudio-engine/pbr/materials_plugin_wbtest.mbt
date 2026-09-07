@@ -2361,7 +2361,7 @@ struct ShadowReadinessNoShadowMaterial {}
 ///|
 #warnings("-unnecessary_annotation")
 fn ShadowReadinessNoShadowMaterial::ShadowReadinessNoShadowMaterial() -> ShadowReadinessNoShadowMaterial {
-  ShadowReadinessNoShadowMaterial::{  }
+  ShadowReadinessNoShadowMaterial::{ }
 }
 
 ///|

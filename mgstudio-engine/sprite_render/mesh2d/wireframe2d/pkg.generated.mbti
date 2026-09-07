@@ -30,11 +30,13 @@ pub fn wireframe2d_material_color(@ecs.World, Mesh2dWireframe) -> @color.Color
 
 // Types and methods
 type GlobalWireframeMaterial
+pub fn GlobalWireframeMaterial::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for GlobalWireframeMaterial
 
 pub struct Mesh2dWireframe {
   handle : @asset.Handle[Wireframe2dMaterial]
 }
+pub fn Mesh2dWireframe::component() -> @ecs.ComponentKey[Self]
 pub fn Mesh2dWireframe::handle(Self) -> @asset.Handle[Wireframe2dMaterial]
 pub fn Mesh2dWireframe::new(@asset.Handle[Wireframe2dMaterial]) -> Self
 pub impl @ecs.Component for Mesh2dWireframe
@@ -42,6 +44,9 @@ pub impl @ecs.Component for Mesh2dWireframe
 pub struct NoWireframe2d {
 }
 pub fn NoWireframe2d::NoWireframe2d() -> Self
+pub fn NoWireframe2d::component() -> @ecs.ComponentKey[Self]
+pub fn NoWireframe2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn NoWireframe2d::to_json(Self) -> Json
 pub impl @ecs.Component for NoWireframe2d
 pub impl ToJson for NoWireframe2d
 pub impl @json.FromJson for NoWireframe2d
@@ -49,6 +54,9 @@ pub impl @json.FromJson for NoWireframe2d
 pub struct Wireframe2d {
 }
 pub fn Wireframe2d::Wireframe2d() -> Self
+pub fn Wireframe2d::component() -> @ecs.ComponentKey[Self]
+pub fn Wireframe2d::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Wireframe2d::to_json(Self) -> Json
 pub impl @ecs.Component for Wireframe2d
 pub impl ToJson for Wireframe2d
 pub impl @json.FromJson for Wireframe2d
@@ -57,7 +65,10 @@ pub struct Wireframe2dColor {
   color : @color.Color
 }
 pub fn Wireframe2dColor::Wireframe2dColor() -> Self
+pub fn Wireframe2dColor::component() -> @ecs.ComponentKey[Self]
+pub fn Wireframe2dColor::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Wireframe2dColor::new(@color.Color) -> Self
+pub fn Wireframe2dColor::to_json(Self) -> Json
 pub fn Wireframe2dColor::with_color(Self, @color.Color) -> Self
 pub impl @ecs.Component for Wireframe2dColor
 pub impl ToJson for Wireframe2dColor
@@ -68,7 +79,10 @@ pub struct Wireframe2dConfig {
   default_color : @color.Color
 } derive(ToJson, @json.FromJson)
 pub fn Wireframe2dConfig::Wireframe2dConfig() -> Self
+pub fn Wireframe2dConfig::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Wireframe2dConfig::new(Bool, @color.Color) -> Self
+pub fn Wireframe2dConfig::resource() -> @ecs.ResourceKey[Self]
+pub fn Wireframe2dConfig::to_json(Self) -> Json
 pub fn Wireframe2dConfig::with_default_color(Self, @color.Color) -> Self
 pub fn Wireframe2dConfig::with_global(Self, Bool) -> Self
 pub impl @app.Resource for Wireframe2dConfig
@@ -77,6 +91,9 @@ pub struct Wireframe2dMaterial {
   mut color : @color.Color
 }
 pub fn Wireframe2dMaterial::Wireframe2dMaterial() -> Self
+pub fn Wireframe2dMaterial::asset_as_image(Self) -> @image.Image?
+pub fn Wireframe2dMaterial::asset_debug_name() -> String
+pub fn Wireframe2dMaterial::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn Wireframe2dMaterial::color(Self) -> @color.Color
 pub fn Wireframe2dMaterial::new(@color.Color) -> Self
 pub impl @asset.Asset for Wireframe2dMaterial
@@ -84,6 +101,12 @@ pub impl @asset.Asset for Wireframe2dMaterial
 pub struct Wireframe2dPlugin {
 }
 pub fn Wireframe2dPlugin::Wireframe2dPlugin() -> Self
+pub fn Wireframe2dPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Wireframe2dPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Wireframe2dPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn Wireframe2dPlugin::is_unique(Self) -> Bool
+pub fn Wireframe2dPlugin::name(Self) -> String
+pub fn Wireframe2dPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for Wireframe2dPlugin
 
 pub struct WireframeEntitiesNeedingSpecialization {
@@ -91,9 +114,9 @@ pub struct WireframeEntitiesNeedingSpecialization {
   removed : Array[@core.Entity]
 }
 pub fn WireframeEntitiesNeedingSpecialization::WireframeEntitiesNeedingSpecialization() -> Self
+pub fn WireframeEntitiesNeedingSpecialization::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for WireframeEntitiesNeedingSpecialization
 
 // Type aliases
 
 // Traits
-

@@ -39,7 +39,7 @@ let process_api_set_clean : @app.SystemSet = @app.system_set(
 ///|
 #warnings("-unnecessary_annotation")
 pub fn LdtkPlugin::LdtkPlugin() -> LdtkPlugin {
-  LdtkPlugin::{  }
+  LdtkPlugin::{ }
 }
 
 ///|
@@ -110,4 +110,14 @@ pub fn ldtk_plugin_with(
     PostUpdate,
     @app.system(worldly_adoption).after(@transform.transform_set_propagate),
   )
+}
+
+///|
+pub extend LdtkPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

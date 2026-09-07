@@ -23,7 +23,7 @@ pub struct TextUiReader {
 
 ///|
 pub fn TextUiReader::new(world : @ecs.World) -> TextUiReader {
-  { inner: @text.TextReader::new(world) }
+  { inner: @text.TextReader::new(world), }
 }
 
 ///|
@@ -121,7 +121,7 @@ pub struct TextUiWriter {
 
 ///|
 pub fn TextUiWriter::new(world : @ecs.World) -> TextUiWriter {
-  { inner: @text.TextWriter::new(world) }
+  { inner: @text.TextWriter::new(world), }
 }
 
 ///|
@@ -210,4 +210,19 @@ pub impl @app.SystemParam for TextUiWriter with fn get(_state) {
 ///|
 pub impl @app.SystemParam for TextUiWriter with fn store(self, state) {
   @app.system_param_store_no_state(self, state)
+}
+
+///|
+pub extend TextUiReader with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  access,
+  store,
+}
+
+///|
+pub extend TextUiWriter with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
 }

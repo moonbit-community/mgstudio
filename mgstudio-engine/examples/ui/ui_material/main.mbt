@@ -51,7 +51,7 @@ fn setup(
   commands.spawn(
     (
       @hierarchy.Parent::new(root),
-      AnimatedMaterialNode::{  },
+      AnimatedMaterialNode::{ },
       @ui.Node::Node()
       .with_width(Px(460.0F))
       .with_height(Px(190.0F))

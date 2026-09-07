@@ -76,7 +76,7 @@ fn finish_off_first(
 fn setup(commands : @app.Commands) -> Unit {
   let batch : Array[(Health, HealthDecay)] = []
   for i in 1..<10000 {
-    batch.push(({ value: Float::from_int(i) * 5.0F }, { factor: 0.9F }))
+    batch.push(({ value: Float::from_int(i) * 5.0F, }, { factor: 0.9F, }))
   }
   commands.spawn_batch(batch) |> ignore
 }

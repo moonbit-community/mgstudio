@@ -107,3 +107,30 @@ pub let ecs_key_depth_of_field : @ecs.ComponentKey[DepthOfField] = @ecs.register
 pub impl @ecs.Component for DepthOfField with fn component() {
   ecs_key_depth_of_field
 }
+
+///|
+pub extend DepthOfField with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DepthOfField with @json.FromJson::{from_json}
+
+///|
+pub extend DepthOfField with ToJson::{to_json}
+
+///|
+pub extend DepthOfFieldMode with @json.FromJson::{from_json}
+
+///|
+pub extend DepthOfFieldMode with Debug::{to_repr}
+
+///|
+pub extend DepthOfFieldMode with Eq::{not_equal, equal}
+
+///|
+pub extend DepthOfFieldMode with ToJson::{to_json}
+
+///|
+pub extend DepthOfFieldUniform with @json.FromJson::{from_json}
+
+///|
+pub extend DepthOfFieldUniform with ToJson::{to_json}

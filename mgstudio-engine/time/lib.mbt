@@ -22,7 +22,7 @@ pub struct TimePlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TimePlugin::TimePlugin() -> TimePlugin {
-  TimePlugin::{  }
+  TimePlugin::{ }
 }
 
 ///|
@@ -278,3 +278,25 @@ pub fn time_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     ),
   )
 }
+
+///|
+pub extend Time with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TimePlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TimeUpdateStrategy with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TimeUpdateStrategy with Debug::{to_repr}
+
+///|
+pub extend TimeUpdateStrategy with Eq::{not_equal, equal}

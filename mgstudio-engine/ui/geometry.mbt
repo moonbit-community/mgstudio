@@ -283,7 +283,7 @@ pub(all) struct UiRect {
 
 ///|
 pub fn UiRect::new(left : Val, right : Val, top : Val, bottom : Val) -> UiRect {
-  { left, right, top, bottom }
+  { left, right, top, bottom, }
 }
 
 ///|
@@ -318,37 +318,37 @@ pub fn UiRect::percent(
 
 ///|
 pub fn UiRect::horizontal(value : Val) -> UiRect {
-  { ..UiRect(), left: value, right: value }
+  { ..UiRect(), left: value, right: value, }
 }
 
 ///|
 pub fn UiRect::vertical(value : Val) -> UiRect {
-  { ..UiRect(), top: value, bottom: value }
+  { ..UiRect(), top: value, bottom: value, }
 }
 
 ///|
 pub fn UiRect::axes(horizontal : Val, vertical : Val) -> UiRect {
-  { left: horizontal, right: horizontal, top: vertical, bottom: vertical }
+  { left: horizontal, right: horizontal, top: vertical, bottom: vertical, }
 }
 
 ///|
 pub fn UiRect::left(value : Val) -> UiRect {
-  { ..UiRect(), left: value }
+  { ..UiRect(), left: value, }
 }
 
 ///|
 pub fn UiRect::right(value : Val) -> UiRect {
-  { ..UiRect(), right: value }
+  { ..UiRect(), right: value, }
 }
 
 ///|
 pub fn UiRect::top(value : Val) -> UiRect {
-  { ..UiRect(), top: value }
+  { ..UiRect(), top: value, }
 }
 
 ///|
 pub fn UiRect::bottom(value : Val) -> UiRect {
-  { ..UiRect(), bottom: value }
+  { ..UiRect(), bottom: value, }
 }
 
 ///|
@@ -406,7 +406,7 @@ pub fn BorderRadius::new(
   bottom_right : Val,
   bottom_left : Val,
 ) -> BorderRadius {
-  { top_left, top_right, bottom_right, bottom_left }
+  { top_left, top_right, bottom_right, bottom_left, }
 }
 
 ///|
@@ -441,42 +441,42 @@ pub fn BorderRadius::percent(
 
 ///|
 pub fn BorderRadius::top_left(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), top_left: radius }
+  { ..BorderRadius(), top_left: radius, }
 }
 
 ///|
 pub fn BorderRadius::top_right(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), top_right: radius }
+  { ..BorderRadius(), top_right: radius, }
 }
 
 ///|
 pub fn BorderRadius::bottom_right(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), bottom_right: radius }
+  { ..BorderRadius(), bottom_right: radius, }
 }
 
 ///|
 pub fn BorderRadius::bottom_left(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), bottom_left: radius }
+  { ..BorderRadius(), bottom_left: radius, }
 }
 
 ///|
 pub fn BorderRadius::left(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), top_left: radius, bottom_left: radius }
+  { ..BorderRadius(), top_left: radius, bottom_left: radius, }
 }
 
 ///|
 pub fn BorderRadius::right(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), top_right: radius, bottom_right: radius }
+  { ..BorderRadius(), top_right: radius, bottom_right: radius, }
 }
 
 ///|
 pub fn BorderRadius::top(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), top_left: radius, top_right: radius }
+  { ..BorderRadius(), top_left: radius, top_right: radius, }
 }
 
 ///|
 pub fn BorderRadius::bottom(radius : Val) -> BorderRadius {
-  { ..BorderRadius(), bottom_left: radius, bottom_right: radius }
+  { ..BorderRadius(), bottom_left: radius, bottom_right: radius, }
 }
 
 ///|
@@ -484,7 +484,7 @@ pub fn BorderRadius::with_top_left(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, top_left: radius }
+  { ..self, top_left: radius, }
 }
 
 ///|
@@ -492,7 +492,7 @@ pub fn BorderRadius::with_top_right(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, top_right: radius }
+  { ..self, top_right: radius, }
 }
 
 ///|
@@ -500,7 +500,7 @@ pub fn BorderRadius::with_bottom_right(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, bottom_right: radius }
+  { ..self, bottom_right: radius, }
 }
 
 ///|
@@ -508,7 +508,7 @@ pub fn BorderRadius::with_bottom_left(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, bottom_left: radius }
+  { ..self, bottom_left: radius, }
 }
 
 ///|
@@ -516,7 +516,7 @@ pub fn BorderRadius::with_left(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, top_left: radius, bottom_left: radius }
+  { ..self, top_left: radius, bottom_left: radius, }
 }
 
 ///|
@@ -524,7 +524,7 @@ pub fn BorderRadius::with_right(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, top_right: radius, bottom_right: radius }
+  { ..self, top_right: radius, bottom_right: radius, }
 }
 
 ///|
@@ -532,7 +532,7 @@ pub fn BorderRadius::with_top(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, top_left: radius, top_right: radius }
+  { ..self, top_left: radius, top_right: radius, }
 }
 
 ///|
@@ -540,7 +540,7 @@ pub fn BorderRadius::with_bottom(
   self : BorderRadius,
   radius : Val,
 ) -> BorderRadius {
-  { ..self, bottom_left: radius, bottom_right: radius }
+  { ..self, bottom_left: radius, bottom_right: radius, }
 }
 
 ///|
@@ -607,7 +607,7 @@ pub fn ResolvedBorderRadius::new(
   bottom_right : Float,
   bottom_left : Float,
 ) -> ResolvedBorderRadius {
-  { top_left, top_right, bottom_right, bottom_left }
+  { top_left, top_right, bottom_right, bottom_left, }
 }
 
 ///|
@@ -649,7 +649,7 @@ pub struct Outline {
 
 ///|
 pub fn Outline::new(width : Val, offset : Val, color : @color.Color) -> Outline {
-  { width, offset, color }
+  { width, offset, color, }
 }
 
 ///|
@@ -670,3 +670,45 @@ pub struct BorderColor {
 pub fn BorderColor::new(color : @color.Color) -> BorderColor {
   { color, }
 }
+
+///|
+pub extend BorderColor with @json.FromJson::{from_json}
+
+///|
+pub extend BorderColor with ToJson::{to_json}
+
+///|
+pub extend BorderRadius with @json.FromJson::{from_json}
+
+///|
+pub extend BorderRadius with ToJson::{to_json}
+
+///|
+pub extend Outline with @json.FromJson::{from_json}
+
+///|
+pub extend Outline with ToJson::{to_json}
+
+///|
+pub extend ResolvedBorderRadius with @json.FromJson::{from_json}
+
+///|
+pub extend ResolvedBorderRadius with ToJson::{to_json}
+
+///|
+pub extend UiRect with @json.FromJson::{from_json}
+
+///|
+pub extend UiRect with ToJson::{to_json}
+
+///|
+pub extend Val with @json.FromJson::{from_json}
+
+///|
+pub extend Val with Debug::{to_repr}
+
+///|
+pub extend Val with Eq::{not_equal, equal}
+
+///|
+pub extend Val with ToJson::{to_json}

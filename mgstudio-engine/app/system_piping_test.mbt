@@ -62,7 +62,7 @@ pub impl @ecs.Component for SystemPipingMarker with fn component() {
 
 ///|
 fn touch_system_piping_types() -> Unit {
-  ignore(SystemPipingMarker::{  })
+  ignore(SystemPipingMarker::{ })
 }
 
 ///|
@@ -90,7 +90,7 @@ test "app system piping: pipe passes output into handler" {
   let lifecycle_world_87_0 = @ecs.World::new()
   defer lifecycle_world_87_0.close()
   let mut app = App::new(lifecycle_world_87_0)
-  app.world().insert_resource(system_piping_message_key, { value: "42" })
+  app.world().insert_resource(system_piping_message_key, { value: "42", })
   app = app.add_systems(
     Update,
     system_param_output(parse_piped_message_system).pipe(fn(input : In[Int]) {
@@ -120,8 +120,8 @@ test "app system piping: map and pipe_param can use additional system params" {
   let lifecycle_world_105_0 = @ecs.World::new()
   defer lifecycle_world_105_0.close()
   let mut app = App::new(lifecycle_world_105_0)
-  app.world().insert_resource(system_piping_message_key, { value: "hello" })
-  app.world().insert_resource(system_piping_counter_key, { value: 0 })
+  app.world().insert_resource(system_piping_message_key, { value: "hello", })
+  app.world().insert_resource(system_piping_counter_key, { value: 0, })
   app = app.add_systems(Update, (map_config, pipe_config) |> chain())
 
   app = app.run_once()

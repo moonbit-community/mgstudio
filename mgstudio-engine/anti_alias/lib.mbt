@@ -23,7 +23,7 @@ pub struct AntiAliasPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn AntiAliasPlugin::AntiAliasPlugin() -> AntiAliasPlugin {
-  AntiAliasPlugin::{  }
+  AntiAliasPlugin::{ }
 }
 
 ///|
@@ -151,3 +151,13 @@ pub let ecs_key_denoise_cas : @ecs.ComponentKey[DenoiseCas] = @cas.DenoiseCas::c
 
 ///|
 pub let ecs_key_cas_uniform : @ecs.ComponentKey[CasUniform] = @cas.CasUniform::component()
+
+///|
+pub extend AntiAliasPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}

@@ -120,7 +120,7 @@ pub fn[T] Messages::clear(self : Messages[T]) -> Unit {
 
 ///|
 pub fn[T] Messages::writer(self : Messages[T], tick : Tick) -> MessageWriter[T] {
-  { messages: self, tick }
+  { messages: self, tick, }
 }
 
 ///|

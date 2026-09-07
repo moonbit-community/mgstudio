@@ -20,9 +20,9 @@ struct AudioOutput {
 ///|
 pub fn AudioOutput::AudioOutput() -> AudioOutput {
   let stream = open_default_output_stream() catch {
-    _ => return { stream: None }
+    _ => return { stream: None, }
   }
-  { stream: Some(stream) }
+  { stream: Some(stream), }
 }
 
 ///|
@@ -278,8 +278,8 @@ fn audio_insert_audio_sink(
   match mode {
     Once | Loop => commands.entity(entity).insert_component(sink)
     Despawn =>
-      commands.entity(entity).insert((sink, PlaybackDespawnMarker::{  }))
-    Remove => commands.entity(entity).insert((sink, PlaybackRemoveMarker::{  }))
+      commands.entity(entity).insert((sink, PlaybackDespawnMarker::{ }))
+    Remove => commands.entity(entity).insert((sink, PlaybackRemoveMarker::{ }))
   }
 }
 
@@ -293,8 +293,8 @@ fn audio_insert_spatial_audio_sink(
   match mode {
     Once | Loop => commands.entity(entity).insert_component(sink)
     Despawn =>
-      commands.entity(entity).insert((sink, PlaybackDespawnMarker::{  }))
-    Remove => commands.entity(entity).insert((sink, PlaybackRemoveMarker::{  }))
+      commands.entity(entity).insert((sink, PlaybackDespawnMarker::{ }))
+    Remove => commands.entity(entity).insert((sink, PlaybackRemoveMarker::{ }))
   }
 }
 
@@ -648,3 +648,43 @@ pub fn audio_playback_system(commands : @app.Commands) -> Unit {
   cleanup_finished_audio_source_system(world, commands)
   cleanup_finished_pitch_system(world, commands)
 }
+
+///|
+pub extend AudioOutput with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend AudioPlayer with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AudioSink with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend PlaybackDespawnMarker with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend PlaybackDespawnMarker with @json.FromJson::{from_json}
+
+///|
+pub extend PlaybackDespawnMarker with ToJson::{to_json}
+
+///|
+pub extend PlaybackRemoveMarker with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend PlaybackRemoveMarker with @json.FromJson::{from_json}
+
+///|
+pub extend PlaybackRemoveMarker with ToJson::{to_json}
+
+///|
+pub extend PlaybackSettings with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SpatialAudioSink with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend SpatialListener with @Milky2018/mgstudio/ecs.Component::{component}

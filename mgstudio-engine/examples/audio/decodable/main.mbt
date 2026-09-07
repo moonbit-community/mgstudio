@@ -60,7 +60,7 @@ fn play_when_decoded(
     (@audio.AudioPlayer::new(handle), @audio.PlaybackSettings::despawn()),
   )
   |> ignore
-  state.set({ ..state_value, played: true })
+  state.set({ ..state_value, played: true, })
 }
 
 ///|

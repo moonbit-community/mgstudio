@@ -67,3 +67,19 @@ pub fn get_manage_accessibility_updates_resource(
 ) -> @ecs.ResourceAccess[ManageAccessibilityUpdates] {
   world.resource(ecs_res_key_manage_accessibility_updates)
 }
+
+///|
+pub extend AccessibilityNode with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend AccessibilityRequested with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend ActionRequest with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend ManageAccessibilityUpdates with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}

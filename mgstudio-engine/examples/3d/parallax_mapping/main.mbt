@@ -64,7 +64,7 @@ priv struct TargetDepth {
 
 ///|
 fn TargetDepth::TargetDepth() -> TargetDepth {
-  { value: 0.09F }
+  { value: 0.09F, }
 }
 
 ///|
@@ -79,7 +79,7 @@ priv struct TargetLayers {
 
 ///|
 fn TargetLayers::TargetLayers() -> TargetLayers {
-  { value: 5.0F }
+  { value: 5.0F, }
 }
 
 ///|
@@ -94,7 +94,7 @@ priv struct CurrentMethod {
 
 ///|
 fn CurrentMethod::CurrentMethod() -> CurrentMethod {
-  { value: Relief(4) }
+  { value: Relief(4), }
 }
 
 ///|
@@ -123,7 +123,7 @@ fn CurrentMethod::next_method(self : CurrentMethod) -> CurrentMethod {
         Occlusion
       }
   }
-  { value: next }
+  { value: next, }
 }
 
 ///|
@@ -255,7 +255,7 @@ fn spawn_background_cube(
         @mesh.Mesh3d::new(mesh),
         @pbr.MeshMaterial3dTyped::new(material),
         @transform.Transform::from_translation(translation),
-        Spin::{ speed: -0.1F },
+        Spin::{ speed: -0.1F, },
       ),
     ),
   )
@@ -284,7 +284,7 @@ fn setup(
           @math.Vec3::zero(),
           @math.Vec3::new(0.0F, 1.0F, 0.0F),
         ),
-        FreeCameraController::{  },
+        FreeCameraController::{ },
       ),
     ),
   )
@@ -367,7 +367,7 @@ fn setup(
       (
         @mesh.Mesh3d::new(main_cube),
         @pbr.MeshMaterial3dTyped::new(parallax_material),
-        Spin::{ speed: 0.3F },
+        Spin::{ speed: 0.3F, },
       ),
     ),
   )

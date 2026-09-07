@@ -33,3 +33,6 @@ pub fn basis_requires_transcode(container : BasisContainer) -> Bool {
     Ktx2Basis => false
   }
 }
+
+///|
+pub extend BasisContainer with Eq::{not_equal, equal}

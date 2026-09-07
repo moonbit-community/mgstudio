@@ -18,7 +18,7 @@ priv struct PlayerMovementState {
 }
 
 ///|
-let player_movement_state : Ref[PlayerMovementState] = Ref({ player: None })
+let player_movement_state : Ref[PlayerMovementState] = Ref({ player: None, })
 
 ///|
 fn main {
@@ -115,7 +115,7 @@ fn rapier2d_player_movement2_setup(world : @ecs.World) -> Unit {
     @physics2d.ecs_key_kinematic_character_controller_output2d,
     @physics2d.KinematicCharacterControllerOutput2d::new(),
   )
-  player_movement_state.val = { player: Some(player) }
+  player_movement_state.val = { player: Some(player), }
 }
 
 ///|

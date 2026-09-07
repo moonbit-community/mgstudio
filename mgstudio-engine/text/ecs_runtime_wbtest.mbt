@@ -65,7 +65,7 @@ test "font asset Added events force text rerender on next update" {
   let text_handle = text_spawn_data(
     TextSpawnData::new(
       "Font Event",
-      { ..TextFont(), font: UiSansSerif },
+      { ..TextFont(), font: UiSansSerif, },
       @transform.Transform::identity(),
     ),
   )
@@ -91,7 +91,7 @@ test "font asset Added events force text rerender on next update" {
   text_state.texts[index] = {
     ..text_state.texts[index],
     layout_dirty: false,
-    computed: { ..text_state.texts[index].computed, needs_rerender: false },
+    computed: { ..text_state.texts[index].computed, needs_rerender: false, },
   }
   text_runtime_clear_layout_dirty()
   text_sync_font_assets_system(world)
@@ -106,7 +106,7 @@ test "font asset non-Added events follow Bevy and do not rerender text" {
   let text_handle = text_spawn_data(
     TextSpawnData::new(
       "Font Event",
-      { ..TextFont(), font: UiSansSerif },
+      { ..TextFont(), font: UiSansSerif, },
       @transform.Transform::identity(),
     ),
   )
@@ -120,7 +120,7 @@ test "font asset non-Added events follow Bevy and do not rerender text" {
   text_state.texts[index] = {
     ..text_state.texts[index],
     layout_dirty: false,
-    computed: { ..text_state.texts[index].computed, needs_rerender: false },
+    computed: { ..text_state.texts[index].computed, needs_rerender: false, },
   }
   text_runtime_clear_layout_dirty()
 

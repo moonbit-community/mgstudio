@@ -21,7 +21,7 @@ pub struct DirectionalNavigationPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn DirectionalNavigationPlugin::DirectionalNavigationPlugin() -> DirectionalNavigationPlugin {
-  DirectionalNavigationPlugin::{  }
+  DirectionalNavigationPlugin::{ }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn AutoNavigationConfig::new(
   max_search_distance : Float?,
   prefer_aligned : Bool,
 ) -> AutoNavigationConfig {
-  { min_alignment_factor, max_search_distance, prefer_aligned }
+  { min_alignment_factor, max_search_distance, prefer_aligned, }
 }
 
 ///|
@@ -126,14 +126,14 @@ pub fn NavNeighbors::set(
   entity : @core.Entity,
 ) -> NavNeighbors {
   match octant {
-    North => { ..self, north: Some(entity) }
-    NorthEast => { ..self, north_east: Some(entity) }
-    East => { ..self, east: Some(entity) }
-    SouthEast => { ..self, south_east: Some(entity) }
-    South => { ..self, south: Some(entity) }
-    SouthWest => { ..self, south_west: Some(entity) }
-    West => { ..self, west: Some(entity) }
-    NorthWest => { ..self, north_west: Some(entity) }
+    North => { ..self, north: Some(entity), }
+    NorthEast => { ..self, north_east: Some(entity), }
+    East => { ..self, east: Some(entity), }
+    SouthEast => { ..self, south_east: Some(entity), }
+    South => { ..self, south: Some(entity), }
+    SouthWest => { ..self, south_west: Some(entity), }
+    West => { ..self, west: Some(entity), }
+    NorthWest => { ..self, north_west: Some(entity), }
   }
 }
 
@@ -144,7 +144,7 @@ pub struct DirectionalNavigationMap {
 
 ///|
 pub fn DirectionalNavigationMap::DirectionalNavigationMap() -> DirectionalNavigationMap {
-  { neighbors: HashMap([]) }
+  { neighbors: HashMap([]), }
 }
 
 ///|
@@ -171,7 +171,7 @@ pub fn FocusableArea::new(
   position : @math.Vec2,
   size : @math.Vec2,
 ) -> FocusableArea {
-  { entity, position, size }
+  { entity, position, size, }
 }
 
 ///|
@@ -647,7 +647,7 @@ pub impl @app.SystemParam for DirectionalNavigation with fn init_state(world) {
 
 ///|
 pub impl @app.SystemParam for DirectionalNavigation with fn get(_state) {
-  { world: current_input_focus_world_abort_missing() }
+  { world: current_input_focus_world_abort_missing(), }
 }
 
 ///|
@@ -662,4 +662,32 @@ pub fn directional_navigation_plugin(
   app
   .init_resource(fn() { DirectionalNavigationMap::DirectionalNavigationMap() })
   .init_resource(fn() { AutoNavigationConfig::AutoNavigationConfig() })
+}
+
+///|
+pub extend AutoNavigationConfig with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DirectionalNavigation with @Milky2018/mgstudio/app.SystemParam::{
+  init_state,
+  get,
+  access,
+  store,
+}
+
+///|
+pub extend DirectionalNavigationMap with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend DirectionalNavigationPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

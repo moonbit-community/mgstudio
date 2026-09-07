@@ -30,4 +30,3 @@ pub using @sprite {type SliceScaleMode as TextureSliceScaleMode}
 pub using @sprite {type TextureSlicer as TextureSliceSlicer}
 
 // Traits
-

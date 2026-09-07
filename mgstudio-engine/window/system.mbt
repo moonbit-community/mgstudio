@@ -79,7 +79,7 @@ pub fn window_despawn_closing_windows_system(world : @ecs.World) -> Unit {
     .view(fn(_query_entity, entity) { open_window_entities.push(entity) })
     for entity in open_window_entities {
       if world.is_alive(entity) {
-        window_emit_window_closing(world, { window: entity })
+        window_emit_window_closing(world, { window: entity, })
       }
     }
   }
@@ -92,7 +92,7 @@ pub fn window_despawn_closing_windows_system(world : @ecs.World) -> Unit {
     if !world.is_alive(entity) {
       continue
     }
-    window_emit_window_closing(world, { window: entity })
+    window_emit_window_closing(world, { window: entity, })
   }
 }
 

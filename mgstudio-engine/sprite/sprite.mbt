@@ -52,7 +52,7 @@ pub fn SpriteTiling::new(
   tile_y : Bool,
   stretch_value : Float,
 ) -> SpriteTiling {
-  { tile_x, tile_y, stretch_value }
+  { tile_x, tile_y, stretch_value, }
 }
 
 ///|
@@ -241,10 +241,11 @@ fn sprite_texture_rect_for_pixel_space(
   texture_atlases : @asset.Assets[@asset.TextureAtlasLayout],
 ) -> @math.Rect {
   let image_size = match images.get(image) {
-    Some(value) => @math.Vec2::new(
-      Float::from_int(value.width().max(1)),
-      Float::from_int(value.height().max(1)),
-    )
+    Some(value) =>
+      @math.Vec2::new(
+        Float::from_int(value.width().max(1)),
+        Float::from_int(value.height().max(1)),
+      )
     None => @math.Vec2::new(1.0F, 1.0F)
   }
   let atlas_rect = match texture_atlas {
@@ -358,7 +359,7 @@ pub fn Sprite::from_atlas_image(
   image : @asset.Handle[@asset.Image],
   atlas : @asset.TextureAtlas,
 ) -> Sprite {
-  { ..Sprite::from_image(image), texture_atlas: Some(atlas) }
+  { ..Sprite::from_image(image), texture_atlas: Some(atlas), }
 }
 
 ///|
@@ -404,3 +405,18 @@ pub fn Sprite::with_image_mode(
 ) -> Sprite {
   { ..self, image_mode, }
 }
+
+///|
+pub extend Anchor with Default::{default}
+
+///|
+pub extend Sprite with Default::{default}
+
+///|
+pub extend SpriteImageMode with Default::{default}
+
+///|
+pub extend SpriteScalingMode with Default::{default}
+
+///|
+pub extend SpriteTiling with Default::{default}

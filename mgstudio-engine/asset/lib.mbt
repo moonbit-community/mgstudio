@@ -145,50 +145,64 @@ fn asset_plugin_with_server(
     asset_server.unapproved_path_mode = unapproved_path_mode
   })
   let app = init_asset(
-    init_asset(
       init_asset(
-        app
-        .insert_resource(asset_server)
-        .init_resource(fn() { CompressedImageFormats::none() }),
-        fn() {
-          LoadedFolder::{ handles: [] }
-        },
+        init_asset(
+          app
+          .insert_resource(asset_server)
+          .init_resource(fn() { CompressedImageFormats::none() }),
+          fn() { LoadedFolder::{ handles: [], } },
+        ),
+        fn() { Image::new(0, 0, Bytes::from_array([])) },
       ),
-      fn() { Image::new(0, 0, Bytes::from_array([])) },
-    ),
-    fn() { TextureAtlasLayout::new_empty(@math.UVec2::zero()) },
-  )
-  .configure_sets(PreUpdate, asset_tracking_system_set(), after=[
-    asset_internal_system_set(),
-  ])
-  .add_pre_update_system_config(
-    @app.system(asset_system).in_set(asset_internal_system_set()),
-  )
-  .add_post_update_system_config(
-    @app.system(asset_update_event_messages).in_set(asset_event_system_set()),
-  )
+      fn() { TextureAtlasLayout::new_empty(@math.UVec2::zero()) },
+    )
+    .configure_sets(PreUpdate, asset_tracking_system_set(), after=[
+      asset_internal_system_set(),
+    ])
+    .add_pre_update_system_config(
+      @app.system(asset_system).in_set(asset_internal_system_set()),
+    )
+    .add_post_update_system_config(
+      @app.system(asset_update_event_messages).in_set(asset_event_system_set()),
+    )
   let image_assets_key : @ecs.ResourceKey[Assets[Image]] = assets_resource_key()
   let images = match app.world().get_resource_mut(image_assets_key) {
     Some(images) => images
     None => abort("AssetPlugin must initialize Assets<Image>")
   }
   asset_with_world(world, fn() {
-    ignore(images.modify(fn(assets) {
-      let white = assets.add(
-        Image::new(1, 1, Bytes::from_array([
-          (255).to_byte(), (255).to_byte(), (255).to_byte(), (255).to_byte(),
-        ])),
-      )
-      let transparent = assets.add(
-        Image::new(1, 1, Bytes::from_array([
-          (255).to_byte(), (255).to_byte(), (255).to_byte(), (0).to_byte(),
-        ])),
-      )
-      if white.id() != asset_white_texture().id() ||
-        transparent.id() != asset_transparent_texture().id() {
-        abort("AssetPlugin built-in image handles must be initialized first")
-      }
-    }))
+    ignore(
+      images.modify(fn(assets) {
+        let white = assets.add(
+          Image::new(
+            1,
+            1,
+            Bytes::from_array([
+              (255).to_byte(),
+              (255).to_byte(),
+              (255).to_byte(),
+              (255).to_byte(),
+            ]),
+          ),
+        )
+        let transparent = assets.add(
+          Image::new(
+            1,
+            1,
+            Bytes::from_array([
+              (255).to_byte(),
+              (255).to_byte(),
+              (255).to_byte(),
+              (0).to_byte(),
+            ]),
+          ),
+        )
+        if white.id() != asset_white_texture().id() ||
+          transparent.id() != asset_transparent_texture().id() {
+          abort("AssetPlugin built-in image handles must be initialized first")
+        }
+      }),
+    )
   })
   app
 }
@@ -236,4 +250,14 @@ pub impl @app.Plugin for AssetPlugin with fn build(self, app) {
     self.processed_file_path,
     self.unapproved_path_mode,
   )
+}
+
+///|
+pub extend AssetPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

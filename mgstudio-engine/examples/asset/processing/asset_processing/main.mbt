@@ -75,9 +75,9 @@ pub impl @app.Resource for TextAssets with fn resource() {
 fn cool_text_source(path : String) -> CoolTextSource {
   match path {
     "a" =>
-      { text: "a", embedded_dependencies: [], dependencies_with_overrides: [] }
+      { text: "a", embedded_dependencies: [], dependencies_with_overrides: [], }
     "b" =>
-      { text: "b", embedded_dependencies: [], dependencies_with_overrides: [] }
+      { text: "b", embedded_dependencies: [], dependencies_with_overrides: [], }
     "c" =>
       {
         text: "c",
@@ -91,9 +91,9 @@ fn cool_text_source(path : String) -> CoolTextSource {
         dependencies_with_overrides: [("e", "E")],
       }
     "e" =>
-      { text: "e", embedded_dependencies: [], dependencies_with_overrides: [] }
+      { text: "e", embedded_dependencies: [], dependencies_with_overrides: [], }
     _ =>
-      { text: "", embedded_dependencies: [], dependencies_with_overrides: [] }
+      { text: "", embedded_dependencies: [], dependencies_with_overrides: [], }
   }
 }
 
@@ -121,7 +121,7 @@ struct TextPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 fn TextPlugin::TextPlugin() -> TextPlugin {
-  TextPlugin::{  }
+  TextPlugin::{ }
 }
 
 ///|

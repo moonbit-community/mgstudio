@@ -30,7 +30,7 @@ pub(all) struct ConicalFrustumMeshBuilder {
 
 ///|
 pub fn ConicalFrustumMeshBuilder::ConicalFrustumMeshBuilder() -> ConicalFrustumMeshBuilder {
-  { frustum: ConicalFrustum(), resolution: 32, segments: 1 }
+  { frustum: ConicalFrustum(), resolution: 32, segments: 1, }
 }
 
 ///|
@@ -51,7 +51,7 @@ pub fn ConicalFrustumMeshBuilder::new(
 pub fn ConicalFrustumMeshBuilder::from_frustum(
   frustum : @math.ConicalFrustum,
 ) -> ConicalFrustumMeshBuilder {
-  { frustum, resolution: 32, segments: 1 }
+  { frustum, resolution: 32, segments: 1, }
 }
 
 ///|
@@ -59,7 +59,7 @@ pub fn ConicalFrustumMeshBuilder::resolution(
   self : ConicalFrustumMeshBuilder,
   resolution : Int,
 ) -> ConicalFrustumMeshBuilder {
-  { frustum: self.frustum, resolution, segments: self.segments }
+  { frustum: self.frustum, resolution, segments: self.segments, }
 }
 
 ///|
@@ -67,7 +67,7 @@ pub fn ConicalFrustumMeshBuilder::segments(
   self : ConicalFrustumMeshBuilder,
   segments : Int,
 ) -> ConicalFrustumMeshBuilder {
-  { frustum: self.frustum, resolution: self.resolution, segments }
+  { frustum: self.frustum, resolution: self.resolution, segments, }
 }
 
 ///|

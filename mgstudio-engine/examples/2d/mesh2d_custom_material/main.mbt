@@ -48,7 +48,7 @@ fn custom_material_asset(
   color_texture? : @asset.Handle[@asset.Image]? = None,
   alpha_mode? : @sprite_render.AlphaMode2d = Blend,
 ) -> CustomMaterialAsset {
-  { color, color_texture, alpha_mode }
+  { color, color_texture, alpha_mode, }
 }
 
 ///|
@@ -211,4 +211,9 @@ fn mesh2d_custom_material_setup(world : @ecs.World) -> Unit {
     ),
   )
   |> ignore)
+}
+
+///|
+extend CustomMaterialAsset with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_debug_name,
 }

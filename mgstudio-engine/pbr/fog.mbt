@@ -550,3 +550,15 @@ pub fn render3d_prepare_fog_system(world : @ecs.World) -> Unit {
   })
   @pbr_render.render3d_apply_view_fog_uniform_offsets(world, fog_offsets)
 }
+
+///|
+pub extend DistanceFog with @json.FromJson::{from_json}
+
+///|
+pub extend DistanceFog with ToJson::{to_json}
+
+///|
+pub extend FogFalloff3d with @json.FromJson::{from_json}
+
+///|
+pub extend FogFalloff3d with ToJson::{to_json}

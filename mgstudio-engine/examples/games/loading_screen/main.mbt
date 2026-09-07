@@ -43,7 +43,7 @@ pub impl @ecs.Component for LoadingBar with fn component() {
 
 ///|
 fn setup(commands : @app.Commands) -> Unit {
-  commands.insert_resource(LoadingState::{ progress: 0.0F, done: false })
+  commands.insert_resource(LoadingState::{ progress: 0.0F, done: false, })
   ignore(commands.spawn_component(@camera_components2d.Camera2d::Camera2d()))
   ignore(
     commands.spawn(
@@ -64,7 +64,7 @@ fn setup(commands : @app.Commands) -> Unit {
         @transform.Transform::from_xyz(-250.0F, 0.0F, 0.0F).with_scale(
           @math.Vec3::new(0.0F, 1.0F, 1.0F),
         ),
-        LoadingBar::{  },
+        LoadingBar::{ },
       ),
     ),
   )

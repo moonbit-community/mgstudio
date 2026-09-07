@@ -37,7 +37,7 @@ pub fn Scrollbar::new(
   orientation : ControlOrientation,
   min_thumb_length : Float,
 ) -> Scrollbar {
-  { target, orientation, min_thumb_length }
+  { target, orientation, min_thumb_length, }
 }
 
 ///|
@@ -51,7 +51,7 @@ pub struct CoreScrollbarDragState {
 
 ///|
 pub fn CoreScrollbarDragState::CoreScrollbarDragState() -> CoreScrollbarDragState {
-  { dragging: false, drag_origin: 0.0F }
+  { dragging: false, drag_origin: 0.0F, }
 }
 
 ///|
@@ -275,3 +275,46 @@ pub fn scrollbar_plugin(app : @app.App[@ecs.World]) -> @app.App[@ecs.World] {
     ),
   )
 }
+
+///|
+pub extend ControlOrientation with @json.FromJson::{from_json}
+
+///|
+pub extend ControlOrientation with Debug::{to_repr}
+
+///|
+pub extend ControlOrientation with Eq::{not_equal, equal}
+
+///|
+pub extend ControlOrientation with ToJson::{to_json}
+
+///|
+pub extend CoreScrollbarDragState with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CoreScrollbarDragState with @json.FromJson::{from_json}
+
+///|
+pub extend CoreScrollbarDragState with ToJson::{to_json}
+
+///|
+pub extend CoreScrollbarThumb with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend CoreScrollbarThumb with @json.FromJson::{from_json}
+
+///|
+pub extend CoreScrollbarThumb with ToJson::{to_json}
+
+///|
+pub extend Scrollbar with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend Scrollbar with @json.FromJson::{from_json}
+
+///|
+pub extend Scrollbar with ToJson::{to_json}

@@ -28,7 +28,7 @@ priv struct WorldLifecycle {
 
 ///|
 fn WorldLifecycle::new(world_id : Int) -> WorldLifecycle {
-  { world_id, epoch: 0, status: Active }
+  { world_id, epoch: 0, status: Active, }
 }
 
 ///|

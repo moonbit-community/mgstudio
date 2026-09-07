@@ -18,7 +18,7 @@ pub struct UiRenderPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn UiRenderPlugin::UiRenderPlugin() -> UiRenderPlugin {
-  UiRenderPlugin::{  }
+  UiRenderPlugin::{ }
 }
 
 ///|
@@ -30,4 +30,14 @@ pub impl @app.Plugin for UiRenderPlugin with fn name(_self) {
 pub impl @app.Plugin for UiRenderPlugin with fn build(_self, app) {
   register_embedded_wgsl_sources()
   ui_render_plugin_install(app)
+}
+
+///|
+pub extend UiRenderPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

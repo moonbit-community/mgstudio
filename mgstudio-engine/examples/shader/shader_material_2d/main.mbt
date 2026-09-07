@@ -48,7 +48,7 @@ fn custom_material(
   color_texture : @asset.Handle[@asset.Image]?,
   alpha_mode? : @sprite_render.AlphaMode2d = Mask(0.5F),
 ) -> CustomMaterial {
-  { color, color_texture, alpha_mode }
+  { color, color_texture, alpha_mode, }
 }
 
 ///|
@@ -204,4 +204,9 @@ fn main {
   .add_plugins(shader_material_2d_plugin())
   .add_systems_param4(Startup, setup)
   .run()
+}
+
+///|
+extend CustomMaterial with @Milky2018/mgstudio/sprite_render/mesh2d/material.Material2d::{
+  material2d_debug_name,
 }

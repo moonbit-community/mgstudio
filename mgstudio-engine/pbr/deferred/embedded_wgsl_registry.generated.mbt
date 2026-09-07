@@ -10,7 +10,8 @@ fn register_embedded_wgsl_sources_generated() -> Unit {
     @asset.asset_text_to_bytes(deferred_lighting_wgsl_source),
   )
   @shader_source.load_embedded_shader_source_with_import_path(
-    "pbr/deferred/pbr_deferred_functions.wgsl", pbr_deferred_functions_wgsl_source, "bevy_pbr::pbr_deferred_functions",
+    "pbr/deferred/pbr_deferred_functions.wgsl", pbr_deferred_functions_wgsl_source,
+    "bevy_pbr::pbr_deferred_functions",
   )
   @asset.register_embedded_asset_virtual_bytes(
     "pbr/deferred/pbr_deferred_functions.wgsl",

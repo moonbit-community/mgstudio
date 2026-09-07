@@ -129,3 +129,12 @@ fn view_frustum_assert_half_spaces(half_spaces : Array[HalfSpace]) -> Unit {
     abort("ViewFrustum requires exactly 6 half spaces")
   }
 }
+
+///|
+pub extend ViewFrustum with @json.FromJson::{from_json}
+
+///|
+pub extend ViewFrustum with Eq::{not_equal, equal}
+
+///|
+pub extend ViewFrustum with ToJson::{to_json}

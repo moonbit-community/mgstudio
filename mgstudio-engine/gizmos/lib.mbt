@@ -42,7 +42,7 @@ pub struct GizmoPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn GizmoPlugin::GizmoPlugin() -> GizmoPlugin {
-  GizmoPlugin::{  }
+  GizmoPlugin::{ }
 }
 
 // The `Isometry2d`, `GizmoLine*`, `GizmoConfig*`, `Gizmos`, `GizmoStorage` and
@@ -80,7 +80,6 @@ pub fn gizmo_plugin_with(
   next = @asset.init_asset(next, fn() { GizmoAsset::GizmoAsset() })
   next = next.init_resource(fn() { GizmoHandles::GizmoHandles() })
   next = next.insert_world_resource(ecs_res_key_gizmo_plugin_marker, GizmoPluginMarker::{
-
   })
   next = global_gizmos_plugin(next)
   next = aabb_gizmo_plugin(next)
@@ -154,7 +153,7 @@ pub fn GizmoAsset::from_drained_storage(
     buffer.list_colors.push(line.start_color.as_linear_rgba())
     buffer.list_colors.push(line.end_color.as_linear_rgba())
   }
-  { buffer, config_type_name: drained.group_type_name() }
+  { buffer, config_type_name: drained.group_type_name(), }
 }
 
 ///|
@@ -203,7 +202,7 @@ pub struct GizmoHandles {
 
 ///|
 pub fn GizmoHandles::GizmoHandles() -> GizmoHandles {
-  { handles: HashMap([]) }
+  { handles: HashMap([]), }
 }
 
 ///|
@@ -299,4 +298,30 @@ pub fn update_gizmo_meshes(world : @ecs.World) -> Unit {
       }
     }
   }
+}
+
+///|
+pub extend GizmoAsset with @Milky2018/mgstudio/asset.Asset::{
+  asset_as_image,
+  asset_resource_keys,
+  asset_debug_name,
+}
+
+///|
+pub extend GizmoAsset with Default::{default}
+
+///|
+pub extend GizmoHandles with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend GizmoHandles with Default::{default}
+
+///|
+pub extend GizmoPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

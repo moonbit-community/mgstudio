@@ -345,7 +345,7 @@ priv struct TextDebugFrameState {
 }
 
 ///|
-let text_debug_frame_state : TextDebugFrameState = { draws: [] }
+let text_debug_frame_state : TextDebugFrameState = { draws: [], }
 
 ///|
 pub fn text_debug_capture_enabled() -> Bool {
@@ -424,7 +424,7 @@ pub fn text_debug_all_draws() -> Array[TextDebugGlyphDraw] {
 pub fn text_debug_text_infos() -> Array[TextDebugTextInfo] {
   let infos : Array[TextDebugTextInfo] = []
   for instance in text_state.texts {
-    infos.push({ text_id: instance.id, content: instance.content })
+    infos.push({ text_id: instance.id, content: instance.content, })
   }
   infos
 }
@@ -600,10 +600,10 @@ pub fn text_spawn_span(
       ..instance,
       spans: instance.spans,
       layout_dirty: true,
-      computed: { ..instance.computed, needs_rerender: true },
+      computed: { ..instance.computed, needs_rerender: true, },
     }
   }
-  { id: span_id }
+  { id: span_id, }
 }
 
 ///|
@@ -679,7 +679,7 @@ pub fn text_set_content(handle : TextHandle, content : String) -> Unit {
     ..instance,
     content,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -690,7 +690,7 @@ pub fn text_set_font(handle : TextHandle, font : TextFont) -> Unit {
     ..instance,
     font,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -701,7 +701,7 @@ pub fn text_set_color(handle : TextHandle, color : TextColor) -> Unit {
     ..instance,
     color,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -715,7 +715,7 @@ pub fn text_set_background_color(
     ..instance,
     background_color,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -726,7 +726,7 @@ pub fn text_set_underline(handle : TextHandle, underline : Underline?) -> Unit {
     ..instance,
     underline,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -740,7 +740,7 @@ pub fn text_set_underline_color(
     ..instance,
     underline_color,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -754,7 +754,7 @@ pub fn text_set_strikethrough(
     ..instance,
     strikethrough,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -768,7 +768,7 @@ pub fn text_set_strikethrough_color(
     ..instance,
     strikethrough_color,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -779,7 +779,7 @@ pub fn text_set_layout(handle : TextHandle, layout : TextLayout) -> Unit {
     ..instance,
     layout,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -795,7 +795,7 @@ pub fn text_set_bounds(handle : TextHandle, bounds : TextBounds) -> Unit {
       instance.transform.scale,
     ),
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -809,7 +809,7 @@ pub fn text_set_line_height(
     ..instance,
     line_height,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -823,7 +823,7 @@ pub fn text_set_font_hinting(
     ..instance,
     font_hinting,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -834,7 +834,7 @@ pub fn text_set_text_shadow(handle : TextHandle, shadow : TextShadow?) -> Unit {
     ..instance,
     shadow,
     layout_dirty: true,
-    computed: { ..instance.computed, needs_rerender: true },
+    computed: { ..instance.computed, needs_rerender: true, },
   })
 }
 
@@ -919,7 +919,7 @@ pub fn text_set_y_axis(handle : TextHandle, y_axis : YAxisOrientation) -> Unit {
         ..instance,
         y_axis,
         layout_dirty: true,
-        computed: { ..instance.computed, needs_rerender: true },
+        computed: { ..instance.computed, needs_rerender: true, },
       }
     }
   })
@@ -939,7 +939,7 @@ pub fn text_set_ui_node_size(handle : TextHandle, size : @math.Vec2?) -> Unit {
         ..instance,
         ui_node_size: size,
         layout_dirty: true,
-        computed: { ..instance.computed, needs_rerender: true },
+        computed: { ..instance.computed, needs_rerender: true, },
       }
     }
   })
@@ -980,7 +980,7 @@ pub fn text_set_logical_viewport_size(
         ..instance,
         logical_viewport_size,
         layout_dirty: true,
-        computed: { ..instance.computed, needs_rerender: true },
+        computed: { ..instance.computed, needs_rerender: true, },
       }
     }
   })
@@ -998,7 +998,7 @@ pub fn text_set_scale_factor(handle : TextHandle, scale_factor : Float) -> Unit 
         ..instance,
         scale_factor: safe_scale_factor,
         layout_dirty: true,
-        computed: { ..instance.computed, needs_rerender: true },
+        computed: { ..instance.computed, needs_rerender: true, },
       }
     }
   })
@@ -1013,7 +1013,7 @@ pub fn text_set_ui_camera_entity(
     if text_state_entity_opt_eq(instance.ui_camera_entity, camera_entity) {
       instance
     } else {
-      { ..instance, ui_camera_entity: camera_entity }
+      { ..instance, ui_camera_entity: camera_entity, }
     }
   })
 }
@@ -1021,7 +1021,7 @@ pub fn text_set_ui_camera_entity(
 ///|
 /// Set optional UI clip rect for a text handle.
 pub fn text_set_ui_scissor(handle : TextHandle, scissor : @math.Rect?) -> Unit {
-  text_update_instance(handle, instance => { ..instance, ui_scissor: scissor })
+  text_update_instance(handle, instance => { ..instance, ui_scissor: scissor, })
 }
 
 ///|
@@ -1048,7 +1048,7 @@ pub fn text_set_runtime_rem_size(rem_size : Float) -> Unit {
     let count = text_state.texts.length()
     for i in 0..<count {
       let instance = text_state.texts[i]
-      text_state.texts[i] = { ..instance, layout_dirty: true }
+      text_state.texts[i] = { ..instance, layout_dirty: true, }
     }
     text_runtime_mark_layout_dirty()
   }

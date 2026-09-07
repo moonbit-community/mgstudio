@@ -120,7 +120,7 @@ fn setup(
       (
         @mesh.Mesh3d::new(ship_mesh),
         @pbr.MeshMaterial3dTyped::new(ship_material),
-        Ship::{ target_index: 0, in_motion: false },
+        Ship::{ target_index: 0, in_motion: false, },
         @transform.Transform::from_xyz(0.0F, 0.0F, 0.0F),
       ),
     ),

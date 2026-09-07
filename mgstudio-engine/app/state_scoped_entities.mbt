@@ -167,3 +167,9 @@ pub fn[S : States] DespawnOnEnter::new(state : S) -> DespawnOnEnter {
     state_debug: Repr(state).to_string(),
   }
 }
+
+///|
+pub extend DespawnOnEnter with @Milky2018/mgstudio/ecs.Component::{component}
+
+///|
+pub extend DespawnOnExit with @Milky2018/mgstudio/ecs.Component::{component}

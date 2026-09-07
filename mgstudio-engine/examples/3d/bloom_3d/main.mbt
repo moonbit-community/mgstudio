@@ -170,7 +170,7 @@ fn setup_scene(
               0.0F,
               float_from_int(z) * 2.0F,
             ).with_scale(@math.Vec3::splat(scale)),
-            Bouncing::{  },
+            Bouncing::{ },
           ),
         ),
       )

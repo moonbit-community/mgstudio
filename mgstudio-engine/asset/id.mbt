@@ -27,3 +27,9 @@ pub fn[T] AssetId::new(id : Int) -> AssetId[T] {
 pub fn[T] AssetId::index(self : AssetId[T]) -> Int {
   self.id
 }
+
+///|
+pub extend AssetId with Debug::{to_repr}
+
+///|
+pub extend AssetId with Eq::{not_equal, equal}

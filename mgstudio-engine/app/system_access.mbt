@@ -104,7 +104,7 @@ pub fn SystemAccess::add_query_access(
     Some(err) => self.set_validation_error(err.message())
     None => ()
   }
-  self.query_accesses.push({ data_access, filter_access })
+  self.query_accesses.push({ data_access, filter_access, })
 }
 
 ///|

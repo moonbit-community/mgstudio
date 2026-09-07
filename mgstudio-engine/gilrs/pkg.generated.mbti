@@ -79,4 +79,3 @@ pub(all) enum GamepadRumbleResult {
 // Type aliases
 
 // Traits
-

@@ -54,13 +54,7 @@ pub(all) struct MeshGpuResourcesState {
 
 ///|
 pub fn MeshGpuResources::new() -> MeshGpuResources {
-  {
-    state: Ref({
-      released: false,
-      meshes: [],
-      mesh_allocator_buffers: [],
-    }),
-  }
+  { state: Ref({ released: false, meshes: [], mesh_allocator_buffers: [], }), }
 }
 
 ///|

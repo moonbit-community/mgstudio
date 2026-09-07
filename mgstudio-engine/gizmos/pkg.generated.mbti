@@ -181,9 +181,9 @@ pub fn gizmos_clear_3d() -> Unit
 
 pub fn gizmos_default_group() -> DefaultGizmoConfigGroup
 
-pub fn gizmos_draw_lines(@render_layers.RenderLayers) -> Unit
+pub fn gizmos_draw_lines(@ecs.World, @render_layers.RenderLayers) -> Unit
 
-pub fn gizmos_mesh_id_3d(@render_layers.RenderLayers) -> Int?
+pub fn gizmos_mesh_id_3d(@ecs.World, @render_layers.RenderLayers) -> Int?
 
 pub fn gizmos_plugin(@app.App[@ecs.World]) -> @app.App[@ecs.World]
 
@@ -253,6 +253,12 @@ pub(all) struct AabbGizmoConfigGroup {
   default_color : @color.Color?
 }
 pub fn AabbGizmoConfigGroup::AabbGizmoConfigGroup() -> Self
+pub fn AabbGizmoConfigGroup::default() -> Self
+pub fn AabbGizmoConfigGroup::gizmo_config_group_cell_ref(GizmoConfigGroupCell) -> @ref.Ref[Self]?
+pub fn AabbGizmoConfigGroup::gizmo_config_group_debug_name() -> String
+pub fn AabbGizmoConfigGroup::gizmo_config_group_marker(Self) -> Unit
+pub fn AabbGizmoConfigGroup::gizmo_storage_resource_key() -> @ecs.ResourceKey[GizmoStorage[Self]]
+pub fn AabbGizmoConfigGroup::new_gizmo_config_group_cell() -> GizmoConfigGroupCell
 pub impl GizmoConfigGroup for AabbGizmoConfigGroup
 pub impl Default for AabbGizmoConfigGroup
 
@@ -272,6 +278,12 @@ pub fn ArrowBuilder::with_tip_length(Self, Float) -> Self
 pub struct DefaultGizmoConfigGroup {
 }
 pub fn DefaultGizmoConfigGroup::DefaultGizmoConfigGroup() -> Self
+pub fn DefaultGizmoConfigGroup::default() -> Self
+pub fn DefaultGizmoConfigGroup::gizmo_config_group_cell_ref(GizmoConfigGroupCell) -> @ref.Ref[Self]?
+pub fn DefaultGizmoConfigGroup::gizmo_config_group_debug_name() -> String
+pub fn DefaultGizmoConfigGroup::gizmo_config_group_marker(Self) -> Unit
+pub fn DefaultGizmoConfigGroup::gizmo_storage_resource_key() -> @ecs.ResourceKey[GizmoStorage[Self]]
+pub fn DefaultGizmoConfigGroup::new_gizmo_config_group_cell() -> GizmoConfigGroupCell
 pub impl GizmoConfigGroup for DefaultGizmoConfigGroup
 pub impl Default for DefaultGizmoConfigGroup
 
@@ -295,6 +307,12 @@ pub(all) struct FrustumGizmoConfigGroup {
   default_color : @color.Color?
 }
 pub fn FrustumGizmoConfigGroup::FrustumGizmoConfigGroup() -> Self
+pub fn FrustumGizmoConfigGroup::default() -> Self
+pub fn FrustumGizmoConfigGroup::gizmo_config_group_cell_ref(GizmoConfigGroupCell) -> @ref.Ref[Self]?
+pub fn FrustumGizmoConfigGroup::gizmo_config_group_debug_name() -> String
+pub fn FrustumGizmoConfigGroup::gizmo_config_group_marker(Self) -> Unit
+pub fn FrustumGizmoConfigGroup::gizmo_storage_resource_key() -> @ecs.ResourceKey[GizmoStorage[Self]]
+pub fn FrustumGizmoConfigGroup::new_gizmo_config_group_cell() -> GizmoConfigGroupCell
 pub impl GizmoConfigGroup for FrustumGizmoConfigGroup
 pub impl Default for FrustumGizmoConfigGroup
 
@@ -304,6 +322,8 @@ pub struct Gizmo {
   depth_bias : Float
 }
 pub fn Gizmo::Gizmo() -> Self
+pub fn Gizmo::component() -> @ecs.ComponentKey[Self]
+pub fn Gizmo::default() -> Self
 pub fn Gizmo::depth_bias(Self) -> Float
 pub fn Gizmo::handle(Self) -> @asset.Handle[GizmoAsset]
 pub fn Gizmo::line_config(Self) -> GizmoLineConfig
@@ -322,6 +342,9 @@ pub fn GizmoAsset::arc_2d(Self, Isometry2d, Float, Float, @color.Color) -> Retai
 pub fn GizmoAsset::arc_3d(Self, Float, Float, @math.Isometry3d, @color.Color) -> RetainedArcBuilder
 pub fn GizmoAsset::arrow(Self, @math.Vec3, @math.Vec3, @color.Color) -> RetainedArrowBuilder
 pub fn GizmoAsset::arrow_2d(Self, @math.Vec2, @math.Vec2, @color.Color) -> RetainedArrowBuilder
+pub fn GizmoAsset::asset_as_image(Self) -> @image.Image?
+pub fn GizmoAsset::asset_debug_name() -> String
+pub fn GizmoAsset::asset_resource_keys() -> @asset.AssetResourceKeys[Self]
 pub fn[T : @transform.TransformPoint] GizmoAsset::axes(Self, T, Float) -> Unit
 pub fn[T : @transform.TransformPoint] GizmoAsset::axes_2d(Self, T, Float) -> Unit
 pub fn GizmoAsset::buffer(Self) -> GizmoBuffer
@@ -332,6 +355,7 @@ pub fn GizmoAsset::config_type_name(Self) -> String
 pub fn GizmoAsset::cross(Self, @math.Isometry3d, Float, @color.Color) -> Unit
 pub fn GizmoAsset::cross_2d(Self, Isometry2d, Float, @color.Color) -> Unit
 pub fn GizmoAsset::cube(Self, @transform.Transform, @color.Color) -> Unit
+pub fn GizmoAsset::default() -> Self
 pub fn GizmoAsset::ellipse(Self, @math.Isometry3d, @math.Vec2, @color.Color) -> RetainedEllipseBuilder
 pub fn GizmoAsset::ellipse_2d(Self, Isometry2d, @math.Vec2, @color.Color) -> RetainedEllipseBuilder
 pub fn GizmoAsset::from_drained_storage(DrainedGizmoStorage) -> Self
@@ -387,6 +411,7 @@ pub fn GizmoBuffer::clear(Self) -> Unit
 pub fn GizmoBuffer::cross(Self, @math.Isometry3d, Float, @color.Color) -> Unit
 pub fn GizmoBuffer::cross_2d(Self, Isometry2d, Float, @color.Color) -> Unit
 pub fn GizmoBuffer::cube(Self, @transform.Transform, @color.Color) -> Unit
+pub fn GizmoBuffer::default() -> Self
 pub fn GizmoBuffer::ellipse(Self, @math.Isometry3d, @math.Vec2, @color.Color) -> RetainedEllipseBuilder
 pub fn GizmoBuffer::ellipse_2d(Self, Isometry2d, @math.Vec2, @color.Color) -> RetainedEllipseBuilder
 pub fn GizmoBuffer::line(Self, @math.Vec3, @math.Vec3, @color.Color) -> Unit
@@ -447,9 +472,11 @@ pub fn GizmoConfigStore::GizmoConfigStore() -> Self
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::config(Self, T) -> (GizmoConfig, T)
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::config_mut(Self, T) -> (@ref.Ref[GizmoConfig], @ref.Ref[T])
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::contains(Self, T) -> Bool
+pub fn GizmoConfigStore::default() -> Self
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::get_config(Self, T) -> (GizmoConfig, T)?
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::get_config_mut(Self, T) -> (@ref.Ref[GizmoConfig], @ref.Ref[T])?
 pub fn[T : GizmoConfigGroup] GizmoConfigStore::register(Self, T) -> Unit
+pub fn GizmoConfigStore::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for GizmoConfigStore
 pub impl Default for GizmoConfigStore
 
@@ -464,8 +491,10 @@ pub struct GizmoHandles {
   handles : @hashmap.HashMap[String, GizmoHandleEntry]
 }
 pub fn GizmoHandles::GizmoHandles() -> Self
+pub fn GizmoHandles::default() -> Self
 pub fn GizmoHandles::entries(Self) -> Array[(String, GizmoHandleEntry)]
 pub fn GizmoHandles::get(Self, String) -> GizmoHandleEntry?
+pub fn GizmoHandles::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for GizmoHandles
 pub impl Default for GizmoHandles
 
@@ -515,6 +544,7 @@ pub struct GizmoMeshConfig {
   render_layers : @render_layers.RenderLayers
   handle : @asset.Handle[GizmoAsset]
 }
+pub fn GizmoMeshConfig::component() -> @ecs.ComponentKey[Self]
 pub fn GizmoMeshConfig::handle(Self) -> @asset.Handle[GizmoAsset]
 pub fn GizmoMeshConfig::line_joints(Self) -> GizmoLineJoint
 pub fn GizmoMeshConfig::line_perspective(Self) -> Bool
@@ -526,6 +556,12 @@ pub impl @ecs.Component for GizmoMeshConfig
 pub struct GizmoPlugin {
 }
 pub fn GizmoPlugin::GizmoPlugin() -> Self
+pub fn GizmoPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GizmoPlugin::is_unique(Self) -> Bool
+pub fn GizmoPlugin::name(Self) -> String
+pub fn GizmoPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GizmoPlugin
 
 pub(all) struct GizmoState {
@@ -544,7 +580,9 @@ pub struct GizmoStorage[Config] {
   phantom : Config?
 }
 pub fn[Config] GizmoStorage::GizmoStorage() -> Self[Config]
+pub fn[Config] GizmoStorage::default() -> Self[Config]
 pub fn[Config] GizmoStorage::new() -> Self[Config]
+pub fn[Config : GizmoConfigGroup] GizmoStorage::resource() -> @ecs.ResourceKey[Self[Config]]
 pub impl[Config : GizmoConfigGroup] @app.Resource for GizmoStorage[Config]
 pub impl[Config] Default for GizmoStorage[Config]
 
@@ -554,6 +592,7 @@ pub struct Gizmos[Config] {
   state : @ref.Ref[GizmoState]
   world : @ecs.World?
 }
+pub fn[Config : GizmoConfigGroup + Default] Gizmos::access(@ecs.World) -> @app.SystemAccess
 pub fn[Config] Gizmos::arc_2d(Self[Config], Isometry2d, Float, Float, @color.Color) -> Arc2dBuilder
 pub fn[Config] Gizmos::arc_3d(Self[Config], @math.Isometry3d, Float, Float, @color.Color) -> Unit
 pub fn[Config] Gizmos::arrow_2d(Self[Config], @math.Vec2, @math.Vec2, @color.Color) -> ArrowBuilder
@@ -572,8 +611,10 @@ pub fn[Config] Gizmos::curve_3d(Self[Config], Array[@math.Vec3], @color.Color) -
 pub fn[Config] Gizmos::curve_gradient_2d(Self[Config], Array[(@math.Vec2, @color.Color)]) -> Unit
 pub fn[Config] Gizmos::curve_gradient_3d(Self[Config], Array[(@math.Vec3, @color.Color)]) -> Unit
 pub fn[Config] Gizmos::ellipse_2d(Self[Config], Isometry2d, @math.Vec2, @color.Color) -> Ellipse2dBuilder
+pub fn[Config : GizmoConfigGroup + Default] Gizmos::get(@app.SystemParamState[Self[Config]]) -> Self[Config] raise
 pub fn[Config] Gizmos::grid_2d(Self[Config], Isometry2d, @math.IVec2, @math.Vec2, @color.Color) -> Grid2dBuilder
 pub fn[Config] Gizmos::grid_3d(Self[Config], @math.Isometry3d, @math.IVec2, @math.Vec2, @color.Color) -> Unit
+pub fn[Config : GizmoConfigGroup + Default] Gizmos::init_state(@ecs.World) -> @app.SystemParamState[Self[Config]]
 pub fn[Config] Gizmos::line_2d(Self[Config], @math.Vec2, @math.Vec2, @color.Color) -> Unit
 pub fn[Config] Gizmos::line_3d(Self[Config], @math.Vec3, @math.Vec3, @color.Color) -> Unit
 pub fn[Config] Gizmos::line_gradient_2d(Self[Config], @math.Vec2, @math.Vec2, @color.Color, @color.Color) -> Unit
@@ -593,6 +634,7 @@ pub fn[Config] Gizmos::rect_3d(Self[Config], @math.Isometry3d, @math.Vec2, @colo
 pub fn[Config] Gizmos::rounded_rect_2d(Self[Config], Isometry2d, @math.Vec2, @color.Color) -> RoundedRectBuilder
 pub fn[Config] Gizmos::short_arc_2d_between(Self[Config], @math.Vec2, @math.Vec2, @math.Vec2, @color.Color) -> Arc2dBuilder
 pub fn[Config] Gizmos::sphere_3d(Self[Config], @math.Isometry3d, Float, @color.Color) -> Unit
+pub fn[Config : GizmoConfigGroup + Default] Gizmos::store(Self[Config], @app.SystemParamState[Self[Config]]) -> Unit
 pub fn[Config] Gizmos::text_2d(Self[Config], Isometry2d, String, Float, @math.Vec2, @color.Color) -> Unit
 pub fn[Config] Gizmos::text_3d(Self[Config], @math.Isometry3d, String, Float, @math.Vec2, @color.Color) -> Unit
 pub impl[Config : GizmoConfigGroup + Default] @app.SystemParam for Gizmos[Config]
@@ -600,6 +642,12 @@ pub impl[Config : GizmoConfigGroup + Default] @app.SystemParam for Gizmos[Config
 pub struct GlobalGizmosPlugin {
 }
 pub fn GlobalGizmosPlugin::GlobalGizmosPlugin() -> Self
+pub fn GlobalGizmosPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalGizmosPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalGizmosPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn GlobalGizmosPlugin::is_unique(Self) -> Bool
+pub fn GlobalGizmosPlugin::name(Self) -> String
+pub fn GlobalGizmosPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for GlobalGizmosPlugin
 
 pub struct Grid2dBuilder {
@@ -712,6 +760,7 @@ pub struct ShowAabbGizmo {
   color : @color.Color?
 }
 pub fn ShowAabbGizmo::ShowAabbGizmo() -> Self
+pub fn ShowAabbGizmo::component() -> @ecs.ComponentKey[Self]
 pub fn ShowAabbGizmo::with_color(Self, @color.Color?) -> Self
 pub impl @ecs.Component for ShowAabbGizmo
 
@@ -719,6 +768,7 @@ pub struct ShowFrustumGizmo {
   color : @color.Color?
 }
 pub fn ShowFrustumGizmo::ShowFrustumGizmo() -> Self
+pub fn ShowFrustumGizmo::component() -> @ecs.ComponentKey[Self]
 pub fn ShowFrustumGizmo::with_color(Self, @color.Color?) -> Self
 pub impl @ecs.Component for ShowFrustumGizmo
 
@@ -726,6 +776,7 @@ pub struct ShowSkinnedMeshBoundsGizmo {
   color : @color.Color?
 }
 pub fn ShowSkinnedMeshBoundsGizmo::ShowSkinnedMeshBoundsGizmo() -> Self
+pub fn ShowSkinnedMeshBoundsGizmo::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for ShowSkinnedMeshBoundsGizmo
 
 pub struct SkinnedMeshBoundsGizmoConfigGroup {
@@ -733,12 +784,24 @@ pub struct SkinnedMeshBoundsGizmoConfigGroup {
   default_color : @color.Color
 }
 pub fn SkinnedMeshBoundsGizmoConfigGroup::SkinnedMeshBoundsGizmoConfigGroup() -> Self
+pub fn SkinnedMeshBoundsGizmoConfigGroup::default() -> Self
+pub fn SkinnedMeshBoundsGizmoConfigGroup::gizmo_config_group_cell_ref(GizmoConfigGroupCell) -> @ref.Ref[Self]?
+pub fn SkinnedMeshBoundsGizmoConfigGroup::gizmo_config_group_debug_name() -> String
+pub fn SkinnedMeshBoundsGizmoConfigGroup::gizmo_config_group_marker(Self) -> Unit
+pub fn SkinnedMeshBoundsGizmoConfigGroup::gizmo_storage_resource_key() -> @ecs.ResourceKey[GizmoStorage[Self]]
+pub fn SkinnedMeshBoundsGizmoConfigGroup::new_gizmo_config_group_cell() -> GizmoConfigGroupCell
 pub impl GizmoConfigGroup for SkinnedMeshBoundsGizmoConfigGroup
 pub impl Default for SkinnedMeshBoundsGizmoConfigGroup
 
 pub struct SkinnedMeshBoundsGizmoPlugin {
 }
 pub fn SkinnedMeshBoundsGizmoPlugin::SkinnedMeshBoundsGizmoPlugin() -> Self
+pub fn SkinnedMeshBoundsGizmoPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SkinnedMeshBoundsGizmoPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SkinnedMeshBoundsGizmoPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn SkinnedMeshBoundsGizmoPlugin::is_unique(Self) -> Bool
+pub fn SkinnedMeshBoundsGizmoPlugin::name(Self) -> String
+pub fn SkinnedMeshBoundsGizmoPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for SkinnedMeshBoundsGizmoPlugin
 
 pub(all) enum TransformGizmoAxis {
@@ -747,16 +810,22 @@ pub(all) enum TransformGizmoAxis {
   Z
   View
 } derive(Eq)
+pub fn TransformGizmoAxis::equal(Self, Self) -> Bool
+pub fn TransformGizmoAxis::not_equal(Self, Self) -> Bool
 
 pub struct TransformGizmoCamera {
 }
 pub fn TransformGizmoCamera::TransformGizmoCamera() -> Self
+pub fn TransformGizmoCamera::component() -> @ecs.ComponentKey[Self]
+pub fn TransformGizmoCamera::default() -> Self
 pub impl @ecs.Component for TransformGizmoCamera
 pub impl Default for TransformGizmoCamera
 
 pub struct TransformGizmoFocus {
 }
 pub fn TransformGizmoFocus::TransformGizmoFocus() -> Self
+pub fn TransformGizmoFocus::component() -> @ecs.ComponentKey[Self]
+pub fn TransformGizmoFocus::default() -> Self
 pub impl @ecs.Component for TransformGizmoFocus
 pub impl Default for TransformGizmoFocus
 
@@ -764,6 +833,7 @@ pub(all) struct TransformGizmoMeshMarker {
   axis : TransformGizmoAxis
   mode : TransformGizmoMode
 }
+pub fn TransformGizmoMeshMarker::component() -> @ecs.ComponentKey[Self]
 pub fn TransformGizmoMeshMarker::new(TransformGizmoAxis, TransformGizmoMode) -> Self
 pub impl @ecs.Component for TransformGizmoMeshMarker
 
@@ -772,16 +842,26 @@ pub(all) enum TransformGizmoMode {
   Rotate
   Scale
 } derive(Eq)
+pub fn TransformGizmoMode::default() -> Self
+pub fn TransformGizmoMode::equal(Self, Self) -> Bool
+pub fn TransformGizmoMode::not_equal(Self, Self) -> Bool
 pub impl Default for TransformGizmoMode
 
 pub struct TransformGizmoPlugin {
 }
 pub fn TransformGizmoPlugin::TransformGizmoPlugin() -> Self
+pub fn TransformGizmoPlugin::build(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoPlugin::cleanup(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoPlugin::finish(Self, @app.App[@ecs.World]) -> @app.App[@ecs.World]
+pub fn TransformGizmoPlugin::is_unique(Self) -> Bool
+pub fn TransformGizmoPlugin::name(Self) -> String
+pub fn TransformGizmoPlugin::ready(Self, @app.App[@ecs.World]) -> Bool
 pub impl @app.Plugin for TransformGizmoPlugin
 
 pub struct TransformGizmoRoot {
 }
 pub fn TransformGizmoRoot::TransformGizmoRoot() -> Self
+pub fn TransformGizmoRoot::component() -> @ecs.ComponentKey[Self]
 pub impl @ecs.Component for TransformGizmoRoot
 
 pub(all) struct TransformGizmoSettings {
@@ -797,6 +877,8 @@ pub(all) struct TransformGizmoSettings {
   screen_scale_factor : Float
 }
 pub fn TransformGizmoSettings::TransformGizmoSettings() -> Self
+pub fn TransformGizmoSettings::default() -> Self
+pub fn TransformGizmoSettings::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for TransformGizmoSettings
 pub impl Default for TransformGizmoSettings
 
@@ -804,6 +886,9 @@ pub(all) enum TransformGizmoSpace {
   World
   Local
 } derive(Eq)
+pub fn TransformGizmoSpace::default() -> Self
+pub fn TransformGizmoSpace::equal(Self, Self) -> Bool
+pub fn TransformGizmoSpace::not_equal(Self, Self) -> Bool
 pub impl Default for TransformGizmoSpace
 
 pub(all) struct TransformGizmoState {
@@ -816,6 +901,8 @@ pub(all) struct TransformGizmoState {
   gizmo_origin : @math.Vec3
 }
 pub fn TransformGizmoState::TransformGizmoState() -> Self
+pub fn TransformGizmoState::default() -> Self
+pub fn TransformGizmoState::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for TransformGizmoState
 pub impl Default for TransformGizmoState
 

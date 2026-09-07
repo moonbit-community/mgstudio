@@ -26,6 +26,14 @@ pub fn clear_extracted_ui_sprites(@ecs.World) -> Unit
 
 pub fn clear_extracted_ui_texture_slices(@ecs.World) -> Unit
 
+pub fn draw_ui_box_shadow(@ecs.World, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, size_x~ : Float, size_y~ : Float, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, blur~ : Float, samples~ : Int) -> Unit
+
+pub fn draw_ui_rect(@ecs.World, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, uv_min_x~ : Float, uv_min_y~ : Float, uv_max_x~ : Float, uv_max_y~ : Float, flags~ : Int, radius_tl~ : Float, radius_tr~ : Float, radius_br~ : Float, radius_bl~ : Float, border_left~ : Float, border_top~ : Float, border_right~ : Float, border_bottom~ : Float) -> Unit
+
+pub fn draw_ui_rect_uv_slices(@ecs.World, texture_id~ : Int, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, slices_xy_uv~ : Array[Float]) -> Unit
+
+pub fn draw_ui_texture_slice(@ecs.World, texture_id~ : Int, x~ : Float, y~ : Float, rotation~ : Float, scale_x~ : Float, scale_y~ : Float, color_r~ : Float, color_g~ : Float, color_b~ : Float, color_a~ : Float, texture_slice_l~ : Float, texture_slice_t~ : Float, texture_slice_r~ : Float, texture_slice_b~ : Float, target_slice_l~ : Float, target_slice_t~ : Float, target_slice_r~ : Float, target_slice_b~ : Float, repeat_side_x~ : Float, repeat_side_y~ : Float, repeat_center_x~ : Float, repeat_center_y~ : Float, atlas_l~ : Float, atlas_t~ : Float, atlas_r~ : Float, atlas_b~ : Float) -> Unit
+
 pub fn ensure_extracted_ui_nodes_resource(@ecs.World) -> Unit
 
 pub let extracted_ui_nodes_key : @ecs.ResourceKey[ExtractedUiNodes]
@@ -63,6 +71,7 @@ pub(all) struct ExtractedUiNodes {
   texture_slices : Array[ExtractedUiTextureSlice]
 }
 pub fn ExtractedUiNodes::new() -> Self
+pub fn ExtractedUiNodes::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for ExtractedUiNodes
 
 pub(all) struct ExtractedUiRect {
@@ -109,7 +118,9 @@ pub(all) struct UiCornerRadii {
   bottom_right : Float
   bottom_left : Float
 } derive(ToJson, @json.FromJson)
+pub fn UiCornerRadii::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn UiCornerRadii::new(Float, Float, Float, Float) -> Self
+pub fn UiCornerRadii::to_json(Self) -> Json
 pub fn UiCornerRadii::zero() -> Self
 
 pub(all) struct UiRectDrawPayload {
@@ -172,4 +183,3 @@ pub using @sprite {type BorderRect}
 pub using @Milky2018/mgstudio/sprite_render/mesh2d/runtime {type PhaseEntityRef}
 
 // Traits
-

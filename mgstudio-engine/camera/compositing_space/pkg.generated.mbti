@@ -18,9 +18,16 @@ pub(all) enum CompositingSpace {
   Linear
   Oklab
 } derive(Eq, Hash, ToJson, @debug.Debug, @json.FromJson)
+pub fn CompositingSpace::component() -> @ecs.ComponentKey[Self]
+pub fn CompositingSpace::equal(Self, Self) -> Bool
+pub fn CompositingSpace::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn CompositingSpace::hash(Self) -> Int
+pub fn CompositingSpace::hash_combine(Self, Hasher) -> Unit
+pub fn CompositingSpace::not_equal(Self, Self) -> Bool
+pub fn CompositingSpace::to_json(Self) -> Json
+pub fn CompositingSpace::to_repr(Self) -> @debug.Repr
 pub impl @ecs.Component for CompositingSpace
 
 // Type aliases
 
 // Traits
-

@@ -42,18 +42,18 @@ pub fn Interval::new(
   if start_ >= end_ || interval_is_nan(start_) || interval_is_nan(end_) {
     raise Invalid
   } else {
-    { start_, end_ }
+    { start_, end_, }
   }
 }
 
 ///|
 pub fn Interval::unit() -> Interval {
-  { start_: 0.0F, end_: 1.0F }
+  { start_: 0.0F, end_: 1.0F, }
 }
 
 ///|
 pub fn Interval::everywhere() -> Interval {
-  { start_: interval_neg_infinity(), end_: interval_infinity() }
+  { start_: interval_neg_infinity(), end_: interval_infinity(), }
 }
 
 ///|
@@ -207,3 +207,15 @@ fn interval_infinity() -> Float {
 fn interval_neg_infinity() -> Float {
   -1.0F / 0.0F
 }
+
+///|
+pub extend Interval with @json.FromJson::{from_json}
+
+///|
+pub extend Interval with Debug::{to_repr}
+
+///|
+pub extend Interval with Eq::{not_equal, equal}
+
+///|
+pub extend Interval with ToJson::{to_json}

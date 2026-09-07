@@ -228,7 +228,7 @@ fn RenderContext::prepare_scattering_medium_resources(
         "mgstudio_scattering_medium_scattering_lut",
       )
     }
-    return { ..resources, density_bytes, scattering_bytes }
+    return { ..resources, density_bytes, scattering_bytes, }
   }
   if !needs_recreate {
     return current.unwrap()

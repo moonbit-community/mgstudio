@@ -69,4 +69,3 @@ pub using @wireframe2d {type Wireframe2dMaterial}
 pub using @wireframe2d {type Wireframe2dPlugin}
 
 // Traits
-

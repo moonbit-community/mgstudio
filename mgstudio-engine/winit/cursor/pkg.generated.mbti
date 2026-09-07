@@ -26,4 +26,3 @@ pub fn winit_cursor_options_default() -> @window.CursorOptions
 // Type aliases
 
 // Traits
-

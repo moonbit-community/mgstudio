@@ -2135,7 +2135,7 @@ fn legacy_gizmo_sprite_pipeline_id(
     world.get_resource(legacy_gizmo_sprite_pipeline_resource_key) {
     Some(owner) => owner
     None => {
-      let owner = LegacyGizmoSpritePipeline::{ entries: [] }
+      let owner = LegacyGizmoSpritePipeline::{ entries: [], }
       world.insert_resource(legacy_gizmo_sprite_pipeline_resource_key, owner)
       owner
     }
@@ -2197,7 +2197,7 @@ fn legacy_gizmo_sprite_pipeline_id(
     base
   }
   let id = cache.queue_render_pipeline(descriptor)
-  owner.entries.push({ key, id })
+  owner.entries.push({ key, id, })
   Some(id)
 }
 

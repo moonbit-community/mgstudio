@@ -93,7 +93,7 @@ impl @ecs.Component for CameraShakeConfig with fn component() {
 
 ///|
 fn CameraShakeState::CameraShakeState() -> CameraShakeState {
-  { trauma: 0.0F, original_transform: @transform.Transform::identity() }
+  { trauma: 0.0F, original_transform: @transform.Transform::identity(), }
 }
 
 ///|
@@ -301,7 +301,7 @@ fn setup_instructions(
   let root = commands.spawn(
     (
       @ui.UiRoot::UiRoot(),
-      @ui.Node::{ ..Node(), width: Percent(100.0F), height: Percent(100.0F) },
+      @ui.Node::{ ..Node(), width: Percent(100.0F), height: Percent(100.0F), },
     ),
   )
   ignore(

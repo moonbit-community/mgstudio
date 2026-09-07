@@ -50,12 +50,12 @@ test "render gpu component array buffer: prepare populates buffer and entity ind
   try! world.set_by_key(
     entity0,
     TestGpuComponentArrayBufferComponent::component(),
-    { value: 11 },
+    { value: 11, },
   )
   try! world.set_by_key(
     entity1,
     TestGpuComponentArrayBufferComponent::component(),
-    { value: 22 },
+    { value: 22, },
   )
   let state_key : @ecs.ResourceKey[
     GpuComponentArrayBufferState[TestGpuComponentArrayBufferComponent],
@@ -81,7 +81,7 @@ test "render gpu component array buffer: prepare clears stale component indices"
   try! world.set_by_key(
     entity,
     TestGpuComponentArrayBufferComponent::component(),
-    { value: 7 },
+    { value: 7, },
   )
   let state_key : @ecs.ResourceKey[
     GpuComponentArrayBufferState[TestGpuComponentArrayBufferComponent],
@@ -107,4 +107,9 @@ test "render gpu component array buffer: prepare clears stale component indices"
   let state = world.get_resource(state_key).unwrap()
   debug_inspect(state.buffer().len(), content="0")
   debug_inspect(state.index(entity) is None, content="true")
+}
+
+///|
+extend TestGpuComponentArrayBufferComponent with @Milky2018/mgstudio/ecs.Component::{
+  component,
 }

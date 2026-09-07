@@ -43,7 +43,7 @@ pub struct CopyDeferredLightingIdPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn CopyDeferredLightingIdPlugin::CopyDeferredLightingIdPlugin() -> CopyDeferredLightingIdPlugin {
-  CopyDeferredLightingIdPlugin::{  }
+  CopyDeferredLightingIdPlugin::{ }
 }
 
 ///|
@@ -248,4 +248,19 @@ pub let ecs_key_copy_deferred_lighting_id_state : @ecs.ResourceKey[
 ///|
 pub impl @app.Resource for CopyDeferredLightingIdState with fn resource() {
   ecs_key_copy_deferred_lighting_id_state
+}
+
+///|
+pub extend CopyDeferredLightingIdPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend CopyDeferredLightingIdState with @Milky2018/mgstudio/app.Resource::{
+  resource,
 }

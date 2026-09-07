@@ -99,7 +99,7 @@ pub struct ScheduleRunnerPlugin {
 
 ///|
 pub fn ScheduleRunnerPlugin::run_once() -> ScheduleRunnerPlugin {
-  { mode: RunOnce }
+  { mode: RunOnce, }
 }
 
 ///|
@@ -107,7 +107,7 @@ pub fn ScheduleRunnerPlugin::run_loop(
   interval_seconds : Float,
 ) -> ScheduleRunnerPlugin {
   let clamped = if interval_seconds < 0.0F { 0.0F } else { interval_seconds }
-  { mode: RunLoop(clamped) }
+  { mode: RunLoop(clamped), }
 }
 
 ///|
@@ -116,7 +116,7 @@ priv struct ScheduleRunnerState {
 }
 
 ///|
-let schedule_runner_state : ScheduleRunnerState = { tick: None }
+let schedule_runner_state : ScheduleRunnerState = { tick: None, }
 
 ///|
 fn schedule_runner_tick() -> Unit {
@@ -263,7 +263,7 @@ pub fn LogPlugin::with_custom_layer(
   self : LogPlugin,
   custom_layer : LogLayer,
 ) -> LogPlugin {
-  { ..self, custom_layer: Some(custom_layer) }
+  { ..self, custom_layer: Some(custom_layer), }
 }
 
 ///|
@@ -271,7 +271,7 @@ pub fn LogPlugin::with_fmt_layer(
   self : LogPlugin,
   fmt_layer : LogLayer,
 ) -> LogPlugin {
-  { ..self, fmt_layer: Some(fmt_layer) }
+  { ..self, fmt_layer: Some(fmt_layer), }
 }
 
 ///|
@@ -281,7 +281,7 @@ priv struct LogState {
 }
 
 ///|
-let log_state : LogState = { config: LogPlugin(), once_keys: HashMap([]) }
+let log_state : LogState = { config: LogPlugin(), once_keys: HashMap([]), }
 
 ///|
 fn log_level_rank(level : LogLevel) -> Int {
@@ -376,7 +376,7 @@ pub fn log_record(
     return
   }
 
-  let record = LogRecord::{ level, target, name, message }
+  let record = LogRecord::{ level, target, name, message, }
 
   if config.fmt_layer is Some(fmt_layer) {
     fmt_layer(record)
@@ -479,4 +479,39 @@ pub impl Plugin for LogPlugin with fn build(self, app) {
   log_state.config = self
   log_state.once_keys = HashMap([])
   app
+}
+
+///|
+pub extend AppExit with @Milky2018/mgstudio/ecs.Message::{message}
+
+///|
+pub extend AppExit with Debug::{to_repr}
+
+///|
+pub extend AppExit with Eq::{not_equal, equal}
+
+///|
+pub extend LogLevel with Debug::{to_repr}
+
+///|
+pub extend LogLevel with Eq::{not_equal, equal}
+
+///|
+pub extend LogPlugin with Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend ScheduleRunnerPlugin with Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
 }

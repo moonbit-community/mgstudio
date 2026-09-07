@@ -52,7 +52,7 @@ impl @ecs.Component for CameraSensitivity with fn component() {
 
 ///|
 fn CameraSensitivity::CameraSensitivity() -> CameraSensitivity {
-  { x: 0.003F, y: 0.002F }
+  { x: 0.003F, y: 0.002F, }
 }
 
 ///|
@@ -94,13 +94,13 @@ fn clamp_float(value : Float, min_value : Float, max_value : Float) -> Float {
 #warnings("-unnecessary_annotation")
 fn spawn_view_model(world : @ecs.World) -> Unit {
   let player = world.spawn_empty()
-  try! world.set_by_key(player, Player::component(), Player::{  })
+  try! world.set_by_key(player, Player::component(), Player::{ })
   try! world.set_by_key(
     player,
     CameraSensitivity::component(),
     CameraSensitivity(),
   )
-  try! world.set_by_key(player, Player::component(), Player::{  })
+  try! world.set_by_key(player, Player::component(), Player::{ })
   try! world.set_by_key(
     player,
     CameraSensitivity::component(),
@@ -114,11 +114,10 @@ fn spawn_view_model(world : @ecs.World) -> Unit {
 
   let world_camera = @pbr.Camera3dBundle::new_with_projection(
     Camera(),
-    Perspective({ ..PerspectiveProjection3d(), fov: degrees_to_radians(90.0F) }),
+    Perspective({ ..PerspectiveProjection3d(), fov: degrees_to_radians(90.0F), }),
     @transform.Transform::identity(),
   ).spawn(world)
   try! world.set_by_key(world_camera, WorldModelCamera::component(), WorldModelCamera::{
-
   })
   try! world.set_by_key(
     world_camera,
@@ -128,7 +127,7 @@ fn spawn_view_model(world : @ecs.World) -> Unit {
 
   let view_model_camera = @pbr.Camera3dBundle::new_with_projection(
     @camera_camera.Camera::Camera().with_order(1),
-    Perspective({ ..PerspectiveProjection3d(), fov: degrees_to_radians(70.0F) }),
+    Perspective({ ..PerspectiveProjection3d(), fov: degrees_to_radians(70.0F), }),
     @transform.Transform::identity(),
   ).spawn(world)
   try! world.set_by_key(

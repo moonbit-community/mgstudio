@@ -30,6 +30,9 @@ pub(all) enum CameraOutputMode {
   Skip
 } derive(Eq, @debug.Debug)
 pub fn CameraOutputMode::default() -> Self
+pub fn CameraOutputMode::equal(Self, Self) -> Bool
+pub fn CameraOutputMode::not_equal(Self, Self) -> Bool
+pub fn CameraOutputMode::to_repr(Self) -> @debug.Repr
 pub fn CameraOutputMode::writes(Self) -> Bool
 
 pub struct SortedCamera {
@@ -56,9 +59,9 @@ pub fn SortedCameras::from_array(Array[SortedCamera]) -> Self
 pub fn SortedCameras::is_empty(Self) -> Bool
 pub fn SortedCameras::len(Self) -> Int
 pub fn SortedCameras::new() -> Self
+pub fn SortedCameras::resource() -> @ecs.ResourceKey[Self]
 pub impl @app.Resource for SortedCameras
 
 // Type aliases
 
 // Traits
-

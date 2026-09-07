@@ -59,3 +59,30 @@ pub(all) enum NormalizedRenderTarget {
   TextureView(ManualTextureViewHandle)
   None(Int, Int)
 } derive(Eq, Hash, Debug)
+
+///|
+pub extend ImageRenderTarget with Debug::{to_repr}
+
+///|
+pub extend ImageRenderTarget with Eq::{not_equal, equal}
+
+///|
+pub extend ImageRenderTarget with Hash::{hash, hash_combine}
+
+///|
+pub extend ManualTextureViewHandle with Debug::{to_repr}
+
+///|
+pub extend ManualTextureViewHandle with Eq::{not_equal, equal}
+
+///|
+pub extend ManualTextureViewHandle with Hash::{hash, hash_combine}
+
+///|
+pub extend NormalizedRenderTarget with Debug::{to_repr}
+
+///|
+pub extend NormalizedRenderTarget with Eq::{not_equal, equal}
+
+///|
+pub extend NormalizedRenderTarget with Hash::{hash, hash_combine}

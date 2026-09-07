@@ -44,7 +44,7 @@ impl Message for TestDefaultRuntimeMessage with fn message() {
 
 ///|
 pub fn TestDefaultRuntimeMessage::TestDefaultRuntimeMessage() -> TestDefaultRuntimeMessage {
-  { value: 42 }
+  { value: 42, }
 }
 
 ///|
@@ -60,8 +60,8 @@ test "ecs message: mutator reads unread messages as in-place refs" {
   world.init_message(key)
 
   let writer = world.message_writer(key)
-  ignore(writer.write({ value: 1 }))
-  ignore(writer.write({ value: 2 }))
+  ignore(writer.write({ value: 1, }))
+  ignore(writer.write({ value: 2, }))
 
   let cursor : MessageCursor[TestRuntimeMessage] = MessageCursor()
   let mutator = world.message_mutator(key, cursor~)

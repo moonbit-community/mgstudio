@@ -155,7 +155,7 @@ fn setup_ui(
         @text.TextFont::TextFont().with_font(font).with_font_size(22.0F),
         @text.TextColor::new(@palettes.css_orange()),
         @text.TextLayout::new_with_justify(Left),
-        LastTriggeredLabel::{  },
+        LastTriggeredLabel::{ },
       ),
     ),
   )
@@ -164,7 +164,7 @@ fn setup_ui(
 ///|
 fn setup_with_commands(commands : @app.Commands) -> Unit {
   let system_id = commands.register_system_param(system_a)
-  ignore(commands.spawn((Callback::{ system_id, }, CallbackA::{  })))
+  ignore(commands.spawn((Callback::{ system_id, }, CallbackA::{ })))
 }
 
 ///|
@@ -174,7 +174,7 @@ fn setup_with_world(world : @ecs.World) -> Unit {
   let entity = world.spawn()
   try! (world
   .entity_mut(entity)
-  .insert((Callback::{ system_id, }, CallbackB::{  }))
+  .insert((Callback::{ system_id, }, CallbackB::{ }))
   |> ignore)
 }
 
@@ -186,10 +186,10 @@ fn trigger_system(
   keyboard_input : @input.ButtonInput[@window.KeyCode],
 ) -> Unit {
   if keyboard_input.just_pressed(KeyA) {
-    commands.entity(callback_a.get()).insert_component(Triggered::{  })
+    commands.entity(callback_a.get()).insert_component(Triggered::{ })
   }
   if keyboard_input.just_pressed(KeyB) {
-    commands.entity(callback_b.get()).insert_component(Triggered::{  })
+    commands.entity(callback_b.get()).insert_component(Triggered::{ })
   }
 }
 

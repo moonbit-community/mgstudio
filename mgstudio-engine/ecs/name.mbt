@@ -36,3 +36,18 @@ pub let ecs_key_name : ComponentKey[Name] = register_component(
 pub impl Component for Name with fn component() {
   ecs_key_name
 }
+
+///|
+pub extend Name with @json.FromJson::{from_json}
+
+///|
+pub extend Name with Component::{component}
+
+///|
+pub extend Name with Debug::{to_repr}
+
+///|
+pub extend Name with Eq::{not_equal, equal}
+
+///|
+pub extend Name with ToJson::{to_json}

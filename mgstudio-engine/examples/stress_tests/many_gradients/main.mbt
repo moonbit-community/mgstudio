@@ -76,7 +76,7 @@ fn setup(commands : @app.Commands) -> Unit {
     commands.spawn(
       (
         @hierarchy.Parent::new(root),
-        GradientCell::{ index: i },
+        GradientCell::{ index: i, },
         @ui.Node::Node()
         .with_width(Percent(100.0F))
         .with_height(Percent(100.0F)),

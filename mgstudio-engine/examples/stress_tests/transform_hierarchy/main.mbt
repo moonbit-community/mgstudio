@@ -56,7 +56,7 @@ impl @app.Resource for HierarchyStats with fn resource() {
 
 ///|
 fn HierarchyStats::HierarchyStats() -> HierarchyStats {
-  { nodes: 0, print_timer: 0.0F }
+  { nodes: 0, print_timer: 0.0F, }
 }
 
 ///|
@@ -73,7 +73,7 @@ fn spawn_tree(
   let root = commands.spawn(
     (
       @transform.Transform::from_xyz(0.0F, 0.0F, 0.0F),
-      NodeMotion::{ depth: 0, phase: 0.0F, speed: 0.6F },
+      NodeMotion::{ depth: 0, phase: 0.0F, speed: 0.6F, },
       @sprite.Sprite::from_image(texture).with_custom_size(
         Some(@math.Vec2::new(12.0F, 12.0F)),
       ),

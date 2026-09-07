@@ -32,4 +32,3 @@ pub impl @ecs.Message for DealDamage
 // Type aliases
 
 // Traits
-

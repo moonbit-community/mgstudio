@@ -837,3 +837,12 @@ test "render_phase: indirect batchable records Bevy next batch-set index" {
     _ => abort("culling phase must produce multidraw-indirect batch sets")
   }
 }
+
+///|
+pub extend TestMultidrawBinKey with Debug::{to_repr}
+
+///|
+pub extend TestMultidrawBinKey with Eq::{not_equal, equal}
+
+///|
+pub extend TestMultidrawBinKey with Hash::{hash, hash_combine}

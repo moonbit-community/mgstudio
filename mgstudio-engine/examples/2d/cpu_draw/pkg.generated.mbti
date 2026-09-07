@@ -23,4 +23,3 @@ pub impl @app.Resource for SeededRng
 // Type aliases
 
 // Traits
-

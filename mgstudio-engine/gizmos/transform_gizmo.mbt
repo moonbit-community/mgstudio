@@ -157,7 +157,7 @@ pub struct TransformGizmoFocus {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformGizmoFocus::TransformGizmoFocus() -> TransformGizmoFocus {
-  TransformGizmoFocus::{  }
+  TransformGizmoFocus::{ }
 }
 
 ///|
@@ -185,7 +185,7 @@ pub struct TransformGizmoCamera {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformGizmoCamera::TransformGizmoCamera() -> TransformGizmoCamera {
-  TransformGizmoCamera::{  }
+  TransformGizmoCamera::{ }
 }
 
 ///|
@@ -210,7 +210,7 @@ pub struct TransformGizmoRoot {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformGizmoRoot::TransformGizmoRoot() -> TransformGizmoRoot {
-  TransformGizmoRoot::{  }
+  TransformGizmoRoot::{ }
 }
 
 ///|
@@ -235,7 +235,7 @@ pub fn TransformGizmoMeshMarker::new(
   axis : TransformGizmoAxis,
   mode : TransformGizmoMode,
 ) -> TransformGizmoMeshMarker {
-  { axis, mode }
+  { axis, mode, }
 }
 
 ///|
@@ -780,7 +780,7 @@ fn gizmo_screen_scale(
 /// Update `TransformGizmoState::hovered_axis` from the cursor position.
 pub fn transform_gizmo_hover(world : @ecs.World) -> Unit {
   let state = transform_gizmo_state_of(world)
-  let cleared = { ..state, hovered_axis: None }
+  let cleared = { ..state, hovered_axis: None, }
   set_gizmo_state(world, cleared)
   if state.active {
     return
@@ -891,7 +891,7 @@ pub fn transform_gizmo_hover(world : @ecs.World) -> Unit {
   if view_dist < threshold && view_dist < best_dist {
     best_axis = Some(View)
   }
-  set_gizmo_state(world, { ..cleared, hovered_axis: best_axis })
+  set_gizmo_state(world, { ..cleared, hovered_axis: best_axis, })
 }
 
 ///|
@@ -1182,7 +1182,7 @@ pub fn transform_gizmo_drag(world : @ecs.World) -> Unit {
   // End drag. Bevy uses `!pressed` rather than `just_released` so the drag also
   // ends on focus loss.
   if state.active && !@input.mouse_button_pressed(Left) {
-    set_gizmo_state(world, { ..state, active: false, axis: None, entity: None })
+    set_gizmo_state(world, { ..state, active: false, axis: None, entity: None, })
     if settings.confine_cursor {
       @window.window_set_cursor_grab_mode(mode=saved_grab_mode.val)
     }
@@ -1199,7 +1199,7 @@ pub struct TransformGizmoPlugin {}
 ///|
 #warnings("-unnecessary_annotation")
 pub fn TransformGizmoPlugin::TransformGizmoPlugin() -> TransformGizmoPlugin {
-  TransformGizmoPlugin::{  }
+  TransformGizmoPlugin::{ }
 }
 
 ///|
@@ -1230,3 +1230,68 @@ pub fn transform_gizmo_plugin(
     .after(@transform.transform_set_propagate),
   )
 }
+
+///|
+pub extend TransformGizmoAxis with Eq::{not_equal, equal}
+
+///|
+pub extend TransformGizmoCamera with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransformGizmoCamera with Default::{default}
+
+///|
+pub extend TransformGizmoFocus with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransformGizmoFocus with Default::{default}
+
+///|
+pub extend TransformGizmoMeshMarker with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransformGizmoMode with Default::{default}
+
+///|
+pub extend TransformGizmoMode with Eq::{not_equal, equal}
+
+///|
+pub extend TransformGizmoPlugin with @Milky2018/mgstudio/app.Plugin::{
+  name,
+  ready,
+  finish,
+  build,
+  cleanup,
+  is_unique,
+}
+
+///|
+pub extend TransformGizmoRoot with @Milky2018/mgstudio/ecs.Component::{
+  component,
+}
+
+///|
+pub extend TransformGizmoSettings with @Milky2018/mgstudio/app.Resource::{
+  resource,
+}
+
+///|
+pub extend TransformGizmoSettings with Default::{default}
+
+///|
+pub extend TransformGizmoSpace with Default::{default}
+
+///|
+pub extend TransformGizmoSpace with Eq::{not_equal, equal}
+
+///|
+pub extend TransformGizmoState with @Milky2018/mgstudio/app.Resource::{resource}
+
+///|
+pub extend TransformGizmoState with Default::{default}

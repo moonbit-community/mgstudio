@@ -148,7 +148,7 @@ fn rapier2d_contact_filter2_setup(world : @ecs.World) -> Unit {
       @collision.ActiveHooks::filter_contact_pairs(),
     ),
   )
-  contact_filter_state.val = { left: Some(left), right: Some(right) }
+  contact_filter_state.val = { left: Some(left), right: Some(right), }
   @physics2d.physics2d_set_filter_contact_pair(world, fn(_, _, h1, h2) {
     if !contact_filter_enabled.val {
       return true
