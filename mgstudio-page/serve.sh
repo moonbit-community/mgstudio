@@ -19,7 +19,7 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 PORT=${PORT:-8099}
 
 if [[ ! -d "$SCRIPT_DIR/dist" ]]; then
-  echo "dist/ not found; run ./build.sh first" >&2
+  echo "dist/ not found; run 'moon run build.mbtx' first" >&2
   exit 1
 fi
 

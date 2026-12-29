@@ -1,0 +1,212 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+async fn collect_wgsl_files(dir : String, out : Array[String]) -> Unit {
+  if !@fs.exists(dir) {
+    return
+  }
+  if @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=true, sort=true)
+  for name in entries {
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      collect_wgsl_files(full, out)
+    } else if kind == @fs.FileKind::Regular && name.has_suffix(".wgsl") {
+      out.push(full)
+    }
+  }
+}
+
+///|
+fn is_known_binary_extension(name : String) -> Bool {
+  let lower = name.to_lower()
+  lower.has_suffix(".png") ||
+  lower.has_suffix(".jpg") ||
+  lower.has_suffix(".jpeg") ||
+  lower.has_suffix(".webp") ||
+  lower.has_suffix(".gif") ||
+  lower.has_suffix(".bmp") ||
+  lower.has_suffix(".ico") ||
+  lower.has_suffix(".tga") ||
+  lower.has_suffix(".dds") ||
+  lower.has_suffix(".ktx2") ||
+  lower.has_suffix(".hdr") ||
+  lower.has_suffix(".exr") ||
+  lower.has_suffix(".glb") ||
+  lower.has_suffix(".bin") ||
+  lower.has_suffix(".ttf") ||
+  lower.has_suffix(".otf") ||
+  lower.has_suffix(".woff") ||
+  lower.has_suffix(".woff2") ||
+  lower.has_suffix(".ogg") ||
+  lower.has_suffix(".wav") ||
+  lower.has_suffix(".mp3") ||
+  lower.has_suffix(".flac") ||
+  lower.has_suffix(".wasm") ||
+  lower.has_suffix(".exe") ||
+  lower.has_suffix(".a") ||
+  lower.has_suffix(".o") ||
+  lower.has_suffix(".so") ||
+  lower.has_suffix(".dylib") ||
+  lower.has_suffix(".zip") ||
+  lower.has_suffix(".gz") ||
+  lower.has_suffix(".tar") ||
+  lower.has_suffix(".zst") ||
+  lower.has_suffix(".pdf")
+}
+
+///|
+fn has_nul_byte(data : Bytes) -> Bool {
+  let limit = if data.length() < 8192 { data.length() } else { 8192 }
+  for i in 0..<limit {
+    if data[i] == b'\x00' {
+      return true
+    }
+  }
+  false
+}
+
+///|
+async fn scan_tree(
+  dir : String,
+  self_script : String,
+  hits : Array[String],
+) -> Unit {
+  if !@fs.exists(dir) {
+    return
+  }
+  if @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=true, sort=true)
+  for name in entries {
+    if name == "_build" || name == ".mooncakes" || name == ".git" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      scan_tree(full, self_script, hits)
+    } else if kind == @fs.FileKind::Regular {
+      if full == self_script || is_known_binary_extension(name) {
+        continue
+      }
+      let raw = @fs.read_binary(full)
+      if has_nul_byte(raw) {
+        continue
+      }
+      let text = @fs.read_text(full) catch { _ => continue }
+      let mut line_no = 0
+      for line_view in text.split("\n") {
+        line_no += 1
+        let line = line_view.trim_end(chars="\r").to_owned()
+        if line.contains("shaders/mgstudio/") ||
+          line.contains("shaders/mgstudio_runtime/") {
+          hits.push("\{full}:\{line_no}:\{line}")
+        }
+      }
+    }
+  }
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let engine_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let self_script = @path.Path(engine_dir)
+    .join(@path.Path("scripts/gate_no_mgstudio_shader.mbtx"))
+    .to_string()
+  let mgstudio_shader_dir = @path.Path(engine_dir)
+    .join(@path.Path("assets/shaders/mgstudio"))
+    .to_string()
+  let legacy_wgsl : Array[String] = []
+  collect_wgsl_files(mgstudio_shader_dir, legacy_wgsl)
+  if legacy_wgsl.length() > 0 {
+    @stdio.stderr.text.write(
+      "[no-mgstudio-shader-gate] forbidden shader directory still exists: \{mgstudio_shader_dir} (\{legacy_wgsl.length()} files)\n",
+    )
+    for f in legacy_wgsl {
+      @stdio.stderr.text.write("\{f}\n")
+    }
+    @env.exit(1)
+  }
+  let runtime_shader_dir = @path.Path(engine_dir)
+    .join(@path.Path("assets/shaders/mgstudio_runtime"))
+    .to_string()
+  let runtime_wgsl : Array[String] = []
+  collect_wgsl_files(runtime_shader_dir, runtime_wgsl)
+  if runtime_wgsl.length() > 0 {
+    @stdio.stderr.text.write(
+      "[no-mgstudio-shader-gate] forbidden transitional shader directory still exists: \{runtime_shader_dir} (\{runtime_wgsl.length()} files)\n",
+    )
+    for f in runtime_wgsl {
+      @stdio.stderr.text.write("\{f}\n")
+    }
+    @env.exit(1)
+  }
+  let hits : Array[String] = []
+  scan_tree(engine_dir, self_script, hits)
+  scan_tree(
+    @path.Path(repo_root).join(@path.Path(".github")).to_string(),
+    self_script,
+    hits,
+  )
+  if hits.length() > 0 {
+    @stdio.stderr.text.write(
+      "[no-mgstudio-shader-gate] forbidden reference(s) to legacy mgstudio shader paths found:\n",
+    )
+    for hit in hits {
+      @stdio.stderr.text.write("\{hit}\n")
+    }
+    @env.exit(1)
+  }
+  println("[no-mgstudio-shader-gate] pass")
+}

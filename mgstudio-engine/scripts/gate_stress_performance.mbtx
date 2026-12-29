@@ -1,0 +1,241 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/double",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn env_or_default(key : String, default_val : String) -> String {
+  match @env.get_env_var(key) {
+    Some(v) if v.length() > 0 => v
+    _ => default_val
+  }
+}
+
+///|
+fn parse_tsv_rows(text : String) -> Array[Map[String, String]] {
+  let lines : Array[String] = []
+  for view in text.split("\n") {
+    let line = view.trim_end(chars="\r").to_owned()
+    if line.length() > 0 {
+      lines.push(line)
+    }
+  }
+  let rows : Array[Map[String, String]] = []
+  if lines.length() < 2 {
+    return rows
+  }
+  let headers : Array[String] = []
+  for h in lines[0].split("\t") {
+    headers.push(h.to_owned())
+  }
+  for i in 1..<lines.length() {
+    let fields : Array[String] = []
+    for f in lines[i].split("\t") {
+      fields.push(f.to_owned())
+    }
+    let row : Map[String, String] = Map([])
+    for j in 0..<headers.length() {
+      let val = if j < fields.length() { fields[j] } else { "" }
+      row[headers[j]] = val
+    }
+    rows.push(row)
+  }
+  rows
+}
+
+///|
+fn parse_double_opt(text : String) -> Double? {
+  if text.length() == 0 {
+    return None
+  }
+  let parsed : Double? = Some(@string.parse_double(text)) catch { _ => None }
+  parsed
+}
+
+///|
+fn format_fixed_2(val : Double) -> String {
+  let neg = val < 0.0
+  let abs_val = if neg { -val } else { val }
+  let scaled = @double.round(abs_val * 100.0).to_int64()
+  let whole = scaled / 100L
+  let frac = (scaled % 100L).to_int()
+  let frac_str = if frac < 10 { "0\{frac}" } else { "\{frac}" }
+  let sign = if neg { "-" } else { "" }
+  "\{sign}\{whole}.\{frac_str}"
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let script_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine/scripts"))
+    .to_string()
+  let baseline_tsv = env_or_default(
+    "MGSTUDIO_STRESS_BASELINE_TSV",
+    @path.Path(script_dir)
+    .join(@path.Path("stress_perf_baseline.tsv"))
+    .to_string(),
+  )
+  let out_dir = env_or_default(
+    "MGSTUDIO_STRESS_GATE_OUT_DIR",
+    "/tmp/mgstudio_stress_gate_\{@env.now()}",
+  )
+  let result_tsv = @path.Path(out_dir)
+    .join(@path.Path("results.tsv"))
+    .to_string()
+  let report_md = @path.Path(out_dir).join(@path.Path("report.md")).to_string()
+  if !@fs.exists(baseline_tsv) ||
+    @fs.kind(baseline_tsv) != @fs.FileKind::Regular {
+    @stdio.stderr.text.write(
+      "[stress-gate] baseline file not found: \{baseline_tsv}\n",
+    )
+    @env.exit(2)
+  }
+  @fs.mkdir(out_dir, recursive=true, allow_existing=true)
+  let baseline_rows = parse_tsv_rows(@fs.read_text(baseline_tsv))
+  if !@fs.exists(result_tsv) {
+    let case_names : Array[String] = []
+    for row in baseline_rows {
+      match row.get("case") {
+        Some(name) if name.length() > 0 => case_names.push(name)
+        _ => ()
+      }
+    }
+    let collect_script = @path.Path(script_dir)
+      .join(@path.Path("stress_profile_collect.sh"))
+      .to_string()
+    let extra_env : Map[String, String] = {
+      "MGSTUDIO_STRESS_CASES": case_names.join(","),
+      "MGSTUDIO_STRESS_FAIL_ON_MISSING_DIAGNOSTIC": "1",
+    }
+    let res = @process.run(
+      collect_script,
+      [out_dir],
+      extra_env~,
+      stdin=@process.ProcessInput::Inherit,
+      stdout=@process.ProcessOutput::Inherit,
+      stderr=@process.ProcessOutput::Inherit,
+      accepted_exit_code=_ => true,
+    )
+    if res.exit_code != 0 {
+      @env.exit(res.exit_code)
+    }
+  }
+  let result_rows = parse_tsv_rows(@fs.read_text(result_tsv))
+  let results_by_case : Map[String, Map[String, String]] = Map([])
+  for row in result_rows {
+    match row.get("case") {
+      Some(name) => results_by_case[name] = row
+      None => ()
+    }
+  }
+  let failed : Array[(String, String)] = []
+  let lines : Array[String] = [
+    "# Stress Performance Gate Report",
+    "",
+    "- baseline: `\{baseline_tsv}`",
+    "- results: `\{result_tsv}`",
+    "",
+    "| case | status | fps_avg | min_fps_avg | frame_time_avg_ms | max_frame_time_avg_ms |",
+    "| --- | --- | ---: | ---: | ---: | ---: |",
+  ]
+  for base in baseline_rows {
+    let case_name = base.get("case").unwrap_or("")
+    let min_fps_raw = base.get("min_fps_avg").unwrap_or("")
+    let max_ft_raw = base.get("max_frame_time_avg_ms").unwrap_or("")
+    match results_by_case.get(case_name) {
+      None => {
+        failed.push((case_name, "missing-result"))
+        lines.push(
+          "| \{case_name} | missing-result | - | \{min_fps_raw} | - | \{max_ft_raw} |",
+        )
+      }
+      Some(row) => {
+        let status = row.get("status").unwrap_or("")
+        let fps_text = row.get("fps_avg").unwrap_or("")
+        let ft_text = row.get("frame_time_avg_ms").unwrap_or("")
+        let min_fps = @string.parse_double(min_fps_raw)
+        let max_ft = @string.parse_double(max_ft_raw)
+        let mut ok = status == "ok"
+        match parse_double_opt(fps_text) {
+          Some(fps_val) => if fps_val < min_fps { ok = false }
+          None => ok = false
+        }
+        match parse_double_opt(ft_text) {
+          Some(ft_val) => if ft_val > max_ft { ok = false }
+          None => ok = false
+        }
+        let verdict = if ok { "pass" } else { "fail" }
+        if !ok {
+          failed.push(
+            (case_name, "status=\{status},fps=\{fps_text},ft=\{ft_text}"),
+          )
+        }
+        let fps_display = if fps_text.length() > 0 { fps_text } else { "-" }
+        let ft_display = if ft_text.length() > 0 { ft_text } else { "-" }
+        lines.push(
+          "| \{case_name} | \{verdict} | \{fps_display} | \{format_fixed_2(min_fps)} | \{ft_display} | \{format_fixed_2(max_ft)} |",
+        )
+      }
+    }
+  }
+  let report_content = lines.join("\n") + "\n"
+  @fs.write_text(
+    report_md,
+    report_content,
+    create_mode=@fs.CreateMode::CreateOrTruncate,
+  )
+  println(report_md)
+  if failed.length() > 0 {
+    println("FAILED_CASES")
+    for item in failed {
+      println("\{item.0}\t\{item.1}")
+    }
+    @env.exit(1)
+  }
+  @stdio.stdout.text.write(report_content)
+  println("[stress-gate] pass")
+}

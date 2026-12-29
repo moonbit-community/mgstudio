@@ -1,0 +1,154 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+async fn collect_wgsl_files(dir : String, out : Array[String]) -> Unit {
+  if !@fs.exists(dir) || @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      collect_wgsl_files(full, out)
+    } else if kind == @fs.FileKind::Regular && name.has_suffix(".wgsl") {
+      out.push(full)
+    }
+  }
+}
+
+///|
+async fn copy_file(src : String, dst : String) -> Unit {
+  let parent = @path.Path(dst).dirname().to_string()
+  @fs.mkdir(parent, recursive=true, allow_existing=true)
+  let bytes = @fs.read_binary(src)
+  @fs.write_binary(dst, bytes, create_mode=@fs.CreateMode::CreateOrTruncate)
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let engine_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let bevy_dir = @path.Path(repo_root).join(@path.Path("bevy")).to_string()
+  let crates_dir = @path.Path(bevy_dir).join(@path.Path("crates")).to_string()
+  let dest_dir = @path.Path(engine_dir)
+    .join(@path.Path("assets/shaders"))
+    .to_string()
+  if !@fs.exists(crates_dir) || @fs.kind(crates_dir) != @fs.FileKind::Directory {
+    @stdio.stderr.text.write(
+      "[sync-bevy-shaders] missing bevy crates directory: \{crates_dir}\n",
+    )
+    @env.exit(2)
+  }
+  @fs.mkdir(dest_dir, recursive=true, allow_existing=true)
+  let crate_entries = @fs.readdir(crates_dir, include_hidden=false, sort=true)
+  let crate_wgsl_map : Array[(String, String, Array[String])] = []
+  for crate in crate_entries {
+    let crate_dir = @path.Path(crates_dir).join(@path.Path(crate)).to_string()
+    if @fs.kind(crate_dir) != @fs.FileKind::Directory {
+      continue
+    }
+    let src_dir = @path.Path(crate_dir).join(@path.Path("src")).to_string()
+    let wgsl_files : Array[String] = []
+    collect_wgsl_files(src_dir, wgsl_files)
+    if wgsl_files.length() > 0 {
+      let target_crate_dir = @path.Path(dest_dir)
+        .join(@path.Path(crate))
+        .to_string()
+      @fs.remove(target_crate_dir, recursive=true, allow_missing=true)
+      crate_wgsl_map.push((crate, src_dir, wgsl_files))
+    }
+  }
+  @fs.remove(
+    @path.Path(dest_dir).join(@path.Path("bevy_feathers")).to_string(),
+    recursive=true,
+    allow_missing=true,
+  )
+  let mut copied_count = 0
+  for item in crate_wgsl_map {
+    let (crate, src_dir, wgsl_files) = item
+    let prefix = src_dir + "/"
+    for src in wgsl_files {
+      if src.has_prefix(prefix) {
+        let rel = src[prefix.length():].to_owned()
+        let target = @path.Path(dest_dir)
+          .join(@path.Path(crate))
+          .join(@path.Path(rel))
+          .to_string()
+        copy_file(src, target)
+        copied_count += 1
+      }
+    }
+  }
+  let feathers_dir = @path.Path(crates_dir)
+    .join(@path.Path("bevy_feathers"))
+    .to_string()
+  let feathers_shaders_dir = @path.Path(feathers_dir)
+    .join(@path.Path("assets/shaders"))
+    .to_string()
+  if @fs.exists(feathers_shaders_dir) &&
+    @fs.kind(feathers_shaders_dir) == @fs.FileKind::Directory {
+    let feathers_wgsl : Array[String] = []
+    collect_wgsl_files(feathers_shaders_dir, feathers_wgsl)
+    let prefix = feathers_dir + "/"
+    for src in feathers_wgsl {
+      if src.has_prefix(prefix) {
+        let rel = src[prefix.length():].to_owned()
+        let target = @path.Path(dest_dir)
+          .join(@path.Path("bevy_feathers"))
+          .join(@path.Path(rel))
+          .to_string()
+        copy_file(src, target)
+        copied_count += 1
+      }
+    }
+  }
+  println(
+    "[sync-bevy-shaders] synchronized \{copied_count} files into \{dest_dir}",
+  )
+}

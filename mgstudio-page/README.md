@@ -7,7 +7,7 @@ It no longer embeds a web runtime or loads WASM binaries.
 ## Build
 
 ```bash
-./build.sh
+moon run build.mbtx
 ```
 
 The output is written to `dist/`.

@@ -1,0 +1,178 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn lex_compare(a : String, b : String) -> Int32 {
+  let na = a.length()
+  let nb = b.length()
+  let n = if na < nb { na } else { nb }
+  for i in 0..<n {
+    let ca = a.code_unit_at(i)
+    let cb = b.code_unit_at(i)
+    if ca != cb {
+      return ca.to_int() - cb.to_int()
+    }
+  }
+  na - nb
+}
+
+///|
+fn title_case(input : String) -> String {
+  let words : Array[String] = []
+  let current = StringBuilder()
+  for ch in input {
+    if ch == '_' || ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' {
+      let w = current.to_string()
+      if w.length() > 0 {
+        words.push(w)
+        current.reset()
+      }
+    } else {
+      current.write_char(ch)
+    }
+  }
+  let last = current.to_string()
+  if last.length() > 0 {
+    words.push(last)
+  }
+  let out : Array[String] = []
+  for w in words {
+    let chars = w.to_array()
+    if chars.length() == 0 {
+      continue
+    }
+    let first = chars[0].to_string().to_upper()
+    let rest = if chars.length() > 1 { w[1:].to_owned() } else { "" }
+    out.push(first + rest)
+  }
+  out.join(" ")
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let page_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-page"))
+    .to_string()
+  let engine_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let examples_dir = @path.Path(engine_dir)
+    .join(@path.Path("examples"))
+    .to_string()
+  let dist_dir = @path.Path(page_dir).join(@path.Path("dist")).to_string()
+  let index_src = @path.Path(page_dir)
+    .join(@path.Path("index.html"))
+    .to_string()
+  let example_pairs : Array[(String, String)] = []
+  let groups = @fs.readdir(examples_dir, include_hidden=true)
+  groups.sort_by(lex_compare)
+  for group in groups {
+    let group_path = @path.Path(examples_dir)
+      .join(@path.Path(group))
+      .to_string()
+    if @fs.kind(group_path) != @fs.FileKind::Directory {
+      continue
+    }
+    let names = @fs.readdir(group_path, include_hidden=true)
+    names.sort_by(lex_compare)
+    for name in names {
+      let item_path = @path.Path(group_path).join(@path.Path(name)).to_string()
+      if @fs.kind(item_path) != @fs.FileKind::Directory {
+        continue
+      }
+      example_pairs.push((group, name))
+    }
+  }
+  example_pairs.sort_by(fn(a, b) {
+    lex_compare("\{a.0}/\{a.1}", "\{b.0}/\{b.1}")
+  })
+  let cards_lines : Array[String] = []
+  for pair in example_pairs {
+    let (group, name) = pair
+    let pkg_rel = "examples/\{group}/\{name}"
+    let title = title_case(name)
+    let group_label = title_case(group)
+    cards_lines.push("        <article class=\"example-card\">")
+    cards_lines.push("          <h3>\{title}</h3>")
+    cards_lines.push(
+      "          <p class=\"example-meta\">group: \{group_label}</p>",
+    )
+    cards_lines.push(
+      "          <code>moon -C mgstudio-engine run --target native \{pkg_rel}</code>",
+    )
+    cards_lines.push("        </article>")
+  }
+  let template = @fs.read_text(index_src)
+  let out_lines : Array[String] = []
+  let raw_lines : Array[String] = []
+  for view in template.split("\n") {
+    raw_lines.push(view.to_owned())
+  }
+  let has_trailing_newline = template.has_suffix("\n")
+  let limit = if has_trailing_newline && raw_lines.length() > 0 {
+    raw_lines.length() - 1
+  } else {
+    raw_lines.length()
+  }
+  for i in 0..<limit {
+    let line = raw_lines[i]
+    if line.contains("__EXAMPLE_CARDS__") {
+      for card_line in cards_lines {
+        out_lines.push(card_line)
+      }
+    } else {
+      out_lines.push(line)
+    }
+  }
+  let rendered = out_lines.join("\n") + "\n"
+  @fs.remove(dist_dir, recursive=true, allow_missing=true)
+  @fs.mkdir(dist_dir, recursive=true, allow_existing=true)
+  @fs.write_text(
+    @path.Path(dist_dir).join(@path.Path("index.html")).to_string(),
+    rendered,
+    create_mode=@fs.CreateMode::CreateOrTruncate,
+  )
+  println("Built docs-only page: \{dist_dir}")
+}

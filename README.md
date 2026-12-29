@@ -15,7 +15,7 @@ A Bevy-aligned game engine in MoonBit, now running in a native-only architecture
 2. Run an example from the repository root:
 
 ```bash
-./scripts/run_example.sh examples/3d/3d_scene
+moon run scripts/run_example.mbtx -- examples/3d/3d_scene
 ```
 
 The runner uses the root Moon workspace and sets `MGSTUDIO_ASSET_ROOT` to the
@@ -36,14 +36,14 @@ Representative examples:
 - `MGSTUDIO_ASSET_ROOT="$PWD/mgstudio-engine" moon test mgstudio-engine/<package> --target native`
 - `moon build mgstudio-engine/<package> --target native`
 - `./scripts/smoke_bevy_examples.sh`
-- `./mgstudio-engine/scripts/parity_hard_gates.sh`
+- `moon run mgstudio-engine/scripts/parity_hard_gates.mbtx`
 
 ### Parity gates
 
-- Static parity gates are run through `./mgstudio-engine/scripts/parity_hard_gates.sh` and cover:
+- Static parity gates are run through `moon run mgstudio-engine/scripts/parity_hard_gates.mbtx` and cover:
   - forbidden legacy `shaders/mgstudio` / `shaders/mgstudio_runtime` references
   - forbidden example asset provenance outside the engine runtime tree
-- Visual runtime parity is checked separately through `./mgstudio-engine/scripts/gate_visual_runtime.sh`.
+- Visual runtime parity is checked separately through `moon run mgstudio-engine/scripts/gate_visual_runtime.mbtx`.
 - In CI, the static subset runs with `MGSTUDIO_PARITY_SKIP_VISUAL=1`, while the visual gate runs as its own macOS job and uploads screenshot/log artifacts.
 
 See [docs/PARITY_GATES.md](docs/PARITY_GATES.md) for the current gate contract.

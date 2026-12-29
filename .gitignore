@@ -1,5 +1,8 @@
 /bevy
 /_build/
+/scripts/_build/
+/mgstudio-engine/scripts/_build/
+/mgstudio-page/_build/
 /.mooncakes/
 .mgstudio/
 .DS_Store

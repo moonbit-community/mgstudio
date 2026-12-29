@@ -1,0 +1,333 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn is_ident_char(ch : Char) -> Bool {
+  (ch >= 'a' && ch <= 'z') ||
+  (ch >= 'A' && ch <= 'Z') ||
+  (ch >= '0' && ch <= '9') ||
+  ch == '_'
+}
+
+///|
+fn is_hws(ch : Char) -> Bool {
+  ch == ' ' || ch == '\t'
+}
+
+///|
+fn matches_struct_field(line : String) -> Bool {
+  let chars = line.to_array()
+  let n = chars.length()
+  let mut i = 0
+  while i < n && is_hws(chars[i]) {
+    i += 1
+  }
+  if i == 0 || i >= n {
+    return false
+  }
+  if i + 4 <= n &&
+    chars[i] == 'm' &&
+    chars[i + 1] == 'u' &&
+    chars[i + 2] == 't' &&
+    chars[i + 3] == ' ' {
+    i += 4
+  }
+  let ident_start = i
+  while i < n && is_ident_char(chars[i]) {
+    i += 1
+  }
+  if i == ident_start {
+    return false
+  }
+  while i < n && is_hws(chars[i]) {
+    i += 1
+  }
+  i < n && chars[i] == ':'
+}
+
+///|
+async fn count_gpu_backend_fields(backend_state : String) -> Int32 {
+  if !@fs.exists(backend_state) {
+    return 0
+  }
+  let text = @fs.read_text(backend_state)
+  let mut inside = false
+  let mut count = 0
+  for line_view in text.split("\n") {
+    let line = line_view.trim_end(chars="\r").to_owned()
+    if !inside {
+      if line.has_prefix("pub struct GpuBackend {") {
+        inside = true
+      }
+      continue
+    }
+    if line.has_prefix("}") {
+      break
+    }
+    if matches_struct_field(line) {
+      count += 1
+    }
+  }
+  count
+}
+
+///|
+fn matches_process_global_runtime_state(line : String) -> Bool {
+  if !line.has_prefix("let ") {
+    return false
+  }
+  let chars = line.to_array()
+  let n = chars.length()
+  let mut i = 4
+  while i < n && is_ident_char(chars[i]) {
+    i += 1
+  }
+  if i == 4 {
+    return false
+  }
+  let ident = line[4:i].to_owned()
+  if !ident.has_suffix("runtime_state") || ident.contains("key") {
+    return false
+  }
+  while i < n && is_hws(chars[i]) {
+    i += 1
+  }
+  i < n && chars[i] == ':'
+}
+
+///|
+fn matches_process_global_mutable_ref(line : String) -> Bool {
+  if !line.has_prefix("let ") {
+    return false
+  }
+  let chars = line.to_array()
+  let n = chars.length()
+  let mut i = 4
+  while i < n && is_ident_char(chars[i]) {
+    i += 1
+  }
+  if i == 4 {
+    return false
+  }
+  while i < n && is_hws(chars[i]) {
+    i += 1
+  }
+  if i >= n || chars[i] != ':' {
+    return false
+  }
+  i += 1
+  while i < n && is_hws(chars[i]) {
+    i += 1
+  }
+  line[i:].has_prefix("Ref[")
+}
+
+///|
+fn matches_global_render_resource_access(line : String) -> Bool {
+  line.contains("@renderer.primary_render_device()") ||
+  line.contains("@renderer.primary_render_queue()") ||
+  line.contains("@renderer.primary_render_adapter_info()") ||
+  line.contains("@renderer.primary_render_adapter()") ||
+  line.contains("@renderer.primary_render_instance()")
+}
+
+///|
+fn matches_synthetic_gpu_handle_alias(line : String) -> Bool {
+  line == "pub type HostGpuDevice = Int" ||
+  line == "pub type HostGpuQueue = Int" ||
+  line == "pub type NativeGpuDevice = Int" ||
+  line == "pub type NativeGpuQueue = Int"
+}
+
+///|
+async fn collect_mbt_files(dir : String, out : Array[String]) -> Unit {
+  if !@fs.exists(dir) {
+    return
+  }
+  if @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    if name == "_build" || name == ".mooncakes" || name == ".git" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      collect_mbt_files(full, out)
+    } else if kind == @fs.FileKind::Regular && name.has_suffix(".mbt") {
+      out.push(full)
+    }
+  }
+}
+
+///|
+async fn count_matching_lines(
+  files : Array[String],
+  predicate : (String) -> Bool,
+) -> Int32 {
+  let mut count = 0
+  for file in files {
+    let text = @fs.read_text(file) catch { _ => continue }
+    for line_view in text.split("\n") {
+      let line = line_view.trim_end(chars="\r").to_owned()
+      if predicate(line) {
+        count += 1
+      }
+    }
+  }
+  count
+}
+
+///|
+async fn check_exact(
+  name : String,
+  actual : Int32,
+  expected : Int32,
+  failed : Ref[Bool],
+) -> Unit {
+  if actual != expected {
+    @stdio.stderr.text.write(
+      "[renderer-legacy-surface] \{name}: expected \{expected}, found \{actual}\n",
+    )
+    @stdio.stderr.text.write(
+      "[renderer-legacy-surface] migrated renderer ownership paths must remain absent\n",
+    )
+    failed.val = true
+  } else {
+    println("[renderer-legacy-surface] \{name}=\{actual}")
+  }
+}
+
+///|
+fn main {
+  let root_dir = find_repo_root()
+  let engine_dir = @path.Path(root_dir)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let render_dir = @path.Path(engine_dir).join(@path.Path("render")).to_string()
+  let renderer_dir = @path.Path(render_dir)
+    .join(@path.Path("renderer"))
+    .to_string()
+  let backend_state = @path.Path(renderer_dir)
+    .join(@path.Path("backend_state.mbt"))
+    .to_string()
+  let feature_dirs = [
+    render_dir,
+    @path.Path(engine_dir).join(@path.Path("pbr")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("sprite_render")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("ui_render")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("gizmos_render")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("core_pipeline")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("post_process")).to_string(),
+    @path.Path(engine_dir).join(@path.Path("anti_alias")).to_string(),
+  ]
+  let render_files : Array[String] = []
+  collect_mbt_files(render_dir, render_files)
+  let renderer_files : Array[String] = []
+  collect_mbt_files(renderer_dir, renderer_files)
+  let feature_files : Array[String] = []
+  for dir in feature_dirs {
+    collect_mbt_files(dir, feature_files)
+  }
+  let gpu_backend_fields = count_gpu_backend_fields(backend_state)
+  let gpu_backend_references = count_matching_lines(render_files, fn(line) {
+    line.contains("GpuBackend") || line.contains("gpu_backend")
+  })
+  let ensure_backend_calls = count_matching_lines(renderer_files, fn(line) {
+    line.contains("ensure_backend()")
+  })
+  let host_gpu_public_functions = count_matching_lines(render_files, fn(line) {
+    line.has_prefix("pub fn host_gpu_")
+  })
+  let global_runtime_state_references = count_matching_lines(renderer_files, fn(
+    line,
+  ) {
+    line.contains("render_context_runtime_state")
+  })
+  let process_global_runtime_state_bindings = count_matching_lines(
+    feature_files, matches_process_global_runtime_state,
+  )
+  let process_global_mutable_ref_bindings = count_matching_lines(
+    feature_files, matches_process_global_mutable_ref,
+  )
+  let global_render_resource_access_calls = count_matching_lines(
+    render_files, matches_global_render_resource_access,
+  )
+  let synthetic_gpu_handle_aliases = count_matching_lines(
+    render_files, matches_synthetic_gpu_handle_alias,
+  )
+  let failed = Ref(false)
+  check_exact("GpuBackend fields", gpu_backend_fields, 0, failed)
+  check_exact("GpuBackend references", gpu_backend_references, 0, failed)
+  check_exact("ensure_backend() calls", ensure_backend_calls, 0, failed)
+  check_exact(
+    "public host_gpu_* functions", host_gpu_public_functions, 0, failed,
+  )
+  check_exact(
+    "global runtime-state references", global_runtime_state_references, 0, failed,
+  )
+  check_exact(
+    "process-global runtime-state bindings", process_global_runtime_state_bindings,
+    0, failed,
+  )
+  check_exact(
+    "process-global mutable Ref bindings", process_global_mutable_ref_bindings, 0,
+    failed,
+  )
+  check_exact(
+    "global render-resource accessor calls", global_render_resource_access_calls,
+    0, failed,
+  )
+  check_exact(
+    "synthetic GPU handle aliases", synthetic_gpu_handle_aliases, 0, failed,
+  )
+  if failed.val {
+    @stdio.stderr.text.write("renderer legacy surface gate failed\n")
+    @env.exit(1)
+  }
+  println("renderer legacy surface remains absent")
+}

@@ -1,0 +1,202 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn is_known_binary_extension(name : String) -> Bool {
+  let lower = name.to_lower()
+  lower.has_suffix(".png") ||
+  lower.has_suffix(".jpg") ||
+  lower.has_suffix(".jpeg") ||
+  lower.has_suffix(".webp") ||
+  lower.has_suffix(".gif") ||
+  lower.has_suffix(".ktx2") ||
+  lower.has_suffix(".hdr") ||
+  lower.has_suffix(".exr") ||
+  lower.has_suffix(".glb") ||
+  lower.has_suffix(".bin") ||
+  lower.has_suffix(".ttf") ||
+  lower.has_suffix(".otf") ||
+  lower.has_suffix(".ogg") ||
+  lower.has_suffix(".wav") ||
+  lower.has_suffix(".mp3") ||
+  lower.has_suffix(".flac") ||
+  lower.has_suffix(".wasm") ||
+  lower.has_suffix(".exe")
+}
+
+///|
+fn has_legacy_runtime_import(line : String) -> Bool {
+  let targets = [
+    "\"Milky2018/mgstudio/runtime_native/a11y\"", "\"Milky2018/mgstudio/runtime_native/app\"",
+    "\"Milky2018/mgstudio/runtime_native/asset\"", "\"Milky2018/mgstudio/runtime_native/gpu\"",
+    "\"Milky2018/mgstudio/runtime_native/input\"", "\"Milky2018/mgstudio/runtime_native/time\"",
+    "\"Milky2018/mgstudio/runtime_native/window\"",
+  ]
+  for t in targets {
+    if line.contains(t) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+async fn scan_legacy_imports(
+  dir : String,
+  skip_runtime_native_dir : String,
+  hits : Array[String],
+) -> Unit {
+  if !@fs.exists(dir) || @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    if name == "_build" ||
+      name == ".mooncakes" ||
+      name == ".git" ||
+      name == "--registry" ||
+      name == "assets" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    if full == skip_runtime_native_dir {
+      continue
+    }
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      scan_legacy_imports(full, skip_runtime_native_dir, hits)
+    } else if kind == @fs.FileKind::Regular {
+      if name == "pkg.generated.mbti" || is_known_binary_extension(name) {
+        continue
+      }
+      let text = @fs.read_text(full) catch { _ => continue }
+      let mut line_no = 0
+      for line_view in text.split("\n") {
+        line_no += 1
+        let line = line_view.trim_end(chars="\r").to_owned()
+        if has_legacy_runtime_import(line) {
+          hits.push("\{full}:\{line_no}:\{line}")
+        }
+      }
+    }
+  }
+}
+
+///|
+fn main {
+  let root = find_repo_root()
+  let engine_root = @path.Path(root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let runtime_native_dir = @path.Path(engine_root)
+    .join(@path.Path("runtime_native"))
+    .to_string()
+  let canonical_modules = [
+    "a11y", "app", "asset", "gpu", "input", "time", "window",
+  ]
+  let removed_wrappers = ["a11y", "app", "asset", "input", "time", "window"]
+  let mut status = 0
+  for name in canonical_modules {
+    let canonical = @path.Path(runtime_native_dir)
+      .join(@path.Path("native_\{name}"))
+      .to_string()
+    if !@fs.exists(canonical) || @fs.kind(canonical) != @fs.FileKind::Directory {
+      @stdio.stderr.text.write(
+        "[missing] canonical package not found: \{canonical}\n",
+      )
+      status = 1
+      continue
+    }
+    let canonical_pkg = @path.Path(canonical)
+      .join(@path.Path("moon.pkg"))
+      .to_string()
+    if !@fs.exists(canonical_pkg) ||
+      @fs.kind(canonical_pkg) != @fs.FileKind::Regular {
+      @stdio.stderr.text.write(
+        "[missing] canonical moon.pkg not found: \{canonical_pkg}\n",
+      )
+      status = 1
+      continue
+    }
+    let text = @fs.read_text(canonical_pkg)
+    if !text.contains("Canonical native runtime implementation package.") {
+      @stdio.stderr.text.write(
+        "[marker] missing canonical marker in \{canonical_pkg}\n",
+      )
+      status = 1
+    }
+  }
+  for name in removed_wrappers {
+    let wrapper = @path.Path(runtime_native_dir)
+      .join(@path.Path(name))
+      .to_string()
+    if @fs.exists(wrapper) && @fs.kind(wrapper) == @fs.FileKind::Directory {
+      @stdio.stderr.text.write(
+        "[legacy] deprecated wrapper package should not exist anymore: \{wrapper}\n",
+      )
+      status = 1
+    }
+  }
+  let legacy_imports : Array[String] = []
+  scan_legacy_imports(engine_root, runtime_native_dir, legacy_imports)
+  if legacy_imports.length() > 0 {
+    @stdio.stderr.text.write(
+      "[imports] deprecated runtime_native/* package paths are still imported outside runtime_native:\n",
+    )
+    for hit in legacy_imports {
+      @stdio.stderr.text.write("\{hit}\n")
+    }
+    status = 1
+  }
+  if status != 0 {
+    @stdio.stderr.text.write(
+      "runtime_native single-source routing check failed\n",
+    )
+    @env.exit(status)
+  }
+  println(
+    "runtime_native single-source routing is valid (native_* canonical only)",
+  )
+}
