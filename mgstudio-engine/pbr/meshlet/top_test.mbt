@@ -49,12 +49,14 @@ test "pbr meshlet: runtime status helper follows availability" {
 }
 
 ///|
-test "panic pbr meshlet: plugin rejects oversized cluster buffer slots" {
+#panic
+test "pbr meshlet: plugin rejects oversized cluster buffer slots" {
   ignore(MeshletPlugin::new(MESHLET_MAX_CLUSTER_BUFFER_SLOTS + 100))
 }
 
 ///|
-test "panic pbr meshlet: plugin rejects non-positive cluster buffer slots" {
+#panic
+test "pbr meshlet: plugin rejects non-positive cluster buffer slots" {
   ignore(MeshletPlugin::new(0))
 }
 
@@ -248,7 +250,8 @@ test "pbr meshlet: configure views mirrors Bevy prepass bin insertion" {
 }
 
 ///|
-test "panic pbr meshlet: configure views rejects msaa-enabled views" {
+#panic
+test "pbr meshlet: configure views rejects msaa-enabled views" {
   let world = @ecs.World::new()
   defer world.close()
   let view_entity = world.spawn()

@@ -226,7 +226,8 @@ test "ecs query: view rejects structural removal" {
 }
 
 ///|
-test "panic ecs query: escaped iterator rejects an invalidated World lease" {
+#panic
+test "ecs query: escaped iterator rejects an invalidated World lease" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -243,7 +244,8 @@ test "panic ecs query: escaped iterator rejects an invalidated World lease" {
 }
 
 ///|
-test "panic ecs query: active view rejects World close" {
+#panic
+test "ecs query: active view rejects World close" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -253,7 +255,8 @@ test "panic ecs query: active view rejects World close" {
 }
 
 ///|
-test "panic ecs query: escaped iterator rejects structural invalidation" {
+#panic
+test "ecs query: escaped iterator rejects structural invalidation" {
   let world = World::new()
   defer world.close()
   let first = world.spawn()

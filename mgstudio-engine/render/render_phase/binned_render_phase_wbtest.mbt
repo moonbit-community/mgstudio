@@ -237,7 +237,8 @@ test "render_phase: multidraw batch sets keep stable bins and packed instances" 
 }
 
 ///|
-test "panic render_phase: multidraw removal rejects a missing bin key" {
+#panic
+test "render_phase: multidraw removal rejects a missing bin key" {
   let batch_set : RenderMultidrawableBatchSet[TestMultidrawBinKey] = RenderMultidrawableBatchSet::new()
   batch_set.remove(
     @render_sync_world.MainEntity::new(@core.Entity::new(25, 1)),
@@ -246,7 +247,8 @@ test "panic render_phase: multidraw removal rejects a missing bin key" {
 }
 
 ///|
-test "panic render_phase: multidraw removal rejects a missing entity" {
+#panic
+test "render_phase: multidraw removal rejects a missing entity" {
   let batch_set : RenderMultidrawableBatchSet[TestMultidrawBinKey] = RenderMultidrawableBatchSet::new()
   let bin_key = TestMultidrawBinKey(405)
   batch_set.insert(

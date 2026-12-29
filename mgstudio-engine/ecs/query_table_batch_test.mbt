@@ -314,7 +314,8 @@ test "ecs table batch: bound change writer marks only selected rows" {
 }
 
 ///|
-test "panic ecs table batch: escaped change writer is invalid" {
+#panic
+test "ecs table batch: escaped change writer is invalid" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -457,7 +458,8 @@ test "ecs table batch: update_inplace bypass preserves change ticks" {
 }
 
 ///|
-test "panic ecs table batch: escaped update view cannot write after callback" {
+#panic
+test "ecs table batch: escaped update view cannot write after callback" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -473,7 +475,8 @@ test "panic ecs table batch: escaped update view cannot write after callback" {
 }
 
 ///|
-test "panic ecs table batch: escaped update view cannot write a reused row" {
+#panic
+test "ecs table batch: escaped update view cannot write a reused row" {
   let world = World::new()
   defer world.close()
   let original = world.spawn()
@@ -497,7 +500,8 @@ test "panic ecs table batch: escaped update view cannot write a reused row" {
 }
 
 ///|
-test "panic ecs table batch: escaped update view cannot read after callback" {
+#panic
+test "ecs table batch: escaped update view cannot read after callback" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -513,7 +517,8 @@ test "panic ecs table batch: escaped update view cannot read after callback" {
 }
 
 ///|
-test "panic ecs table batch: escaped bypass update view is invalid" {
+#panic
+test "ecs table batch: escaped bypass update view is invalid" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -531,7 +536,8 @@ test "panic ecs table batch: escaped bypass update view is invalid" {
 }
 
 ///|
-test "panic ecs table batch: mutable values reject rows beyond live column" {
+#panic
+test "ecs table batch: mutable values reject rows beyond live column" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -590,7 +596,8 @@ test "ecs table batch: bypass preserves same-reference ownership" {
 }
 
 ///|
-test "panic ecs table batch: update_inplace rejects custom finalizers" {
+#panic
+test "ecs table batch: update_inplace rejects custom finalizers" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -604,7 +611,8 @@ test "panic ecs table batch: update_inplace rejects custom finalizers" {
 }
 
 ///|
-test "panic ecs table batch: update_inplace rejects filtered row batches" {
+#panic
+test "ecs table batch: update_inplace rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -623,7 +631,8 @@ test "panic ecs table batch: update_inplace rejects filtered row batches" {
 }
 
 ///|
-test "panic ecs table batch: read view rejects filtered row batches" {
+#panic
+test "ecs table batch: read view rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -644,7 +653,8 @@ test "panic ecs table batch: read view rejects filtered row batches" {
 }
 
 ///|
-test "panic ecs table batch: entity view rejects filtered row batches" {
+#panic
+test "ecs table batch: entity view rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -662,7 +672,8 @@ test "panic ecs table batch: entity view rejects filtered row batches" {
 }
 
 ///|
-test "panic ecs table batch: update_inplace bypass rejects custom finalizers" {
+#panic
+test "ecs table batch: update_inplace bypass rejects custom finalizers" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -676,7 +687,8 @@ test "panic ecs table batch: update_inplace bypass rejects custom finalizers" {
 }
 
 ///|
-test "panic ecs table batch: update_inplace bypass rejects filtered row batches" {
+#panic
+test "ecs table batch: update_inplace bypass rejects filtered row batches" {
   let world = World::new()
   defer world.close()
   let entity = world.spawn()
@@ -695,7 +707,8 @@ test "panic ecs table batch: update_inplace bypass rejects filtered row batches"
 }
 
 ///|
-test "panic ecs table batch: filtered write rejects an unmatched physical row" {
+#panic
+test "ecs table batch: filtered write rejects an unmatched physical row" {
   let world = World::new()
   defer world.close()
   let changed_entity = world.spawn()
@@ -768,7 +781,8 @@ test "ecs table batch: filtered write permits the matching physical row" {
 }
 
 ///|
-test "panic ecs table batch: filtered change writer rejects an unmatched row" {
+#panic
+test "ecs table batch: filtered change writer rejects an unmatched row" {
   let world = World::new()
   defer world.close()
   let changed_entity = world.spawn()
