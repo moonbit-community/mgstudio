@@ -1,0 +1,282 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let bevy_baseline_commit : String = "1413bc4e3632233b8fa610a6cf14b90258556c51"
+
+///|
+let manifest_rel_path : String = "scripts/bevy_asset_mirror.sha256"
+
+///|
+struct ManifestEntry {
+  expected_hash : String
+  source : String
+  destination : String
+}
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn bytes_to_hex(bytes : Bytes) -> String {
+  let hex = "0123456789abcdef".to_array()
+  let sb = StringBuilder()
+  for b in bytes {
+    let v = b.to_int()
+    sb.write_char(hex[(v >> 4) & 0x0f])
+    sb.write_char(hex[v & 0x0f])
+  }
+  sb.to_string()
+}
+
+///|
+async fn file_sha256(file_path : String) -> String {
+  let data = @fs.read_binary(file_path)
+  bytes_to_hex(@sha256.sum256(data))
+}
+
+///|
+async fn is_regular_file(file_path : String) -> Bool {
+  @fs.exists(file_path) && @fs.kind(file_path) == @fs.FileKind::Regular
+}
+
+///|
+async fn read_manifest(root : String) -> Array[ManifestEntry] {
+  let manifest_path = @path.Path(root)
+    .join(@path.Path(manifest_rel_path))
+    .to_string()
+  if !is_regular_file(manifest_path) {
+    @stdio.stderr.text.write("missing Bevy asset manifest: \{manifest_path}\n")
+    @env.exit(2)
+  }
+  let text = @fs.read_text(manifest_path)
+  let entries : Array[ManifestEntry] = []
+  let mut line_no = 0
+  for line_view in text.split("\n") {
+    line_no += 1
+    let line = line_view.trim_end(chars="\r").to_owned()
+    if line.length() == 0 || line.has_prefix("#") {
+      continue
+    }
+    let fields : Array[String] = []
+    for f in line.split("\t") {
+      fields.push(f.to_owned())
+    }
+    if fields.length() != 3 {
+      @stdio.stderr.text.write("invalid manifest row \{line_no}\n")
+      @env.exit(2)
+    }
+    entries.push({
+      expected_hash: fields[0],
+      source: fields[1],
+      destination: fields[2],
+    })
+  }
+  entries
+}
+
+///|
+async fn require_pinned_bevy(root : String) -> Unit {
+  let bevy_root = @path.Path(root).join(@path.Path("bevy")).to_string()
+  let bevy_git = @path.Path(bevy_root).join(@path.Path(".git")).to_string()
+  if !@fs.exists(bevy_root) ||
+    @fs.kind(bevy_root) != @fs.FileKind::Directory ||
+    !@fs.exists(bevy_git) {
+    @stdio.stderr.text.write("missing Bevy checkout: \{bevy_root}\n")
+    @env.exit(2)
+  }
+  let res = @process.run(
+    "git",
+    ["-C", bevy_root, "rev-parse", "HEAD"],
+    stdout=@process.ProcessOutput::Collect,
+    stderr=@process.ProcessOutput::Collect,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    let err = res.stderr_text() catch { _ => "" }
+    if err.length() > 0 {
+      @stdio.stderr.text.write(err)
+    } else {
+      @stdio.stderr.text.write(
+        "git rev-parse HEAD failed with exit code \{res.exit_code}\n",
+      )
+    }
+    @env.exit(2)
+  }
+  let actual = (res.stdout_text() catch { _ => "" }).trim().to_owned()
+  if actual != bevy_baseline_commit {
+    @stdio.stderr.text.write(
+      "expected Bevy baseline \{bevy_baseline_commit}, got \{actual}\n",
+    )
+    @env.exit(2)
+  }
+}
+
+///|
+async fn check_entries(
+  root : String,
+  entries : Array[ManifestEntry],
+  check_sources : Bool,
+) -> Int32 {
+  let failures : Array[String] = []
+  for entry in entries {
+    if check_sources {
+      let source = @path.Path(root).join(@path.Path(entry.source)).to_string()
+      if !is_regular_file(source) {
+        failures.push("missing source: \{entry.source}")
+      } else if file_sha256(source) != entry.expected_hash {
+        failures.push("unexpected source bytes: \{entry.source}")
+      }
+    }
+    let destination = @path.Path(root)
+      .join(@path.Path(entry.destination))
+      .to_string()
+    if !is_regular_file(destination) {
+      failures.push("missing mirror: \{entry.destination}")
+    } else if file_sha256(destination) != entry.expected_hash {
+      failures.push("out-of-date mirror: \{entry.destination}")
+    }
+  }
+  if failures.length() > 0 {
+    @stdio.stderr.text.write("Bevy non-WGSL resource mirror is out of date:\n")
+    for failure in failures {
+      @stdio.stderr.text.write("  \{failure}\n")
+    }
+    return 1
+  }
+  println("checked \{entries.length()} pinned Bevy non-WGSL resource mirrors")
+  0
+}
+
+///|
+async fn synchronize(root : String, entries : Array[ManifestEntry]) -> Int32 {
+  let mut updated = 0
+  for entry in entries {
+    let source = @path.Path(root).join(@path.Path(entry.source)).to_string()
+    if !is_regular_file(source) || file_sha256(source) != entry.expected_hash {
+      @stdio.stderr.text.write("invalid pinned source: \{entry.source}\n")
+      return 1
+    }
+    let destination = @path.Path(root)
+      .join(@path.Path(entry.destination))
+      .to_string()
+    if is_regular_file(destination) &&
+      file_sha256(destination) == entry.expected_hash {
+      continue
+    }
+    let parent = @path.Path(destination).dirname().to_string()
+    @fs.mkdir(parent, recursive=true, allow_existing=true)
+    let data = @fs.read_binary(source)
+    @fs.write_binary(
+      destination,
+      data,
+      create_mode=@fs.CreateMode::CreateOrTruncate,
+    )
+    updated += 1
+  }
+  println(
+    "synchronized \{entries.length()} pinned Bevy non-WGSL resource mirrors (\{updated} updated)",
+  )
+  0
+}
+
+///|
+fn print_help() -> Unit {
+  println(
+    "usage: moon run scripts/sync_bevy_assets.mbtx -- [--check | --check-manifest]",
+  )
+  println("")
+  println("Synchronize non-WGSL resources from the pinned Bevy baseline.")
+  println("")
+  println("options:")
+  println("  -h, --help        show this help message and exit")
+  println(
+    "  --check           verify sources and mirrors against the pinned Bevy checkout",
+  )
+  println(
+    "  --check-manifest  verify mirrors without requiring a Bevy checkout",
+  )
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let mut check_mode = false
+  let mut check_manifest_mode = false
+  for i in 1..<args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_help()
+      return
+    } else if arg == "--check" {
+      check_mode = true
+    } else if arg == "--check-manifest" {
+      check_manifest_mode = true
+    } else {
+      @stdio.stderr.text.write("unrecognized argument: \{arg}\n")
+      @env.exit(2)
+    }
+  }
+  if check_mode && check_manifest_mode {
+    @stdio.stderr.text.write(
+      "argument --check-manifest: not allowed with argument --check\n",
+    )
+    @env.exit(2)
+  }
+  let root = find_repo_root()
+  let entries = read_manifest(root)
+  let code = if check_manifest_mode {
+    check_entries(root, entries, false)
+  } else {
+    require_pinned_bevy(root)
+    if check_mode {
+      check_entries(root, entries, true)
+    } else {
+      synchronize(root, entries)
+    }
+  }
+  if code != 0 {
+    @env.exit(code)
+  }
+}

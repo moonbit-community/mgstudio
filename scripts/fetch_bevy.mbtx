@@ -1,0 +1,157 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let bevy_remote_url : String = "https://github.com/bevyengine/bevy.git"
+
+///|
+let bevy_baseline_commit : String = "1413bc4e3632233b8fa610a6cf14b90258556c51"
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+async fn run_git_checked(
+  args : Array[String],
+  discard_stdout~ : Bool = false,
+) -> Unit {
+  let stdout = if discard_stdout {
+    @process.ProcessOutput::Discard
+  } else {
+    @process.ProcessOutput::Inherit
+  }
+  let res = @process.run(
+    "git",
+    args,
+    stdin=@process.ProcessInput::Inherit,
+    stdout~,
+    stderr=@process.ProcessOutput::Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @env.exit(res.exit_code)
+  }
+}
+
+///|
+async fn run_git_capture(args : Array[String]) -> (Int32, String) {
+  let res = @process.run(
+    "git",
+    args,
+    stdout=@process.ProcessOutput::Collect,
+    stderr=@process.ProcessOutput::Discard,
+    accepted_exit_code=_ => true,
+  )
+  let out = (res.stdout_text() catch { _ => "" }).trim().to_owned()
+  (res.exit_code, out)
+}
+
+///|
+fn main {
+  let repo_dir = find_repo_root()
+  let bevy_dir = @path.Path(repo_dir).join(@path.Path("bevy")).to_string()
+  let bevy_git = @path.Path(bevy_dir).join(@path.Path(".git")).to_string()
+  if @fs.exists(bevy_dir) {
+    let is_git_dir = @fs.kind(bevy_dir) == @fs.FileKind::Directory &&
+      @fs.exists(bevy_git) &&
+      @fs.kind(bevy_git) == @fs.FileKind::Directory
+    if !is_git_dir {
+      @stdio.stderr.text.write(
+        "[fetch-bevy] existing path is not a git checkout: \{bevy_dir}\n",
+      )
+      @env.exit(1)
+    }
+  }
+  @fs.mkdir(bevy_dir, recursive=true, allow_existing=true)
+  if !@fs.exists(bevy_git) {
+    run_git_checked(["init", bevy_dir], discard_stdout=true)
+  }
+  let (origin_rc, _) = run_git_capture([
+    "-C", bevy_dir, "remote", "get-url", "origin",
+  ])
+  if origin_rc == 0 {
+    run_git_checked([
+      "-C", bevy_dir, "remote", "set-url", "origin", bevy_remote_url,
+    ])
+  } else {
+    run_git_checked(["-C", bevy_dir, "remote", "add", "origin", bevy_remote_url])
+  }
+  let (head_rc, _) = run_git_capture([
+    "-C", bevy_dir, "rev-parse", "--verify", "HEAD",
+  ])
+  if head_rc == 0 {
+    let (_, current_commit) = run_git_capture([
+      "-C", bevy_dir, "rev-parse", "HEAD",
+    ])
+    if current_commit == bevy_baseline_commit {
+      println("[fetch-bevy] bevy already at baseline \{bevy_baseline_commit}")
+      return
+    }
+    let (_, status_short) = run_git_capture([
+      "-C", bevy_dir, "status", "--short",
+    ])
+    if status_short.length() > 0 {
+      @stdio.stderr.text.write(
+        "[fetch-bevy] local bevy checkout is dirty; refusing to reset \{bevy_dir}\n",
+      )
+      @env.exit(1)
+    }
+  }
+  run_git_checked([
+    "-C", bevy_dir, "fetch", "--depth", "1", "origin", bevy_baseline_commit,
+  ])
+  run_git_checked(
+    ["-C", bevy_dir, "checkout", "--detach", "FETCH_HEAD"],
+    discard_stdout=true,
+  )
+  let (_, resolved_commit) = run_git_capture([
+    "-C", bevy_dir, "rev-parse", "HEAD",
+  ])
+  if resolved_commit != bevy_baseline_commit {
+    @stdio.stderr.text.write(
+      "[fetch-bevy] expected \{bevy_baseline_commit}, got \{resolved_commit}\n",
+    )
+    @env.exit(1)
+  }
+  println("[fetch-bevy] ready: \{resolved_commit}")
+}

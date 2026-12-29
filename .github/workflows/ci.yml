@@ -21,12 +21,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install MoonBit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.moon/bin:$PATH"
+          moon version
+
       - name: Parity hard gates (static subset)
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$HOME/.moon/bin:$PATH"
           export MGSTUDIO_PARITY_SKIP_VISUAL=1
-          ./mgstudio-engine/scripts/parity_hard_gates.sh
+          moon run mgstudio-engine/scripts/parity_hard_gates.mbtx
 
   parity-visual-runtime:
     name: parity visual runtime gate
@@ -71,7 +81,7 @@ jobs:
           set -euo pipefail
           . .venv-visual-gate/bin/activate
           export PATH="$HOME/.moon/bin:$PATH"
-          ./mgstudio-engine/scripts/gate_visual_runtime.sh
+          moon run mgstudio-engine/scripts/gate_visual_runtime.mbtx
 
       - name: Upload visual gate artifacts
         if: always()

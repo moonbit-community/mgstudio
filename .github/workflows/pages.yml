@@ -52,7 +52,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./mgstudio-page/build.sh
+          export PATH="$HOME/.moon/bin:$PATH"
+          moon run mgstudio-page/build.mbtx
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

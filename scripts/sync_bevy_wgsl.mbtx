@@ -1,0 +1,272 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+struct CopyPlan {
+  source : String
+  destination : String
+}
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn lex_compare(a : String, b : String) -> Int32 {
+  let na = a.length()
+  let nb = b.length()
+  let n = if na < nb { na } else { nb }
+  for i in 0..<n {
+    let ca = a.code_unit_at(i)
+    let cb = b.code_unit_at(i)
+    if ca != cb {
+      return ca.to_int() - cb.to_int()
+    }
+  }
+  na - nb
+}
+
+///|
+fn is_excluded_wgsl(rel_to_bevy : String) -> Bool {
+  match rel_to_bevy {
+    "crates/bevy_pbr/src/meshlet/clear_visibility_buffer.wgsl"
+    | "crates/bevy_pbr/src/meshlet/cull_bvh.wgsl"
+    | "crates/bevy_pbr/src/meshlet/cull_instances.wgsl"
+    | "crates/bevy_pbr/src/meshlet/meshlet_bindings.wgsl"
+    | "crates/bevy_pbr/src/meshlet/meshlet_cull_shared.wgsl"
+    | "crates/bevy_pbr/src/meshlet/resolve_render_targets.wgsl"
+    | "crates/bevy_pbr/src/meshlet/visibility_buffer_hardware_raster.wgsl"
+    | "crates/bevy_pbr/src/meshlet/visibility_buffer_resolve.wgsl"
+    | "crates/bevy_pbr/src/meshlet/visibility_buffer_software_raster.wgsl" =>
+      true
+    _ => false
+  }
+}
+
+///|
+fn destination_for(rel_to_bevy : String, mgstudio_root : String) -> String? {
+  if rel_to_bevy.has_prefix("crates/") {
+    let after_crates = rel_to_bevy["crates/".length():].to_owned()
+    let parts : Array[String] = []
+    for p in after_crates.split("/") {
+      parts.push(p.to_owned())
+    }
+    if parts.length() >= 3 && parts[0].has_prefix("bevy_") && parts[1] == "src" {
+      let pkg = parts[0]["bevy_".length():].to_owned()
+      let rest : Array[String] = []
+      for i in 2..<parts.length() {
+        rest.push(parts[i])
+      }
+      let rel_dest = "\{pkg}/" + rest.join("/")
+      return Some(
+        @path.Path(mgstudio_root).join(@path.Path(rel_dest)).to_string(),
+      )
+    }
+    return None
+  }
+  if rel_to_bevy.has_prefix("assets/") {
+    return Some(
+      @path.Path(mgstudio_root).join(@path.Path(rel_to_bevy)).to_string(),
+    )
+  }
+  None
+}
+
+///|
+async fn collect_wgsl_files(dir : String, out : Array[String]) -> Unit {
+  if !@fs.exists(dir) || @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    if name == ".git" || name == "target" || name == "_build" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      collect_wgsl_files(full, out)
+    } else if kind == @fs.FileKind::Regular && name.has_suffix(".wgsl") {
+      out.push(full)
+    }
+  }
+}
+
+///|
+fn relative_after(full : String, base : String) -> String {
+  let prefix = base + "/"
+  if full.has_prefix(prefix) {
+    full[prefix.length():].to_owned()
+  } else {
+    full
+  }
+}
+
+///|
+async fn copy_plan_is_current(plan : CopyPlan) -> Bool {
+  if !@fs.exists(plan.destination) ||
+    @fs.kind(plan.destination) != @fs.FileKind::Regular {
+    return false
+  }
+  let src_bytes = @fs.read_binary(plan.source)
+  let dst_bytes = @fs.read_binary(plan.destination)
+  src_bytes == dst_bytes
+}
+
+///|
+fn print_help() -> Unit {
+  println("usage: moon run scripts/sync_bevy_wgsl.mbtx -- [--check]")
+  println("")
+  println("Copy all Bevy WGSL files into mgstudio-engine matching paths.")
+  println("")
+  println("options:")
+  println("  -h, --help  show this help message and exit")
+  println(
+    "  --check     only verify that mirrored files are byte-for-byte identical",
+  )
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let mut check = false
+  for i in 1..<args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_help()
+      return
+    } else if arg == "--check" {
+      check = true
+    } else {
+      @stdio.stderr.text.write("unrecognized argument: \{arg}\n")
+      @env.exit(2)
+    }
+  }
+  let root = find_repo_root()
+  let bevy_root = @path.Path(root).join(@path.Path("bevy")).to_string()
+  let mgstudio_root = @path.Path(root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  if !@fs.exists(bevy_root) {
+    @stdio.stderr.text.write("missing Bevy checkout: \{bevy_root}\n")
+    @env.exit(2)
+  }
+  if !@fs.exists(mgstudio_root) {
+    @stdio.stderr.text.write("missing mgstudio engine root: \{mgstudio_root}\n")
+    @env.exit(2)
+  }
+  let all_bevy_wgsl : Array[String] = []
+  collect_wgsl_files(bevy_root, all_bevy_wgsl)
+  all_bevy_wgsl.sort_by(lex_compare)
+  let plans : Array[CopyPlan] = []
+  for source in all_bevy_wgsl {
+    let rel_to_bevy = relative_after(source, bevy_root)
+    if is_excluded_wgsl(rel_to_bevy) {
+      continue
+    }
+    match destination_for(rel_to_bevy, mgstudio_root) {
+      Some(destination) => plans.push({ source, destination, })
+      None => ()
+    }
+  }
+  let bevy_asset_shader_root = @path.Path(bevy_root)
+    .join(@path.Path("assets/shaders"))
+    .to_string()
+  let mgstudio_asset_shader_root = @path.Path(mgstudio_root)
+    .join(@path.Path("assets/shaders"))
+    .to_string()
+  let bevy_shader_names : Map[String, Bool] = Map([])
+  let bevy_asset_shaders : Array[String] = []
+  collect_wgsl_files(bevy_asset_shader_root, bevy_asset_shaders)
+  for s in bevy_asset_shaders {
+    bevy_shader_names[relative_after(s, bevy_asset_shader_root)] = true
+  }
+  let extra_asset_shaders : Array[String] = []
+  let mgstudio_asset_shaders : Array[String] = []
+  collect_wgsl_files(mgstudio_asset_shader_root, mgstudio_asset_shaders)
+  mgstudio_asset_shaders.sort_by(lex_compare)
+  for candidate in mgstudio_asset_shaders {
+    let rel = relative_after(candidate, mgstudio_asset_shader_root)
+    if !bevy_shader_names.contains(rel) {
+      extra_asset_shaders.push(candidate)
+    }
+  }
+  let changed : Array[CopyPlan] = []
+  for plan in plans {
+    if copy_plan_is_current(plan) {
+      continue
+    }
+    changed.push(plan)
+    if !check {
+      let parent = @path.Path(plan.destination).dirname().to_string()
+      @fs.mkdir(parent, recursive=true, allow_existing=true)
+      let bytes = @fs.read_binary(plan.source)
+      @fs.write_binary(
+        plan.destination,
+        bytes,
+        create_mode=@fs.CreateMode::CreateOrTruncate,
+      )
+    }
+  }
+  if check && (changed.length() > 0 || extra_asset_shaders.length() > 0) {
+    println("WGSL mirror is out of date:")
+    for plan in changed {
+      let rel_src = relative_after(plan.source, root)
+      let rel_dst = relative_after(plan.destination, root)
+      println("  \{rel_src} -> \{rel_dst}")
+    }
+    for extra in extra_asset_shaders {
+      let rel_extra = relative_after(extra, root)
+      println("  extra asset shader: \{rel_extra}")
+    }
+    @env.exit(1)
+  }
+  if !check {
+    for extra in extra_asset_shaders {
+      @fs.remove(extra, allow_missing=true)
+    }
+  }
+  let action = if check { "checked" } else { "copied" }
+  let suffix = if check { "out of date" } else { "updated" }
+  println(
+    "\{action} \{plans.length()} Bevy WGSL files (\{changed.length()} \{suffix})",
+  )
+}

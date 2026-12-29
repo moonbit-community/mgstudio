@@ -1,0 +1,110 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn has_forbidden_provenance(line : String) -> Bool {
+  line.contains("bevy/assets") ||
+  line.contains("../bevy/assets") ||
+  line.contains("/bevy/assets") ||
+  line.contains("../third_party") ||
+  line.contains("/third_party/") ||
+  line.contains(".mooncakes/")
+}
+
+///|
+async fn scan_examples(dir : String, hits : Array[String]) -> Unit {
+  if !@fs.exists(dir) {
+    return
+  }
+  if @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=true, sort=true)
+  for name in entries {
+    if name == "_build" || name == ".mooncakes" || name == ".git" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      scan_examples(full, hits)
+    } else if kind == @fs.FileKind::Regular {
+      if !(name.has_suffix(".mbt") ||
+        name.has_suffix(".moon") ||
+        name.has_suffix(".json")) {
+        continue
+      }
+      let text = @fs.read_text(full) catch { _ => continue }
+      let mut line_no = 0
+      for line_view in text.split("\n") {
+        line_no += 1
+        let line = line_view.trim_end(chars="\r").to_owned()
+        if has_forbidden_provenance(line) {
+          hits.push("\{full}:\{line_no}:\{line}")
+        }
+      }
+    }
+  }
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let examples_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine/examples"))
+    .to_string()
+  let hits : Array[String] = []
+  scan_examples(examples_dir, hits)
+  if hits.length() > 0 {
+    @stdio.stderr.text.write(
+      "[asset-provenance-gate] forbidden external asset provenance found in examples:\n",
+    )
+    for hit in hits {
+      @stdio.stderr.text.write("\{hit}\n")
+    }
+    @env.exit(1)
+  }
+  println("[asset-provenance-gate] pass")
+}

@@ -16,7 +16,7 @@ There is no process-global renderer, compatibility runtime, or second source
 of truth. `RenderContext` is the World-owned native execution adapter; it does
 not own feature pipelines, assets, frame-global state, or an asset root.
 
-`gate_renderer_legacy_surface.sh` is now an absence gate:
+`gate_renderer_legacy_surface.mbtx` is now an absence gate:
 
 | Legacy surface | Required count |
 | --- | ---: |

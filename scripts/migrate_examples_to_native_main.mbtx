@@ -1,0 +1,317 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+async fn collect_files(
+  dir : String,
+  main_files : Array[String],
+  pkg_files : Array[String],
+  mbti_files : Array[String],
+) -> Unit {
+  if !@fs.exists(dir) || @fs.kind(dir) != @fs.FileKind::Directory {
+    return
+  }
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    if name == "_build" || name == ".mooncakes" || name == ".git" {
+      continue
+    }
+    let full = @path.Path(dir).join(@path.Path(name)).to_string()
+    let kind = @fs.kind(full)
+    if kind == @fs.FileKind::Directory {
+      collect_files(full, main_files, pkg_files, mbti_files)
+    } else if kind == @fs.FileKind::Regular {
+      if name == "main.mbt" {
+        main_files.push(full)
+      } else if name == "moon.pkg" {
+        pkg_files.push(full)
+      } else if name == "pkg.generated.mbti" {
+        mbti_files.push(full)
+      }
+    }
+  }
+}
+
+///|
+fn is_word_char(ch : Char) -> Bool {
+  (ch >= 'a' && ch <= 'z') ||
+  (ch >= 'A' && ch <= 'Z') ||
+  (ch >= '0' && ch <= '9') ||
+  ch == '_'
+}
+
+///|
+fn is_ws(ch : Char) -> Bool {
+  ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'
+}
+
+///|
+fn match_literal(chars : Array[Char], pos : Int32, lit : String) -> Int32? {
+  let lit_chars = lit.to_array()
+  if pos + lit_chars.length() > chars.length() {
+    return None
+  }
+  for j in 0..<lit_chars.length() {
+    if chars[pos + j] != lit_chars[j] {
+      return None
+    }
+  }
+  Some(pos + lit_chars.length())
+}
+
+///|
+fn skip_ws(chars : Array[Char], pos : Int32) -> Int32 {
+  let mut i = pos
+  while i < chars.length() && is_ws(chars[i]) {
+    i += 1
+  }
+  i
+}
+
+///|
+fn rewrite_pub_fn_main(text : String) -> String {
+  let chars = text.to_array()
+  let n = chars.length()
+  let sb = StringBuilder()
+  let mut i = 0
+  while i < n {
+    let at_boundary = i == 0 || !is_word_char(chars[i - 1])
+    if at_boundary {
+      match match_literal(chars, i, "pub") {
+        Some(after_pub) => {
+          let after_ws = skip_ws(chars, after_pub)
+          if after_ws > after_pub {
+            match match_literal(chars, after_ws, "fn main") {
+              Some(after_main) =>
+                if after_main == n || !is_word_char(chars[after_main]) {
+                  sb.write_string("fn main")
+                  i = after_main
+                  continue
+                }
+              None => ()
+            }
+          }
+        }
+        None => ()
+      }
+    }
+    sb.write_char(chars[i])
+    i += 1
+  }
+  sb.to_string()
+}
+
+///|
+fn rewrite_fn_main_sig(text : String) -> String {
+  let chars = text.to_array()
+  let n = chars.length()
+  let sb = StringBuilder()
+  let mut i = 0
+  while i < n {
+    let at_boundary = i == 0 || !is_word_char(chars[i - 1])
+    if at_boundary {
+      match match_literal(chars, i, "fn main()") {
+        Some(after_paren) => {
+          let p1 = skip_ws(chars, after_paren)
+          if p1 < n && chars[p1] == '{' {
+            sb.write_string("fn main {")
+            i = p1 + 1
+            continue
+          }
+          match match_literal(chars, p1, "->") {
+            Some(after_arrow) => {
+              let p2 = skip_ws(chars, after_arrow)
+              match match_literal(chars, p2, "Unit") {
+                Some(after_unit) => {
+                  let p3 = skip_ws(chars, after_unit)
+                  if p3 < n && chars[p3] == '{' {
+                    sb.write_string("fn main {")
+                    i = p3 + 1
+                    continue
+                  }
+                }
+                None => ()
+              }
+            }
+            None => ()
+          }
+        }
+        None => ()
+      }
+    }
+    sb.write_char(chars[i])
+    i += 1
+  }
+  sb.to_string()
+}
+
+///|
+fn strip_wasm_game_app_options(text : String) -> String {
+  let chars = text.to_array()
+  let n = chars.length()
+  let sb = StringBuilder()
+  let mut i = 0
+  while i < n {
+    match match_literal(chars, i, "\noptions(\n") {
+      Some(p0) => {
+        let mut p = skip_ws(chars, p0)
+        let mut matched = false
+        let tokens = [
+          "link:", "{", "\"wasm\"", ":", "{", "\"exports\"", ":", "[", "\"game_app\"",
+          "]", "}", "}", ",\n)\n",
+        ]
+        let mut ok = true
+        for idx in 0..<tokens.length() {
+          let tok = tokens[idx]
+          if idx > 0 && idx < tokens.length() - 1 {
+            p = skip_ws(chars, p)
+          }
+          match match_literal(chars, p, tok) {
+            Some(next_p) => p = next_p
+            None => {
+              ok = false
+              break
+            }
+          }
+        }
+        if ok {
+          matched = true
+        }
+        if matched {
+          sb.write_char('\n')
+          i = p
+          continue
+        }
+      }
+      None => ()
+    }
+    sb.write_char(chars[i])
+    i += 1
+  }
+  sb.to_string()
+}
+
+///|
+async fn rewrite_main_file(file_path : String) -> Bool {
+  let text = @fs.read_text(file_path)
+  let mut updated = text.replace_all(old="pub fn game_app(", new="fn main(")
+  updated = updated.replace_all(old="fn game_app(", new="fn main(")
+  updated = rewrite_pub_fn_main(updated)
+  updated = rewrite_fn_main_sig(updated)
+  if updated != text {
+    @fs.write_text(
+      file_path,
+      updated,
+      create_mode=@fs.CreateMode::CreateOrTruncate,
+    )
+    return true
+  }
+  false
+}
+
+///|
+async fn rewrite_pkg_file(file_path : String) -> Bool {
+  let text = @fs.read_text(file_path)
+  let mut updated = strip_wasm_game_app_options(text)
+  if !updated.contains("\"is-main\"") {
+    let stripped = updated.trim_end().to_owned() + "\n\n"
+    updated = stripped + "options(\n  \"is-main\": true,\n)\n"
+  }
+  if updated != text {
+    @fs.write_text(
+      file_path,
+      updated,
+      create_mode=@fs.CreateMode::CreateOrTruncate,
+    )
+    return true
+  }
+  false
+}
+
+///|
+async fn rewrite_mbti_file(file_path : String) -> Bool {
+  let text = @fs.read_text(file_path)
+  let updated = text.replace_all(
+    old="pub fn game_app() -> Unit",
+    new="pub fn main() -> Unit",
+  )
+  if updated != text {
+    @fs.write_text(
+      file_path,
+      updated,
+      create_mode=@fs.CreateMode::CreateOrTruncate,
+    )
+    return true
+  }
+  false
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let examples_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine/examples"))
+    .to_string()
+  let main_files : Array[String] = []
+  let pkg_files : Array[String] = []
+  let mbti_files : Array[String] = []
+  collect_files(examples_dir, main_files, pkg_files, mbti_files)
+  let mut changed = 0
+  for file in main_files {
+    if rewrite_main_file(file) {
+      changed += 1
+    }
+  }
+  for file in pkg_files {
+    if rewrite_pkg_file(file) {
+      changed += 1
+    }
+  }
+  for file in mbti_files {
+    if rewrite_mbti_file(file) {
+      changed += 1
+    }
+  }
+  println("migrate_examples_to_native_main: changed \{changed} files")
+}

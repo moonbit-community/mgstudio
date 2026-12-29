@@ -45,7 +45,7 @@ is gitignored). Use the helper script to fetch a local copy pinned to this
 baseline commit:
 
 ```bash
-./scripts/fetch_bevy.sh
+moon run scripts/fetch_bevy.mbtx
 ```
 
 This creates `./bevy` at the pinned commit and validates the commit hash.

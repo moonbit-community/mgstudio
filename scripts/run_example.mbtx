@@ -1,0 +1,110 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let candidates : Array[String] = []
+  let args = @env.args()
+  if args.length() > 0 {
+    let arg0 = args[0]
+    match arg0.find("/_build/") {
+      Some(idx) => candidates.push(arg0[:idx].to_owned())
+      None =>
+        match arg0.find("\\_build\\") {
+          Some(idx) => candidates.push(arg0[:idx].to_owned())
+          None => ()
+        }
+    }
+  }
+  match @env.current_dir() {
+    Some(cwd) => candidates.push(cwd)
+    None => ()
+  }
+  for start in candidates {
+    let mut cur = @path.Path(start)
+    for _ in 0..<12 {
+      let marker = cur.join(@path.Path("mgstudio-engine/moon.mod")).to_string()
+      if @fs.exists(marker) {
+        return cur.to_string()
+      }
+      let parent = cur.dirname()
+      if parent == cur {
+        break
+      }
+      cur = parent
+    }
+  }
+  abort("unable to locate repository root containing mgstudio-engine/moon.mod")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() < 2 {
+    @stdio.stderr.text.write(
+      "usage: moon run scripts/run_example.mbtx -- <examples/package> [-- app-args...]\n",
+    )
+    @stdio.stderr.text.write(
+      "example: moon run scripts/run_example.mbtx -- examples/picking/mesh_picking\n",
+    )
+    @env.exit(2)
+  }
+  let example_package = args[1]
+  if !example_package.has_prefix("examples/") {
+    @stdio.stderr.text.write(
+      "example package must be relative to mgstudio-engine/examples: \{example_package}\n",
+    )
+    @env.exit(2)
+  }
+  if example_package.contains("/../") ||
+    example_package.has_prefix("../") ||
+    example_package.has_suffix("/..") {
+    @stdio.stderr.text.write(
+      "example package must not contain a parent-directory segment\n",
+    )
+    @env.exit(2)
+  }
+  let moon_args : Array[String] = [
+    "run",
+    "--target",
+    "native",
+    "--release",
+    "mgstudio-engine/\{example_package}",
+  ]
+  let mut idx = 2
+  if idx < args.length() && args[idx] == "--" {
+    idx += 1
+  }
+  if idx < args.length() {
+    moon_args.push("--")
+    while idx < args.length() {
+      moon_args.push(args[idx])
+      idx += 1
+    }
+  }
+  let repo_root = find_repo_root()
+  let engine_dir = @path.Path(repo_root)
+    .join(@path.Path("mgstudio-engine"))
+    .to_string()
+  let extra_env : Map[String, String] = { "MGSTUDIO_ASSET_ROOT": engine_dir }
+  let res = @process.run(
+    "moon",
+    moon_args,
+    extra_env~,
+    cwd=repo_root,
+    stdin=@process.ProcessInput::Inherit,
+    stdout=@process.ProcessOutput::Inherit,
+    stderr=@process.ProcessOutput::Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @env.exit(res.exit_code)
+  }
+}
