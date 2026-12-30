@@ -154,15 +154,27 @@ fn atlas_expect_source(
 test "texture atlas builder: matches Bevy rectangle_pack placements without padding" {
   let world = @ecs.World::new()
   defer world.close()
-  let app = asset_plugin(@app.App::new(world))
-  let (a, b, c, d, layout, sources, atlas_width, atlas_height) = asset_with_world(
+  let app = @asset.asset_plugin(@app.App::new(world))
+  let (a, b, c, d, layout, sources, atlas_width, atlas_height) = @asset.asset_with_world(
     app.world(),
     fn() {
-      let a = asset_create_dynamic_texture(@math.UVec2::new(100, 40), false)
-      let b = asset_create_dynamic_texture(@math.UVec2::new(20, 120), false)
-      let c = asset_create_dynamic_texture(@math.UVec2::new(60, 60), false)
-      let d = asset_create_dynamic_texture(@math.UVec2::new(30, 30), false)
-      let builder = TextureAtlasBuilder::TextureAtlasBuilder()
+      let a = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(100, 40),
+        false,
+      )
+      let b = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(20, 120),
+        false,
+      )
+      let c = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(60, 60),
+        false,
+      )
+      let d = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(30, 30),
+        false,
+      )
+      let builder = @asset.TextureAtlasBuilder::TextureAtlasBuilder()
         .initial_size(@math.UVec2::new(128, 128))
         .max_size(@math.UVec2::new(256, 256))
         .add_texture(a)
@@ -180,8 +192,8 @@ test "texture atlas builder: matches Bevy rectangle_pack placements without padd
         d,
         layout,
         sources,
-        asset_texture_width(atlas_texture),
-        asset_texture_height(atlas_texture),
+        @asset.asset_texture_width(atlas_texture),
+        @asset.asset_texture_height(atlas_texture),
       )
     },
   )
@@ -203,16 +215,31 @@ test "texture atlas builder: matches Bevy rectangle_pack placements without padd
 test "texture atlas builder: matches Bevy rectangle_pack placements with padding" {
   let world = @ecs.World::new()
   defer world.close()
-  let app = asset_plugin(@app.App::new(world))
-  let (a, b, c, d, e, layout, sources, atlas_width, atlas_height) = asset_with_world(
+  let app = @asset.asset_plugin(@app.App::new(world))
+  let (a, b, c, d, e, layout, sources, atlas_width, atlas_height) = @asset.asset_with_world(
     app.world(),
     fn() {
-      let a = asset_create_dynamic_texture(@math.UVec2::new(64, 32), false)
-      let b = asset_create_dynamic_texture(@math.UVec2::new(32, 64), false)
-      let c = asset_create_dynamic_texture(@math.UVec2::new(16, 16), false)
-      let d = asset_create_dynamic_texture(@math.UVec2::new(48, 20), false)
-      let e = asset_create_dynamic_texture(@math.UVec2::new(20, 48), false)
-      let builder = TextureAtlasBuilder::TextureAtlasBuilder()
+      let a = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(64, 32),
+        false,
+      )
+      let b = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(32, 64),
+        false,
+      )
+      let c = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(16, 16),
+        false,
+      )
+      let d = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(48, 20),
+        false,
+      )
+      let e = @asset.asset_create_dynamic_texture(
+        @math.UVec2::new(20, 48),
+        false,
+      )
+      let builder = @asset.TextureAtlasBuilder::TextureAtlasBuilder()
         .initial_size(@math.UVec2::new(128, 128))
         .max_size(@math.UVec2::new(256, 256))
         .padding(@math.UVec2::new(6, 6))
@@ -233,8 +260,8 @@ test "texture atlas builder: matches Bevy rectangle_pack placements with padding
         e,
         layout,
         sources,
-        asset_texture_width(atlas_texture),
-        asset_texture_height(atlas_texture),
+        @asset.asset_texture_width(atlas_texture),
+        @asset.asset_texture_height(atlas_texture),
       )
     },
   )
