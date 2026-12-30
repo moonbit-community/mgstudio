@@ -80,12 +80,14 @@ test "shader: source language and shader type align with naga_oil surface" {
 }
 
 ///|
-test "panic shader: wesl source has no naga_oil language" {
+#panic
+test "shader: wesl source has no naga_oil language" {
   ignore(@shader.Source::Wesl("fn fragment() {}").language())
 }
 
 ///|
-test "panic shader: wesl source has no naga_oil shader type" {
+#panic
+test "shader: wesl source has no naga_oil shader type" {
   ignore(@shader.Source::Wesl("fn fragment() {}").shader_type())
 }
 
