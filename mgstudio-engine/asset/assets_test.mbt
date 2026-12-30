@@ -960,15 +960,22 @@ test "asset plugin forbids unapproved paths by default and explicit Allow loads 
   let allowed_handle : Handle[Image] = asset_with_world(allowed_world, fn() {
     allowed_server.load_image("../pixel/bevy_pixel_dark.png")
   })
-  for _ in 0..<120 {
-    asset_system(allowed_world)
-    if asset_is_texture_loaded(allowed_handle) {
-      break
+  let (loaded, width, height) = asset_with_world(allowed_world, fn() {
+    for _ in 0..<120 {
+      asset_system(allowed_world)
+      if asset_is_texture_loaded(allowed_handle) {
+        break
+      }
     }
-  }
-  debug_inspect(asset_is_texture_loaded(allowed_handle), content="true")
-  debug_inspect(asset_texture_width(allowed_handle), content="16")
-  debug_inspect(asset_texture_height(allowed_handle), content="12")
+    (
+      asset_is_texture_loaded(allowed_handle),
+      asset_texture_width(allowed_handle),
+      asset_texture_height(allowed_handle),
+    )
+  })
+  debug_inspect(loaded, content="true")
+  debug_inspect(width, content="16")
+  debug_inspect(height, content="12")
 }
 
 ///|
@@ -1467,7 +1474,10 @@ test "asset load_acquire releases guard for Blob loads without Assets<Blob> stor
 
 ///|
 test "asset server reuses the first handle for repeated image loads" {
-  let asset_server = AssetServer::new()
+  let world = @ecs.World::new()
+  defer world.close()
+  let app = asset_plugin(@app.App::new(world))
+  let asset_server = asset_with_world(app.world(), fn() { AssetServer::new() })
   let first = asset_server.load_image("branding/bevy_bird_dark.png")
   let second : Handle[Image] = asset_server.load_with_settings(
     "branding/bevy_bird_dark.png",

@@ -152,25 +152,43 @@ fn atlas_expect_source(
 
 ///|
 test "texture atlas builder: matches Bevy rectangle_pack placements without padding" {
-  let a = asset_create_dynamic_texture(@math.UVec2::new(100, 40), false)
-  let b = asset_create_dynamic_texture(@math.UVec2::new(20, 120), false)
-  let c = asset_create_dynamic_texture(@math.UVec2::new(60, 60), false)
-  let d = asset_create_dynamic_texture(@math.UVec2::new(30, 30), false)
-  let builder = TextureAtlasBuilder::TextureAtlasBuilder()
-    .initial_size(@math.UVec2::new(128, 128))
-    .max_size(@math.UVec2::new(256, 256))
-    .add_texture(a)
-    .add_texture(b)
-    .add_texture(c)
-    .add_texture(d)
-  let (layout, sources, atlas_texture) = match builder.try_build() {
-    Some(value) => value
-    None => abort("expected texture atlas build")
-  }
+  let world = @ecs.World::new()
+  defer world.close()
+  let app = asset_plugin(@app.App::new(world))
+  let (a, b, c, d, layout, sources, atlas_width, atlas_height) = asset_with_world(
+    app.world(),
+    fn() {
+      let a = asset_create_dynamic_texture(@math.UVec2::new(100, 40), false)
+      let b = asset_create_dynamic_texture(@math.UVec2::new(20, 120), false)
+      let c = asset_create_dynamic_texture(@math.UVec2::new(60, 60), false)
+      let d = asset_create_dynamic_texture(@math.UVec2::new(30, 30), false)
+      let builder = TextureAtlasBuilder::TextureAtlasBuilder()
+        .initial_size(@math.UVec2::new(128, 128))
+        .max_size(@math.UVec2::new(256, 256))
+        .add_texture(a)
+        .add_texture(b)
+        .add_texture(c)
+        .add_texture(d)
+      let (layout, sources, atlas_texture) = match builder.try_build() {
+        Some(value) => value
+        None => abort("expected texture atlas build")
+      }
+      (
+        a,
+        b,
+        c,
+        d,
+        layout,
+        sources,
+        asset_texture_width(atlas_texture),
+        asset_texture_height(atlas_texture),
+      )
+    },
+  )
   debug_inspect(layout.size().x, content="256")
   debug_inspect(layout.size().y, content="256")
-  debug_inspect(asset_texture_width(atlas_texture), content="256")
-  debug_inspect(asset_texture_height(atlas_texture), content="256")
+  debug_inspect(atlas_width, content="256")
+  debug_inspect(atlas_height, content="256")
   atlas_expect_rect(layout, 0, 0, 0, 100, 40)
   atlas_expect_rect(layout, 1, 0, 100, 20, 220)
   atlas_expect_rect(layout, 2, 0, 40, 60, 100)
@@ -183,28 +201,47 @@ test "texture atlas builder: matches Bevy rectangle_pack placements without padd
 
 ///|
 test "texture atlas builder: matches Bevy rectangle_pack placements with padding" {
-  let a = asset_create_dynamic_texture(@math.UVec2::new(64, 32), false)
-  let b = asset_create_dynamic_texture(@math.UVec2::new(32, 64), false)
-  let c = asset_create_dynamic_texture(@math.UVec2::new(16, 16), false)
-  let d = asset_create_dynamic_texture(@math.UVec2::new(48, 20), false)
-  let e = asset_create_dynamic_texture(@math.UVec2::new(20, 48), false)
-  let builder = TextureAtlasBuilder::TextureAtlasBuilder()
-    .initial_size(@math.UVec2::new(128, 128))
-    .max_size(@math.UVec2::new(256, 256))
-    .padding(@math.UVec2::new(6, 6))
-    .add_texture(a)
-    .add_texture(b)
-    .add_texture(c)
-    .add_texture(d)
-    .add_texture(e)
-  let (layout, sources, atlas_texture) = match builder.try_build() {
-    Some(value) => value
-    None => abort("expected padded texture atlas build")
-  }
+  let world = @ecs.World::new()
+  defer world.close()
+  let app = asset_plugin(@app.App::new(world))
+  let (a, b, c, d, e, layout, sources, atlas_width, atlas_height) = asset_with_world(
+    app.world(),
+    fn() {
+      let a = asset_create_dynamic_texture(@math.UVec2::new(64, 32), false)
+      let b = asset_create_dynamic_texture(@math.UVec2::new(32, 64), false)
+      let c = asset_create_dynamic_texture(@math.UVec2::new(16, 16), false)
+      let d = asset_create_dynamic_texture(@math.UVec2::new(48, 20), false)
+      let e = asset_create_dynamic_texture(@math.UVec2::new(20, 48), false)
+      let builder = TextureAtlasBuilder::TextureAtlasBuilder()
+        .initial_size(@math.UVec2::new(128, 128))
+        .max_size(@math.UVec2::new(256, 256))
+        .padding(@math.UVec2::new(6, 6))
+        .add_texture(a)
+        .add_texture(b)
+        .add_texture(c)
+        .add_texture(d)
+        .add_texture(e)
+      let (layout, sources, atlas_texture) = match builder.try_build() {
+        Some(value) => value
+        None => abort("expected padded texture atlas build")
+      }
+      (
+        a,
+        b,
+        c,
+        d,
+        e,
+        layout,
+        sources,
+        asset_texture_width(atlas_texture),
+        asset_texture_height(atlas_texture),
+      )
+    },
+  )
   debug_inspect(layout.size().x, content="128")
   debug_inspect(layout.size().y, content="128")
-  debug_inspect(asset_texture_width(atlas_texture), content="128")
-  debug_inspect(asset_texture_height(atlas_texture), content="128")
+  debug_inspect(atlas_width, content="128")
+  debug_inspect(atlas_height, content="128")
   atlas_expect_rect(layout, 0, 0, 0, 64, 32)
   atlas_expect_rect(layout, 1, 0, 38, 32, 102)
   atlas_expect_rect(layout, 2, 64, 64, 80, 80)

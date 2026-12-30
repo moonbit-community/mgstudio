@@ -88,7 +88,10 @@ test "image loader settings: closure-style mutation updates public fields" {
 
 ///|
 test "asset server load_with_settings invokes configuration closure" {
-  let asset_server = AssetServer::new()
+  let world = @ecs.World::new()
+  defer world.close()
+  let app = asset_plugin(@app.App::new(world))
+  let asset_server = asset_with_world(app.world(), fn() { AssetServer::new() })
   let configured = Ref(false)
   let handle : Handle[Image] = asset_server.load_with_settings(
     "textures/fantasy_ui_borders/panel-border-010-repeated.png",

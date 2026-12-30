@@ -116,7 +116,7 @@ pub fn Val::parse(input : String) -> Val raise ValParseError {
     raise ValueMissing
   }
   let value_text = text[0:end_of_number].to_owned()
-  let value_double : Double = @strconv.from_str(value_text) catch {
+  let value_double : Double = @string.parse_double(value_text) catch {
     _ => raise InvalidValue
   }
   let value = Float::from_double(value_double)

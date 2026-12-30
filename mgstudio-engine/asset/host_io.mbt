@@ -2857,9 +2857,8 @@ fn loader_kind_for_path(path~ : String) -> Int {
 
 ///|
 fn directory_entries(path : String) -> Array[String] {
-  @fs.read_dir(path) catch {
-    _ => []
-  }
+  let entries = @fs.read_dir(path) catch { _ => return [] }
+  entries.to_array()
 }
 
 ///|
